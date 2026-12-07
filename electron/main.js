@@ -1,6 +1,6 @@
 // Electron shell for duet-lite: runs the server in-process, shows the UI in a window,
 // and lives in the menu bar so scheduled tasks keep firing when the window is closed.
-import { app, BrowserWindow, Tray, Menu, nativeImage, shell, dialog } from 'electron';
+import { app, BrowserWindow, Tray, Menu, Notification, nativeImage, shell, dialog } from 'electron';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -53,6 +53,8 @@ function createWindow(hash = '') {
     width: 1280, height: 860, minWidth: 720, minHeight: 480,
     title: 'duet-lite',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    // Centre the traffic lights in the 48px header (which is the drag region).
+    trafficLightPosition: { x: 18, y: 17 },
     backgroundColor: '#fbfaf8',
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
@@ -77,11 +79,90 @@ function createWindow(hash = '') {
   win.on('show', () => { if (process.platform === 'darwin') app.dock?.show(); });
 }
 
+// ---------- settings (userData/settings.json) ----------
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+let settings = { notify: 'all' }; // 'all' | 'scheduled' | 'off'
+function loadSettings() { try { settings = { ...settings, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; } catch { /* defaults */ } }
+function saveSettings() { try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2)); } catch { /* ignore */ } }
+
+// ---------- notifications & unread badge ----------
+function lookingAt(taskId) {
+  if (!win || win.isDestroyed() || !win.isVisible() || !win.isFocused()) return false;
+  return new RegExp(`#/t/${taskId}(/|$)`).test(win.webContents.getURL());
+}
+
+function notifyRunFinished(info) {
+  if (settings.notify === 'off' || !Notification.isSupported()) return;
+  if (settings.notify === 'scheduled' && !info.scheduleId) return;
+  if (lookingAt(info.taskId)) return; // you're already reading it
+  const what = info.scheduleId ? `Scheduled run ${info.error ? 'failed' : 'finished'}: ${info.scheduleTitle || info.taskTitle}`
+    : `${info.error ? 'Claude hit an error' : 'Claude replied'} · #${info.taskId}`;
+  const made = info.artifacts?.length ? `\nArtifacts: ${info.artifacts.join(', ')}` : '';
+  const n = new Notification({
+    title: what,
+    subtitle: info.scheduleId ? `#${info.taskId} ${info.taskTitle}` : info.taskTitle,
+    body: `${info.snippet || '(no text)'}${made}`,
+  });
+  n.on('click', () => createWindow(`#/t/${info.taskId}/c/${info.commentId}`));
+  n.show();
+}
+
+let badgeTimer = null;
+function refreshBadge() {
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(async () => {
+    try {
+      const tasks = await fetch(`${baseUrl}/api/tasks`).then((r) => r.json());
+      const n = tasks.filter((t) => t.unread > 0).length;
+      app.setBadgeCount(n);
+      tray?.setTitle(n ? ` ${n}` : '');
+      tray?.setToolTip(n ? `duet-lite — ${n} unread` : 'duet-lite');
+    } catch { /* server restarting */ }
+  }, 300);
+}
+
+// Follow the server's live event stream (works whether we started the server or attached to one).
+async function followEvents() {
+  for (;;) {
+    try {
+      const res = await fetch(`${baseUrl}/api/events`);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      refreshBadge();
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          const type = /^event: (.*)$/m.exec(block)?.[1] || 'message';
+          const data = /^data: (.*)$/m.exec(block)?.[1];
+          if (type === 'run-finished' && data) { try { notifyRunFinished(JSON.parse(data)); } catch { /* bad event */ } }
+          if (data) refreshBadge();
+        }
+      }
+    } catch { /* reconnect below */ }
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
 function buildTrayMenu() {
   const login = app.getLoginItemSettings();
+  const notifyItem = (value, label) => ({
+    label, type: 'radio', checked: settings.notify === value,
+    click: () => { settings.notify = value; saveSettings(); tray.setContextMenu(buildTrayMenu()); },
+  });
   return Menu.buildFromTemplate([
     { label: 'Open duet-lite', click: () => createWindow() },
     { label: 'Scheduled tasks', click: () => createWindow('#/s') },
+    { type: 'separator' },
+    { label: 'Notify me', submenu: [
+      notifyItem('all', 'When Claude replies'),
+      notifyItem('scheduled', 'Only for scheduled runs'),
+      notifyItem('off', 'Never'),
+    ] },
     { type: 'separator' },
     { label: ownsServer ? `Running on port ${PORT}` : `Attached to existing server on ${PORT}`, enabled: false },
     { label: `Data: ${process.env.DUET_DATA.replace(os.homedir(), '~')}`, click: () => shell.openPath(process.env.DUET_DATA) },
@@ -147,8 +228,10 @@ app.whenReady().then(async () => {
       app.exit(1); return;
     }
   }
+  loadSettings();
   appMenu();
   createTray();
+  followEvents();
   // Started hidden at login: stay in the menu bar until clicked.
   if (!app.getLoginItemSettings().wasOpenedAsHidden) createWindow();
 });

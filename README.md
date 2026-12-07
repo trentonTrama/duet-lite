@@ -1,6 +1,7 @@
 # duet-lite
 
-A tiny local clone of a Duet-style threaded task view. Every task is a Claude Code CLI session.
+A tiny local clone of a Duet-style threaded task view. Tasks are **your TODOs**; Claude reviews each one,
+writes an action plan, and does the safe groundwork (research, drafts). Every task is a Claude Code CLI session.
 No database: everything is Markdown files. Runs as a macOS menu-bar app (Electron) or a plain Node server.
 
 ```bash
@@ -23,10 +24,35 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
 - Data: `./data` with `npm start`; the packaged `.app` uses `~/Library/Application Support/duet-lite/data`.
   Set `DUET_DATA` to point either at the same folder.
 - The `.app` is unsigned. The first time, right-click it in Finder and choose **Open**.
+- Drag the window by its top bar.
+
+## Notifications and unread
+
+- A task is **unread** (dot, bold title, count badge) when Claude or a schedule posted since you last looked.
+  Opening the task while the window has focus marks it read; **Mark unread** puts it back.
+  The **Unread** filter lists them, and the window title shows the count.
+- The desktop app shows a native notification when a run finishes. Clicking it opens that reply.
+  It skips the notification if you're already looking at that task.
+  Unread tasks are counted on the dock icon and next to the menu-bar icon.
+- Menu-bar icon → **Notify me**: when Claude replies (default), only for scheduled runs, or never.
+- In a browser (`npm run server`), the bell in the header cycles the same three settings and uses browser notifications.
 
 ## How it works
 
-- **New task** → runs `claude -p "<title + description>"` in the task's working directory.
+- **New TODO** → Claude reviews it (`claude -p` in the task's working directory):
+  1. works out what "done" means;
+  2. writes the artifact `action-plan.md`, a checklist where each step is marked **[Claude ✓]** (done),
+     **[Claude]** (it can do it) or **[Me]** (needs you: a decision, a send, something only you can access);
+  3. does the safe work now: looks things up with every connected tool, organizes what it finds,
+     and prepares drafts. It never sends, posts or changes anything others can see;
+  4. replies with what it did and "Next for you:".
+
+  For example, "Get data for Jane" → Claude gathers Jane's history into an artifact,
+  drafts the email, and leaves "review and send the draft" for you.
+- The plan is pinned above the thread with a progress count and the number of [Me] steps.
+  **Re-plan** asks Claude to update it from the thread so far; **Edit** opens it as an artifact.
+  Uncheck "Have Claude plan it…" when creating a TODO to keep it a plain note. Use **Plan it** later.
+- Tasks created by a schedule are instructions for Claude, so they skip the TODO framing.
 - **Comment on a task** → runs `claude -p "<comment>" --resume <session>`, so the whole thread is one Claude conversation.
 - Claude's reply is posted as a comment, threaded under the comment that triggered it.
 - Comments sent while Claude is busy are queued. **Stop** kills the run. Turn the **Claude** toggle off to leave plain notes.

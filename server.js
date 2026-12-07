@@ -205,6 +205,10 @@ function diffArtifacts(before, after) {
   return changes;
 }
 
+async function readPlan(dir) {
+  try { return await fsp.readFile(path.join(artifactsDir(dir), 'action-plan.md'), 'utf8'); } catch { return null; }
+}
+
 async function readTaskMeta(dir) {
   return parseDoc(await fsp.readFile(path.join(dir, 'task.md'), 'utf8'));
 }
@@ -217,6 +221,9 @@ async function readTask(dir, withComments = true) {
   const id = meta.id || String(parseInt(name, 10));
   const run = runs.get(id);
   const links = withComments ? await collectLinks(dir, body, comments, artifacts) : null;
+  // Unread = anything Claude or the scheduler posted since you last opened the task.
+  const lastRead = meta.lastRead || meta.created || '';
+  const unread = comments.filter((c) => c.author !== USER && (c.created || '') > lastRead).length;
   return {
     id,
     title: meta.title || name,
@@ -235,10 +242,14 @@ async function readTask(dir, withComments = true) {
     env: lastEnv.get(id) || null,
     commentCount: comments.length,
     artifactCount: artifacts.length,
+    unread,
+    lastRead,
     lastActivity: comments.at(-1)?.created || meta.updated || meta.created,
     dir: path.relative(DATA, dir),
     artifactsPath: artifactsDir(dir),
-    ...(withComments ? { comments, artifacts, links } : {}),
+    todo: !meta.schedule,
+    hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
+    ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir) } : {}),
   };
 }
 
@@ -305,14 +316,27 @@ async function writeComment(dir, { body, parent, author, extra = {} }) {
   return cid;
 }
 
-async function addComment(id, { body, parent, author }) {
+// read=true: mark everything seen. read=false: make the latest Claude/scheduler post unread again.
+async function markRead(id, read = true) {
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  const comments = await readComments(dir);
+  await writeTaskMeta(dir, (meta) => {
+    if (read) { meta.lastRead = new Date().toISOString(); return; }
+    const last = comments.filter((c) => c.author !== USER).at(-1);
+    meta.lastRead = last ? new Date(new Date(last.created).getTime() - 1).toISOString() : meta.created;
+  });
+  return readTask(dir, false);
+}
+
+async function addComment(id, { body, parent, author, schedule }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
   const who = author || USER;
   const cid = await writeComment(dir, { body, parent, author: who });
   const { meta } = await readTaskMeta(dir);
-  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body, parent });
+  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body, parent, schedule });
   return readTask(dir);
 }
 
@@ -354,8 +378,33 @@ Write a handoff summary for that session. Include:
 - the next steps
 Be complete but concise (under 500 words). Do not use any tools. Reply with only the summary.`;
 
+// A task you create is a TODO on *your* list; Claude is the assistant. Tasks a schedule creates are
+// instructions for Claude, so they keep the plain "do the task" framing.
+const PLAN_FILE = 'action-plan.md';
+const isTodo = (task) => !task.schedule;
+
 function taskIntro(task) {
-  return [`You are working on task #${task.id}: ${task.title}`, task.body ? `\n${task.body}` : ''].join('\n');
+  const head = isTodo(task) ? `TODO #${task.id} on my list: ${task.title}` : `You are working on task #${task.id}: ${task.title}`;
+  return [head, task.body ? `\n${task.body}` : ''].join('\n');
+}
+
+function todoPrompt(task, replan) {
+  return `${taskIntro(task)}
+
+${replan ? 'Review this TODO again in light of the thread so far and update the plan.' : 'This is something I need to get done. Be my assistant on it:'}
+
+1. Work out what "done" means and what it takes to get there.
+2. Write (or update) the action plan as the artifact \`${PLAN_FILE}\`: a short goal line, then a checklist of steps.
+   Mark each step: **[Claude ✓]** done by you, **[Claude]** you can do it, **[Me]** needs me (a decision, a
+   send/submit, something only I can access). Add "Open questions" if anything is ambiguous.
+3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
+   docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
+   Jira updates, documents) as drafts or artifacts. Read freely; never send, post, submit, change, delete or
+   buy anything that others see or that can't be undone. Leave those as **[Me]** steps with the draft ready.
+4. If the TODO is too vague to act on, do what you can and ask me the questions that unblock you.
+
+Your final message is posted in the TODO's thread. Keep it short: what you did (with artifact names and
+draft locations), then "Next for you:" with the [Me] steps, most important first.`;
 }
 
 async function readHandoff(dir) {
@@ -363,6 +412,7 @@ async function readHandoff(dir) {
 }
 
 async function buildPrompt(dir, task, job) {
+  if (job.kind === 'plan' || (job.kind === 'start' && isTodo(task))) return todoPrompt(task, job.kind === 'plan' && !!task.session);
   if (job.kind === 'start') {
     return `${taskIntro(task)}\n\nDo the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me.`;
   }
@@ -407,7 +457,9 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
     '--add-dir', artDir,
     '--settings', HOOK_SETTINGS,
     // The system prompt is per-invocation, so the policy is re-sent on every resume.
-    '--append-system-prompt', `This conversation is task #${task.id} in duet-lite.\n\n${artifactNote}\n\n${policy}`,
+    '--append-system-prompt', `${isTodo(task)
+      ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
+      : `This conversation is task #${task.id} in duet-lite.`}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -536,19 +588,43 @@ async function runClaude(taskId, job, run) {
     return writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', cost: costExtra(cost) } });
   }
 
-  run.activity = job.kind === 'start' ? 'Starting session…' : 'Thinking…'; broadcast();
+  run.activity = job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
   const result = await invokeClaude(taskId, task, prompt, run);
   const cost = await recordRun(dir, result);
   const changed = diffArtifacts(before, await snapshotArtifacts(dir));
-  await writeComment(dir, {
+  const commentId = await writeComment(dir, {
     body: result.text || '(no response)',
     parent: job.kind === 'comment' ? job.commentId : undefined,
     author: CLAUDE_AUTHOR,
     // "+new.md|~updated.md" so the thread can show which artifacts this reply touched.
     extra: { error: result.error ? 'true' : undefined, cost: costExtra(cost), artifacts: changed.join('|') || undefined },
   });
+  if (!run.stopped) {
+    const scheduleId = job.schedule || (job.kind === 'start' || job.kind === 'plan' ? task.schedule : null);
+    let scheduleTitle = null;
+    if (scheduleId) { try { scheduleTitle = (await readSchedule(await findScheduleDir(scheduleId))).title; } catch { /* deleted */ } }
+    emitRunFinished({
+      taskId: task.id, taskTitle: task.title, commentId, error: !!result.error,
+      scheduleId, scheduleTitle, artifacts: changed.map((c) => c.slice(1)),
+      snippet: plainSnippet(result.text),
+    });
+  }
+}
+
+// "Claude finished a reply": sent to every open page and to the Electron shell as a named
+// SSE event (run-finished) so they can show notifications.
+function plainSnippet(text = '') {
+  return String(text)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // [text](url) → text
+    .replace(/^\s*([-*+]|\d+[.)]|#+|>)\s+/gm, '') // list bullets, headings, quotes
+    .replace(/[*_`|]+/g, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 160);
+}
+function emitRunFinished(info) {
+  for (const res of clients) res.write(`event: run-finished\ndata: ${JSON.stringify(info)}\n\n`);
 }
 
 function stopRun(taskId) {
@@ -710,7 +786,7 @@ async function runSchedule(id, trigger = 'manual') {
   const record = { at: at.toISOString(), trigger };
   try {
     if (s.target === 'thread') {
-      const t = await addComment(s.task, { body: s.prompt, author: 'scheduler' });
+      const t = await addComment(s.task, { body: s.prompt, author: 'scheduler', schedule: s.id });
       Object.assign(record, { task: t.id, comment: t.comments.at(-1)?.id });
     } else {
       const t = await createTask({ title: `${s.title} · ${runLabel(at)}`, body: s.prompt, cwd: s.cwd, schedule: s.id });
@@ -870,7 +946,11 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { deleted: true });
       }
     }
-    if ((m = /^\/api\/tasks\/([^/]+)\/(compact|fresh)$/.exec(p)) && req.method === 'POST') {
+    if ((m = /^\/api\/tasks\/([^/]+)\/read$/.exec(p)) && req.method === 'POST') {
+      const { read = true } = await readBody(req);
+      return send(res, 200, await markRead(m[1], read !== false));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/(compact|fresh|plan)$/.exec(p)) && req.method === 'POST') {
       const dir = await findTaskDir(m[1]);
       if (!dir) throw httpError(404, 'task not found');
       enqueue(String(parseInt(m[1], 10)), { kind: m[2] });

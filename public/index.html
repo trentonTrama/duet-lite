@@ -28,6 +28,10 @@ header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; pad
 header .brand { font-weight: 650; letter-spacing: -.01em; }
 header .brand span { color: var(--accent); }
 header .spacer { flex: 1; }
+/* Electron (hidden title bar): the header is the window's drag handle; controls stay clickable. */
+html.electron header { -webkit-app-region: drag; user-select: none; }
+html.electron header button, html.electron header a, html.electron header input, html.electron header select { -webkit-app-region: no-drag; }
+html.electron.mac header { padding-left: 84px; }
 .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 5px 10px; display: inline-flex; gap: 6px; align-items: center; }
 .btn:hover { background: var(--sunk); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -49,6 +53,10 @@ aside { border-right: 1px solid var(--line); display: flex; flex-direction: colu
 .item .id { font: 12px var(--mono); color: var(--muted); }
 .item .title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .item .sub { font-size: 12px; color: var(--muted); display: flex; gap: 10px; margin-top: 2px; padding-left: 2px; }
+.item.unread .title { font-weight: 700; }
+.item.unread { box-shadow: inset 3px 0 0 var(--accent); }
+.item.unread.sel { box-shadow: none; }
+.badge { flex: none; align-self: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
 .empty { padding: 28px 16px; color: var(--muted); text-align: center; }
 
@@ -218,6 +226,15 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .task { padding: 16px 16px 60px; }
   .hide-sm { display: none; }
 }
+  .plan { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel, #fff); }
+  .plan.empty { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }
+  .plan summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+  .plan summary::-webkit-details-marker { display: none; }
+  .plan summary::before { content: '▸'; color: var(--muted); transition: transform .15s; }
+  .plan[open] summary::before { transform: rotate(90deg); }
+  .plan .md { margin-top: 8px; max-height: 360px; overflow: auto; }
+  .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
+  .plan .spacer { flex: 1; }
 </style>
 </head>
 <body>
@@ -225,8 +242,9 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   <header>
     <div class="brand">Duet<span>·</span>lite</div>
     <div class="spacer"></div>
+    <button class="btn ghost" id="notifyBtn" data-act="notify-toggle" title="Desktop notifications"></button>
     <button class="btn" id="jumpBtn">Jump to task <kbd>⌘K</kbd></button>
-    <button class="btn primary" id="newBtn">New task <kbd class="hide-sm" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">N</kbd></button>
+    <button class="btn primary" id="newBtn">New TODO <kbd class="hide-sm" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">N</kbd></button>
   </header>
   <aside>
     <nav class="sections" id="sections">
@@ -244,6 +262,9 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
+const IS_ELECTRON = /Electron/.test(navigator.userAgent);
+if (IS_ELECTRON) document.documentElement.classList.add('electron');
+if (/Mac/.test(navigator.platform)) document.documentElement.classList.add('mac');
 const state = {
   meta: { user: 'me', statuses: ['open', 'in-progress', 'blocked', 'done'] },
   tasks: [], task: null, filter: '', statusFilter: 'active',
@@ -381,9 +402,37 @@ async function load() {
     } catch { state.task = null; }
   } else state.task = null;
   state.route = r;
-  renderList(); renderMain();
+  if (state.keepUnread && state.keepUnread !== state.task?.id) state.keepUnread = null;
+  renderList(); renderMain(); updateTitle();
   if (r?.comment) flash(r.comment);
+  maybeMarkRead();
 }
+
+// ---------- read / unread ----------
+// A task counts as read once you have it open in a window you're actually looking at.
+const attentive = () => document.visibilityState === 'visible' && document.hasFocus();
+async function maybeMarkRead() {
+  const t = state.task;
+  if (!t || !t.unread || !attentive() || state.keepUnread === t.id) return;
+  try {
+    await api(`/api/tasks/${t.id}/read`, { method: 'POST', body: { read: true } });
+    t.unread = 0;
+    const row = state.tasks.find((x) => x.id === t.id); if (row) row.unread = 0;
+    renderList(); updateTitle();
+  } catch { /* next refresh retries */ }
+}
+async function markUnread() {
+  const t = state.task; if (!t) return;
+  await api(`/api/tasks/${t.id}/read`, { method: 'POST', body: { read: false } });
+  state.keepUnread = t.id; // don't flip it straight back while it's still open
+  toast('Marked unread'); load();
+}
+function updateTitle() {
+  const n = state.tasks.filter((t) => t.unread > 0).length;
+  document.title = n ? `(${n}) duet-lite` : 'duet-lite';
+}
+window.addEventListener('focus', maybeMarkRead);
+document.addEventListener('visibilitychange', maybeMarkRead);
 
 // Fetch artifact content when it is opened or changed on disk.
 async function loadArtifact(name) {
@@ -404,13 +453,13 @@ function flash(cid) {
 function visibleTasks() {
   const q = state.filter.toLowerCase();
   return state.tasks
-    .filter((t) => state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
+    .filter((t) => state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
     .filter((t) => !q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q))
     .sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)));
 }
 function taskRow(t, extraClass = '') {
-  return `<a class="item ${extraClass}" href="#/t/${t.id}" data-id="${t.id}">
-    <div class="row">${dot(t.status)}<span class="id">#${t.id}</span><span class="title">${esc(t.title)}</span></div>
+  return `<a class="item ${extraClass} ${t.unread ? 'unread' : ''}" href="#/t/${t.id}" data-id="${t.id}">
+    <div class="row">${dot(t.status)}<span class="id">#${t.id}</span><span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
     <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${t.commentCount} comment${t.commentCount === 1 ? '' : 's'}</span>${t.artifactCount ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(t.lastActivity)}</span></div>
   </a>`;
 }
@@ -420,8 +469,10 @@ function renderList() {
   $('#schedCount').textContent = enabled ? enabled : '';
   $('.filters').style.display = state.section === 'schedules' ? 'none' : '';
   if (state.section === 'schedules') return renderScheduleList();
-  const filters = ['active', 'all', ...state.meta.statuses];
-  $('#chips').innerHTML = filters.map((f) => `<button class="chip ${state.statusFilter === f ? 'on' : ''}" data-f="${f}">${f === 'active' ? 'Active' : f === 'all' ? 'All' : STATUS_LABEL[f]}</button>`).join('');
+  const unreadCount = state.tasks.filter((t) => t.unread > 0).length;
+  const filters = ['active', 'unread', 'all', ...state.meta.statuses];
+  const label = (f) => f === 'active' ? 'Active' : f === 'all' ? 'All' : f === 'unread' ? `Unread${unreadCount ? ` ${unreadCount}` : ''}` : STATUS_LABEL[f];
+  $('#chips').innerHTML = filters.map((f) => `<button class="chip ${state.statusFilter === f ? 'on' : ''}" data-f="${f}">${label(f)}</button>`).join('');
   const list = visibleTasks();
   $('#list').innerHTML = list.length
     ? list.map((t) => taskRow(t, state.task?.id === t.id ? 'sel' : '')).join('')
@@ -434,7 +485,7 @@ function renderMain() {
   const t = state.task;
   if (!t) {
     main.innerHTML = `<div class="welcome"><h1>${route() ? 'Task not found' : 'Pick a task'}</h1>
-      <ul><li><kbd>⌘K</kbd> jump to any task by number or title</li><li><kbd>N</kbd> new task</li>
+      <ul><li><kbd>⌘K</kbd> jump to any task by number or title</li><li><kbd>N</kbd> new TODO — Claude reviews it, plans how it can help, and does the safe groundwork</li>
       <li><kbd>J</kbd>/<kbd>K</kbd> next / previous task</li><li><kbd>C</kbd> comment on the open task</li>
       <li><kbd>⌘↵</kbd> post comment</li><li>Type <code>#12</code> in a comment to link task 12</li></ul>
       <p style="font-size:12px">Everything lives as Markdown files under <code>${esc(state.meta.dataDir || 'data/')}</code></p></div>`;
@@ -465,6 +516,7 @@ function renderMain() {
     <div class="task-head">
       <span class="id">#${t.id}</span>
       <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>
+      <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
     <div class="meta">${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
@@ -481,6 +533,7 @@ function renderMain() {
     ${state.editingDesc
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
+    ${t.todo && t.claude ? planPanel(t) : ''}
     <nav class="tabs">
       <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${t.comments.length}</span></a>
       <a href="#/t/${t.id}/artifacts" class="${tab === 'artifacts' ? 'on' : ''}">Artifacts <span>${t.artifacts.length}</span></a>
@@ -493,6 +546,23 @@ function renderMain() {
     : renderLinks(t)}
   </div>`;
   restoreDrafts();
+}
+
+// ---------- action plan (TODOs) ----------
+function planPanel(t) {
+  const busy = t.agent.running;
+  const btn = `<button class="btn ghost" data-act="plan" ${busy ? 'disabled' : ''} title="Ask Claude to review this TODO and ${t.plan ? 'update' : 'write'} its action plan">${t.plan ? 'Re-plan' : 'Plan it'}</button>`;
+  if (!t.plan) {
+    return `<div class="plan empty"><span class="muted">${busy ? 'Claude is working out a plan…' : 'No action plan yet.'}</span><span class="spacer"></span>${btn}</div>`;
+  }
+  const steps = (t.plan.match(/^\s*[-*] \[[ xX]\]/gm) || []);
+  const done = steps.filter((x) => /\[[xX]\]/.test(x)).length;
+  const mine = (t.plan.match(/\[Me\]/g) || []).length;
+  const open = localStorage.getItem('duet.planOpen') !== '0';
+  return `<details class="plan" ${open ? 'open' : ''} data-plan>
+    <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}
+      <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'action-plan.md')}">Edit</a>${btn}</summary>
+    <div class="md">${md(t.plan)}</div></details>`;
 }
 
 // ---------- artifacts ----------
@@ -672,6 +742,9 @@ document.addEventListener('click', async (e) => {
     await api(artUrl(state.task.id, 'links.md'), { method: 'PUT', body: { content: linksMarkdown(state.task) } });
     location.hash = artHref(state.task.id, 'links.md');
   }
+  if (act === 'mark-unread') return markUnread();
+  if (act === 'plan') { await api(`/api/tasks/${state.task.id}/plan`, { method: 'POST' }); toast(state.task.plan ? 'Re-planning…' : 'Planning…'); }
+  if (act === 'notify-toggle') return cycleBrowserNotify();
   if (act === 'compact') { await api(`/api/tasks/${state.task.id}/compact`, { method: 'POST' }); toast('Compacting…'); }
   if (act === 'fresh' && confirm('Start a fresh Claude session for this task?\n\nClaude writes a handoff summary first; your next message starts a new session from it. The old session is kept on disk.')) {
     await api(`/api/tasks/${state.task.id}/fresh`, { method: 'POST' }); toast('Writing handoff…');
@@ -758,11 +831,11 @@ function openJump() {
   draw(); input.focus();
 }
 function openNew() {
-  const o = openOverlay(`<div class="form"><strong>New task</strong>
-    <input id="nt-title" placeholder="Title" autocomplete="off">
-    <textarea id="nt-body" placeholder="What should Claude do? (Markdown)"></textarea>
+  const o = openOverlay(`<div class="form"><strong>New TODO</strong>
+    <input id="nt-title" placeholder="What do you need to do?  e.g. Get data for Jane's renewal" autocomplete="off">
+    <textarea id="nt-body" placeholder="Details, links, people, deadline… (Markdown, optional)"></textarea>
     <label>Working directory for Claude<input id="nt-cwd" value="${esc(localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
-    <label class="row"><input type="checkbox" id="nt-claude" checked> Start a Claude session on this task now</label>
+    <label class="row"><input type="checkbox" id="nt-claude" checked> Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></label>
     <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="create">Create <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
   const create = async () => {
     const title = $('#nt-title', o).value.trim();
@@ -782,6 +855,8 @@ function openNew() {
   });
   $('#nt-title', o).focus();
 }
+// Remember whether the action plan is expanded.
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-plan]')) try { localStorage.setItem('duet.planOpen', e.target.open ? '1' : '0'); } catch {} }, true);
 $('#jumpBtn').onclick = openJump;
 $('#newBtn').onclick = openNew;
 
@@ -993,6 +1068,36 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// ---------- browser notifications (plain browser mode only) ----------
+const NOTIFY_LABEL = { all: 'Notify: all replies', scheduled: 'Notify: scheduled only', off: 'Notify: off' };
+function browserNotifyPref() { try { return localStorage.getItem('duet.notify') || 'off'; } catch { return 'off'; } }
+function renderNotifyBtn() {
+  const b = $('#notifyBtn'); if (!b) return;
+  if (IS_ELECTRON || !('Notification' in window)) { b.style.display = 'none'; return; }
+  const pref = Notification.permission === 'denied' ? 'off' : browserNotifyPref();
+  b.textContent = `${pref === 'off' ? '🔕' : '🔔'} ${NOTIFY_LABEL[pref].replace('Notify: ', '')}`;
+  b.title = Notification.permission === 'denied' ? 'Notifications are blocked for this site in your browser settings' : 'Click to change desktop notifications';
+}
+async function cycleBrowserNotify() {
+  const order = ['all', 'scheduled', 'off'];
+  let next = order[(order.indexOf(browserNotifyPref()) + 1) % order.length];
+  if (next !== 'off' && Notification.permission !== 'granted') {
+    if ((await Notification.requestPermission()) !== 'granted') next = 'off';
+  }
+  try { localStorage.setItem('duet.notify', next); } catch {}
+  renderNotifyBtn(); toast(NOTIFY_LABEL[next]);
+}
+function browserNotify(info) {
+  if (IS_ELECTRON || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const pref = browserNotifyPref();
+  if (pref === 'off' || (pref === 'scheduled' && !info.scheduleId)) return;
+  if (attentive() && state.task?.id === info.taskId) return;
+  const title = info.scheduleId ? `Scheduled run ${info.error ? 'failed' : 'finished'}: ${info.scheduleTitle || info.taskTitle}`
+    : `${info.error ? 'Claude hit an error' : 'Claude replied'} · #${info.taskId} ${info.taskTitle}`;
+  const n = new Notification(title, { body: info.snippet || '', tag: `run-${info.taskId}-${info.commentId}` });
+  n.onclick = () => { window.focus(); location.hash = `#/t/${info.taskId}/c/${info.commentId}`; n.close(); };
+}
+
 // ---------- boot ----------
 window.addEventListener('hashchange', load);
 (async () => {
@@ -1000,6 +1105,8 @@ window.addEventListener('hashchange', load);
   await load();
   // Live refresh when files change on disk (from this UI, an editor, git, or an agent).
   const es = new EventSource('/api/events');
+  es.addEventListener('run-finished', (e) => { try { browserNotify(JSON.parse(e.data)); } catch {} });
+  renderNotifyBtn();
   es.onmessage = () => { if (!state.editingDesc && document.activeElement?.id !== 'title') load(); };
   setInterval(renderList, 60_000);
 })();
