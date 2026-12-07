@@ -5,6 +5,13 @@
   "type": "module",
   "description": "Local, file-system backed threaded task tracker",
   "scripts": {
-    "start": "node server.js"
-  }
+    "start": "electron .",
+    "server": "node server.js",
+    "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|\\\\.claude)($|/)\""
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.1"
+  },
+  "main": "electron/main.js"
 }

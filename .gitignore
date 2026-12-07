@@ -10,3 +10,5 @@ data/
 
 # Machine-specific preview launcher (absolute node path)
 .claude/launch.json
+node_modules/
+dist/

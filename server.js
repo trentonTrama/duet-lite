@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { verdict } from './hooks/policy.js';
+import { parseCron, nextRun, describeCron } from './lib/cron.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.resolve(process.env.DUET_DATA || path.join(ROOT, 'data'));
@@ -30,9 +31,11 @@ const PERMISSION_MODE = process.env.DUET_PERMISSION_MODE || 'auto';
 const USE_CHROME = process.env.DUET_CHROME !== '0';
 const EXTRA_ARGS = (process.env.DUET_CLAUDE_ARGS || '').split(/\s+/).filter(Boolean);
 const POLICY_FILE = path.join(ROOT, 'claude-policy.md');
+// Inside Electron, process.execPath is the Electron binary; ELECTRON_RUN_AS_NODE makes it act as plain Node.
+const NODE_CMD = process.versions.electron ? `ELECTRON_RUN_AS_NODE=1 "${process.execPath}"` : `"${process.execPath}"`;
 const HOOK_SETTINGS = JSON.stringify({
   hooks: {
-    PreToolUse: [{ matcher: 'mcp__.*', hooks: [{ type: 'command', command: `"${process.execPath}" "${path.join(ROOT, 'hooks', 'drafts-only.js')}"` }] }],
+    PreToolUse: [{ matcher: 'mcp__.*', hooks: [{ type: 'command', command: `${NODE_CMD} "${path.join(ROOT, 'hooks', 'drafts-only.js')}"` }] }],
   },
 });
 
@@ -54,7 +57,7 @@ function learnBlocked(tools = []) {
 function childEnv() {
   const env = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (/^(CLAUDE|CLAUDECODE|MCP_)/.test(k) || ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER'].includes(k)) continue;
+    if (/^(CLAUDE|CLAUDECODE|MCP_|ELECTRON_)/.test(k) || ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER'].includes(k)) continue;
     env[k] = v;
   }
   env.MCP_CONNECTION_NONBLOCKING = 'false'; // wait for MCP servers before the first turn
@@ -227,6 +230,7 @@ async function readTask(dir, withComments = true) {
     session: meta.session || null,
     contextTokens: meta.contextTokens || null, // "~6862" = estimate after compaction
     previousSessions: meta.previousSessions ? meta.previousSessions.split(',') : [],
+    schedule: meta.schedule || null,
     agent: run ? { running: true, activity: run.activity, queued: run.queue.length, started: run.started } : { running: false },
     env: lastEnv.get(id) || null,
     commentCount: comments.length,
@@ -253,7 +257,7 @@ async function writeTaskMeta(dir, mutate) {
   await writeAtomic(file, serializeDoc(meta, next.body !== undefined ? next.body : body));
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule }) {
   if (!title?.trim()) throw httpError(400, 'title is required');
   const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
   if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
@@ -267,6 +271,7 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
   const meta = {
     id, title: title.trim(), status: STATUSES.includes(status) ? status : 'open', author: USER,
     created: now, updated: now, claude: claude ? 'on' : 'off', cwd: workdir,
+    schedule: schedule || undefined, // set when a scheduled run created this task
   };
   await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
   if (claude) enqueue(id, { kind: 'start' });
@@ -555,6 +560,205 @@ function stopRun(taskId) {
   return true;
 }
 
+// ---------- scheduled tasks ----------
+// data/schedules/<0001-slug>/schedule.md  frontmatter (cron, target, …) + the prompt as body
+// data/schedules/<0001-slug>/runs.jsonl   one line per run: when, how it was triggered, what it created
+// The scheduler re-reads these files every tick, so hand edits take effect without a restart.
+const SCHEDULES = path.join(DATA, 'schedules');
+fs.mkdirSync(SCHEDULES, { recursive: true });
+const TARGETS = ['new-task', 'thread'];
+
+async function scheduleDirs() {
+  const entries = await fsp.readdir(SCHEDULES, { withFileTypes: true });
+  return entries.filter((e) => e.isDirectory() && /^\d+/.test(e.name)).map((e) => e.name).sort();
+}
+async function findScheduleDir(id) {
+  const num = String(parseInt(id, 10));
+  const hit = (await scheduleDirs()).find((d) => String(parseInt(d, 10)) === num);
+  return hit ? path.join(SCHEDULES, hit) : null;
+}
+
+async function readRuns(dir, limit = 25) {
+  let lines = [];
+  try { lines = (await fsp.readFile(path.join(dir, 'runs.jsonl'), 'utf8')).trim().split('\n').filter(Boolean); } catch { return []; }
+  const runs = lines.slice(-limit).reverse().map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  for (const r of runs) {
+    if (!r.task) continue;
+    const tdir = await findTaskDir(r.task);
+    if (!tdir) { r.taskMissing = true; continue; }
+    try {
+      const t = await readTask(tdir, false);
+      Object.assign(r, { taskTitle: t.title, taskStatus: t.status, running: t.agent.running, comments: t.commentCount });
+    } catch { /* ignore */ }
+  }
+  return runs;
+}
+
+async function readSchedule(dir, withRuns = false) {
+  const { meta, body } = parseDoc(await fsp.readFile(path.join(dir, 'schedule.md'), 'utf8'));
+  let cronError = null;
+  try { parseCron(meta.cron); } catch (e) { cronError = e.message; }
+  return {
+    id: meta.id || String(parseInt(path.basename(dir), 10)),
+    title: meta.title || path.basename(dir),
+    cron: meta.cron || '',
+    description: cronError ? `Invalid schedule: ${cronError}` : describeCron(meta.cron),
+    cronError,
+    enabled: meta.enabled !== 'false',
+    target: TARGETS.includes(meta.target) ? meta.target : 'new-task',
+    task: meta.task || null,
+    cwd: meta.cwd || DEFAULT_CWD,
+    prompt: body,
+    created: meta.created || null,
+    updated: meta.updated || null,
+    lastRun: meta.lastRun || null,
+    lastError: meta.lastError || null,
+    nextRun: meta.enabled !== 'false' && !cronError ? meta.nextRun || null : null,
+    dir: path.relative(DATA, dir),
+    ...(withRuns ? { runs: await readRuns(dir) } : {}),
+  };
+}
+
+async function listSchedules() {
+  const out = [];
+  for (const d of await scheduleDirs()) {
+    try { out.push(await readSchedule(path.join(SCHEDULES, d))); } catch { /* skip malformed */ }
+  }
+  return out;
+}
+
+async function writeScheduleMeta(dir, mutate) {
+  const file = path.join(dir, 'schedule.md');
+  const { meta, body } = parseDoc(await fsp.readFile(file, 'utf8'));
+  const next = mutate(meta, body) || {};
+  await writeAtomic(file, serializeDoc(meta, next.body !== undefined ? next.body : body));
+}
+
+async function validateSchedule({ title, cron, prompt, target, task, cwd }) {
+  if (title !== undefined && !String(title).trim()) throw httpError(400, 'title is required');
+  if (prompt !== undefined && !String(prompt).trim()) throw httpError(400, 'prompt is required');
+  if (cron !== undefined) {
+    try { parseCron(cron); } catch (e) { throw httpError(400, e.message); }
+    if (!nextRun(cron)) throw httpError(400, 'that schedule never fires');
+  }
+  if (target !== undefined && !TARGETS.includes(target)) throw httpError(400, `target must be one of ${TARGETS.join(', ')}`);
+  if (target === 'thread' && !(task && (await findTaskDir(task)))) throw httpError(400, 'pick an existing task to post into');
+  if (cwd !== undefined) {
+    const full = path.resolve(String(cwd).trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
+    if (!fs.existsSync(full)) throw httpError(400, `working directory does not exist: ${full}`);
+    return full;
+  }
+  return undefined;
+}
+
+async function createSchedule(input) {
+  const { title, cron, prompt, target = 'new-task', task, enabled = true } = input;
+  if (!title || !cron || !prompt) throw httpError(400, 'title, cron and prompt are required');
+  const cwd = await validateSchedule({ title, cron, prompt, target, task, cwd: input.cwd ?? '' });
+  const dirs = await scheduleDirs();
+  const id = String(dirs.reduce((max, d) => Math.max(max, parseInt(d, 10) || 0), 0) + 1);
+  const dir = path.join(SCHEDULES, `${id.padStart(4, '0')}-${slugify(title)}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const now = new Date();
+  await writeAtomic(path.join(dir, 'schedule.md'), serializeDoc({
+    id, title: title.trim(), cron: cron.trim(), enabled: enabled ? 'true' : 'false', target,
+    task: target === 'thread' ? String(parseInt(task, 10)) : undefined, cwd,
+    created: now.toISOString(), updated: now.toISOString(),
+    nextRun: enabled ? nextRun(cron, now)?.toISOString() : undefined,
+  }, prompt));
+  return readSchedule(dir, true);
+}
+
+async function updateSchedule(id, patch) {
+  const dir = await findScheduleDir(id);
+  if (!dir) throw httpError(404, 'schedule not found');
+  const current = await readSchedule(dir);
+  const target = patch.target ?? current.target;
+  const task = patch.task ?? current.task;
+  const cwd = await validateSchedule({ ...patch, target, task: target === 'thread' ? task : undefined });
+  await writeScheduleMeta(dir, (meta) => {
+    if (patch.title !== undefined) meta.title = String(patch.title).trim();
+    if (patch.cron !== undefined) meta.cron = String(patch.cron).trim();
+    if (patch.enabled !== undefined) meta.enabled = patch.enabled ? 'true' : 'false';
+    if (patch.target !== undefined) meta.target = patch.target;
+    if (target === 'thread') meta.task = String(parseInt(task, 10)); else delete meta.task;
+    if (cwd !== undefined) meta.cwd = cwd;
+    meta.updated = new Date().toISOString();
+    // Timing changed or re-enabled: next run counts from now (no catch-up for past slots).
+    if (patch.cron !== undefined || patch.enabled !== undefined) {
+      meta.nextRun = meta.enabled !== 'false' ? nextRun(meta.cron)?.toISOString() : undefined;
+    }
+    return patch.prompt !== undefined ? { body: patch.prompt } : undefined;
+  });
+  return readSchedule(dir, true);
+}
+
+async function deleteSchedule(id) {
+  const dir = await findScheduleDir(id);
+  if (!dir) throw httpError(404, 'schedule not found');
+  await fsp.rm(dir, { recursive: true, force: true });
+}
+
+const runLabel = (d) => d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+// trigger: 'manual' | 'scheduled' | 'catch-up'
+async function runSchedule(id, trigger = 'manual') {
+  const dir = await findScheduleDir(id);
+  if (!dir) throw httpError(404, 'schedule not found');
+  const s = await readSchedule(dir);
+  const at = new Date();
+  const record = { at: at.toISOString(), trigger };
+  try {
+    if (s.target === 'thread') {
+      const t = await addComment(s.task, { body: s.prompt, author: 'scheduler' });
+      Object.assign(record, { task: t.id, comment: t.comments.at(-1)?.id });
+    } else {
+      const t = await createTask({ title: `${s.title} · ${runLabel(at)}`, body: s.prompt, cwd: s.cwd, schedule: s.id });
+      record.task = t.id;
+    }
+  } catch (e) {
+    record.error = e.message;
+  }
+  await fsp.appendFile(path.join(dir, 'runs.jsonl'), JSON.stringify(record) + '\n');
+  await writeScheduleMeta(dir, (meta) => {
+    meta.lastRun = record.at;
+    if (record.error) meta.lastError = record.error; else delete meta.lastError;
+  });
+  console.log(`schedule #${s.id} "${s.title}" ran (${trigger})${record.error ? ` — error: ${record.error}` : ` → task #${record.task}`}`);
+  return record;
+}
+
+// Tick every 20s. Due schedules run once; a run missed while the server was down runs
+// once on startup ("catch-up"), never once per missed slot.
+const CATCH_UP_GRACE_MS = 2 * 60 * 1000;
+let ticking = false;
+async function tick() {
+  if (ticking) return;
+  ticking = true;
+  try {
+    const now = new Date();
+    for (const s of await listSchedules()) {
+      if (!s.enabled || s.cronError) continue;
+      const dir = path.join(DATA, s.dir);
+      if (!s.nextRun) {
+        await writeScheduleMeta(dir, (meta) => { meta.nextRun = nextRun(s.cron, now)?.toISOString(); });
+        continue;
+      }
+      const due = new Date(s.nextRun);
+      if (due > now) continue;
+      // Move nextRun forward before running so a slow run can't fire twice.
+      await writeScheduleMeta(dir, (meta) => { meta.nextRun = nextRun(s.cron, now)?.toISOString(); });
+      await runSchedule(s.id, now - due > CATCH_UP_GRACE_MS ? 'catch-up' : 'scheduled');
+    }
+  } catch (e) {
+    console.error('scheduler tick failed:', e);
+  } finally {
+    ticking = false;
+  }
+}
+setInterval(tick, 20_000);
+setTimeout(tick, 1500);
+
 // ---------- live updates (SSE) ----------
 const clients = new Set();
 let pending = null;
@@ -563,7 +767,7 @@ function broadcast() {
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
 try {
-  fs.watch(TASKS, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); });
+  for (const d of [TASKS, SCHEDULES]) fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); });
 } catch (e) {
   console.warn('fs.watch unavailable; live refresh disabled:', e.message);
 }
@@ -599,10 +803,33 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/meta' && req.method === 'GET') {
       return send(res, 200, { user: USER, statuses: STATUSES, dataDir: DATA, defaultCwd: DEFAULT_CWD, permissionMode: PERMISSION_MODE });
     }
+    let m;
     if (p === '/api/tasks' && req.method === 'GET') return send(res, 200, await listTasks());
+    if (p === '/api/cron' && req.method === 'GET') {
+      const expr = url.searchParams.get('expr') || '';
+      try {
+        parseCron(expr);
+        const next = []; let from = new Date();
+        for (let i = 0; i < 3; i++) { const n = nextRun(expr, from); if (!n) break; next.push(n.toISOString()); from = n; }
+        return send(res, 200, { valid: !!next.length, description: describeCron(expr), next, error: next.length ? null : 'never fires' });
+      } catch (e) { return send(res, 200, { valid: false, error: e.message }); }
+    }
+    if (p === '/api/schedules' && req.method === 'GET') return send(res, 200, await listSchedules());
+    if (p === '/api/schedules' && req.method === 'POST') return send(res, 201, await createSchedule(await readBody(req)));
+    if ((m = /^\/api\/schedules\/(\d+)$/.exec(p))) {
+      if (req.method === 'GET') {
+        const dir = await findScheduleDir(m[1]);
+        if (!dir) throw httpError(404, 'schedule not found');
+        return send(res, 200, await readSchedule(dir, true));
+      }
+      if (req.method === 'PATCH') return send(res, 200, await updateSchedule(m[1], await readBody(req)));
+      if (req.method === 'DELETE') { await deleteSchedule(m[1]); return send(res, 200, { deleted: true }); }
+    }
+    if ((m = /^\/api\/schedules\/(\d+)\/run$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await runSchedule(m[1], 'manual'));
+    }
     if (p === '/api/tasks' && req.method === 'POST') return send(res, 201, await createTask(await readBody(req)));
 
-    let m;
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
       if (req.method === 'GET') {
         const dir = await findTaskDir(m[1]);
@@ -658,9 +885,18 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`duet-lite → http://localhost:${PORT}`);
-  console.log(`data dir  → ${DATA}`);
-  console.log(`claude    → ${CLAUDE_BIN} (permission mode: ${PERMISSION_MODE}, chrome: ${USE_CHROME}, default cwd: ${DEFAULT_CWD})`);
-  console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed)`);
+// Resolves with the port once listening; rejects (e.g. EADDRINUSE) instead of crashing,
+// so the Electron shell can attach to an already-running duet-lite instead.
+export const ready = new Promise((resolve, reject) => {
+  server.once("error", reject);
+  server.listen(PORT, "127.0.0.1", () => {
+    const port = server.address().port;
+    console.log(`duet-lite → http://localhost:${port}`);
+    console.log(`data dir  → ${DATA}`);
+    console.log(`claude    → ${CLAUDE_BIN} (permission mode: ${PERMISSION_MODE}, chrome: ${USE_CHROME}, default cwd: ${DEFAULT_CWD})`);
+    console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed)`);
+    resolve(port);
+  });
 });
+// Plain `node server.js`: fail loudly on a port clash.
+if (!process.versions.electron) ready.catch((e) => { console.error(e.message); process.exit(1); });

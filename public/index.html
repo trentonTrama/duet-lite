@@ -124,6 +124,35 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .ctx.high { border-color: var(--s-blocked); color: var(--s-blocked); }
 .comment.system { background: none; border-style: dashed; }
 .comment.system > .md { color: var(--muted); font-size: 13px; }
+.sections { display: flex; border-bottom: 1px solid var(--line); }
+.sections a { flex: 1; text-align: center; padding: 9px 0; text-decoration: none; color: var(--muted); font-weight: 550; border-bottom: 2px solid transparent; }
+.sections a.on { color: var(--text); border-bottom-color: var(--accent); }
+.sections a span:not(:empty) { font-size: 11px; background: var(--accent-soft); color: var(--text); border-radius: 99px; padding: 0 6px; margin-left: 2px; }
+.sched-new { padding: 10px; border-bottom: 1px solid var(--line); }
+.sched-new .btn { width: 100%; justify-content: center; text-decoration: none; }
+.sched-form { display: flex; flex-direction: column; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; margin-top: 8px; }
+.sched-form > label, .sched-form fieldset > label:not(.row) { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.sched-form input:not([type=checkbox]):not([type=radio]), .sched-form textarea, .sched-form select { padding: 7px 8px; font-size: 14px; }
+.sched-form textarea { resize: vertical; }
+.sched-form fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.sched-form legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+.sched-form label.row { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; color: var(--text); flex-wrap: wrap; }
+.sched-when { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.cron-row { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.cron-row input { font-family: var(--mono) !important; font-size: 13px !important; width: 200px; }
+.cron-row input[readonly] { color: var(--muted); background: var(--sunk); }
+.sched-actions { display: flex; gap: 8px; align-items: center; }
+.sched-actions .spacer { flex: 1; }
+.sched-actions a.btn { text-decoration: none; }
+.sched-error { color: var(--s-blocked); background: var(--sunk); padding: 6px 10px; border-radius: 6px; font-size: 13px; margin-bottom: 8px; }
+.run-row { display: grid; grid-template-columns: 150px 80px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; font-size: 13px; }
+.run-row:last-child { border-bottom: none; }
+.run-row[href]:hover { background: var(--sunk); }
+.run-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.trigger { font-size: 11px; border-radius: 99px; padding: 0 7px; background: var(--sunk); text-align: center; }
+.trigger.manual { background: var(--accent-soft); }
+.trigger.catch-up { color: var(--s-in-progress); }
+@media (max-width: 760px) { .run-row { grid-template-columns: 1fr auto; } .run-row .trigger, .run-row > .muted:last-child { display: none; } }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 24px 0 14px; }
 .tabs a { padding: 7px 12px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500; }
 .tabs a:hover { color: var(--text); }
@@ -200,6 +229,10 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
     <button class="btn primary" id="newBtn">New task <kbd class="hide-sm" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">N</kbd></button>
   </header>
   <aside>
+    <nav class="sections" id="sections">
+      <a href="#/" data-sec="tasks">Tasks</a>
+      <a href="#/s" data-sec="schedules">Scheduled <span id="schedCount"></span></a>
+    </nav>
     <div class="filters">
       <input id="search" placeholder="Filter tasks…" autocomplete="off">
       <div class="chips" id="chips"></div>
@@ -310,11 +343,31 @@ function route() {
 const artHref = (id, name) => `#/t/${id}/a/${name.split('/').map(encodeURIComponent).join('/')}`;
 const artUrl = (id, name) => `/api/tasks/${id}/artifacts/${name.split('/').map(encodeURIComponent).join('/')}`;
 
+// #/s  schedule list   #/s/new  new schedule   #/s/3  one schedule
+function sroute() {
+  const m = /^#\/s(?:\/(\d+|new))?\/?$/.exec(location.hash);
+  return m ? { id: m[1] || null } : null;
+}
+
 async function load() {
   // Don't yank an in-progress edit out from under the user on a live refresh.
   if (state.artEdit) return;
+  const sr = sroute();
+  state.section = sr ? 'schedules' : 'tasks';
+  [state.tasks, state.schedules] = await Promise.all([api('/api/tasks'), api('/api/schedules')]);
+  if (sr) {
+    state.route = null; state.task = null;
+    if (sr.id && sr.id !== 'new') {
+      try { state.schedule = await api(`/api/schedules/${sr.id}`); } catch { state.schedule = null; }
+    } else state.schedule = null;
+    renderList();
+    // Keep unsaved form edits; still refresh the run history underneath.
+    if (state.schedDirty && state.schedFormId === (sr.id || 'new')) { renderRunHistory(); return; }
+    state.schedDirty = false;
+    renderSchedule(sr.id);
+    return;
+  }
   const r = route();
-  state.tasks = await api('/api/tasks');
   if (r) {
     try {
       const t = await api(`/api/tasks/${r.id}`);
@@ -362,6 +415,11 @@ function taskRow(t, extraClass = '') {
   </a>`;
 }
 function renderList() {
+  document.querySelectorAll('#sections a').forEach((a) => a.classList.toggle('on', a.dataset.sec === state.section));
+  const enabled = (state.schedules || []).filter((s) => s.enabled).length;
+  $('#schedCount').textContent = enabled ? enabled : '';
+  $('.filters').style.display = state.section === 'schedules' ? 'none' : '';
+  if (state.section === 'schedules') return renderScheduleList();
   const filters = ['active', 'all', ...state.meta.statuses];
   $('#chips').innerHTML = filters.map((f) => `<button class="chip ${state.statusFilter === f ? 'on' : ''}" data-f="${f}">${f === 'active' ? 'Active' : f === 'all' ? 'All' : STATUS_LABEL[f]}</button>`).join('');
   const list = visibleTasks();
@@ -409,7 +467,7 @@ function renderMain() {
       <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
-    <div class="meta"><span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta">${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -731,7 +789,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return openJump(); }
   const typing = e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.overlay')) return;
-  if (e.key === 'n') { e.preventDefault(); openNew(); }
+  if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
   if (e.key === 'j' || e.key === 'k') {
@@ -740,6 +798,198 @@ document.addEventListener('keydown', (e) => {
     const next = list[Math.max(0, Math.min(list.length - 1, i < 0 ? 0 : i + (e.key === 'j' ? 1 : -1)))];
     location.hash = `#/t/${next.id}`;
     document.querySelector(`#list [data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
+  }
+});
+
+// ---------- scheduled tasks ----------
+const until = (iso) => {
+  if (!iso) return '';
+  const s = (new Date(iso) - Date.now()) / 1000;
+  if (s < 60) return 'in under a minute';
+  if (s < 3600) return `in ${Math.round(s / 60)}m`;
+  if (s < 86400) return `in ${Math.round(s / 3600)}h`;
+  return `in ${Math.round(s / 86400)}d`;
+};
+const when = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+function renderScheduleList() {
+  const list = state.schedules || [];
+  const sel = sroute()?.id;
+  $('#list').innerHTML = `<div class="sched-new"><a class="btn primary" href="#/s/new">New schedule</a></div>` + (list.length
+    ? list.map((s) => `<a class="item ${sel === s.id ? 'sel' : ''}" href="#/s/${s.id}">
+        <div class="row"><span class="dot" style="background:${s.enabled ? (s.lastError ? 'var(--s-blocked)' : 'var(--s-done)') : 'var(--line)'}"></span><span class="title">${esc(s.title)}</span></div>
+        <div class="sub"><span>${esc(s.description)}</span><span>${s.enabled ? (s.nextRun ? `next ${until(s.nextRun)}` : '') : 'paused'}</span></div></a>`).join('')
+    : `<div class="empty">No schedules yet.<br>Schedules run a prompt for you automatically.</div>`);
+}
+
+// Map a cron expression to a friendly preset (and back).
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function cronToPreset(cron) {
+  const p = (cron || '').trim().split(/\s+/); const num = (s) => /^\d+$/.test(s);
+  const base = { preset: 'custom', time: '09:00', dow: '1', dom: '1', every: '30', cron };
+  if (p.length !== 5) return base;
+  const [mi, h, dom, mo, dow] = p;
+  const time = num(mi) && num(h) ? `${h.padStart(2, '0')}:${mi.padStart(2, '0')}` : base.time;
+  let m;
+  if ((m = /^\*\/(\d+)$/.exec(mi)) && [h, dom, mo, dow].every((x) => x === '*')) return { ...base, preset: 'minutes', every: m[1] };
+  if (num(mi) && [h, dom, mo, dow].every((x) => x === '*')) return { ...base, preset: 'hourly', time: `00:${mi.padStart(2, '0')}` };
+  if (num(mi) && num(h) && mo === '*') {
+    if (dom === '*' && dow === '*') return { ...base, preset: 'daily', time };
+    if (dom === '*' && dow === '1-5') return { ...base, preset: 'weekdays', time };
+    if (dom === '*' && num(dow)) return { ...base, preset: 'weekly', time, dow: String(Number(dow) % 7) };
+    if (num(dom) && dow === '*') return { ...base, preset: 'monthly', time, dom };
+  }
+  return base;
+}
+function presetToCron(f) {
+  const [h, mi] = (f.time || '09:00').split(':').map((x) => String(Number(x)));
+  switch (f.preset) {
+    case 'minutes': return `*/${Math.max(1, Number(f.every) || 30)} * * * *`;
+    case 'hourly': return `${mi} * * * *`;
+    case 'daily': return `${mi} ${h} * * *`;
+    case 'weekdays': return `${mi} ${h} * * 1-5`;
+    case 'weekly': return `${mi} ${h} * * ${f.dow}`;
+    case 'monthly': return `${mi} ${h} ${f.dom} * *`;
+    default: return f.cron;
+  }
+}
+
+function renderSchedule(id) {
+  const main = $('#main');
+  const isNew = !id || id === 'new';
+  if (!id) {
+    main.innerHTML = `<div class="welcome"><h1>Scheduled tasks</h1>
+      <p>Run a prompt automatically: a morning digest, a weekly report, a check every hour.</p>
+      <ul><li>Each run either creates a new task or posts into an existing task's thread, so Claude's answer, artifacts and links land where you can find them.</li>
+      <li>Use <b>Run now</b> any time to run it by hand.</li>
+      <li>Runs follow the same drafts-only rules: Claude prepares Slack/Jira/email drafts, never sends.</li>
+      <li>Schedules only fire while duet-lite is running. A run missed while it was closed happens once when it starts again.</li></ul>
+      <p><a class="btn primary" href="#/s/new">New schedule</a></p></div>`;
+    return;
+  }
+  const s = isNew ? { title: '', cron: '0 9 * * 1-5', prompt: '', target: 'new-task', cwd: localStorage.getItem('duet.cwd') || state.meta.defaultCwd, enabled: true, runs: [] } : state.schedule;
+  if (!s) { main.innerHTML = `<div class="welcome"><h1>Schedule not found</h1></div>`; return; }
+  state.schedFormId = isNew ? 'new' : s.id;
+  const f = cronToPreset(s.cron);
+  const opt = (v, label, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${label}</option>`;
+  const taskOptions = state.tasks.slice().sort((a, b) => Number(b.id) - Number(a.id))
+    .map((t) => opt(t.id, `#${t.id} ${esc(t.title)}`, s.task)).join('');
+  main.innerHTML = `<div class="task sched">
+    <div class="task-head">
+      <h1 style="font-size:20px">${isNew ? 'New schedule' : esc(s.title)}</h1>
+      ${isNew ? '' : `<button class="btn" data-act="sched-run">▶ Run now</button>`}
+    </div>
+    ${isNew ? '' : `<div class="meta">
+      <span>${s.enabled ? (s.nextRun ? `Next run <b>${when(s.nextRun)}</b> (${until(s.nextRun)})` : 'No upcoming run') : '<b>Paused</b>'}</span>
+      ${s.lastRun ? `<span>Last run ${ago(s.lastRun)}</span>` : '<span>Never run</span>'}
+      <code>${esc(s.dir)}/</code></div>
+      ${s.lastError ? `<div class="sched-error">Last run failed: ${esc(s.lastError)}</div>` : ''}`}
+    <form id="schedForm" class="sched-form" autocomplete="off">
+      <label>Name<input name="title" value="${esc(s.title)}" placeholder="Morning digest" required></label>
+      <fieldset><legend>When</legend>
+        <div class="sched-when">
+          <select name="preset">${opt('minutes', 'Every N minutes', f.preset)}${opt('hourly', 'Every hour', f.preset)}${opt('daily', 'Every day', f.preset)}${opt('weekdays', 'Weekdays', f.preset)}${opt('weekly', 'Every week', f.preset)}${opt('monthly', 'Every month', f.preset)}${opt('custom', 'Custom (cron)', f.preset)}</select>
+          <span data-for="minutes">every <input name="every" type="number" min="1" max="59" value="${esc(f.every)}" style="width:64px"> minutes</span>
+          <span data-for="weekly">on <select name="dow">${DAYS.map((d, i) => opt(i, d, f.dow)).join('')}</select></span>
+          <span data-for="monthly">on day <input name="dom" type="number" min="1" max="31" value="${esc(f.dom)}" style="width:64px"></span>
+          <span data-for="hourly">at minute <input name="minute" type="number" min="0" max="59" value="${Number(f.time.split(':')[1])}" style="width:64px"></span>
+          <span data-for="daily weekdays weekly monthly">at <input name="time" type="time" value="${esc(f.time)}"></span>
+        </div>
+        <label class="cron-row">cron <input name="cron" value="${esc(s.cron)}" spellcheck="false"></label>
+        <div class="cron-preview muted" id="cronPreview"></div>
+      </fieldset>
+      <label>Prompt for Claude<textarea name="prompt" rows="6" placeholder="Check my Slack mentions and Gmail from the last 24 hours and write a short digest as a Markdown artifact. Draft replies for anything urgent." required>${esc(s.prompt)}</textarea></label>
+      <fieldset><legend>Each run</legend>
+        <label class="row"><input type="radio" name="target" value="new-task" ${s.target !== 'thread' ? 'checked' : ''}> creates a new task</label>
+        <label class="row"><input type="radio" name="target" value="thread" ${s.target === 'thread' ? 'checked' : ''}> posts into an existing task's thread
+          <select name="task" ${s.target === 'thread' ? '' : 'disabled'}><option value="">Pick a task…</option>${taskOptions}</select></label>
+        <div class="muted">Posting into one thread keeps Claude's memory between runs (and grows its context). A new task each run starts clean.</div>
+      </fieldset>
+      <label data-target="new-task">Working directory<input name="cwd" value="${esc(s.cwd)}"></label>
+      <label class="row"><input type="checkbox" name="enabled" ${s.enabled ? 'checked' : ''}> Enabled</label>
+      <div class="sched-actions">
+        ${isNew ? '' : '<button type="button" class="btn ghost" data-act="sched-delete">Delete schedule</button>'}
+        <span class="spacer"></span>
+        <a class="btn" href="#/s">Cancel</a>
+        <button type="submit" class="btn primary">${isNew ? 'Create schedule' : 'Save changes'}</button>
+      </div>
+    </form>
+    ${isNew ? '' : `<h2 class="section">Run history</h2><div id="runHistory"></div>`}
+  </div>`;
+  syncScheduleForm(false);
+  renderRunHistory();
+}
+
+function renderRunHistory() {
+  const box = $('#runHistory'); const s = state.schedule;
+  if (!box || !s) return;
+  box.innerHTML = s.runs.length ? `<div class="art-list">${s.runs.map((r) => `
+    <a class="run-row" ${r.task && !r.taskMissing ? `href="#/t/${r.task}${r.comment ? `/c/${r.comment}` : ''}"` : ''}>
+      <span class="muted">${when(r.at)}</span>
+      <span class="trigger ${r.trigger}">${r.trigger}</span>
+      <span class="run-what">${r.error ? `<span style="color:var(--s-blocked)">Failed: ${esc(r.error)}</span>`
+        : r.taskMissing ? `<span class="muted">task #${r.task} deleted</span>`
+        : `${r.running ? '<span class="spin"></span>' : dot(r.taskStatus || 'open')} #${r.task} ${esc(r.taskTitle || '')}`}</span>
+      <span class="muted">${r.comments != null && !r.error ? `${r.comments} comment${r.comments === 1 ? '' : 's'}` : ''}</span>
+    </a>`).join('')}</div>` : '<div class="empty">No runs yet. Use Run now to try it.</div>';
+}
+
+let previewTimer = null;
+function syncScheduleForm(dirty = true) {
+  const form = $('#schedForm'); if (!form) return;
+  if (dirty) state.schedDirty = true;
+  const preset = form.preset.value;
+  form.querySelectorAll('[data-for]').forEach((el) => { el.style.display = el.dataset.for.split(' ').includes(preset) ? '' : 'none'; });
+  const thread = form.querySelector('input[name=target]:checked')?.value === 'thread';
+  form.task.disabled = !thread;
+  form.querySelector('[data-target=new-task]').style.display = thread ? 'none' : '';
+  if (preset !== 'custom') {
+    const time = preset === 'hourly' ? `00:${String(form.minute.value || 0).padStart(2, '0')}` : form.time.value;
+    form.cron.value = presetToCron({ preset, time, dow: form.dow.value, dom: form.dom.value, every: form.every.value });
+  }
+  form.cron.readOnly = preset !== 'custom';
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const r = await api(`/api/cron?expr=${encodeURIComponent(form.cron.value)}`);
+    const el = $('#cronPreview'); if (!el) return;
+    el.innerHTML = r.valid ? `<b>${esc(r.description)}</b> · next: ${r.next.map(when).join(' · ')}` : `<span style="color:var(--s-blocked)">${esc(r.error)}</span>`;
+  }, 150);
+}
+
+document.addEventListener('input', (e) => { if (e.target.closest('#schedForm')) syncScheduleForm(); });
+document.addEventListener('change', (e) => {
+  if (!e.target.closest('#schedForm')) return;
+  if (e.target.name === 'preset' && e.target.value === 'custom') $('#schedForm').cron.focus();
+  syncScheduleForm();
+});
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'schedForm') return;
+  e.preventDefault();
+  const f = e.target;
+  const body = {
+    title: f.title.value, cron: f.cron.value, prompt: f.prompt.value, enabled: f.enabled.checked,
+    target: f.querySelector('input[name=target]:checked').value, task: f.task.value || undefined, cwd: f.cwd.value,
+  };
+  try {
+    const isNew = state.schedFormId === 'new';
+    const s = await api(isNew ? '/api/schedules' : `/api/schedules/${state.schedFormId}`, { method: isNew ? 'POST' : 'PATCH', body });
+    state.schedDirty = false;
+    toast(isNew ? 'Schedule created' : 'Saved');
+    if (isNew) location.hash = `#/s/${s.id}`; else load();
+  } catch (err) { toast(err.message); }
+});
+document.addEventListener('click', async (e) => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'sched-run') {
+    try {
+      const r = await api(`/api/schedules/${state.schedule.id}/run`, { method: 'POST' });
+      if (r.error) toast(`Run failed: ${r.error}`); else toast(`Started run → task #${r.task}`);
+      load();
+    } catch (err) { toast(err.message); }
+  }
+  if (act === 'sched-delete' && confirm(`Delete the schedule "${state.schedule.title}"?\n\nTasks it already created are kept.`)) {
+    await api(`/api/schedules/${state.schedule.id}`, { method: 'DELETE' });
+    state.schedDirty = false; location.hash = '#/s';
   }
 });
 

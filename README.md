@@ -1,11 +1,28 @@
 # duet-lite
 
 A tiny local clone of a Duet-style threaded task view. Every task is a Claude Code CLI session.
-No database, no dependencies: just Node and the `claude` CLI.
+No database: everything is Markdown files. Runs as a macOS menu-bar app (Electron) or a plain Node server.
 
 ```bash
-node server.js          # → http://localhost:4317
+npm install
+npm start               # Electron app (window + menu-bar icon), data in ./data
+npm run server          # or: plain server only → http://localhost:4317
+npm run package         # build dist/duet-lite-darwin-arm64/duet-lite.app
 ```
+
+Requires the `claude` CLI, signed in (`claude` → `/login`).
+
+## Desktop app
+
+- The app runs the server inside itself and shows the UI in its own window. Links open in your browser.
+- **Closing the window keeps it running in the menu bar** (two-ring icon), so scheduled tasks keep firing.
+  Quit from the menu-bar icon or with ⌘Q.
+- Menu-bar icon: open, jump to Scheduled, reveal the data folder, **Launch at login**, quit.
+- Only one copy runs at a time. If `npm run server` is already on the port, the app attaches to it instead.
+- GUI apps don't get your shell's PATH, so the app borrows your login shell's PATH to find `claude`.
+- Data: `./data` with `npm start`; the packaged `.app` uses `~/Library/Application Support/duet-lite/data`.
+  Set `DUET_DATA` to point either at the same folder.
+- The `.app` is unsigned. The first time, right-click it in Finder and choose **Open**.
 
 ## How it works
 
@@ -31,6 +48,22 @@ It turns red when no MCP servers connected.
 > **claude.ai connectors (Slack, Jira, Gmail, …) need the CLI signed in with your claude.ai account.**
 > Run `claude` in a terminal and use `/login` if runs report "OAuth session expired",
 > then `claude mcp list` should show the `claude.ai …` servers.
+
+## Scheduled tasks
+
+The **Scheduled** tab in the sidebar runs a prompt for you automatically.
+
+- **When:** every N minutes, hourly, daily, weekdays, weekly, monthly, or any 5-field cron expression
+  (`minute hour day-of-month month day-of-week`, local time). The editor previews the next three runs.
+- **Each run** either **creates a new task** (titled with the run time, clean context each time) or
+  **posts the prompt into an existing task's thread** (Claude remembers earlier runs; context grows).
+- **Run now** runs it by hand any time. **Run history** links to each run's task or comment.
+- Runs use the same runner as everything else: auto mode, MCP connectors, artifacts, and **drafts only**.
+- Schedules fire only while duet-lite is running. A run missed while it was closed happens **once** at the
+  next start (marked `catch-up`), not once per missed slot.
+
+Stored as files: `data/schedules/0001-morning-digest/schedule.md` (settings in frontmatter, the prompt as the
+body) and `runs.jsonl` (one line per run). Editing `schedule.md` by hand takes effect on the next tick.
 
 ## Artifacts and links
 
