@@ -53,6 +53,19 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
   **Re-plan** asks Claude to update it from the thread so far; **Edit** opens it as an artifact.
   Uncheck "Have Claude plan it…" when creating a TODO to keep it a plain note. Use **Plan it** later.
 - Tasks created by a schedule are instructions for Claude, so they skip the TODO framing.
+- **The title is optional.** Leave it blank and the TODO is named from its description: a stand-in title
+  from your first sentence right away, then a short one from a fast, tool-free Haiku call (about 2 s, a
+  fraction of a cent). Claude starts planning once it's named. If you rename it first, your title wins.
+  `DUET_TITLE_MODEL` picks another model.
+
+## Voice
+
+- Press **V** (outside a text field) to start a TODO by voice: the form opens and dictation starts in the description.
+- Every comment and reply box has a mic button. Click it again, or post, to stop.
+- **Desktop app:** uses macOS Dictation (System Settings → Keyboard → Dictation), so it runs on-device
+  and the app needs no microphone permission. Press Done or Esc on the dictation popup, or leave the field, to finish.
+- **Browser:** uses the browser's speech recognition (Chrome, Edge, Safari) and asks for the microphone.
+  Firefox has none, so the button is hidden there.
 - **Comment on a task** → runs `claude -p "<comment>" --resume <session>`, so the whole thread is one Claude conversation.
 - Claude's reply is posted as a comment, threaded under the comment that triggered it.
 - Comments sent while Claude is busy are queued. **Stop** kills the run. Turn the **Claude** toggle off to leave plain notes.

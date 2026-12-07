@@ -248,6 +248,7 @@ async function readTask(dir, withComments = true) {
     dir: path.relative(DATA, dir),
     artifactsPath: artifactsDir(dir),
     todo: !meta.schedule,
+    titlePending: meta.titlePending === 'yes', // Claude is still naming this TODO
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
     ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir) } : {}),
   };
@@ -268,8 +269,42 @@ async function writeTaskMeta(dir, mutate) {
   await writeAtomic(file, serializeDoc(meta, next.body !== undefined ? next.body : body));
 }
 
+// ---------- titles for untitled TODOs ----------
+// A stand-in title from the description (first sentence, trimmed), used until Claude's title arrives.
+function provisionalTitle(body) {
+  const text = String(body).replace(/[#*_`>\[\]]/g, '').replace(/\s+/g, ' ').trim();
+  const first = (/^(.{8,}?[.!?])(\s|$)/.exec(text)?.[1] || text).replace(/[.!?]+$/, '');
+  return first.length > 60 ? `${first.slice(0, 57).replace(/\s+\S*$/, '')}…` : first;
+}
+
+// One fast, tool-free Haiku call (about 2s): no MCPs, skills, settings or saved session.
+function generateTitle(body) {
+  const prompt = `Write a short title for this TODO: at most 8 words, starting with a verb, no quotes, no trailing period. Reply with the title only.\n\nTODO:\n${String(body).slice(0, 4000)}`;
+  const args = ['-p', prompt, '--model', process.env.DUET_TITLE_MODEL || 'haiku', '--output-format', 'json',
+    '--strict-mcp-config', '--tools', '', '--disable-slash-commands', '--no-session-persistence', '--setting-sources', ''];
+  return new Promise((resolve) => {
+    let out = '';
+    let proc;
+    try { proc = spawn(CLAUDE_BIN, args, { cwd: os.tmpdir(), env: childEnv(), stdio: ['ignore', 'pipe', 'ignore'] }); }
+    catch { return resolve(null); }
+    const timer = setTimeout(() => proc.kill('SIGTERM'), 30000);
+    proc.stdout.on('data', (d) => { out += d; });
+    proc.on('error', () => { clearTimeout(timer); resolve(null); });
+    proc.on('close', () => {
+      clearTimeout(timer);
+      try {
+        const r = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+        const t = !r.is_error && String(r.result || '').split('\n')[0].replace(/^["'“]|["'”.]$/g, '').trim();
+        resolve(t && t.length <= 120 ? t : null);
+      } catch { resolve(null); }
+    });
+  });
+}
+
 async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule }) {
-  if (!title?.trim()) throw httpError(400, 'title is required');
+  const untitled = !title?.trim();
+  if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
+  if (untitled) title = provisionalTitle(body);
   const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
   if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
   const dirs = await taskDirs();
@@ -284,9 +319,23 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     created: now, updated: now, claude: claude ? 'on' : 'off', cwd: workdir,
     schedule: schedule || undefined, // set when a scheduled run created this task
   };
+  if (untitled) meta.titlePending = 'yes';
   await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
-  if (claude) enqueue(id, { kind: 'start' });
+  if (untitled) {
+    // Name it first (so Claude's plan and notifications use the real title), then start Claude.
+    nameTask(dir, meta.title, body).finally(() => { if (claude) enqueue(id, { kind: 'start' }); });
+  } else if (claude) enqueue(id, { kind: 'start' });
   return readTask(dir);
+}
+
+async function nameTask(dir, provisional, body) {
+  const generated = await generateTitle(body);
+  await writeTaskMeta(dir, (meta) => {
+    delete meta.titlePending;
+    // Keep your own edit if you renamed it while Claude was thinking.
+    if (generated && meta.title === provisional) meta.title = generated;
+  }).catch(() => {});
+  broadcast();
 }
 
 async function updateTask(id, patch) {

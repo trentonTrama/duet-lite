@@ -226,6 +226,12 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .task { padding: 16px 16px 60px; }
   .hide-sm { display: none; }
 }
+  .mic { display: inline-flex; align-items: center; gap: 5px; }
+  .mic.on { color: #fff; background: var(--accent); border-color: var(--accent); animation: micpulse 1.4s ease-in-out infinite; }
+  @keyframes micpulse { 50% { box-shadow: 0 0 0 4px var(--accent-soft); } }
+  .voice-field { position: relative; }
+  .voice-field textarea { width: 100%; padding-bottom: 34px; }
+  .voice-field .mic { position: absolute; right: 8px; bottom: 10px; }
   .plan { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel, #fff); }
   .plan.empty { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }
   .plan summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
@@ -481,6 +487,8 @@ function renderList() {
 
 // ---------- main ----------
 function renderMain() {
+  // Re-rendering would replace the field you're dictating into and cut dictation off: wait until it ends.
+  if (voice.key && voice.key !== 'new') { state.renderPending = true; return; }
   const main = $('#main');
   const t = state.task;
   if (!t) {
@@ -515,7 +523,7 @@ function renderMain() {
   main.innerHTML = `<div class="task">
     <div class="task-head">
       <span class="id">#${t.id}</span>
-      <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>
+      <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>${t.titlePending ? '<span class="muted" style="font-size:12px">Claude is naming it…</span>' : ''}
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
@@ -546,6 +554,73 @@ function renderMain() {
     : renderLinks(t)}
   </div>`;
   restoreDrafts();
+}
+
+// ---------- voice ----------
+// Electron: macOS Dictation (on-device, via the native "Start Dictation" action).
+// Browsers: the Web Speech API (Chrome, Edge, Safari). Firefox has neither, so no mic button there.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const NATIVE_DICTATION = IS_ELECTRON && !!window.duet?.dictate;
+const VOICE_OK = NATIVE_DICTATION || (!IS_ELECTRON && !!SR);
+const voice = { key: null, target: null, rec: null };
+const MIC_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg>';
+
+function micBtn(target, key, labelled = false) {
+  if (!VOICE_OK) return '';
+  const on = voice.key === key;
+  return `<button type="button" class="btn ghost mic ${on ? 'on' : ''}" data-act="voice" data-target="${esc(target)}" data-vkey="${esc(key)}"
+    title="${NATIVE_DICTATION ? 'Dictate (macOS Dictation)' : 'Dictate'}">${MIC_SVG}${labelled ? `<span>${on ? 'Listening…' : 'Dictate'}</span>` : ''}</button>`;
+}
+function markMic(key, on) {
+  document.querySelectorAll(`.mic[data-vkey="${CSS.escape(key)}"]`).forEach((b) => {
+    b.classList.toggle('on', on);
+    const label = b.querySelector('span'); if (label) label.textContent = on ? 'Listening…' : 'Dictate';
+  });
+}
+function startVoice(target, key) {
+  if (voice.key === key) return stopVoice();
+  stopVoice();
+  const field = $(target);
+  if (!field) return;
+  voice.key = key; voice.target = target;
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+  markMic(key, true);
+  if (NATIVE_DICTATION) {
+    // macOS types straight into the focused field. Dictation ends when you press Done/Esc or leave the field.
+    field.addEventListener('blur', () => { if (voice.key === key) stopVoice(); }, { once: true });
+    window.duet.dictate();
+    return;
+  }
+  const rec = new SR();
+  rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  const base = field.value && !/\s$/.test(field.value) ? `${field.value} ` : field.value;
+  let finalText = '';
+  rec.onresult = (e) => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
+    }
+    const f = $(voice.target || target);
+    if (f) { f.value = base + finalText + interim; f.scrollTop = f.scrollHeight; }
+  };
+  rec.onerror = (e) => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Microphone access is blocked for this page');
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') toast(`Dictation stopped: ${e.error}`);
+  };
+  rec.onend = () => { if (voice.rec === rec) stopVoice(); };
+  voice.rec = rec;
+  try { rec.start(); } catch (err) { toast(`Dictation failed: ${err.message}`); stopVoice(); }
+}
+// Keep focus in the field when the mic is clicked, so clicking it again stops dictation instead of restarting it.
+document.addEventListener('mousedown', (e) => { if (e.target.closest('.mic')) e.preventDefault(); });
+function stopVoice() {
+  if (!voice.key) return;
+  const { key, rec } = voice;
+  voice.key = null; voice.target = null; voice.rec = null;
+  try { rec?.stop(); } catch {}
+  markMic(key, false);
+  if (state.renderPending) { state.renderPending = false; renderMain(); }
 }
 
 // ---------- action plan (TODOs) ----------
@@ -665,6 +740,7 @@ function composer(key, placeholder, inline = false) {
   return `<div class="composer ${inline ? 'inline' : ''}" data-key="${key}">
     <textarea placeholder="${esc(placeholder)}" data-key="${key}"></textarea>
     <div class="bar">${avatar(state.meta.user)}<span>${esc(state.meta.user)}</span><span class="spacer"></span>
+      ${micBtn(`.composer textarea[data-key="${key}"]`, key)}
       ${inline ? '<button class="btn ghost" data-act="cancel-reply">Cancel</button>' : ''}
       <button class="btn primary" data-act="post" data-key="${key}">${inline ? 'Reply' : state.task?.claude ? 'Send' : 'Comment'}</button></div></div>`;
 }
@@ -708,7 +784,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   if (b.classList.contains('chip')) { state.statusFilter = b.dataset.f; return renderList(); }
   const act = b.dataset.act;
-  if (act === 'post') return post(b.dataset.key);
+  if (act === 'post') { stopVoice(); return post(b.dataset.key); }
   if (act === 'reply') {
     saveDrafts(); state.replyTo = b.dataset.cid; renderMain();
     document.querySelector(`.composer textarea[data-key="reply:${b.dataset.cid}"]`)?.focus();
@@ -742,6 +818,7 @@ document.addEventListener('click', async (e) => {
     await api(artUrl(state.task.id, 'links.md'), { method: 'PUT', body: { content: linksMarkdown(state.task) } });
     location.hash = artHref(state.task.id, 'links.md');
   }
+  if (act === 'voice') return startVoice(b.dataset.target, b.dataset.vkey);
   if (act === 'mark-unread') return markUnread();
   if (act === 'plan') { await api(`/api/tasks/${state.task.id}/plan`, { method: 'POST' }); toast(state.task.plan ? 'Re-planning…' : 'Planning…'); }
   if (act === 'notify-toggle') return cycleBrowserNotify();
@@ -793,7 +870,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'artEdit' && e.key === 'Escape' && state.artEdit.value === state.art?.content) { state.artEdit = null; renderMain(); }
   if (e.target.id === 'title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'title' && e.key === 'Escape') { e.target.textContent = state.task.title; e.target.blur(); }
-  if (e.target.matches('.composer textarea') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); post(e.target.dataset.key); }
+  if (e.target.matches('.composer textarea') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); stopVoice(); post(e.target.dataset.key); }
   if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('reply:')) { state.replyTo = null; renderMain(); }
 });
 $('#search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
@@ -830,16 +907,18 @@ function openJump() {
   pal.addEventListener('click', (e) => { if (e.target.closest('.item')) closeOverlay(); });
   draw(); input.focus();
 }
-function openNew() {
+function openNew(withVoice = false) {
   const o = openOverlay(`<div class="form"><strong>New TODO</strong>
-    <input id="nt-title" placeholder="What do you need to do?  e.g. Get data for Jane's renewal" autocomplete="off">
-    <textarea id="nt-body" placeholder="Details, links, people, deadline… (Markdown, optional)"></textarea>
+    <input id="nt-title" placeholder="Title — optional, Claude names it from the description" autocomplete="off">
+    <div class="voice-field"><textarea id="nt-body" placeholder="What do you need to do? Details, links, people, deadline… (Markdown)"></textarea>
+      ${micBtn('#nt-body', 'new', true)}</div>
     <label>Working directory for Claude<input id="nt-cwd" value="${esc(localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
     <label class="row"><input type="checkbox" id="nt-claude" checked> Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></label>
     <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="create">Create <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
   const create = async () => {
+    stopVoice();
     const title = $('#nt-title', o).value.trim();
-    if (!title) return $('#nt-title', o).focus();
+    if (!title && !$('#nt-body', o).value.trim()) return $('#nt-body', o).focus();
     const cwd = $('#nt-cwd', o).value.trim();
     try {
       const t = await api('/api/tasks', { method: 'POST', body: { title, body: $('#nt-body', o).value, cwd, claude: $('#nt-claude', o).checked } });
@@ -848,12 +927,13 @@ function openNew() {
     }
     catch (e) { toast(e.message); }
   };
-  o.addEventListener('click', (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'cancel') closeOverlay(); if (x === 'create') create(); });
+  o.addEventListener('click', (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'cancel') { stopVoice(); closeOverlay(); } if (x === 'create') create(); });
   o.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeOverlay();
+    if (e.key === 'Escape') { stopVoice(); closeOverlay(); }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || e.target.id === 'nt-title')) { e.preventDefault(); create(); }
   });
-  $('#nt-title', o).focus();
+  if (withVoice) startVoice('#nt-body', 'new');
+  else $('#nt-title', o).focus();
 }
 // Remember whether the action plan is expanded.
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-plan]')) try { localStorage.setItem('duet.planOpen', e.target.open ? '1' : '0'); } catch {} }, true);
@@ -864,6 +944,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return openJump(); }
   const typing = e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.overlay')) return;
+  if (e.key === 'v' && VOICE_OK && state.section !== 'schedules') { e.preventDefault(); return openNew(true); }
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }

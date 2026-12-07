@@ -1,6 +1,6 @@
 // Electron shell for duet-lite: runs the server in-process, shows the UI in a window,
 // and lives in the menu bar so scheduled tasks keep firing when the window is closed.
-import { app, BrowserWindow, Tray, Menu, Notification, nativeImage, shell, dialog } from 'electron';
+import { app, BrowserWindow, Tray, Menu, Notification, nativeImage, shell, dialog, ipcMain } from 'electron';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -57,7 +57,7 @@ function createWindow(hash = '') {
     trafficLightPosition: { x: 18, y: 17 },
     backgroundColor: '#fbfaf8',
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(HERE, 'preload.cjs') },
   });
   win.loadURL(`${baseUrl}/${hash}`);
   win.once('ready-to-show', () => win.show());
@@ -198,6 +198,15 @@ function appMenu() {
     { role: 'windowMenu' },
   ]));
 }
+
+// Voice input: macOS Dictation types into whatever field has focus (on-device; no mic permission for us).
+// Same as Edit → Start Dictation… or pressing the Dictation key.
+ipcMain.handle('duet:dictate', (e) => {
+  if (process.platform !== 'darwin') return false;
+  if (!win || e.sender !== win.webContents) return false;
+  Menu.sendActionToFirstResponder('startDictation:');
+  return true;
+});
 
 app.on('second-instance', () => createWindow());
 app.on('activate', () => createWindow());
