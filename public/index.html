@@ -216,8 +216,8 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .avatar.claude { background: var(--accent) !important; }
 .cost { font: 11px var(--mono); }
 .form label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-.form label.row { flex-direction: row; align-items: center; gap: 6px; color: var(--text); font-size: 13px; }
-.form label.row input { width: auto; }
+.form label.row { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--text); font-size: 13px; }
+.form label.row input { width: auto; margin-top: 3px; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; font-size: 13px; z-index: 20; }
 
 @media (max-width: 760px) {
@@ -232,6 +232,21 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .voice-field { position: relative; }
   .voice-field textarea { width: 100%; padding-bottom: 34px; }
   .voice-field .mic { position: absolute; right: 8px; bottom: 10px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qa { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
+  .qa:hover { border-color: var(--accent); color: var(--accent); }
+  .qa.more { color: var(--muted); }
+  .qa kbd { font-size: 10px; }
+  .task-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 12px; }
+  .task-actions .btn { font-size: 12px; }
+  .pal-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; }
+  .act-row .num { display: inline-block; width: 16px; color: var(--muted); font-size: 12px; }
+  .act-manage { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow: auto; }
+  .act-line { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; }
+  .act-line:hover { background: var(--sunk); }
+  .form select { padding: 7px; }
+  .pal-foot .spacer, .act-line .spacer { flex: 1; }
+  .plan.lessons { border-color: var(--accent-soft); }
   .plan { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel, #fff); }
   .plan.empty { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }
   .plan summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
@@ -258,6 +273,7 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
       <a href="#/s" data-sec="schedules">Scheduled <span id="schedCount"></span></a>
     </nav>
     <div class="filters">
+      <div class="quick" id="quick"></div>
       <input id="search" placeholder="Filter tasks…" autocomplete="off">
       <div class="chips" id="chips"></div>
     </div>
@@ -379,9 +395,12 @@ function sroute() {
 async function load() {
   // Don't yank an in-progress edit out from under the user on a live refresh.
   if (state.artEdit) return;
+  // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
+  const run = /^#\/run\/(\d+)$/.exec(location.hash);
+  if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
   const sr = sroute();
   state.section = sr ? 'schedules' : 'tasks';
-  [state.tasks, state.schedules] = await Promise.all([api('/api/tasks'), api('/api/schedules')]);
+  [state.tasks, state.schedules, state.actions] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions')]);
   if (sr) {
     state.route = null; state.task = null;
     if (sr.id && sr.id !== 'new') {
@@ -475,6 +494,7 @@ function renderList() {
   $('#schedCount').textContent = enabled ? enabled : '';
   $('.filters').style.display = state.section === 'schedules' ? 'none' : '';
   if (state.section === 'schedules') return renderScheduleList();
+  renderQuick();
   const unreadCount = state.tasks.filter((t) => t.unread > 0).length;
   const filters = ['active', 'unread', 'all', ...state.meta.statuses];
   const label = (f) => f === 'active' ? 'Active' : f === 'all' ? 'All' : f === 'unread' ? `Unread${unreadCount ? ` ${unreadCount}` : ''}` : STATUS_LABEL[f];
@@ -494,6 +514,7 @@ function renderMain() {
   if (!t) {
     main.innerHTML = `<div class="welcome"><h1>${route() ? 'Task not found' : 'Pick a task'}</h1>
       <ul><li><kbd>⌘K</kbd> jump to any task by number or title</li><li><kbd>N</kbd> new TODO — Claude reviews it, plans how it can help, and does the safe groundwork</li>
+      <li><kbd>A</kbd> actions — one-click prompts like “After a meeting” (then <kbd>1</kbd>–<kbd>9</kbd>)</li><li><kbd>V</kbd> new TODO by voice</li>
       <li><kbd>J</kbd>/<kbd>K</kbd> next / previous task</li><li><kbd>C</kbd> comment on the open task</li>
       <li><kbd>⌘↵</kbd> post comment</li><li>Type <code>#12</code> in a comment to link task 12</li></ul>
       <p style="font-size:12px">Everything lives as Markdown files under <code>${esc(state.meta.dataDir || 'data/')}</code></p></div>`;
@@ -527,7 +548,7 @@ function renderMain() {
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
-    <div class="meta">${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta">${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${t.from}" style="color:var(--accent)">↳ follow-up of #${t.from}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -538,9 +559,11 @@ function renderMain() {
       <label class="toggle"><input type="checkbox" id="claudeToggle" ${t.claude ? 'checked' : ''}> Claude</label>
     </div>
     ${t.env ? envLine(t.env) : ''}
+    ${t.claude ? taskActionsRow(t) : ''}
     ${state.editingDesc
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
+    ${t.status === 'done' ? lessonsPanel(t) : ''}
     ${t.todo && t.claude ? planPanel(t) : ''}
     <nav class="tabs">
       <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${t.comments.length}</span></a>
@@ -621,6 +644,168 @@ function stopVoice() {
   try { rec?.stop(); } catch {}
   markMic(key, false);
   if (state.renderPending) { state.renderPending = false; renderMain(); }
+}
+
+// ---------- wrap-up & lessons learned ----------
+function openWrapUp() {
+  const t = state.task;
+  const worked = !!(t.session || t.previousSessions.length);
+  let done = false;
+  const o = openOverlay(`<div class="form"><strong>Wrap up #${t.id} · ${esc(t.title)}</strong>
+    <div class="voice-field"><textarea id="wu-notes" placeholder="Final notes to keep with this TODO (optional): how it turned out, what you sent, what Claude got wrong or should do differently…"></textarea>
+      ${micBtn('#wu-notes', 'wrapup', true)}</div>
+    <label class="row"><input type="checkbox" id="wu-lessons" ${worked ? 'checked' : 'disabled'}><span>Ask Claude for <b>lessons learned</b>: how it could have helped better on this TODO${worked ? '' : ' <span class="muted">(Claude never worked on it)</span>'}</span></label>
+    <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="done">Mark done <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
+  o.onClose = () => { if (!done) renderMain(); }; // put the status menu back
+  const submit = async () => {
+    stopVoice();
+    try {
+      const r = await api(`/api/tasks/${t.id}/wrap-up`, { method: 'POST', body: { notes: $('#wu-notes', o).value, lessons: $('#wu-lessons', o).checked } });
+      done = true; closeOverlay();
+      toast(r.lessonsQueued ? 'Done · Claude is writing lessons learned' : 'Marked done');
+      load();
+    } catch (e) { toast(e.message); }
+  };
+  o.addEventListener('click', (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'cancel') closeOverlay(); if (x === 'done') submit(); });
+  o.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeOverlay();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(); }
+  });
+  $('#wu-notes', o).focus();
+}
+
+function lessonsPanel(t) {
+  const worked = !!(t.session || t.previousSessions.length);
+  if (!t.lessons) {
+    if (t.agent.running) return '<div class="plan empty"><span class="muted">Claude is writing lessons learned…</span></div>';
+    return worked ? `<div class="plan empty"><span class="muted">No lessons learned yet.</span><span class="spacer"></span><button class="btn ghost" data-act="ask-lessons">Ask Claude for lessons learned</button></div>` : '';
+  }
+  return `<details class="plan lessons" open><summary><b>Lessons learned</b><span class="muted">how Claude could have helped better</span>
+    <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'lessons-learned.md')}">Edit</a></summary>
+    <div class="md">${md(t.lessons)}</div></details>`;
+}
+
+// ---------- actions (one-click prompts) ----------
+const newActions = () => (state.actions || []).filter((a) => a.where === 'new');
+const taskActions = () => (state.actions || []).filter((a) => a.where === 'task');
+const actionLabel = (id) => { const a = (state.actions || []).find((x) => x.id === id); return a ? `${a.icon} ${a.title}` : '⚡ action'; };
+
+function renderQuick() {
+  const box = $('#quick'); if (!box) return;
+  box.innerHTML = newActions().map((a) => `<button class="qa" data-act="run-action" data-aid="${a.id}" title="${esc(a.title)}${a.ask ? ' — asks for details first' : ''}">${esc(a.icon)} ${esc(a.title)}</button>`).join('')
+    + `<button class="qa more" data-act="actions" title="All actions (A)">⚡ <kbd>A</kbd></button>`;
+}
+function taskActionsRow(t) {
+  const list = taskActions();
+  return `<div class="task-actions">${list.map((a) => `<button class="btn ghost" data-act="run-action" data-aid="${a.id}" ${t.agent.running ? 'title="Queued behind the current run"' : ''}>${esc(a.icon)} ${esc(a.title)}</button>`).join('')}
+    <button class="btn ghost" data-act="manage-actions" title="Add or edit actions">＋</button></div>`;
+}
+
+function startAction(id) {
+  const a = (state.actions || []).find((x) => x.id === id);
+  if (!a) return;
+  if (a.where === 'task' && !state.task) return toast(`"${a.title}" runs on a TODO: open one first`);
+  if (!a.ask) return runAction(a, '');
+  const o = openOverlay(`<div class="form"><strong>${esc(a.icon)} ${esc(a.title)}${a.where === 'task' ? ` <span class="muted">on #${state.task.id}</span>` : ''}</strong>
+    <div class="voice-field"><textarea id="ra-details" placeholder="${esc(a.ask)}"></textarea>${micBtn('#ra-details', 'action', true)}</div>
+    <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="run">Run <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
+  const go = () => { stopVoice(); const d = $('#ra-details', o).value; closeOverlay(); runAction(a, d); };
+  o.addEventListener('click', (e) => { const x = e.target.closest('[data-x]')?.dataset.x; if (x === 'cancel') closeOverlay(); if (x === 'run') go(); });
+  o.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeOverlay();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); go(); }
+  });
+  $('#ra-details', o).focus();
+}
+async function runAction(a, details) {
+  try {
+    const r = await api(`/api/actions/${a.id}/run`, { method: 'POST', body: { task: a.where === 'task' ? state.task.id : undefined, details } });
+    if (a.where === 'new') { toast(`${a.icon} ${a.title} → new TODO #${r.task}`); location.hash = `#/t/${r.task}`; }
+    else { toast(`${a.icon} ${a.title} → sent to Claude`); load(); }
+  } catch (e) { toast(e.message); }
+}
+
+function openActionPalette() {
+  const o = openOverlay(`<input placeholder="Run an action — type to filter, 1–9 to pick…" autocomplete="off"><div class="palette"></div>
+    <div class="pal-foot"><span class="muted">${state.task ? `TODO actions run on #${state.task.id}` : 'Open a TODO to use TODO actions'}</span><span class="spacer"></span><button class="btn ghost" data-x="manage">Manage actions</button></div>`);
+  const input = $('input', o), pal = $('.palette', o);
+  let active = 0, results = [];
+  const usable = (a) => a.where === 'new' || !!state.task;
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    results = (state.actions || []).filter((a) => usable(a) && (!q || a.title.toLowerCase().includes(q)));
+    active = Math.min(active, Math.max(0, results.length - 1));
+    pal.innerHTML = results.map((a, i) => `<div class="item act-row ${i === active ? 'active' : ''}" data-i="${i}">
+        <div class="row"><span class="num">${i < 9 ? i + 1 : ''}</span><span class="title">${esc(a.icon)} ${esc(a.title)}</span><span class="muted" style="margin-left:auto;font-size:12px">${a.where === 'new' ? 'new TODO' : `on #${state.task.id}`}</span></div>
+        <div class="sub"><span>${esc(a.prompt.split('\n')[0].slice(0, 110))}</span></div></div>`).join('')
+      || '<div class="empty">No actions. Use Manage actions to add one.</div>';
+  };
+  const pick = (i) => { const a = results[i]; if (!a) return; closeOverlay(); startAction(a.id); };
+  input.addEventListener('input', () => { active = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(active + 1, results.length - 1); draw(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(active - 1, 0); draw(); }
+    if (e.key === 'Enter') { e.preventDefault(); pick(active); }
+    if (/^[1-9]$/.test(e.key) && !input.value) { e.preventDefault(); pick(Number(e.key) - 1); }
+    if (e.key === 'Escape') closeOverlay();
+  });
+  o.addEventListener('click', (e) => {
+    const row = e.target.closest('.act-row'); if (row) return pick(Number(row.dataset.i));
+    if (e.target.closest('[data-x=manage]')) openActionManager();
+  });
+  draw(); input.focus();
+}
+
+function openActionManager(editId = null) {
+  const list = state.actions || [];
+  const a = editId === 'new' ? { title: '', icon: '⚡', where: 'new', ask: '', prompt: '', cwd: '' } : list.find((x) => x.id === editId);
+  if (!a) {
+    const o = openOverlay(`<div class="form"><strong>Actions</strong>
+      <div class="muted">One-click prompts. <b>New TODO</b> actions create a TODO that Claude plans and works; <b>On this TODO</b> actions post the prompt into the open TODO's thread. Stored as Markdown in <code>${esc(state.meta.dataDir || 'data')}/actions/</code>.</div>
+      <div class="act-manage">${list.map((x) => `<div class="act-line"><span>${esc(x.icon)} <b>${esc(x.title)}</b> <span class="muted">· ${x.where === 'new' ? 'new TODO' : 'on this TODO'}${x.ask ? ' · asks first' : ''}</span></span><span class="spacer"></span>
+        <button class="btn ghost" data-edit="${x.id}">Edit</button></div>`).join('') || '<div class="empty">No actions yet.</div>'}</div>
+      <div class="bar"><button class="btn" data-x="close">Close</button><button class="btn primary" data-edit="new">New action</button></div></div>`);
+    o.addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-edit]')?.dataset.edit; if (ed) return openActionManager(ed);
+      if (e.target.closest('[data-x=close]')) closeOverlay();
+    });
+    o.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+    return;
+  }
+  const isNew = editId === 'new';
+  const o = openOverlay(`<form class="form" id="actForm" autocomplete="off"><strong>${isNew ? 'New action' : `Edit ${esc(a.title)}`}</strong>
+    <div style="display:flex;gap:8px"><label style="width:70px">Icon<input name="icon" value="${esc(a.icon)}" maxlength="4"></label>
+      <label style="flex:1">Button label<input name="title" value="${esc(a.title)}" placeholder="After a meeting" required></label></div>
+    <label>Runs as
+      <select name="where"><option value="new" ${a.where === 'new' ? 'selected' : ''}>A new TODO (Claude plans and works it)</option>
+      <option value="task" ${a.where === 'task' ? 'selected' : ''}>A message on the open TODO</option></select></label>
+    <label>Prompt for Claude<textarea name="prompt" rows="8" required placeholder="Find the meeting I just had, gather the notes, list decisions and my action items, add a TODO for each, and draft a follow-up email.">${esc(a.prompt)}</textarea></label>
+    <label>Ask me first (optional)<input name="ask" value="${esc(a.ask)}" placeholder="Which meeting? (blank = the one that just ended)"></label>
+    <label data-new>Working directory (optional)<input name="cwd" value="${esc(a.cwd && a.cwd !== state.meta.defaultCwd ? a.cwd : '')}" placeholder="${esc(state.meta.defaultCwd || '')}"></label>
+    <div class="bar">${isNew ? '' : '<button type="button" class="btn ghost" data-x="delete" style="margin-right:auto">Delete</button>'}
+      <button type="button" class="btn" data-x="back">Back</button><button type="submit" class="btn primary">${isNew ? 'Create' : 'Save'}</button></div></form>`);
+  const f = $('#actForm', o);
+  const sync = () => { $('[data-new]', o).style.display = f.where.value === 'new' ? '' : 'none'; };
+  f.where.addEventListener('change', sync); sync();
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { title: f.title.value, icon: f.icon.value, where: f.where.value, prompt: f.prompt.value, ask: f.ask.value, cwd: f.where.value === 'new' ? f.cwd.value : '' };
+    try {
+      await api(isNew ? '/api/actions' : `/api/actions/${a.id}`, { method: isNew ? 'POST' : 'PATCH', body });
+      state.actions = await api('/api/actions'); renderList(); if (state.task) renderMain();
+      toast(isNew ? 'Action created' : 'Saved'); openActionManager();
+    } catch (err) { toast(err.message); }
+  });
+  o.addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-x]')?.dataset.x;
+    if (x === 'back') openActionManager();
+    if (x === 'delete' && confirm(`Delete the action "${a.title}"?`)) {
+      await api(`/api/actions/${a.id}`, { method: 'DELETE' });
+      state.actions = await api('/api/actions'); renderList(); if (state.task) renderMain(); openActionManager();
+    }
+  });
+  o.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+  f.title.focus();
 }
 
 // ---------- action plan (TODOs) ----------
@@ -818,6 +1003,14 @@ document.addEventListener('click', async (e) => {
     await api(artUrl(state.task.id, 'links.md'), { method: 'PUT', body: { content: linksMarkdown(state.task) } });
     location.hash = artHref(state.task.id, 'links.md');
   }
+  if (act === 'run-action') return startAction(b.dataset.aid);
+  if (act === 'actions') return openActionPalette();
+  if (act === 'manage-actions') return openActionManager();
+  if (act === 'ask-lessons') {
+    const r = await api(`/api/tasks/${state.task.id}/wrap-up`, { method: 'POST', body: { lessons: true } });
+    toast(r.lessonsQueued ? 'Claude is writing lessons learned…' : 'Claude never worked on this TODO');
+    return load();
+  }
   if (act === 'voice') return startVoice(b.dataset.target, b.dataset.vkey);
   if (act === 'mark-unread') return markUnread();
   if (act === 'plan') { await api(`/api/tasks/${state.task.id}/plan`, { method: 'POST' }); toast(state.task.plan ? 'Re-planning…' : 'Planning…'); }
@@ -856,7 +1049,7 @@ window.addEventListener('hashchange', () => {
 });
 
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'status') patchTask({ status: e.target.value });
+  if (e.target.id === 'status') { if (e.target.value === 'done' && state.task.status !== 'done') openWrapUp(); else patchTask({ status: e.target.value }); }
   if (e.target.id === 'claudeToggle') patchTask({ claude: e.target.checked });
 });
 document.addEventListener('focusout', (e) => {
@@ -876,7 +1069,11 @@ document.addEventListener('keydown', (e) => {
 $('#search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
 
 // ---------- jump palette & new task ----------
-function closeOverlay() { document.querySelector('.overlay')?.remove(); }
+function closeOverlay() {
+  const o = document.querySelector('.overlay'); if (!o) return;
+  if (o.contains(document.activeElement)) stopVoice();
+  o.remove(); o.onClose?.();
+}
 function openOverlay(html) {
   closeOverlay();
   const o = document.createElement('div'); o.className = 'overlay'; o.innerHTML = `<div class="modal">${html}</div>`;
@@ -913,7 +1110,7 @@ function openNew(withVoice = false) {
     <div class="voice-field"><textarea id="nt-body" placeholder="What do you need to do? Details, links, people, deadline… (Markdown)"></textarea>
       ${micBtn('#nt-body', 'new', true)}</div>
     <label>Working directory for Claude<input id="nt-cwd" value="${esc(localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
-    <label class="row"><input type="checkbox" id="nt-claude" checked> Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></label>
+    <label class="row"><input type="checkbox" id="nt-claude" checked><span>Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></span></label>
     <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="create">Create <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
   const create = async () => {
     stopVoice();
@@ -944,6 +1141,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return openJump(); }
   const typing = e.target.closest('input, textarea, select, [contenteditable]');
   if (typing || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.overlay')) return;
+  if (e.key === 'a' && state.section !== 'schedules') { e.preventDefault(); return openActionPalette(); }
   if (e.key === 'v' && VOICE_OK && state.section !== 'schedules') { e.preventDefault(); return openNew(true); }
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }

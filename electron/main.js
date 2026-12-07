@@ -129,7 +129,7 @@ async function followEvents() {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = '';
-      refreshBadge();
+      refreshBadge(); refreshTrayActions();
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -140,12 +140,31 @@ async function followEvents() {
           const type = /^event: (.*)$/m.exec(block)?.[1] || 'message';
           const data = /^data: (.*)$/m.exec(block)?.[1];
           if (type === 'run-finished' && data) { try { notifyRunFinished(JSON.parse(data)); } catch { /* bad event */ } }
-          if (data) refreshBadge();
+          if (data) { refreshBadge(); refreshTrayActions(); }
         }
       }
     } catch { /* reconnect below */ }
     await new Promise((r) => setTimeout(r, 2000));
   }
+}
+
+// Actions for the menu-bar menu: "new TODO" ones run straight from the menu.
+let trayActions = [];
+async function refreshTrayActions() {
+  try {
+    const list = (await fetch(`${baseUrl}/api/actions`).then((r) => r.json())).filter((a) => a.where === 'new');
+    if (JSON.stringify(list.map((a) => [a.id, a.icon, a.title, a.ask])) === JSON.stringify(trayActions.map((a) => [a.id, a.icon, a.title, a.ask]))) return;
+    trayActions = list;
+    tray?.setContextMenu(buildTrayMenu());
+  } catch { /* server restarting */ }
+}
+async function runTrayAction(a) {
+  // Actions that ask for details open the app's own dialog (voice works there).
+  if (a.ask) return createWindow(`#/run/${a.id}`);
+  try {
+    const r = await fetch(`${baseUrl}/api/actions/${a.id}/run`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((x) => x.json());
+    if (r.task) createWindow(`#/t/${r.task}`);
+  } catch (err) { dialog.showErrorBox('Action failed', String(err)); }
 }
 
 function buildTrayMenu() {
@@ -158,6 +177,8 @@ function buildTrayMenu() {
     { label: 'Open duet-lite', click: () => createWindow() },
     { label: 'Scheduled tasks', click: () => createWindow('#/s') },
     { type: 'separator' },
+    ...trayActions.map((a) => ({ label: `${a.icon} ${a.title}${a.ask ? '…' : ''}`, click: () => runTrayAction(a) })),
+    ...(trayActions.length ? [{ type: 'separator' }] : []),
     { label: 'Notify me', submenu: [
       notifyItem('all', 'When Claude replies'),
       notifyItem('scheduled', 'Only for scheduled runs'),

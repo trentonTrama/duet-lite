@@ -58,8 +58,42 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
   fraction of a cent). Claude starts planning once it's named. If you rename it first, your title wins.
   `DUET_TITLE_MODEL` picks another model.
 
+## Wrapping up and lessons learned
+
+- Setting a TODO to **Done** opens a wrap-up box: add final notes (typed or dictated). They're kept as a
+  "Wrap-up notes" comment in the thread.
+- If Claude worked on the TODO, it then writes `lessons-learned.md` for that task: outcome, what helped,
+  what it could have done better, and what to do differently next time. Your notes count most.
+  It only reflects; it takes no new actions.
+- Lessons are pinned at the top of a done TODO. **Ask Claude for lessons learned** runs it later if you skipped it.
+- Lessons are per task for now: each lives in that TODO's artifacts.
+
+## Actions (one-click prompts)
+
+Buttons for things you do often, like "After a meeting":
+
+- **New TODO** actions (sidebar buttons and the menu-bar menu) create a TODO from the prompt; Claude plans and works it.
+- **On this TODO** actions (buttons under the Claude bar) post the prompt into the open TODO's thread.
+- An action can **ask first** ("Which meeting?"). You answer in a box that takes voice, and the answer is
+  added to the prompt and used to name the TODO.
+- **A** opens the action palette (then **1**–**9**); **＋** or **Manage actions** adds and edits them.
+- Each action is a Markdown file in `data/actions/`. Three starters are created the first time:
+  - **📝 After a meeting:** finds the meeting, gathers notes, saves `meeting-notes.md`, adds a TODO for each of
+    your action items, and drafts the follow-up without sending it;
+  - **✉️ Draft a reply;**
+  - **🔎 Dig deeper.**
+
+### Follow-up TODOs
+
+Claude can add TODOs to your list, for example the action items from a meeting, through the local API.
+Each is linked back ("↳ follow-up of #12"). Limits keep this from snowballing:
+- at most 8 follow-ups per TODO get Claude;
+- follow-ups can't add their own follow-ups;
+- extras are created as plain notes, and **Plan it** brings Claude in.
+
 ## Voice
 
+- Wrap-up notes and an action's "ask first" box have a mic too.
 - Press **V** (outside a text field) to start a TODO by voice: the form opens and dictation starts in the description.
 - Every comment and reply box has a mic button. Click it again, or post, to stop.
 - **Desktop app:** uses macOS Dictation (System Settings → Keyboard → Dictation), so it runs on-device

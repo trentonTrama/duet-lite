@@ -205,6 +205,10 @@ function diffArtifacts(before, after) {
   return changes;
 }
 
+const LESSONS_FILE = 'lessons-learned.md';
+async function readArtifactText(dir, name) {
+  try { return await fsp.readFile(path.join(artifactsDir(dir), name), 'utf8'); } catch { return null; }
+}
 async function readPlan(dir) {
   try { return await fsp.readFile(path.join(artifactsDir(dir), 'action-plan.md'), 'utf8'); } catch { return null; }
 }
@@ -249,8 +253,11 @@ async function readTask(dir, withComments = true) {
     artifactsPath: artifactsDir(dir),
     todo: !meta.schedule,
     titlePending: meta.titlePending === 'yes', // Claude is still naming this TODO
+    from: meta.from || null,
+    action: meta.action || null,
+    hasLessons: artifacts.some((a) => a.name === LESSONS_FILE),
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
-    ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir) } : {}),
+    ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir), lessons: await readArtifactText(dir, LESSONS_FILE) } : {}),
   };
 }
 
@@ -301,10 +308,22 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom }) {
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
-  if (untitled) title = provisionalTitle(body);
+  const nameFrom = titleFrom || body;
+  if (untitled) title = provisionalTitle(nameFrom);
+  let fromId;
+  if (from) {
+    // A follow-up Claude added from another TODO. Limit the cascade: follow-ups of follow-ups, and anything
+    // past FOLLOW_UP_CAP for one TODO, are created as plain notes (use "Plan it" to bring Claude in).
+    const src = await findTaskDir(from);
+    if (!src) throw httpError(400, `no TODO #${from}`);
+    const srcMeta = (await readTaskMeta(src)).meta;
+    fromId = srcMeta.id || String(parseInt(from, 10));
+    const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
+    if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
+  }
   const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
   if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
   const dirs = await taskDirs();
@@ -318,15 +337,19 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     id, title: title.trim(), status: STATUSES.includes(status) ? status : 'open', author: USER,
     created: now, updated: now, claude: claude ? 'on' : 'off', cwd: workdir,
     schedule: schedule || undefined, // set when a scheduled run created this task
+    from: fromId || undefined, // follow-up Claude added from another TODO
+    action: action || undefined, // created by an action button
   };
   if (untitled) meta.titlePending = 'yes';
   await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
   if (untitled) {
     // Name it first (so Claude's plan and notifications use the real title), then start Claude.
-    nameTask(dir, meta.title, body).finally(() => { if (claude) enqueue(id, { kind: 'start' }); });
+    nameTask(dir, meta.title, nameFrom).finally(() => { if (claude) enqueue(id, { kind: 'start' }); });
   } else if (claude) enqueue(id, { kind: 'start' });
   return readTask(dir);
 }
+
+const FOLLOW_UP_CAP = 8;
 
 async function nameTask(dir, provisional, body) {
   const generated = await generateTitle(body);
@@ -363,6 +386,20 @@ async function writeComment(dir, { body, parent, author, extra = {} }) {
   const meta = { id: cid, parent: parent || undefined, author, created: now.toISOString(), ...extra };
   await writeAtomic(path.join(cdir, `${stamp}-${cid}.md`), serializeDoc(meta, body));
   return cid;
+}
+
+// Mark a TODO done, with optional final notes from you and a lessons-learned pass by Claude.
+async function wrapUp(id, { notes = '', lessons = true } = {}) {
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  const text = String(notes).trim();
+  if (text) await writeComment(dir, { body: `**Wrap-up notes**\n\n${text}`, author: USER, extra: { wrapup: 'yes' } });
+  await writeTaskMeta(dir, (meta) => { meta.status = 'done'; meta.updated = new Date().toISOString(); });
+  const task = await readTask(dir, false);
+  // Only worth asking when Claude actually worked on it.
+  const worked = task.session || task.previousSessions.length;
+  if (lessons && worked) enqueue(task.id, { kind: 'lessons', notes: text });
+  return { ...(await readTask(dir)), lessonsQueued: !!(lessons && worked) };
 }
 
 // read=true: mark everything seen. read=false: make the latest Claude/scheduler post unread again.
@@ -437,6 +474,36 @@ function taskIntro(task) {
   return [head, task.body ? `\n${task.body}` : ''].join('\n');
 }
 
+function followUpNote(task) {
+  if (task.from) return 'This TODO is itself a follow-up of TODO #' + task.from + '. Do not add further TODOs from it; list any next steps in your reply instead.';
+  return `## Adding TODOs to the user's list
+When the work turns up separate things the user needs to do (for example action items after a meeting), add
+each as its own TODO instead of burying it in your reply. One TODO per real action item, at most ${FOLLOW_UP_CAP}:
+
+curl -s -X POST http://localhost:${PORT}/api/tasks -H 'content-type: application/json' \\
+  -d '{"title": "<verb-first title>", "body": "<context, people, links, due date>", "from": "${task.id}", "claude": true}'
+
+Use "claude": true when you could usefully prepare it (research, a draft); false for a plain reminder.
+List the TODOs you added (#id and title) in your reply.`;
+}
+
+function lessonsPrompt(task, notes) {
+  return `${task.session ? '' : `${taskIntro(task)}\n\n`}This TODO is now done.${notes ? `\n\nMy wrap-up notes:\n\n${notes}` : ''}
+
+Look back over this whole TODO (the thread, the action plan, the artifacts, what I did myself) and write the
+artifact \`${LESSONS_FILE}\`. Make it specific to this task and candid: it's for improving how you help me.
+
+- **Outcome:** one line on what got done, and by whom.
+- **What helped:** the parts of your work that actually moved this forward.
+- **Could have done better:** concrete misses. Information you didn't find or didn't look for, wrong
+  assumptions, questions you should have asked up front, work you left to me that you could have done
+  (or did that wasn't needed), drafts I had to rewrite, extra back-and-forth.
+- **Next time:** specific changes for a similar TODO (sources to check first, questions to ask, formats I prefer).
+
+Treat my wrap-up notes as the strongest signal. Don't take any other action now: no new research, drafts or
+messages. Reply with the two or three most important lessons, briefly.`;
+}
+
 function todoPrompt(task, replan) {
   return `${taskIntro(task)}
 
@@ -461,6 +528,7 @@ async function readHandoff(dir) {
 }
 
 async function buildPrompt(dir, task, job) {
+  if (job.kind === 'lessons') return lessonsPrompt(task, job.notes);
   if (job.kind === 'plan' || (job.kind === 'start' && isTodo(task))) return todoPrompt(task, job.kind === 'plan' && !!task.session);
   if (job.kind === 'start') {
     return `${taskIntro(task)}\n\nDo the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me.`;
@@ -508,7 +576,9 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
     // The system prompt is per-invocation, so the policy is re-sent on every resume.
     '--append-system-prompt', `${isTodo(task)
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
-      : `This conversation is task #${task.id} in duet-lite.`}\n\n${artifactNote}\n\n${policy}`,
+      : `This conversation is task #${task.id} in duet-lite.`}
+
+${followUpNote(task)}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -637,7 +707,7 @@ async function runClaude(taskId, job, run) {
     return writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', cost: costExtra(cost) } });
   }
 
-  run.activity = job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
+  run.activity = job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
   const result = await invokeClaude(taskId, task, prompt, run);
@@ -884,6 +954,119 @@ async function tick() {
 setInterval(tick, 20_000);
 setTimeout(tick, 1500);
 
+// ---------- actions (one-click prompts) ----------
+// data/actions/<0001-slug>.md   frontmatter: title, icon, where (new | task), ask, cwd; body = prompt
+// "new" actions create a TODO from the prompt (Claude plans and works it); "task" actions post the
+// prompt into the TODO you have open. "ask" shows a box (voice works) for details before running.
+const ACTIONS = path.join(DATA, 'actions');
+const WHERE = ['new', 'task'];
+const DEFAULT_ACTIONS = [
+  { title: 'After a meeting', icon: '📝', where: 'new', ask: 'Which meeting, and anything you want to add? (Leave blank for the one that just ended.)', prompt:
+`Wrap up the meeting I just had (or the one named in the details).
+
+1. Find it on my calendar: title, time, attendees.
+2. Gather what was said: meeting notes or transcripts (Notion, Google Docs, Zoom/Meet recordings), and
+   related Slack threads or emails from around the meeting.
+3. Save \`meeting-notes.md\`: summary, decisions, open questions, and action items with owner and due date.
+4. Add a TODO for each action item that is mine.
+5. Draft a follow-up to the attendees (email or Slack, whichever the team uses) as a draft. Don't send it.` },
+  { title: 'Draft a reply', icon: '✉️', where: 'task', ask: 'Anything the reply must say?', prompt:
+`Draft the next message I should send for this TODO (email, Slack or Jira comment, whichever fits), based on
+everything in this thread. Save it as a draft or an artifact, show it in your reply, and don't send it.` },
+  { title: 'Dig deeper', icon: '🔎', where: 'task', ask: '', prompt:
+`Research this TODO more deeply. Check every source you can reach for anything we haven't looked at yet,
+update the artifacts with what you find, and tell me what changed and whether the plan should change.` },
+];
+
+async function actionFiles() {
+  try { return (await fsp.readdir(ACTIONS)).filter((f) => /^\d+.*\.md$/.test(f)).sort(); } catch { return []; }
+}
+async function seedActions() {
+  if (fs.existsSync(ACTIONS)) return; // you deleted them on purpose, or already have some
+  await fsp.mkdir(ACTIONS, { recursive: true });
+  for (const a of DEFAULT_ACTIONS) await createAction(a);
+}
+async function findActionFile(id) {
+  const num = String(parseInt(id, 10));
+  const hit = (await actionFiles()).find((f) => String(parseInt(f, 10)) === num);
+  return hit ? path.join(ACTIONS, hit) : null;
+}
+async function readAction(file) {
+  const { meta, body } = parseDoc(await fsp.readFile(file, 'utf8'));
+  return {
+    id: meta.id || String(parseInt(path.basename(file), 10)),
+    title: meta.title || path.basename(file, '.md'),
+    icon: meta.icon || '⚡',
+    where: WHERE.includes(meta.where) ? meta.where : 'new',
+    ask: meta.ask || '',
+    cwd: meta.cwd || DEFAULT_CWD,
+    prompt: body,
+    file: path.relative(DATA, file),
+  };
+}
+async function listActions() {
+  const out = [];
+  for (const f of await actionFiles()) { try { out.push(await readAction(path.join(ACTIONS, f))); } catch { /* skip */ } }
+  return out;
+}
+function cleanAction({ title, icon, where, ask, prompt, cwd }, partial = false) {
+  if (!partial || title !== undefined) { if (!String(title || '').trim()) throw httpError(400, 'title is required'); }
+  if (!partial || prompt !== undefined) { if (!String(prompt || '').trim()) throw httpError(400, 'prompt is required'); }
+  if (where !== undefined && !WHERE.includes(where)) throw httpError(400, `where must be one of ${WHERE.join(', ')}`);
+  let full;
+  if (cwd !== undefined && String(cwd).trim()) {
+    full = path.resolve(String(cwd).trim().replace(/^~(?=$|\/)/, os.homedir()));
+    if (!fs.existsSync(full)) throw httpError(400, `working directory does not exist: ${full}`);
+  }
+  return { title: title?.trim(), icon: icon !== undefined ? ([...String(icon).trim()].slice(0, 2).join('') || '⚡') : undefined, where, ask: ask?.trim(), prompt, cwd: full };
+}
+async function createAction(input) {
+  const a = cleanAction(input);
+  await fsp.mkdir(ACTIONS, { recursive: true });
+  const id = String((await actionFiles()).reduce((max, f) => Math.max(max, parseInt(f, 10) || 0), 0) + 1);
+  const file = path.join(ACTIONS, `${id.padStart(4, '0')}-${slugify(a.title)}.md`);
+  await writeAtomic(file, serializeDoc({ id, title: a.title, icon: a.icon || '⚡', where: a.where || 'new', ask: a.ask || undefined, cwd: a.cwd }, a.prompt));
+  return readAction(file);
+}
+async function updateAction(id, patch) {
+  const file = await findActionFile(id);
+  if (!file) throw httpError(404, 'action not found');
+  const a = cleanAction(patch, true);
+  const { meta, body } = parseDoc(await fsp.readFile(file, 'utf8'));
+  for (const k of ['title', 'icon', 'where']) if (a[k] !== undefined) meta[k] = a[k];
+  if (patch.ask !== undefined) { if (a.ask) meta.ask = a.ask; else delete meta.ask; }
+  if (patch.cwd !== undefined) { if (a.cwd) meta.cwd = a.cwd; else delete meta.cwd; }
+  await writeAtomic(file, serializeDoc(meta, a.prompt !== undefined ? a.prompt : body));
+  return readAction(file);
+}
+async function deleteAction(id) {
+  const file = await findActionFile(id);
+  if (!file) throw httpError(404, 'action not found');
+  await fsp.rm(file, { force: true });
+}
+async function runAction(id, { task, details = '' } = {}) {
+  const file = await findActionFile(id);
+  if (!file) throw httpError(404, 'action not found');
+  const a = await readAction(file);
+  const extra = String(details).trim();
+  if (a.where === 'task') {
+    if (!task) throw httpError(400, `"${a.title}" runs on a TODO: open one first`);
+    const dir = await findTaskDir(task);
+    if (!dir) throw httpError(404, 'task not found');
+    if ((await readTaskMeta(dir)).meta.claude === 'off') throw httpError(400, 'Claude is off for this TODO: turn it on first');
+    const t = await addComment(task, { body: `**${a.icon} ${a.title}**\n\n${a.prompt}${extra ? `\n\n${extra}` : ''}` });
+    return { task: t.id };
+  }
+  const body = `${a.prompt}${extra ? `\n\n## Details\n\n${extra}` : ''}`;
+  const t = await createTask({
+    title: extra ? '' : `${a.title} · ${runLabel(new Date())}`,
+    titleFrom: extra ? `${a.title}: ${extra}` : undefined,
+    body, cwd: a.cwd, action: a.id,
+  });
+  return { task: t.id };
+}
+await seedActions();
+
 // ---------- live updates (SSE) ----------
 const clients = new Set();
 let pending = null;
@@ -891,10 +1074,9 @@ function broadcast() {
   clearTimeout(pending);
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
-try {
-  for (const d of [TASKS, SCHEDULES]) fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); });
-} catch (e) {
-  console.warn('fs.watch unavailable; live refresh disabled:', e.message);
+for (const d of [TASKS, SCHEDULES, ACTIONS]) {
+  try { fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); }); }
+  catch (e) { console.warn(`fs.watch unavailable for ${d}; live refresh is limited:`, e.message); }
 }
 
 // ---------- http ----------
@@ -953,7 +1135,20 @@ const server = http.createServer(async (req, res) => {
     if ((m = /^\/api\/schedules\/(\d+)\/run$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await runSchedule(m[1], 'manual'));
     }
-    if (p === '/api/tasks' && req.method === 'POST') return send(res, 201, await createTask(await readBody(req)));
+    if (p === '/api/actions' && req.method === 'GET') return send(res, 200, await listActions());
+    if (p === '/api/actions' && req.method === 'POST') return send(res, 201, await createAction(await readBody(req)));
+    if ((m = /^\/api\/actions\/(\d+)$/.exec(p))) {
+      if (req.method === 'PATCH') return send(res, 200, await updateAction(m[1], await readBody(req)));
+      if (req.method === 'DELETE') { await deleteAction(m[1]); return send(res, 200, { deleted: true }); }
+    }
+    if ((m = /^\/api\/actions\/(\d+)\/run$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await runAction(m[1], await readBody(req)));
+    }
+    if (p === '/api/tasks' && req.method === 'POST') {
+      const b = await readBody(req);
+      // Only Claude's follow-ups and action runs set these; keep the public fields simple.
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from }));
+    }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
       if (req.method === 'GET') {
@@ -994,6 +1189,9 @@ const server = http.createServer(async (req, res) => {
         await fsp.rm(full, { force: true });
         return send(res, 200, { deleted: true });
       }
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/wrap-up$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await wrapUp(m[1], await readBody(req)));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/read$/.exec(p)) && req.method === 'POST') {
       const { read = true } = await readBody(req);
