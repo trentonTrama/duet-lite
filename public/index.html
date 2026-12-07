@@ -56,6 +56,18 @@ aside { border-right: 1px solid var(--line); display: flex; flex-direction: colu
 .item.unread .title { font-weight: 700; }
 .item.unread { box-shadow: inset 3px 0 0 var(--accent); }
 .item.unread.sel { box-shadow: none; }
+.item.dimmed { opacity: .6; }
+.item.parent { border-bottom-color: transparent; }
+.item.kid { padding: 6px 12px 6px 30px; position: relative; border-bottom: none; }
+.item.kid::before { content: ''; position: absolute; left: 17px; top: 0; bottom: 0; border-left: 1.5px solid var(--line); }
+.item.kid:last-of-type::before { bottom: 50%; }
+.item.kid .title { font-weight: 450; font-size: 13px; }
+.item.kid .sub { display: none; }
+.item.kid.sel .sub, .item.kid:hover .sub { display: flex; }
+.group { border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.kids-toggle { cursor: pointer; color: var(--accent); }
+.kids-toggle:hover { text-decoration: underline; }
+.kid-more { font-size: 11px; color: var(--muted); padding: 2px 12px 4px 30px; }
 .badge { flex: none; align-self: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; align-self: center; }
 .empty { padding: 28px 16px; color: var(--muted); text-align: center; }
@@ -130,7 +142,39 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .ctx { font: 11.5px var(--mono); padding: 1px 7px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); white-space: nowrap; }
 .ctx.mid { border-color: var(--s-in-progress); color: var(--s-in-progress); }
 .ctx.high { border-color: var(--s-blocked); color: var(--s-blocked); }
-.comment.system { background: none; border-style: dashed; }
+.comment.system, .tcard.system { background: none; border-style: dashed; }
+.tcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; transition: background .6s, border-color .15s; }
+.tcard:not(.open) { cursor: pointer; }
+.tcard:not(.open):hover, .tcard:not(.open):focus { border-color: var(--accent); outline: none; }
+.tcard.flash { background: var(--focus); }
+.tcard.open { border-color: var(--accent); box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+.tcard.has-new { box-shadow: inset 3px 0 0 var(--accent); }
+.tcard .ch { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.tcard .ch b { color: var(--text); font-weight: 600; font-size: 13px; }
+.tcard .ch .spacer { flex: 1; }
+.tcard .actions { opacity: 0; transition: opacity .1s; }
+.tcard:hover > .ch .actions, .tcard:focus-within > .ch .actions { opacity: 1; }
+.tcard.err > .md { color: var(--s-blocked); }
+.tcard.system > .md { color: var(--muted); font-size: 13px; }
+.ttitle { font-weight: 650; margin: 6px 0 0; }
+.md.gist > :first-child { margin-top: 4px; } .md.gist > :last-child { margin-bottom: 2px; }
+.tfoot { display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 4px; min-width: 0; }
+.tfoot .last { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tfoot .more { color: var(--accent); font-weight: 550; }
+.new-pill { background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.new-txt { color: var(--accent); }
+.waiting { display: inline-flex; gap: 6px; align-items: center; color: var(--accent); font-size: 12px; }
+.thread-tools { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-bottom: 8px; }
+.thread-tools .spacer { flex: 1; }
+.subtodos { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; margin-top: 12px; }
+.subtodos.empty-sub { background: none; border: none; padding: 0; margin-top: 6px; }
+.sub-head { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 0 2px 4px; }
+.sub-head .spacer { flex: 1; }
+.sub-row { display: flex; gap: 8px; align-items: center; padding: 5px 4px; border-radius: 6px; text-decoration: none; color: inherit; font-size: 13px; }
+.sub-row:hover { background: var(--sunk); }
+.sub-row .id { font: 12px var(--mono); color: var(--muted); }
+.sub-row .stitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sub-row.unread .stitle { font-weight: 650; }
 .comment.system > .md { color: var(--muted); font-size: 13px; }
 .sections { display: flex; border-bottom: 1px solid var(--line); }
 .sections a { flex: 1; text-align: center; padding: 9px 0; text-decoration: none; color: var(--muted); font-weight: 550; border-bottom: 2px solid transparent; }
@@ -301,7 +345,7 @@ if (/Mac/.test(navigator.platform)) document.documentElement.classList.add('mac'
 const state = {
   meta: { user: 'me', statuses: ['open', 'in-progress', 'blocked', 'done'] },
   tasks: [], task: null, filter: '', statusFilter: 'active',
-  replyTo: null, drafts: {}, editingDesc: false,
+  openThreads: new Set(), seenBefore: null, drafts: {}, editingDesc: false,
 };
 const STATUS_LABEL = { open: 'Open', 'in-progress': 'In progress', blocked: 'Blocked', done: 'Done' };
 
@@ -447,7 +491,15 @@ async function load() {
   if (r) {
     try {
       const t = await api(`/api/tasks/${r.id}`);
-      if (state.task?.id !== t.id) { state.replyTo = null; state.editingDesc = false; state.art = null; }
+      if (state.task?.id !== t.id) {
+        state.openThreads = new Set(); state.editingDesc = false; state.art = null;
+        // Messages after this count as "new" while the task stays open (opening it marks it read).
+        state.seenBefore = t.lastRead || '';
+        // Open the newest thread when it has something you haven't seen.
+        const newest = threadsOf(t).at(-1);
+        if (newest && [newest.root, ...newest.replies].some(isNew)) state.openThreads.add(newest.root.id);
+      }
+      if (r.comment) { const th = threadOf(t, r.comment); if (th) state.openThreads.add(th.root.id); }
       state.task = t;
       if (r.artifact) await loadArtifact(r.artifact);
       if (r.artifact && state.artEditNext === r.artifact && state.art?.content != null) {
@@ -505,19 +557,73 @@ function flash(cid) {
 }
 
 // ---------- sidebar ----------
-function visibleTasks() {
+function matchesFilters(t) {
   const q = state.filter.toLowerCase();
-  return state.tasks
-    .filter((t) => !state.projectFilter || (state.projectFilter === 'none' ? !t.project : t.project === state.projectFilter))
-    .filter((t) => state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
-    .filter((t) => !q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q))
-    .sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)));
+  return (!state.projectFilter || (state.projectFilter === 'none' ? !t.project : t.project === state.projectFilter))
+    && (state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
+    && (!q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q));
 }
-function taskRow(t, extraClass = '') {
+// Sub-TODOs (follow-ups) are one level deep: each hangs off its top-level TODO, however it was created.
+function rootOf(t, byId = new Map(state.tasks.map((x) => [x.id, x]))) {
+  let r = t;
+  for (let i = 0; r.from && byId.has(r.from) && i < 20; i++) r = byId.get(r.from);
+  return r;
+}
+const kidsOf = (id) => state.tasks.filter((t) => t.id !== id && rootOf(t).id === id).sort((a, b) => Number(a.id) - Number(b.id));
+let collapsed = new Set(); try { collapsed = new Set(JSON.parse(localStorage.getItem('duet.collapsed') || '[]')); } catch {}
+function toggleKids(id) {
+  collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
+  try { localStorage.setItem('duet.collapsed', JSON.stringify([...collapsed])); } catch {}
+  renderList();
+}
+// Groups of { root, kids (all), shown (kids that match the filters) }, busiest first. A group shows when
+// its TODO or any sub-TODO matches; a parent that doesn't match is still shown (dimmed) for context.
+function taskGroups() {
+  const byId = new Map(state.tasks.map((t) => [t.id, t]));
+  const groups = new Map();
+  for (const t of state.tasks) {
+    const r = rootOf(t, byId);
+    if (!groups.has(r.id)) groups.set(r.id, { root: r, kids: [] });
+    if (r !== t) groups.get(r.id).kids.push(t);
+  }
+  const out = [];
+  for (const g of groups.values()) {
+    g.kids.sort((a, b) => Number(a.id) - Number(b.id));
+    g.shown = g.kids.filter(matchesFilters);
+    g.rootHit = matchesFilters(g.root);
+    if (!g.rootHit && !g.shown.length) continue;
+    const all = [g.root, ...g.kids];
+    g.activity = all.map((t) => String(t.lastActivity || '')).sort().at(-1);
+    g.kidUnread = g.kids.reduce((n, t) => n + (t.unread || 0), 0);
+    g.kidRunning = g.kids.some((t) => t.agent?.running);
+    g.open = !collapsed.has(g.root.id) || g.kids.some((t) => t.id === state.task?.id);
+    out.push(g);
+  }
+  return out.sort((a, b) => b.activity.localeCompare(a.activity));
+}
+// The order rows appear in the sidebar (used by J/K too).
+function visibleTasks() {
+  return taskGroups().flatMap((g) => [g.root, ...(g.open ? g.shown : [])]);
+}
+function kidSummary(g) {
+  const done = g.kids.filter((t) => t.status === 'done').length;
+  return `<span class="kids-toggle" data-act="toggle-kids" data-id="${g.root.id}" title="${g.open ? 'Hide' : 'Show'} sub-TODOs">${g.open ? '▾' : '▸'} ${g.kids.length} sub-TODO${g.kids.length === 1 ? '' : 's'}${done ? ` · ${done} done` : ''}</span>`
+    + (g.kidRunning ? '<span style="color:var(--accent)">✻</span>' : '')
+    + (!g.open && g.kidUnread ? `<span class="badge" title="${g.kidUnread} unread in sub-TODOs">${g.kidUnread}</span>` : '');
+}
+function taskRow(t, extraClass = '', group = null) {
   return `<a class="item ${extraClass} ${t.unread ? 'unread' : ''}" href="#/t/${t.id}" data-id="${t.id}">
     <div class="row">${dot(t.status)}<span class="id">#${t.id}</span>${t.project && state.projectFilter !== t.project && state.section !== 'projects' ? projBadge(t.project) : ''}<span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
-    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${t.commentCount} comment${t.commentCount === 1 ? '' : 's'}</span>${t.artifactCount ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(t.lastActivity)}</span></div>
+    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}${group ? kidSummary(group) : `<span>${t.commentCount} message${t.commentCount === 1 ? '' : 's'}</span>`}${t.artifactCount && !group ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(group ? group.activity : t.lastActivity)}</span></div>
   </a>`;
+}
+function groupRows(g) {
+  const sel = (t) => (state.task?.id === t.id ? 'sel' : '');
+  const head = taskRow(g.root, `${sel(g.root)} ${g.rootHit ? '' : 'dimmed'} ${g.kids.length ? 'parent' : ''}`, g.kids.length ? g : null);
+  if (!g.kids.length || !g.open) return head;
+  const hidden = g.kids.length - g.shown.length;
+  return `<div class="group">${head}${g.shown.map((t) => taskRow(t, `kid ${sel(t)}`)).join('')}
+    ${hidden ? `<div class="kid-more">${hidden} more not shown by this filter</div>` : ''}</div>`;
 }
 function renderList() {
   document.querySelectorAll('#sections a').forEach((a) => a.classList.toggle('on', a.dataset.sec === state.section));
@@ -534,10 +640,100 @@ function renderList() {
   const filters = ['active', 'unread', 'all', ...state.meta.statuses];
   const label = (f) => f === 'active' ? 'Active' : f === 'all' ? 'All' : f === 'unread' ? `Unread${unreadCount ? ` ${unreadCount}` : ''}` : STATUS_LABEL[f];
   $('#chips').innerHTML = filters.map((f) => `<button class="chip ${state.statusFilter === f ? 'on' : ''}" data-f="${f}">${label(f)}</button>`).join('');
-  const list = visibleTasks();
-  $('#list').innerHTML = list.length
-    ? list.map((t) => taskRow(t, state.task?.id === t.id ? 'sel' : '')).join('')
+  const groups = taskGroups();
+  $('#list').innerHTML = groups.length
+    ? groups.map(groupRows).join('')
     : `<div class="empty">${state.tasks.length ? 'No tasks match.' : 'No tasks yet.<br>Press <kbd>N</kbd> to create one.'}</div>`;
+}
+
+// ---------- threads ----------
+// Every top-level message starts a thread; everything under it (however deeply it was nested) is its
+// replies, oldest first. Threads show collapsed to the first paragraph until clicked.
+function threadsOf(t) {
+  const byId = new Map(t.comments.map((c) => [c.id, c]));
+  const rootId = (c) => { let r = c; for (let i = 0; r.parent && byId.has(r.parent) && i < 50; i++) r = byId.get(r.parent); return r.id; };
+  const threads = new Map();
+  for (const c of t.comments) {
+    const id = rootId(c);
+    if (!threads.has(id)) threads.set(id, { root: byId.get(id), replies: [] });
+    if (id !== c.id) threads.get(id).replies.push(c);
+  }
+  return [...threads.values()];
+}
+const threadOf = (t, cid) => threadsOf(t).find((th) => th.root.id === cid || th.replies.some((c) => c.id === cid));
+// First paragraph (skipping a leading heading, which reads as a title) and whether there's more.
+function gist(body = '') {
+  const paras = String(body).trim().split(/\n\s*\n/);
+  let i = 0, title = null;
+  const h = /^#{1,6}\s+(.+)$/.exec(paras[0] || '');
+  if (h && paras.length > 1) { title = h[1].replace(/[*_`]/g, ''); i = 1; }
+  let first = paras[i] || '';
+  // A long bullet list or code block isn't a summary: keep its first few lines.
+  const lines = first.split('\n');
+  if (lines.length > 3) first = lines.slice(0, 3).join('\n');
+  if (/^```/.test(first)) first = '';
+  const rest = paras.slice(i + 1).join('').trim() || lines.length > 3;
+  return { title, first, more: !!rest || (!first && !!body.trim()) };
+}
+const isNew = (c) => c.author !== state.meta.user && state.seenBefore != null && (c.created || '') > state.seenBefore;
+const authorName = (a) => (a === 'claude' ? 'Claude' : esc(a));
+function artChips(t, c) {
+  return c.artifacts?.length ? `<div class="art-chips">${c.artifacts.map((a) => `<a class="art-chip" href="${artHref(t.id, a.name)}">${ICON[extOf(a.name)] || '·'} ${esc(a.name)} <span>${a.change}</span></a>`).join('')}</div>` : '';
+}
+function msgHead(t, c, extra = '') {
+  return `<div class="ch">${avatar(c.author)}<b>${authorName(c.author)}</b><a href="#/t/${t.id}/c/${c.id}" title="${esc(new Date(c.created).toLocaleString())}" style="color:inherit">${ago(c.created)}</a>
+    ${c.cost ? `<span class="cost">$${c.cost.toFixed(2)}</span>` : ''}${c.error ? '<span style="color:var(--s-blocked)">error</span>' : ''}${isNew(c) ? '<span class="new-pill">new</span>' : ''}
+    <span class="spacer"></span>${extra}<span class="actions"><button class="btn ghost" data-act="link" data-cid="${c.id}">Copy link</button></span></div>`;
+}
+function threadCard(t, { root, replies }) {
+  const open = state.openThreads.has(root.id);
+  const g = gist(root.body);
+  const title = root.title || g.title;
+  const all = [root, ...replies];
+  const last = replies.at(-1);
+  const fresh = all.filter(isNew).length;
+  // Claude is answering in this thread when it's running and the newest message you sent is here.
+  const mine = t.comments.filter((c) => c.author === state.meta.user).at(-1);
+  const waiting = t.agent.running && mine && all.some((c) => c.id === mine.id) && all.at(-1).author === state.meta.user;
+  const cls = `tcard ${open ? 'open' : ''} ${fresh ? 'has-new' : ''} ${root.author === 'claude' ? 'claude' : ''} ${root.error ? 'err' : ''} ${root.system ? 'system' : ''}`;
+  if (!open) {
+    return `<div class="${cls}" id="c-${root.id}" data-thread="${root.id}" tabindex="0">
+      ${msgHead(t, root)}
+      ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}
+      <div class="md gist">${g.first ? md(g.first) : '<span class="muted">(details inside)</span>'}</div>
+      <div class="tfoot">${g.more ? '<span class="more">Details</span>' : ''}
+        ${replies.length ? `<span>💬 ${replies.length} repl${replies.length === 1 ? 'y' : 'ies'}${replies.some(isNew) ? ` · <b class="new-txt">${replies.filter(isNew).length} new</b>` : ''}</span>
+          <span class="last">${authorName(last.author)}: ${esc(plain(gist(last.body).first).slice(0, 110))}</span>` : `<span class="more">Reply</span>`}
+        ${waiting ? '<span class="waiting"><span class="spin"></span>Claude is replying…</span>' : ''}
+        ${root.artifacts?.length ? `<span>📎 ${root.artifacts.length}</span>` : ''}</div>
+    </div>`;
+  }
+  return `<div class="${cls}" id="c-${root.id}" data-thread="${root.id}">
+    ${msgHead(t, root, '<button class="btn ghost" data-act="thread-close" data-id="' + root.id + '">Collapse</button>')}
+    ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}
+    <div class="md">${md(root.body)}</div>${artChips(t, root)}
+    <div class="replies">${replies.map((c) => `
+      <div class="comment ${c.author === 'claude' ? 'claude' : ''} ${c.error ? 'err' : ''} ${c.system ? 'system' : ''}" id="c-${c.id}">
+        ${msgHead(t, c)}<div class="md">${md(c.body)}</div>${artChips(t, c)}</div>`).join('')}
+      ${waiting ? '<div class="waiting"><span class="spin"></span>Claude is replying…</div>' : ''}
+      ${composer(`reply:${root.id}`, t.claude ? 'Reply in this thread — Claude answers here…' : 'Reply…', true)}</div>
+  </div>`;
+}
+const plain = (s = '') => String(s).replace(/```[\s\S]*?```/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*([-*+]|\d+[.)]|#+|>)\s+/gm, '').replace(/[*_`|]+/g, '').replace(/\s+/g, ' ').trim();
+function openThread(id, focus = false) {
+  saveDrafts(); state.openThreads.add(id); renderMain();
+  if (focus) document.querySelector(`.composer textarea[data-key="reply:${id}"]`)?.focus();
+}
+function closeThread(id) { saveDrafts(); state.openThreads.delete(id); renderMain(); document.getElementById(`c-${id}`)?.scrollIntoView({ block: 'nearest' }); }
+
+// ---------- sub-TODOs ----------
+function subTodoPanel(t, kids) {
+  if (!kids.length) return `<div class="subtodos empty-sub"><button class="btn ghost" data-act="add-sub">+ Add sub-TODO</button></div>`;
+  const done = kids.filter((k) => k.status === 'done').length;
+  return `<div class="subtodos"><div class="sub-head"><b>Sub-TODOs</b><span class="muted">${done}/${kids.length} done</span><span class="spacer"></span><button class="btn ghost" data-act="add-sub">+ Add</button></div>
+    ${kids.map((k) => `<a class="sub-row ${k.unread ? 'unread' : ''}" href="#/t/${k.id}">${dot(k.status)}<span class="id">#${k.id}</span>
+      <span class="stitle">${esc(k.title)}${k.snippet ? `<span class="muted"> — ${esc(k.snippet)}</span>` : ''}</span>
+      ${k.agent?.running ? '<span class="spin"></span>' : ''}${k.unread ? `<span class="badge">${k.unread}</span>` : ''}<span class="muted">${ago(k.lastActivity)}</span></a>`).join('')}</div>`;
 }
 
 // ---------- main ----------
@@ -558,23 +754,9 @@ function renderMain() {
   // Preserve whatever the user is typing across re-renders.
   saveDrafts();
   const tab = state.route?.tab || 'thread';
-  const byParent = {};
-  for (const c of t.comments) (byParent[c.parent || ''] ||= []).push(c);
-  const renderComment = (c) => `
-    <div class="comment ${c.author === 'claude' ? 'claude' : ''} ${c.error ? 'err' : ''} ${c.system ? 'system' : ''}" id="c-${c.id}">
-      <div class="ch">${avatar(c.author)}<b>${c.author === 'claude' ? 'Claude' : esc(c.author)}</b><a href="#/t/${t.id}/c/${c.id}" title="${esc(new Date(c.created).toLocaleString())}" style="color:inherit">${ago(c.created)}</a>
-        ${c.cost ? `<span class="cost">$${c.cost.toFixed(2)}</span>` : ''}${c.error ? '<span style="color:var(--s-blocked)">error</span>' : ''}
-        <span class="spacer"></span>
-        <span class="actions"><button class="btn ghost" data-act="link" data-cid="${c.id}">Copy link</button>
-        <button class="btn ghost" data-act="reply" data-cid="${c.id}">Reply</button></span></div>
-      <div class="md">${md(c.body)}</div>
-      ${c.artifacts?.length ? `<div class="art-chips">${c.artifacts.map((a) => `<a class="art-chip" href="${artHref(t.id, a.name)}">${ICON[extOf(a.name)] || '·'} ${esc(a.name)} <span>${a.change}</span></a>`).join('')}</div>` : ''}
-      ${(byParent[c.id] || []).length || state.replyTo === c.id ? `<div class="replies">${(byParent[c.id] || []).map(renderComment).join('')}
-        ${state.replyTo === c.id ? composer(`reply:${c.id}`, 'Write a reply…', true) : ''}</div>` : ''}
-    </div>`;
-  // Comments whose parent no longer exists are shown at top level.
-  const ids = new Set(t.comments.map((c) => c.id));
-  const roots = t.comments.filter((c) => !c.parent || !ids.has(c.parent));
+  const threads = threadsOf(t);
+  const kids = kidsOf(t.id);
+  const parentTask = t.from ? state.tasks.find((x) => x.id === rootOf(t).id) : null;
 
   main.innerHTML = `<div class="task">
     <div class="task-head">
@@ -583,7 +765,7 @@ function renderMain() {
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
-    <div class="meta"><select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${t.from}" style="color:var(--accent)">↳ follow-up of #${t.from}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta"><select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -600,14 +782,17 @@ function renderMain() {
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
     ${t.status === 'done' ? lessonsPanel(t) : ''}
     ${t.todo && t.claude ? planPanel(t) : ''}
+    ${!t.from ? subTodoPanel(t, kids) : ''}
     <nav class="tabs">
       <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${t.comments.length}</span></a>
       <a href="#/t/${t.id}/artifacts" class="${tab === 'artifacts' ? 'on' : ''}">Artifacts <span>${t.artifacts.length}</span></a>
       <a href="#/t/${t.id}/links" class="${tab === 'links' ? 'on' : ''}">Links <span>${t.links.length}</span></a>
     </nav>
     ${tab === 'thread' ? `
-      <div class="thread">${roots.map(renderComment).join('') || '<div style="color:var(--muted)">No comments yet — start the thread.</div>'}</div>
-      ${composer('root', t.claude ? 'Message Claude about this task…  (⌘↵ to send)' : 'Add a comment…  (Markdown supported, ⌘↵ to post)')}`
+      ${threads.length > 1 ? `<div class="thread-tools"><span class="muted">${threads.length} threads · click one to open it and reply</span><span class="spacer"></span>
+        <button class="btn ghost" data-act="threads-open">Expand all</button><button class="btn ghost" data-act="threads-close">Collapse all</button></div>` : ''}
+      <div class="thread">${threads.map((th) => threadCard(t, th)).join('') || '<div style="color:var(--muted)">No messages yet — start a thread.</div>'}</div>
+      ${composer('root', t.claude ? 'Start a new thread with Claude…  (⌘↵ to send)' : 'Add a note…  (Markdown supported, ⌘↵ to post)')}`
     : tab === 'artifacts' ? (state.route?.artifact ? renderArtifact(t) : renderArtifactList(t))
     : renderLinks(t)}
   </div>`;
@@ -1089,10 +1274,11 @@ async function post(key) {
   try {
     state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent } });
     ta.value = ''; delete state.drafts[`${state.task.id}:${key}`];
-    if (parent) state.replyTo = null;
     focusedKey = null;
+    const newest = state.task.comments.at(-1);
+    if (!parent && newest) state.openThreads.add(newest.id); // your new thread stays open for Claude's answer
     renderMain();
-    const newest = state.task.comments.at(-1); if (newest) flash(newest.id);
+    if (newest) flash(newest.id);
     state.tasks = await api('/api/tasks'); renderList();
   } catch (e) { toast(e.message); }
 }
@@ -1106,12 +1292,13 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   if (b.classList.contains('chip')) { state.statusFilter = b.dataset.f; return renderList(); }
   const act = b.dataset.act;
+  if (act === 'toggle-kids') { e.preventDefault(); e.stopPropagation(); return toggleKids(b.dataset.id); }
   if (act === 'post') { stopVoice(); return post(b.dataset.key); }
-  if (act === 'reply') {
-    saveDrafts(); state.replyTo = b.dataset.cid; renderMain();
-    document.querySelector(`.composer textarea[data-key="reply:${b.dataset.cid}"]`)?.focus();
-  }
-  if (act === 'cancel-reply') { state.replyTo = null; renderMain(); }
+  if (act === 'cancel-reply') { const id = b.closest('.composer').dataset.key.slice(6); state.drafts[`${state.task.id}:reply:${id}`] = ''; const ta = b.closest('.composer').querySelector('textarea'); ta.value = ''; return closeThread(id); }
+  if (act === 'thread-close') return closeThread(b.dataset.id);
+  if (act === 'threads-open') { saveDrafts(); threadsOf(state.task).forEach((th) => state.openThreads.add(th.root.id)); return renderMain(); }
+  if (act === 'threads-close') { saveDrafts(); state.openThreads.clear(); return renderMain(); }
+  if (act === 'add-sub') return openNew(false, state.task);
   if (act === 'art-new') {
     let name = prompt('Artifact file name (e.g. research-notes.md, data.csv)', 'notes.md');
     if (!name?.trim()) return;
@@ -1204,7 +1391,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'title' && e.key === 'Escape') { e.target.textContent = state.task.title; e.target.blur(); }
   if (e.target.matches('.composer textarea') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); stopVoice(); post(e.target.dataset.key); }
-  if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('reply:')) { state.replyTo = null; renderMain(); }
+  if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('reply:')) closeThread(e.target.dataset.key.slice(6));
 });
 $('#search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
 
@@ -1244,13 +1431,14 @@ function openJump() {
   pal.addEventListener('click', (e) => { if (e.target.closest('.item')) closeOverlay(); });
   draw(); input.focus();
 }
-function openNew(withVoice = false) {
-  const o = openOverlay(`<div class="form"><strong>New TODO</strong>
+function openNew(withVoice = false, parent = null) {
+  if (withVoice instanceof Event) withVoice = false;
+  const o = openOverlay(`<div class="form"><strong>${parent ? `New sub-TODO of #${parent.id} <span class="muted" style="font-weight:400">${esc(parent.title)}</span>` : 'New TODO'}</strong>
     <input id="nt-title" placeholder="Title — optional, Claude names it from the description" autocomplete="off">
     <div class="voice-field"><textarea id="nt-body" placeholder="What do you need to do? Details, links, people, deadline… (Markdown)"></textarea>
       ${micBtn('#nt-body', 'new', true)}</div>
-    <label>Project<select id="nt-project">${projOptions(currentProject(), 'No project', true)}</select></label>
-    <label>Working directory for Claude<input id="nt-cwd" value="${esc(localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
+    <label>Project<select id="nt-project">${projOptions(parent ? parent.project : currentProject(), 'No project', true)}</select></label>
+    <label>Working directory for Claude<input id="nt-cwd" value="${esc(parent?.cwd || localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
     <label class="row"><input type="checkbox" id="nt-claude" checked><span>Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></span></label>
     <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="create">Create <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
   const create = async () => {
@@ -1260,7 +1448,7 @@ function openNew(withVoice = false) {
     const cwd = $('#nt-cwd', o).value.trim();
     try {
       const project = $('#nt-project', o).value || undefined;
-      const t = await api('/api/tasks', { method: 'POST', body: { title, body: $('#nt-body', o).value, cwd, claude: $('#nt-claude', o).checked, project } });
+      const t = await api('/api/tasks', { method: 'POST', body: { title, body: $('#nt-body', o).value, cwd, claude: $('#nt-claude', o).checked, project, from: parent?.id, manual: !!parent } });
       try { localStorage.setItem('duet.cwd', cwd); } catch {}
       closeOverlay(); location.hash = `#/t/${t.id}`;
     }
@@ -1273,10 +1461,19 @@ function openNew(withVoice = false) {
   });
   // A project with its own working directory fills it in.
   const syncCwd = () => { const p = projById($('#nt-project', o).value); if (p?.cwd) $('#nt-cwd', o).value = p.cwd; };
-  $('#nt-project', o).addEventListener('change', syncCwd); syncCwd();
+  $('#nt-project', o).addEventListener('change', syncCwd); if (!parent) syncCwd();
   if (withVoice) startVoice('#nt-body', 'new');
   else $('#nt-title', o).focus();
 }
+// Clicking a collapsed thread opens it with the reply box ready.
+document.addEventListener('click', (e) => {
+  const card = e.target.closest('.tcard:not(.open)');
+  if (!card || e.target.closest('a, button, [data-act]') || getSelection().toString()) return;
+  openThread(card.dataset.thread, true);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches?.('.tcard:not(.open)')) { e.preventDefault(); openThread(e.target.dataset.thread, true); }
+});
 // Remember whether the action plan is expanded.
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-plan]')) try { localStorage.setItem('duet.planOpen', e.target.open ? '1' : '0'); } catch {} }, true);
 $('#jumpBtn').onclick = openJump;

@@ -249,6 +249,7 @@ async function readComments(dir) {
     out.push({
       id: meta.id || f.replace(/\.md$/, ''),
       parent: meta.parent || null,
+      title: meta.title || null, // thread title, when Claude split a reply into threads
       author: meta.author || 'unknown',
       created: meta.created || null,
       error: meta.error === 'true',
@@ -378,6 +379,8 @@ async function readTask(dir, withComments = true) {
     unread,
     lastRead,
     lastActivity: comments.at(-1)?.created || meta.updated || meta.created,
+    // The gist of Claude's latest message, for sub-TODO lists.
+    snippet: plainSnippet(comments.filter((c) => c.author !== USER && !c.system).at(-1)?.body || '').slice(0, 160) || null,
     dir: path.relative(DATA, dir),
     artifactsPath: artifactsDir(dir),
     todo: !meta.schedule,
@@ -438,7 +441,7 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false }) {
   let projectId = await projectIdFor(project);
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
@@ -451,10 +454,14 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     const src = await findTaskDir(from);
     if (!src) throw httpError(400, `no TODO #${from}`);
     const srcMeta = (await readTaskMeta(src)).meta;
-    fromId = srcMeta.id || String(parseInt(from, 10));
+    // Sub-TODOs are one level deep: a sub-TODO of a sub-TODO hangs off the top-level TODO instead.
+    fromId = srcMeta.from || srcMeta.id || String(parseInt(from, 10));
     if (!projectId && srcMeta.project) projectId = srcMeta.project; // follow-ups stay in the project
-    const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
-    if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
+    // The cascade limit is for Claude; a sub-TODO you add yourself (manual) is never held back.
+    if (!manual) {
+      const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
+      if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
+    }
   }
   let projectCwd = null;
   if (projectId && !String(cwd || '').trim()) { try { projectCwd = (await readProjectMeta(await findProjectDir(projectId))).meta.cwd || null; } catch { /* none */ } }
@@ -514,16 +521,44 @@ async function updateTask(id, patch) {
   return readTask(dir);
 }
 
+// Comment files sort by timestamp, so comments written in one go get distinct, increasing times.
+let lastCommentMs = 0;
 async function writeComment(dir, { body, parent, author, extra = {} }) {
   const cdir = path.join(dir, 'comments');
   await fsp.mkdir(cdir, { recursive: true });
-  const now = new Date();
+  lastCommentMs = Math.max(Date.now(), lastCommentMs + 1);
+  const now = new Date(lastCommentMs);
   const cid = crypto.randomBytes(3).toString('hex');
   const stamp = now.toISOString().replace(/[:.]/g, '-');
   const meta = { id: cid, parent: parent || undefined, author, created: now.toISOString(), ...extra };
   await writeAtomic(path.join(cdir, `${stamp}-${cid}.md`), serializeDoc(meta, body));
   return cid;
 }
+
+// The top of the thread a comment belongs to (threads may have been nested by older versions).
+function threadRoot(comments, id) {
+  const byId = new Map(comments.map((c) => [c.id, c]));
+  let c = byId.get(id);
+  for (let i = 0; c?.parent && byId.has(c.parent) && i < 50; i++) c = byId.get(c.parent);
+  return c || null;
+}
+
+// Claude may split one reply into threads, each starting with a "@@ Title" line.
+const THREAD_MARK = /^@@[ \t]+(.+?)[ \t]*$/gm;
+function splitThreads(text = '') {
+  const marks = [...String(text).matchAll(THREAD_MARK)];
+  if (!marks.length) return [{ title: null, body: String(text).trim() }];
+  const out = [];
+  const lead = text.slice(0, marks[0].index).trim();
+  if (lead) out.push({ title: null, body: lead });
+  marks.forEach((m, i) => {
+    const body = text.slice(m.index + m[0].length, marks[i + 1]?.index ?? text.length).trim();
+    out.push({ title: m[1].replace(/[*_`#]+/g, '').trim().slice(0, 120), body: body || m[1] });
+  });
+  return out.slice(0, 8);
+}
+// In a thread reply, "@@ Title" lines become bold headings rather than new threads.
+const stripThreadMarks = (text = '') => String(text).replace(THREAD_MARK, '**$1**');
 
 // Mark a TODO done, with optional final notes from you and a lessons-learned pass by Claude.
 async function wrapUp(id, { notes = '', lessons = true } = {}) {
@@ -632,6 +667,15 @@ ${others || '(none yet)'}
   } catch { return ''; }
 }
 
+// How replies are shown: collapsed to their first paragraph, with separate threads per topic.
+const THREAD_NOTE = `## How your replies are shown
+The app shows each message collapsed to its first paragraph until the user clicks it, and the user replies per thread.
+- Open every message (and every thread) with one or two plain sentences: the outcome, or the decision you need. Details after.
+- When a reply covers several separate things the user may want to discuss or act on separately (a draft to review,
+  an open question, a finding), split it into threads: put a line "@@ <short title>" before each one. At most 5.
+  Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
+- When the message says it is a reply in a thread, answer in that thread only and don't use @@ lines.`;
+
 function followUpNote(task) {
   if (task.from) return 'This TODO is itself a follow-up of TODO #' + task.from + '. Do not add further TODOs from it; list any next steps in your reply instead.';
   return `## Adding TODOs to the user's list
@@ -693,8 +737,11 @@ async function buildPrompt(dir, task, job) {
   }
   let prompt = job.body;
   if (job.parent) {
-    const parent = task.comments.find((c) => c.id === job.parent);
-    if (parent) prompt = `(Replying to ${parent.author}: "${parent.body.slice(0, 400)}")\n\n${job.body}`;
+    const root = threadRoot(task.comments, job.parent);
+    if (root) {
+      const label = root.title ? `the thread "${root.title}"` : `the thread ${root.author} started with: "${plainSnippet(root.body).slice(0, 400)}"`;
+      prompt = `(This is a reply in ${label}. Answer in that thread only: no @@ thread lines.)\n\n${job.body}`;
+    }
   }
   if (!task.session) {
     // No session yet (fresh start, or Claude was turned on later): give the new session its bearings.
@@ -736,7 +783,7 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
       : `This conversation is task #${task.id} in duet-lite.`}
 
-${await projectNote(task)}${followUpNote(task)}\n\n${artifactNote}\n\n${policy}`,
+${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -871,13 +918,26 @@ async function runClaude(taskId, job, run) {
   const result = await invokeClaude(taskId, task, prompt, run);
   const cost = await recordRun(dir, result);
   const changed = diffArtifacts(before, await snapshotArtifacts(dir));
-  const commentId = await writeComment(dir, {
-    body: result.text || '(no response)',
-    parent: job.kind === 'comment' ? job.commentId : undefined,
-    author: CLAUDE_AUTHOR,
-    // "+new.md|~updated.md" so the thread can show which artifacts this reply touched.
-    extra: { error: result.error ? 'true' : undefined, cost: costExtra(cost), artifacts: changed.join('|') || undefined },
-  });
+  // Claude's answer to a message lands in that message's thread (threads stay flat: root + replies).
+  // A reply that covers several separate things can open more threads with "@@ Title" lines.
+  const inThread = job.kind === 'comment' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
+  const sections = job.kind === 'lessons' || (job.kind === 'comment' && job.parent) || result.error
+    ? [{ title: null, body: stripThreadMarks(result.text) }]
+    : splitThreads(result.text);
+  let commentId;
+  for (const [i, sec] of sections.entries()) {
+    const cid = await writeComment(dir, {
+      body: sec.body || '(no response)',
+      // The first section answers in the message's thread; any others become new threads.
+      parent: i === 0 ? inThread : undefined,
+      author: CLAUDE_AUTHOR,
+      // "+new.md|~updated.md" so the thread can show which artifacts this reply touched.
+      extra: i === 0
+        ? { title: sec.title || undefined, error: result.error ? 'true' : undefined, cost: costExtra(cost), artifacts: changed.join('|') || undefined }
+        : { title: sec.title || undefined },
+    });
+    commentId ||= cid;
+  }
   if (!run.stopped) {
     const scheduleId = job.schedule || (job.kind === 'start' || job.kind === 'plan' ? task.schedule : null);
     let scheduleTitle = null;
@@ -1316,7 +1376,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const b = await readBody(req);
       // Only Claude's follow-ups and action runs set these; keep the public fields simple.
-      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project }));
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual }));
     }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {

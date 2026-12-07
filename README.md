@@ -98,13 +98,20 @@ Buttons for things you do often, like "After a meeting":
   - **✉️ Draft a reply;**
   - **🔎 Dig deeper.**
 
-### Follow-up TODOs
+### Sub-TODOs
 
 Claude can add TODOs to your list, for example the action items from a meeting, through the local API.
-Each is linked back ("↳ follow-up of #12"). Limits keep this from snowballing:
-- at most 8 follow-ups per TODO get Claude;
-- follow-ups can't add their own follow-ups;
-- extras are created as plain notes, and **Plan it** brings Claude in.
+They become **sub-TODOs** of the TODO they came from. You can add your own with **+ Add sub-TODO** on a TODO.
+- **One level deep.** A sub-TODO of a sub-TODO hangs off the top-level TODO instead.
+- **Sidebar.** Sub-TODOs are threaded under their parent. "▸ 3 sub-TODOs · 1 done" folds and unfolds them; a
+  folded parent shows its sub-TODOs' unread count. If only a sub-TODO matches the filter, its parent still
+  shows, dimmed, so you keep the context.
+- **On the parent.** A Sub-TODOs panel lists each one with its status and the gist of Claude's latest message.
+  Each sub-TODO links back to its parent ("↳ sub-TODO of #12").
+- **Limits** keep Claude from snowballing:
+  - at most 8 sub-TODOs per TODO get Claude;
+  - sub-TODOs can't add their own;
+  - extras are created as plain notes, and **Plan it** brings Claude in. Ones you add yourself aren't limited.
 
 ## Voice
 
@@ -115,9 +122,23 @@ Each is linked back ("↳ follow-up of #12"). Limits keep this from snowballing:
   and the app needs no microphone permission. Press Done or Esc on the dictation popup, or leave the field, to finish.
 - **Browser:** uses the browser's speech recognition (Chrome, Edge, Safari) and asks for the microphone.
   Firefox has none, so the button is hidden there.
-- **Comment on a task** → runs `claude -p "<comment>" --resume <session>`, so the whole thread is one Claude conversation.
-- Claude's reply is posted as a comment, threaded under the comment that triggered it.
-- Comments sent while Claude is busy are queued. **Stop** kills the run. Turn the **Claude** toggle off to leave plain notes.
+
+## Threads
+
+A TODO's conversation is a list of **threads**, one per thing to talk through.
+- **Collapsed by default.** Each thread shows its title and first paragraph, with its reply count and the latest
+  reply. **Click it** to see the full details and the replies, with a reply box ready. Esc or **Collapse** folds it.
+- **Claude splits replies into threads.** When a reply covers several separate things (a draft to review, an open
+  question, a finding), Claude starts each with an `@@ Title` line. Each becomes its own thread, so you can
+  answer them one at a time. Claude is told to lead every message with a one- or two-sentence summary.
+- **Replies stay in their thread.** Claude's answer to a reply lands in the same thread, never as a new one. In a
+  thread, Claude is told which thread it's in and doesn't split.
+- **New threads.** The box at the bottom starts a new thread; Claude answers in it.
+- **New messages.** Messages you haven't seen are marked **new**. If the newest thread has some, it opens when
+  you open the TODO. **Expand all** and **Collapse all** sit above the list.
+- **How it runs.** It's all one Claude session per TODO (`claude -p "<message>" --resume <session>`), so Claude
+  remembers every thread. Messages sent while Claude is busy are queued. **Stop** kills the run. Turn the
+  **Claude** toggle off to leave plain notes.
 
 ## How Claude runs
 
@@ -198,8 +219,8 @@ prompt-cache window is cheap, so keep one session per task and start a new task 
 
 ```
 data/tasks/0001-fix-login-bug/
-  task.md                      # frontmatter: id, title, status, cwd, session, claude
-  comments/2026-12-07T15-01-23-781Z-abf296.md   # frontmatter: id, parent, author, artifacts
+  task.md                      # frontmatter: id, title, status, cwd, session, claude, from (parent TODO)
+  comments/2026-12-07T15-01-23-781Z-abf296.md   # frontmatter: id, parent (thread), title, author, artifacts
   artifacts/report.md          # files Claude or you create; any type
   handoff.md                   # written by "Fresh start"
 ```
