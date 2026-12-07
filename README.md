@@ -58,6 +58,21 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
   fraction of a cent). Claude starts planning once it's named. If you rename it first, your title wins.
   `DUET_TITLE_MODEL` picks another model.
 
+## Projects
+
+For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
+
+- **Projects** in the sidebar (**P**) lists them with open/done counts, progress and unread.
+  Each has a short **key** like `ACME`, made from the name and editable, shown as a badge on its TODOs.
+- The **brief** (goal, deadline, people, links, constraints) goes to Claude on every TODO in the project,
+  along with the list of the project's other TODOs, so each run sees the bigger picture.
+- Put a TODO in a project from the New TODO form or the picker under a TODO's title.
+  New TODOs and actions started from a project page, or while the sidebar is filtered to a project, land in it.
+  Follow-ups Claude adds stay in their project.
+- Optional per-project working directory for its TODOs. Status: active, paused or done (done projects drop out of pickers).
+- Deleting a project keeps its TODOs; they just leave the project.
+- Stored as `data/projects/<0001-slug>/project.md` (brief is the body); a TODO's `task.md` has `project: <id>`.
+
 ## Wrapping up and lessons learned
 
 - Setting a TODO to **Done** opens a wrap-up box: add final notes (typed or dictated). They're kept as a

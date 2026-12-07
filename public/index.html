@@ -232,6 +232,16 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .voice-field { position: relative; }
   .voice-field textarea { width: 100%; padding-bottom: 34px; }
   .voice-field .mic { position: absolute; right: 8px; bottom: 10px; }
+  .pkey { flex: none; font: 600 10.5px var(--mono); letter-spacing: .03em; padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); align-self: center; text-decoration: none; }
+  .pkey.big { font-size: 13px; padding: 3px 8px; }
+  .proj-select { font-size: 12px; padding: 1px 4px; max-width: 220px; }
+  #projFilter { max-width: 120px; font-size: 12px; padding: 0 4px; }
+  #projFilter.on { border-color: var(--accent); color: var(--accent); }
+  .prog { display: inline-block; width: 60px; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; align-self: center; }
+  .prog span { display: block; height: 100%; background: var(--s-done); }
+  .item.dim { opacity: .6; }
+  .project .meta .spacer { flex: 1; }
+  .done-list summary { cursor: pointer; list-style: none; margin-top: 8px; }
   .quick { display: flex; flex-wrap: wrap; gap: 6px; }
   .qa { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; }
   .qa:hover { border-color: var(--accent); color: var(--accent); }
@@ -270,11 +280,12 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   <aside>
     <nav class="sections" id="sections">
       <a href="#/" data-sec="tasks">Tasks</a>
+      <a href="#/p" data-sec="projects">Projects <span id="projCount"></span></a>
       <a href="#/s" data-sec="schedules">Scheduled <span id="schedCount"></span></a>
     </nav>
     <div class="filters">
       <div class="quick" id="quick"></div>
-      <input id="search" placeholder="Filter tasks…" autocomplete="off">
+      <div style="display:flex;gap:6px"><input id="search" placeholder="Filter tasks…" autocomplete="off" style="flex:1"><select id="projFilter" title="Project"></select></div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="list" id="list"></div>
@@ -386,6 +397,16 @@ function route() {
 const artHref = (id, name) => `#/t/${id}/a/${name.split('/').map(encodeURIComponent).join('/')}`;
 const artUrl = (id, name) => `/api/tasks/${id}/artifacts/${name.split('/').map(encodeURIComponent).join('/')}`;
 
+// #/p  project list   #/p/new  new project   #/p/3  one project
+function proute() {
+  const m = /^#\/p(?:\/(\d+|new))?\/?$/.exec(location.hash);
+  return m ? { id: m[1] || null } : null;
+}
+const projById = (id) => (state.projects || []).find((p) => p.id === id);
+const projBadge = (id, link = false) => { const p = projById(id); if (!p) return ''; return link ? `<a class="pkey" href="#/p/${p.id}" title="${esc(p.title)}">${esc(p.key)}</a>` : `<span class="pkey" title="${esc(p.title)}">${esc(p.key)}</span>`; };
+// The project new TODOs and actions land in: the open project page, else the sidebar's project filter.
+const currentProject = () => (state.section === 'projects' && state.project ? state.project.id : /^\d+$/.test(state.projectFilter) ? state.projectFilter : null);
+
 // #/s  schedule list   #/s/new  new schedule   #/s/3  one schedule
 function sroute() {
   const m = /^#\/s(?:\/(\d+|new))?\/?$/.exec(location.hash);
@@ -398,9 +419,18 @@ async function load() {
   // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
   const run = /^#\/run\/(\d+)$/.exec(location.hash);
   if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
-  const sr = sroute();
-  state.section = sr ? 'schedules' : 'tasks';
-  [state.tasks, state.schedules, state.actions] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions')]);
+  const sr = sroute(), pr = proute();
+  state.section = sr ? 'schedules' : pr ? 'projects' : 'tasks';
+  [state.tasks, state.schedules, state.actions, state.projects] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions'), api('/api/projects')]);
+  if (pr) {
+    state.route = null; state.task = null;
+    state.project = pr.id && pr.id !== 'new' ? projById(pr.id) || null : null;
+    renderList();
+    if (state.projEditing && state.projEditing === (pr.id || 'new')) return; // keep edits in progress
+    renderProject(pr.id);
+    return;
+  }
+  state.project = null;
   if (sr) {
     state.route = null; state.task = null;
     if (sr.id && sr.id !== 'new') {
@@ -478,13 +508,14 @@ function flash(cid) {
 function visibleTasks() {
   const q = state.filter.toLowerCase();
   return state.tasks
+    .filter((t) => !state.projectFilter || (state.projectFilter === 'none' ? !t.project : t.project === state.projectFilter))
     .filter((t) => state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
     .filter((t) => !q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q))
     .sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)));
 }
 function taskRow(t, extraClass = '') {
   return `<a class="item ${extraClass} ${t.unread ? 'unread' : ''}" href="#/t/${t.id}" data-id="${t.id}">
-    <div class="row">${dot(t.status)}<span class="id">#${t.id}</span><span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
+    <div class="row">${dot(t.status)}<span class="id">#${t.id}</span>${t.project && state.projectFilter !== t.project && state.section !== 'projects' ? projBadge(t.project) : ''}<span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
     <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${t.commentCount} comment${t.commentCount === 1 ? '' : 's'}</span>${t.artifactCount ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(t.lastActivity)}</span></div>
   </a>`;
 }
@@ -492,8 +523,12 @@ function renderList() {
   document.querySelectorAll('#sections a').forEach((a) => a.classList.toggle('on', a.dataset.sec === state.section));
   const enabled = (state.schedules || []).filter((s) => s.enabled).length;
   $('#schedCount').textContent = enabled ? enabled : '';
-  $('.filters').style.display = state.section === 'schedules' ? 'none' : '';
+  $('.filters').style.display = state.section === 'tasks' ? '' : 'none';
+  const activeProjects = (state.projects || []).filter((p) => p.status === 'active').length;
+  $('#projCount').textContent = activeProjects || '';
   if (state.section === 'schedules') return renderScheduleList();
+  if (state.section === 'projects') return renderProjectList();
+  renderProjFilter();
   renderQuick();
   const unreadCount = state.tasks.filter((t) => t.unread > 0).length;
   const filters = ['active', 'unread', 'all', ...state.meta.statuses];
@@ -514,7 +549,7 @@ function renderMain() {
   if (!t) {
     main.innerHTML = `<div class="welcome"><h1>${route() ? 'Task not found' : 'Pick a task'}</h1>
       <ul><li><kbd>⌘K</kbd> jump to any task by number or title</li><li><kbd>N</kbd> new TODO — Claude reviews it, plans how it can help, and does the safe groundwork</li>
-      <li><kbd>A</kbd> actions — one-click prompts like “After a meeting” (then <kbd>1</kbd>–<kbd>9</kbd>)</li><li><kbd>V</kbd> new TODO by voice</li>
+      <li><kbd>A</kbd> actions — one-click prompts like “After a meeting” (then <kbd>1</kbd>–<kbd>9</kbd>)</li><li><kbd>V</kbd> new TODO by voice</li><li><kbd>P</kbd> projects</li>
       <li><kbd>J</kbd>/<kbd>K</kbd> next / previous task</li><li><kbd>C</kbd> comment on the open task</li>
       <li><kbd>⌘↵</kbd> post comment</li><li>Type <code>#12</code> in a comment to link task 12</li></ul>
       <p style="font-size:12px">Everything lives as Markdown files under <code>${esc(state.meta.dataDir || 'data/')}</code></p></div>`;
@@ -548,7 +583,7 @@ function renderMain() {
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
       <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
     </div>
-    <div class="meta">${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${t.from}" style="color:var(--accent)">↳ follow-up of #${t.from}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta"><select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${t.from}" style="color:var(--accent)">↳ follow-up of #${t.from}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -646,6 +681,108 @@ function stopVoice() {
   if (state.renderPending) { state.renderPending = false; renderMain(); }
 }
 
+// ---------- projects ----------
+state.projectFilter = localStorage.getItem('duet.projectFilter') || '';
+function projOptions(selected, noneLabel, activeOnly = false) {
+  const list = (state.projects || []).filter((p) => !activeOnly || p.status !== 'done' || p.id === selected);
+  return `<option value="">${esc(noneLabel)}</option>` + list.map((p) => `<option value="${p.id}" ${p.id === selected ? 'selected' : ''}>${esc(p.key)} · ${esc(p.title)}</option>`).join('');
+}
+function renderProjFilter() {
+  const sel = $('#projFilter'); if (!sel) return;
+  if (state.projectFilter && !['none'].includes(state.projectFilter) && !projById(state.projectFilter)) state.projectFilter = '';
+  sel.innerHTML = `<option value="">All projects</option><option value="none" ${state.projectFilter === 'none' ? 'selected' : ''}>No project</option>`
+    + (state.projects || []).filter((p) => p.status !== 'done' || p.id === state.projectFilter).map((p) => `<option value="${p.id}" ${p.id === state.projectFilter ? 'selected' : ''}>${esc(p.key)} · ${esc(p.title)}</option>`).join('');
+  sel.classList.toggle('on', !!state.projectFilter);
+}
+const progress = (c) => c && c.total ? `<span class="prog" title="${c.done} of ${c.total} done"><span style="width:${Math.round(100 * c.done / c.total)}%"></span></span>` : '';
+function renderProjectList() {
+  const sel = proute()?.id;
+  const order = { active: 0, paused: 1, done: 2 };
+  const list = (state.projects || []).slice().sort((a, b) => order[a.status] - order[b.status] || String(b.lastActivity).localeCompare(String(a.lastActivity)));
+  $('#list').innerHTML = `<div class="sched-new"><a class="btn primary" href="#/p/new">New project</a></div>` + (list.length
+    ? list.map((p) => `<a class="item ${sel === p.id ? 'sel' : ''} ${p.status !== 'active' ? 'dim' : ''}" href="#/p/${p.id}">
+        <div class="row"><span class="pkey">${esc(p.key)}</span><span class="title">${esc(p.title)}</span>${p.counts.unread ? `<span class="badge">${p.counts.unread}</span>` : ''}</div>
+        <div class="sub">${p.counts.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.status !== 'active' ? `<span>${p.status}</span>` : ''}</div></a>`).join('')
+    : `<div class="empty">No projects yet.<br>Projects group TODOs for a larger body of work.</div>`);
+}
+function renderProject(id) {
+  const main = $('#main');
+  if (!id) {
+    main.innerHTML = `<div class="welcome"><h1>Projects</h1>
+      <p>Group TODOs for a larger body of work: a renewal, a launch, a hire.</p>
+      <ul><li>Each project gets a short key (like <code>ACME</code>) shown on its TODOs.</li>
+      <li>The project <b>brief</b> goes to Claude on every TODO in the project, with the list of its other TODOs, so it works with the bigger picture.</li>
+      <li>Follow-ups Claude adds stay in the project. Actions run from a project page land in it.</li>
+      <li>Pick a project in the sidebar filter to see only its TODOs; new TODOs then go into it.</li></ul>
+      <p><a class="btn primary" href="#/p/new">New project</a></p></div>`;
+    return;
+  }
+  if (id === 'new' || state.projEditing === id) return renderProjectForm(id);
+  const p = state.project;
+  if (!p) { main.innerHTML = '<div class="welcome"><h1>Project not found</h1></div>'; return; }
+  const tasks = state.tasks.filter((t) => t.project === p.id).sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)));
+  const open = tasks.filter((t) => t.status !== 'done'), done = tasks.filter((t) => t.status === 'done');
+  const acts = newActions();
+  main.innerHTML = `<div class="task project">
+    <div class="task-head"><span class="pkey big">${esc(p.key)}</span><h1>${esc(p.title)}</h1>
+      <select class="status-select" id="projStatus">${['active', 'paused', 'done'].map((x) => `<option value="${x}" ${x === p.status ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></div>
+    <div class="meta"><span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.cwd ? `<span>Claude works in <code>${esc(p.cwd)}</code></span>` : ''}<code>${esc(p.dir)}/</code>
+      <span class="spacer"></span><button class="btn ghost" data-act="proj-edit">Settings</button></div>
+    <div class="desc ${p.body ? '' : 'placeholder'}"><div class="md">${p.body ? md(p.body) : 'No brief yet. Add the goal, deadline, people and links: Claude reads it on every TODO in this project.'}</div></div>
+    <div class="task-actions" style="margin-top:12px"><button class="btn primary" data-act="proj-new-todo">New TODO in ${esc(p.key)}</button>
+      ${acts.map((a) => `<button class="btn ghost" data-act="run-action" data-aid="${a.id}">${esc(a.icon)} ${esc(a.title)}</button>`).join('')}
+      <a class="btn ghost" href="#/" data-act="proj-filter" data-pid="${p.id}">Show in task list</a></div>
+    <h2 class="section">Open <span class="muted">${open.length}</span></h2>
+    <div class="art-list">${open.map((t) => taskRow(t)).join('') || '<div class="empty">Nothing open.</div>'}</div>
+    ${done.length ? `<details class="done-list"><summary><h2 class="section" style="display:inline">Done <span class="muted">${done.length}</span></h2></summary><div class="art-list">${done.map((t) => taskRow(t)).join('')}</div></details>` : ''}
+  </div>`;
+}
+function renderProjectForm(id) {
+  const isNew = id === 'new';
+  const p = isNew ? { title: '', key: '', body: '', cwd: '' } : state.project;
+  if (!p) return;
+  state.projEditing = id;
+  $('#main').innerHTML = `<div class="task sched"><div class="task-head"><h1 style="font-size:20px">${isNew ? 'New project' : `${esc(p.key)} settings`}</h1></div>
+    <form id="projForm" class="sched-form" autocomplete="off">
+      <div style="display:flex;gap:10px"><label style="flex:1">Name<input name="title" value="${esc(p.title)}" placeholder="Acme renewal" required></label>
+        <label style="width:140px">Key<input name="key" value="${esc(p.key)}" placeholder="auto" maxlength="10" style="text-transform:uppercase"></label></div>
+      <label>Brief for Claude <span class="muted">(goal, deadline, people, links, constraints, what done looks like)</span>
+        <div class="voice-field"><textarea name="body" id="projBody" rows="10" placeholder="Renew Acme for FY27 by Jan 15. Buyer: Jane Doe. Legal: Raj. Target: flat price, 2-year term. Deal doc: https://…">${esc(p.body)}</textarea>${micBtn('#projBody', 'proj', true)}</div></label>
+      <label>Working directory for its TODOs (optional)<input name="cwd" value="${esc(p.cwd || '')}" placeholder="${esc(state.meta.defaultCwd || '')}"></label>
+      <div class="sched-actions">${isNew ? '' : '<button type="button" class="btn ghost" data-act="proj-delete">Delete project</button>'}<span class="spacer"></span>
+        <button type="button" class="btn" data-act="proj-cancel">Cancel</button><button type="submit" class="btn primary">${isNew ? 'Create project' : 'Save'}</button></div>
+    </form></div>`;
+  $('#projForm').title.focus();
+}
+async function saveProject(patch) {
+  try { await api(`/api/projects/${state.project.id}`, { method: 'PATCH', body: patch }); load(); } catch (e) { toast(e.message); }
+}
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'projForm') return;
+  e.preventDefault(); stopVoice();
+  const f = e.target, isNew = state.projEditing === 'new';
+  const body = { title: f.title.value, key: f.key.value, body: f.body.value, cwd: f.cwd.value };
+  try {
+    const p = await api(isNew ? '/api/projects' : `/api/projects/${state.project.id}`, { method: isNew ? 'POST' : 'PATCH', body });
+    state.projEditing = null; toast(isNew ? `Created ${p.key}` : 'Saved');
+    if (isNew) location.hash = `#/p/${p.id}`; else load();
+  } catch (err) { toast(err.message); }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'proj-edit') { state.projEditing = state.project.id; renderProjectForm(state.project.id); }
+  if (act === 'proj-cancel') { stopVoice(); const was = state.projEditing; state.projEditing = null; if (was === 'new') location.hash = '#/p'; else load(); }
+  if (act === 'proj-new-todo') openNew();
+  if (act === 'proj-filter') { state.projectFilter = b.dataset.pid; try { localStorage.setItem('duet.projectFilter', state.projectFilter); } catch {} }
+  if (act === 'proj-delete' && confirm(`Delete project ${state.project.key}? Its TODOs stay; they just leave the project.`)) {
+    await api(`/api/projects/${state.project.id}`, { method: 'DELETE' });
+    state.projEditing = null; location.hash = '#/p';
+  }
+});
+// Leaving the form (by any link) drops the edit; live refreshes on the same page keep it.
+window.addEventListener('hashchange', () => { if (state.projEditing && location.hash !== `#/p/${state.projEditing}`) state.projEditing = null; });
+
 // ---------- wrap-up & lessons learned ----------
 function openWrapUp() {
   const t = state.task;
@@ -719,7 +856,7 @@ function startAction(id) {
 }
 async function runAction(a, details) {
   try {
-    const r = await api(`/api/actions/${a.id}/run`, { method: 'POST', body: { task: a.where === 'task' ? state.task.id : undefined, details } });
+    const r = await api(`/api/actions/${a.id}/run`, { method: 'POST', body: { task: a.where === 'task' ? state.task.id : undefined, details, project: a.where === 'new' ? currentProject() || undefined : undefined } });
     if (a.where === 'new') { toast(`${a.icon} ${a.title} → new TODO #${r.task}`); location.hash = `#/t/${r.task}`; }
     else { toast(`${a.icon} ${a.title} → sent to Claude`); load(); }
   } catch (e) { toast(e.message); }
@@ -1051,6 +1188,9 @@ window.addEventListener('hashchange', () => {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'status') { if (e.target.value === 'done' && state.task.status !== 'done') openWrapUp(); else patchTask({ status: e.target.value }); }
   if (e.target.id === 'claudeToggle') patchTask({ claude: e.target.checked });
+  if (e.target.id === 'taskProject') patchTask({ project: e.target.value || null });
+  if (e.target.id === 'projFilter') { state.projectFilter = e.target.value; try { localStorage.setItem('duet.projectFilter', state.projectFilter); } catch {} renderList(); }
+  if (e.target.id === 'projStatus') saveProject({ status: e.target.value });
 });
 document.addEventListener('focusout', (e) => {
   if (e.target.id === 'title') {
@@ -1109,6 +1249,7 @@ function openNew(withVoice = false) {
     <input id="nt-title" placeholder="Title — optional, Claude names it from the description" autocomplete="off">
     <div class="voice-field"><textarea id="nt-body" placeholder="What do you need to do? Details, links, people, deadline… (Markdown)"></textarea>
       ${micBtn('#nt-body', 'new', true)}</div>
+    <label>Project<select id="nt-project">${projOptions(currentProject(), 'No project', true)}</select></label>
     <label>Working directory for Claude<input id="nt-cwd" value="${esc(localStorage.getItem('duet.cwd') || state.meta.defaultCwd || '')}" autocomplete="off"></label>
     <label class="row"><input type="checkbox" id="nt-claude" checked><span>Have Claude plan it and do the groundwork now <span class="muted">(research and drafts — it never sends)</span></span></label>
     <div class="bar"><button class="btn" data-x="cancel">Cancel</button><button class="btn primary" data-x="create">Create <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div></div>`);
@@ -1118,7 +1259,8 @@ function openNew(withVoice = false) {
     if (!title && !$('#nt-body', o).value.trim()) return $('#nt-body', o).focus();
     const cwd = $('#nt-cwd', o).value.trim();
     try {
-      const t = await api('/api/tasks', { method: 'POST', body: { title, body: $('#nt-body', o).value, cwd, claude: $('#nt-claude', o).checked } });
+      const project = $('#nt-project', o).value || undefined;
+      const t = await api('/api/tasks', { method: 'POST', body: { title, body: $('#nt-body', o).value, cwd, claude: $('#nt-claude', o).checked, project } });
       try { localStorage.setItem('duet.cwd', cwd); } catch {}
       closeOverlay(); location.hash = `#/t/${t.id}`;
     }
@@ -1129,6 +1271,9 @@ function openNew(withVoice = false) {
     if (e.key === 'Escape') { stopVoice(); closeOverlay(); }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || e.target.id === 'nt-title')) { e.preventDefault(); create(); }
   });
+  // A project with its own working directory fills it in.
+  const syncCwd = () => { const p = projById($('#nt-project', o).value); if (p?.cwd) $('#nt-cwd', o).value = p.cwd; };
+  $('#nt-project', o).addEventListener('change', syncCwd); syncCwd();
   if (withVoice) startVoice('#nt-body', 'new');
   else $('#nt-title', o).focus();
 }
@@ -1144,6 +1289,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'a' && state.section !== 'schedules') { e.preventDefault(); return openActionPalette(); }
   if (e.key === 'v' && VOICE_OK && state.section !== 'schedules') { e.preventDefault(); return openNew(true); }
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
+  if (e.key === 'p' && !e.shiftKey) { e.preventDefault(); location.hash = '#/p'; }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
   if (e.key === 'j' || e.key === 'k') {

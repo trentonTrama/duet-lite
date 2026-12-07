@@ -110,6 +110,135 @@ async function findTaskDir(id) {
   return hit ? path.join(TASKS, hit) : null;
 }
 
+// ---------- projects ----------
+// data/projects/<0001-slug>/project.md   frontmatter: id, key (e.g. ACME), title, status, cwd; body = brief
+// A project groups TODOs for a larger body of work. Its brief is shared with Claude on every TODO in it.
+const PROJECTS = path.join(DATA, 'projects');
+fs.mkdirSync(PROJECTS, { recursive: true });
+const PROJECT_STATUSES = ['active', 'paused', 'done'];
+
+async function projectDirs() {
+  const entries = await fsp.readdir(PROJECTS, { withFileTypes: true });
+  return entries.filter((e) => e.isDirectory() && /^\d+/.test(e.name)).map((e) => e.name).sort();
+}
+async function findProjectDir(ref) {
+  if (ref == null || ref === '') return null;
+  const want = String(ref).trim();
+  for (const d of await projectDirs()) {
+    const dir = path.join(PROJECTS, d);
+    if (String(parseInt(d, 10)) === String(parseInt(want, 10))) return dir;
+    try { if ((await readProjectMeta(dir)).meta.key?.toUpperCase() === want.toUpperCase()) return dir; } catch { /* skip */ }
+  }
+  return null;
+}
+async function readProjectMeta(dir) {
+  return parseDoc(await fsp.readFile(path.join(dir, 'project.md'), 'utf8'));
+}
+async function readProject(dir, tasks = null) {
+  const { meta, body } = await readProjectMeta(dir);
+  const id = meta.id || String(parseInt(path.basename(dir), 10));
+  const mine = (tasks || []).filter((t) => t.project === id);
+  return {
+    id, key: meta.key || `P${id}`, title: meta.title || path.basename(dir),
+    status: PROJECT_STATUSES.includes(meta.status) ? meta.status : 'active',
+    cwd: meta.cwd || null, body, created: meta.created || null, updated: meta.updated || null,
+    dir: path.relative(DATA, dir),
+    counts: tasks ? {
+      total: mine.length, done: mine.filter((t) => t.status === 'done').length,
+      open: mine.filter((t) => t.status !== 'done').length, unread: mine.filter((t) => t.unread > 0).length,
+      running: mine.filter((t) => t.agent?.running).length,
+    } : null,
+    lastActivity: mine.reduce((m, t) => (String(t.lastActivity) > m ? String(t.lastActivity) : m), meta.updated || meta.created || ''),
+  };
+}
+async function listProjects() {
+  const tasks = await listTasks();
+  const out = [];
+  for (const d of await projectDirs()) { try { out.push(await readProject(path.join(PROJECTS, d), tasks)); } catch { /* skip */ } }
+  return out;
+}
+// A short, unique, uppercase key from the title: "Acme renewal" → ACME, "Q3 board deck" → BOARD.
+async function suggestKey(title, taken) {
+  const words = String(title).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const STOP = new Set(['THE', 'A', 'AN', 'MY', 'OUR', 'NEW', 'PROJECT']);
+  const first = words.find((w) => !STOP.has(w) && /^[A-Z]/.test(w));
+  let base = first && first.length >= 3 ? first.slice(0, 5) : words.map((w) => w[0]).join('').slice(0, 5);
+  if (!/^[A-Z]/.test(base)) base = `P${base}`;
+  if (base.length < 2) base = (words.join('') + 'PRJ').slice(0, 3);
+  let key = base, n = 2;
+  while (taken.has(key)) key = `${base}${n++}`;
+  return key;
+}
+async function cleanProject({ key, title, status, cwd }, partial, selfId = null) {
+  const out = {};
+  if (!partial || title !== undefined) {
+    if (!String(title || '').trim()) throw httpError(400, 'title is required');
+    out.title = String(title).trim();
+  }
+  if (status !== undefined) {
+    if (!PROJECT_STATUSES.includes(status)) throw httpError(400, `status must be one of ${PROJECT_STATUSES.join(', ')}`);
+    out.status = status;
+  }
+  if (key !== undefined && String(key).trim()) {
+    out.key = String(key).trim().toUpperCase();
+    if (!/^[A-Z][A-Z0-9]{1,9}$/.test(out.key)) throw httpError(400, 'key must be 2–10 letters or digits, starting with a letter');
+    for (const p of await listProjectsLite()) if (p.key === out.key && p.id !== selfId) throw httpError(400, `${out.key} is already used by "${p.title}"`);
+  }
+  if (cwd !== undefined) {
+    const raw = String(cwd || '').trim();
+    if (raw) {
+      out.cwd = path.resolve(raw.replace(/^~(?=$|\/)/, os.homedir()));
+      if (!fs.existsSync(out.cwd)) throw httpError(400, `working directory does not exist: ${out.cwd}`);
+    } else out.cwd = '';
+  }
+  return out;
+}
+async function listProjectsLite() {
+  const out = [];
+  for (const d of await projectDirs()) { try { out.push(await readProject(path.join(PROJECTS, d))); } catch { /* skip */ } }
+  return out;
+}
+async function createProject(input) {
+  const c = await cleanProject(input, false);
+  const existing = await listProjectsLite();
+  const key = c.key || await suggestKey(c.title, new Set(existing.map((p) => p.key)));
+  const id = String(existing.reduce((max, p) => Math.max(max, parseInt(p.id, 10) || 0), 0) + 1);
+  const dir = path.join(PROJECTS, `${id.padStart(4, '0')}-${slugify(c.title)}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const now = new Date().toISOString();
+  await writeAtomic(path.join(dir, 'project.md'), serializeDoc({
+    id, key, title: c.title, status: c.status || 'active', cwd: c.cwd || undefined, created: now, updated: now,
+  }, input.body || ''));
+  return readProject(dir, await listTasks());
+}
+async function updateProject(ref, patch) {
+  const dir = await findProjectDir(ref);
+  if (!dir) throw httpError(404, 'project not found');
+  const { meta, body } = await readProjectMeta(dir);
+  const c = await cleanProject(patch, true, meta.id);
+  for (const k of ['title', 'status', 'key']) if (c[k] !== undefined) meta[k] = c[k];
+  if (c.cwd !== undefined) { if (c.cwd) meta.cwd = c.cwd; else delete meta.cwd; }
+  meta.updated = new Date().toISOString();
+  await writeAtomic(path.join(dir, 'project.md'), serializeDoc(meta, patch.body !== undefined ? patch.body : body));
+  return readProject(dir, await listTasks());
+}
+async function deleteProject(ref) {
+  const dir = await findProjectDir(ref);
+  if (!dir) throw httpError(404, 'project not found');
+  const { meta } = await readProjectMeta(dir);
+  const id = meta.id || String(parseInt(path.basename(dir), 10));
+  // TODOs stay; they just leave the project.
+  for (const t of await listTasks()) if (t.project === id) await writeTaskMeta(path.join(DATA, t.dir), (m) => { delete m.project; });
+  await fsp.rm(dir, { recursive: true, force: true });
+}
+// Resolve a project reference (id or key) to its id; null clears it.
+async function projectIdFor(ref) {
+  if (ref == null || ref === '') return null;
+  const dir = await findProjectDir(ref);
+  if (!dir) throw httpError(400, `no project ${ref}`);
+  return (await readProjectMeta(dir)).meta.id || String(parseInt(path.basename(dir), 10));
+}
+
 async function readComments(dir) {
   const cdir = path.join(dir, 'comments');
   let files = [];
@@ -254,6 +383,7 @@ async function readTask(dir, withComments = true) {
     todo: !meta.schedule,
     titlePending: meta.titlePending === 'yes', // Claude is still naming this TODO
     from: meta.from || null,
+    project: meta.project || null,
     action: meta.action || null,
     hasLessons: artifacts.some((a) => a.name === LESSONS_FILE),
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
@@ -308,7 +438,8 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project }) {
+  let projectId = await projectIdFor(project);
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
   const nameFrom = titleFrom || body;
@@ -321,10 +452,13 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     if (!src) throw httpError(400, `no TODO #${from}`);
     const srcMeta = (await readTaskMeta(src)).meta;
     fromId = srcMeta.id || String(parseInt(from, 10));
+    if (!projectId && srcMeta.project) projectId = srcMeta.project; // follow-ups stay in the project
     const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
     if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
   }
-  const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
+  let projectCwd = null;
+  if (projectId && !String(cwd || '').trim()) { try { projectCwd = (await readProjectMeta(await findProjectDir(projectId))).meta.cwd || null; } catch { /* none */ } }
+  const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || projectCwd || DEFAULT_CWD);
   if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
   const dirs = await taskDirs();
   const next = dirs.reduce((max, d) => Math.max(max, parseInt(d, 10) || 0), 0) + 1;
@@ -339,6 +473,7 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     schedule: schedule || undefined, // set when a scheduled run created this task
     from: fromId || undefined, // follow-up Claude added from another TODO
     action: action || undefined, // created by an action button
+    project: projectId || undefined,
   };
   if (untitled) meta.titlePending = 'yes';
   await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
@@ -364,6 +499,7 @@ async function nameTask(dir, provisional, body) {
 async function updateTask(id, patch) {
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
+  const projectId = patch.project !== undefined ? await projectIdFor(patch.project) : null;
   await writeTaskMeta(dir, (meta) => {
     if (patch.title !== undefined) meta.title = String(patch.title).trim() || meta.title;
     if (patch.status !== undefined) {
@@ -371,6 +507,7 @@ async function updateTask(id, patch) {
       meta.status = patch.status;
     }
     if (patch.claude !== undefined) meta.claude = patch.claude ? 'on' : 'off';
+    if (patch.project !== undefined) { if (projectId) meta.project = projectId; else delete meta.project; }
     meta.updated = new Date().toISOString();
     return patch.body !== undefined ? { body: patch.body } : undefined;
   });
@@ -472,6 +609,27 @@ const isTodo = (task) => !task.schedule;
 function taskIntro(task) {
   const head = isTodo(task) ? `TODO #${task.id} on my list: ${task.title}` : `You are working on task #${task.id}: ${task.title}`;
   return [head, task.body ? `\n${task.body}` : ''].join('\n');
+}
+
+// The project's brief rides along on every run, so Claude knows the bigger picture (sent fresh each time).
+async function projectNote(task) {
+  if (!task.project) return '';
+  try {
+    const dir = await findProjectDir(task.project);
+    if (!dir) return '';
+    const p = await readProject(dir, await listTasks());
+    const others = (await listTasks()).filter((t) => t.project === p.id && t.id !== task.id)
+      .sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 25)
+      .map((t) => `- #${t.id} [${t.status}] ${t.title}`).join('\n');
+    return `## Project ${p.key}: ${p.title} (${p.status})
+This TODO is part of a larger body of work. Keep it consistent with the project and reuse what other TODOs
+in it found (their artifacts are in ${path.join(DATA, 'tasks')}/<task folder>/artifacts).
+${p.body.trim() ? `\n### Project brief\n${p.body.trim().slice(0, 6000)}\n` : ''}
+### Other TODOs in ${p.key}
+${others || '(none yet)'}
+
+`;
+  } catch { return ''; }
 }
 
 function followUpNote(task) {
@@ -578,7 +736,7 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
       : `This conversation is task #${task.id} in duet-lite.`}
 
-${followUpNote(task)}\n\n${artifactNote}\n\n${policy}`,
+${await projectNote(task)}${followUpNote(task)}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -1044,7 +1202,7 @@ async function deleteAction(id) {
   if (!file) throw httpError(404, 'action not found');
   await fsp.rm(file, { force: true });
 }
-async function runAction(id, { task, details = '' } = {}) {
+async function runAction(id, { task, details = '', project } = {}) {
   const file = await findActionFile(id);
   if (!file) throw httpError(404, 'action not found');
   const a = await readAction(file);
@@ -1061,7 +1219,7 @@ async function runAction(id, { task, details = '' } = {}) {
   const t = await createTask({
     title: extra ? '' : `${a.title} · ${runLabel(new Date())}`,
     titleFrom: extra ? `${a.title}: ${extra}` : undefined,
-    body, cwd: a.cwd, action: a.id,
+    body, cwd: a.cwd !== DEFAULT_CWD ? a.cwd : undefined, action: a.id, project: project || undefined,
   });
   return { task: t.id };
 }
@@ -1074,7 +1232,7 @@ function broadcast() {
   clearTimeout(pending);
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
-for (const d of [TASKS, SCHEDULES, ACTIONS]) {
+for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS]) {
   try { fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); }); }
   catch (e) { console.warn(`fs.watch unavailable for ${d}; live refresh is limited:`, e.message); }
 }
@@ -1135,6 +1293,17 @@ const server = http.createServer(async (req, res) => {
     if ((m = /^\/api\/schedules\/(\d+)\/run$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await runSchedule(m[1], 'manual'));
     }
+    if (p === '/api/projects' && req.method === 'GET') return send(res, 200, await listProjects());
+    if (p === '/api/projects' && req.method === 'POST') return send(res, 201, await createProject(await readBody(req)));
+    if ((m = /^\/api\/projects\/([^/]+)$/.exec(p))) {
+      if (req.method === 'GET') {
+        const dir = await findProjectDir(decodeURIComponent(m[1]));
+        if (!dir) throw httpError(404, 'project not found');
+        return send(res, 200, await readProject(dir, await listTasks()));
+      }
+      if (req.method === 'PATCH') return send(res, 200, await updateProject(decodeURIComponent(m[1]), await readBody(req)));
+      if (req.method === 'DELETE') { await deleteProject(decodeURIComponent(m[1])); return send(res, 200, { deleted: true }); }
+    }
     if (p === '/api/actions' && req.method === 'GET') return send(res, 200, await listActions());
     if (p === '/api/actions' && req.method === 'POST') return send(res, 201, await createAction(await readBody(req)));
     if ((m = /^\/api\/actions\/(\d+)$/.exec(p))) {
@@ -1147,7 +1316,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const b = await readBody(req);
       // Only Claude's follow-ups and action runs set these; keep the public fields simple.
-      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from }));
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project }));
     }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
