@@ -1,0 +1,10 @@
+{
+  "name": "duet-lite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local, file-system backed threaded task tracker",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

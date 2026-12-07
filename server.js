@@ -1,0 +1,666 @@
+#!/usr/bin/env node
+// Duet-lite: a tiny local, file-system backed threaded task tracker where every
+// task is a Claude Code CLI session. Zero dependencies.
+// Run: node server.js  (then open http://localhost:4317)
+
+import http from 'node:http';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { verdict } from './hooks/policy.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const DATA = path.resolve(process.env.DUET_DATA || path.join(ROOT, 'data'));
+const TASKS = path.join(DATA, 'tasks');
+const PORT = Number(process.env.PORT || 4317);
+const USER = process.env.DUET_USER || os.userInfo().username;
+const STATUSES = ['open', 'in-progress', 'blocked', 'done'];
+
+// Claude CLI settings
+const CLAUDE_BIN = process.env.DUET_CLAUDE_BIN || 'claude';
+const CLAUDE_AUTHOR = 'claude';
+const DEFAULT_CWD = path.resolve(process.env.DUET_CWD || process.cwd());
+// auto: a classifier approves safe actions and blocks risky ones; anything that
+// would still need a human prompt is denied (nobody is there to answer in -p mode).
+const PERMISSION_MODE = process.env.DUET_PERMISSION_MODE || 'auto';
+const USE_CHROME = process.env.DUET_CHROME !== '0';
+const EXTRA_ARGS = (process.env.DUET_CLAUDE_ARGS || '').split(/\s+/).filter(Boolean);
+const POLICY_FILE = path.join(ROOT, 'claude-policy.md');
+const HOOK_SETTINGS = JSON.stringify({
+  hooks: {
+    PreToolUse: [{ matcher: 'mcp__.*', hooks: [{ type: 'command', command: `"${process.execPath}" "${path.join(ROOT, 'hooks', 'drafts-only.js')}"` }] }],
+  },
+});
+
+// Second, independent guard for the drafts-only policy: tools the policy blocks are
+// removed from Claude entirely via --disallowedTools. The list is learned from each
+// run's tool list (so newly connected tools are picked up) and kept on disk.
+const BLOCKED_FILE = path.join(DATA, 'blocked-tools.json');
+const blockedTools = new Set();
+try { for (const t of JSON.parse(fs.readFileSync(BLOCKED_FILE, 'utf8'))) blockedTools.add(t); } catch { /* first run */ }
+function learnBlocked(tools = []) {
+  let added = false;
+  for (const t of tools) if (!blockedTools.has(t) && verdict(t)) { blockedTools.add(t); added = true; }
+  if (added) fs.writeFileSync(BLOCKED_FILE, JSON.stringify([...blockedTools].sort(), null, 2) + '\n');
+}
+
+// The child `claude` must behave like a fresh terminal session, not inherit the
+// state of whatever launched this server (e.g. the Claude desktop app sets vars that
+// make MCP connections non-blocking or hand auth refresh to the parent).
+function childEnv() {
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (/^(CLAUDE|CLAUDECODE|MCP_)/.test(k) || ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER'].includes(k)) continue;
+    env[k] = v;
+  }
+  env.MCP_CONNECTION_NONBLOCKING = 'false'; // wait for MCP servers before the first turn
+  env.ENABLE_CLAUDEAI_MCP_SERVERS = 'true'; // include claude.ai connectors (Slack, Jira, ...)
+  return env;
+}
+
+fs.mkdirSync(TASKS, { recursive: true });
+
+// ---------- frontmatter ----------
+function parseDoc(text) {
+  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replace(/\r\n/g, '\n'));
+  if (!m) return { meta: {}, body: text.trim() };
+  const meta = {};
+  for (const line of m[1].split('\n')) {
+    const i = line.indexOf(':');
+    if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return { meta, body: m[2].trim() };
+}
+
+function serializeDoc(meta, body) {
+  const head = Object.entries(meta)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}: ${String(v).replace(/\n/g, ' ')}`)
+    .join('\n');
+  return `---\n${head}\n---\n\n${(body || '').trim()}\n`;
+}
+
+async function writeAtomic(file, content) {
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await fsp.writeFile(tmp, content);
+  await fsp.rename(tmp, file);
+}
+
+// ---------- storage ----------
+const slugify = (s) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'task';
+
+async function taskDirs() {
+  const entries = await fsp.readdir(TASKS, { withFileTypes: true });
+  return entries.filter((e) => e.isDirectory() && /^\d+/.test(e.name)).map((e) => e.name).sort();
+}
+
+async function findTaskDir(id) {
+  const num = String(parseInt(id, 10));
+  if (num === 'NaN') return null;
+  const dirs = await taskDirs();
+  const hit = dirs.find((d) => String(parseInt(d, 10)) === num);
+  return hit ? path.join(TASKS, hit) : null;
+}
+
+async function readComments(dir) {
+  const cdir = path.join(dir, 'comments');
+  let files = [];
+  try { files = (await fsp.readdir(cdir)).filter((f) => f.endsWith('.md')).sort(); } catch { return []; }
+  const out = [];
+  for (const f of files) {
+    const { meta, body } = parseDoc(await fsp.readFile(path.join(cdir, f), 'utf8'));
+    out.push({
+      id: meta.id || f.replace(/\.md$/, ''),
+      parent: meta.parent || null,
+      author: meta.author || 'unknown',
+      created: meta.created || null,
+      error: meta.error === 'true',
+      system: meta.system === 'true',
+      cost: meta.cost ? Number(meta.cost) : undefined,
+      artifacts: meta.artifacts ? meta.artifacts.split('|').map((s) => ({ name: s.slice(1), change: s[0] === '+' ? 'new' : 'updated' })) : [],
+      body,
+      file: path.relative(DATA, path.join(cdir, f)),
+    });
+  }
+  return out;
+}
+
+// ---------- artifacts & links ----------
+// Artifacts are plain files in <task>/artifacts/ (subfolders allowed). Claude is told
+// to save generated resources there; you can edit them in the UI or any editor.
+const TEXT_EXT = /\.(md|markdown|txt|csv|tsv|json|ya?ml|html?|xml|js|ts|py|sh|sql|log|ini|toml)$/i;
+const MIME = {
+  md: 'text/markdown', markdown: 'text/markdown', txt: 'text/plain', csv: 'text/csv', tsv: 'text/tab-separated-values',
+  json: 'application/json', html: 'text/html', htm: 'text/html', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+  gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', pdf: 'application/pdf',
+};
+const artifactsDir = (dir) => path.join(dir, 'artifacts');
+
+function safeArtifactPath(dir, name) {
+  const root = artifactsDir(dir);
+  const full = path.resolve(root, String(name || ''));
+  if (!full.startsWith(root + path.sep)) throw httpError(400, 'bad artifact name');
+  return full;
+}
+
+async function listArtifacts(dir) {
+  const root = artifactsDir(dir);
+  const out = [];
+  async function walk(d) {
+    let entries = [];
+    try { entries = await fsp.readdir(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.name.startsWith('.') || e.name.endsWith('.tmp')) continue;
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) { await walk(full); continue; }
+      const st = await fsp.stat(full);
+      out.push({ name: path.relative(root, full), size: st.size, modified: st.mtime.toISOString(), text: TEXT_EXT.test(e.name) });
+    }
+  }
+  await walk(root);
+  return out.sort((a, b) => b.modified.localeCompare(a.modified));
+}
+
+const URL_RE = /\[([^\]]{1,200})\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>()"'`\]]+[^\s<>()"'`\].,;:!?])/g;
+function extractLinks(text, source, into) {
+  for (const m of String(text || '').matchAll(URL_RE)) {
+    const url = m[2] || m[3];
+    const label = m[1] || null;
+    const hit = into.get(url);
+    if (hit) { if (!hit.text && label) hit.text = label; hit.sources.push(source); }
+    else into.set(url, { url, text: label, sources: [source] });
+  }
+}
+
+async function collectLinks(dir, body, comments, artifacts) {
+  const links = new Map();
+  extractLinks(body, { type: 'description' }, links);
+  for (const c of comments) extractLinks(c.body, { type: 'comment', id: c.id, author: c.author, created: c.created }, links);
+  for (const a of artifacts) {
+    if (!a.text || a.size > 2e6) continue;
+    try { extractLinks(await fsp.readFile(path.join(artifactsDir(dir), a.name), 'utf8'), { type: 'artifact', name: a.name }, links); } catch { /* ignore */ }
+  }
+  // Newest mention first.
+  const when = (l) => l.sources.map((s) => s.created || '').sort().at(-1) || '';
+  return [...links.values()].sort((a, b) => when(b).localeCompare(when(a)));
+}
+
+async function snapshotArtifacts(dir) {
+  return new Map((await listArtifacts(dir)).map((a) => [a.name, a.modified]));
+}
+function diffArtifacts(before, after) {
+  const changes = [];
+  for (const [name, mod] of after) {
+    if (!before.has(name)) changes.push(`+${name}`);
+    else if (before.get(name) !== mod) changes.push(`~${name}`);
+  }
+  return changes;
+}
+
+async function readTaskMeta(dir) {
+  return parseDoc(await fsp.readFile(path.join(dir, 'task.md'), 'utf8'));
+}
+
+async function readTask(dir, withComments = true) {
+  const { meta, body } = await readTaskMeta(dir);
+  const comments = await readComments(dir);
+  const artifacts = await listArtifacts(dir);
+  const name = path.basename(dir);
+  const id = meta.id || String(parseInt(name, 10));
+  const run = runs.get(id);
+  const links = withComments ? await collectLinks(dir, body, comments, artifacts) : null;
+  return {
+    id,
+    title: meta.title || name,
+    status: meta.status || 'open',
+    author: meta.author || 'unknown',
+    created: meta.created || null,
+    updated: meta.updated || meta.created || null,
+    body,
+    claude: meta.claude !== 'off',
+    cwd: meta.cwd || DEFAULT_CWD,
+    session: meta.session || null,
+    contextTokens: meta.contextTokens || null, // "~6862" = estimate after compaction
+    previousSessions: meta.previousSessions ? meta.previousSessions.split(',') : [],
+    agent: run ? { running: true, activity: run.activity, queued: run.queue.length, started: run.started } : { running: false },
+    env: lastEnv.get(id) || null,
+    commentCount: comments.length,
+    artifactCount: artifacts.length,
+    lastActivity: comments.at(-1)?.created || meta.updated || meta.created,
+    dir: path.relative(DATA, dir),
+    artifactsPath: artifactsDir(dir),
+    ...(withComments ? { comments, artifacts, links } : {}),
+  };
+}
+
+async function listTasks() {
+  const out = [];
+  for (const d of await taskDirs()) {
+    try { out.push(await readTask(path.join(TASKS, d), false)); } catch { /* skip malformed */ }
+  }
+  return out;
+}
+
+async function writeTaskMeta(dir, mutate) {
+  const file = path.join(dir, 'task.md');
+  const { meta, body } = await readTaskMeta(dir);
+  const next = mutate(meta, body) || {};
+  await writeAtomic(file, serializeDoc(meta, next.body !== undefined ? next.body : body));
+}
+
+async function createTask({ title, body = '', status = 'open', cwd, claude = true }) {
+  if (!title?.trim()) throw httpError(400, 'title is required');
+  const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || DEFAULT_CWD);
+  if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
+  const dirs = await taskDirs();
+  const next = dirs.reduce((max, d) => Math.max(max, parseInt(d, 10) || 0), 0) + 1;
+  const id = String(next);
+  const dir = path.join(TASKS, `${id.padStart(4, '0')}-${slugify(title)}`);
+  await fsp.mkdir(path.join(dir, 'comments'), { recursive: true });
+  await fsp.mkdir(artifactsDir(dir), { recursive: true });
+  const now = new Date().toISOString();
+  const meta = {
+    id, title: title.trim(), status: STATUSES.includes(status) ? status : 'open', author: USER,
+    created: now, updated: now, claude: claude ? 'on' : 'off', cwd: workdir,
+  };
+  await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
+  if (claude) enqueue(id, { kind: 'start' });
+  return readTask(dir);
+}
+
+async function updateTask(id, patch) {
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  await writeTaskMeta(dir, (meta) => {
+    if (patch.title !== undefined) meta.title = String(patch.title).trim() || meta.title;
+    if (patch.status !== undefined) {
+      if (!STATUSES.includes(patch.status)) throw httpError(400, `status must be one of ${STATUSES.join(', ')}`);
+      meta.status = patch.status;
+    }
+    if (patch.claude !== undefined) meta.claude = patch.claude ? 'on' : 'off';
+    meta.updated = new Date().toISOString();
+    return patch.body !== undefined ? { body: patch.body } : undefined;
+  });
+  return readTask(dir);
+}
+
+async function writeComment(dir, { body, parent, author, extra = {} }) {
+  const cdir = path.join(dir, 'comments');
+  await fsp.mkdir(cdir, { recursive: true });
+  const now = new Date();
+  const cid = crypto.randomBytes(3).toString('hex');
+  const stamp = now.toISOString().replace(/[:.]/g, '-');
+  const meta = { id: cid, parent: parent || undefined, author, created: now.toISOString(), ...extra };
+  await writeAtomic(path.join(cdir, `${stamp}-${cid}.md`), serializeDoc(meta, body));
+  return cid;
+}
+
+async function addComment(id, { body, parent, author }) {
+  if (!body?.trim()) throw httpError(400, 'body is required');
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  const who = author || USER;
+  const cid = await writeComment(dir, { body, parent, author: who });
+  const { meta } = await readTaskMeta(dir);
+  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body, parent });
+  return readTask(dir);
+}
+
+// ---------- Claude CLI runner ----------
+// One `claude -p` process per task at a time; comments that arrive while it is
+// busy are queued and sent in order. The session id is kept in task.md so every
+// comment continues the same Claude conversation via --resume.
+const runs = new Map(); // taskId -> { proc, activity, queue, started, env }
+const lastEnv = new Map(); // taskId -> what the most recent run loaded (MCP servers, skills, mode)
+
+function enqueue(taskId, job) {
+  const run = runs.get(taskId);
+  if (run) { run.queue.push(job); broadcast(); return; }
+  runs.set(taskId, { proc: null, activity: 'Starting…', queue: [job], started: new Date().toISOString() });
+  broadcast();
+  drain(taskId).catch((e) => console.error(`task ${taskId}:`, e));
+}
+
+async function drain(taskId) {
+  const run = runs.get(taskId);
+  try {
+    while (run.queue.length) {
+      const job = run.queue.shift();
+      await runClaude(taskId, job, run);
+      if (run.stopped) break;
+    }
+  } finally {
+    runs.delete(taskId);
+    broadcast();
+  }
+}
+
+const HANDOFF_PROMPT = `We're about to continue this task in a brand-new session that will NOT see this conversation.
+Write a handoff summary for that session. Include:
+- the goal of the task
+- what has been done so far
+- key findings and decisions, with specifics (file paths, IDs, links, names, numbers)
+- open questions and anything waiting on the user
+- the next steps
+Be complete but concise (under 500 words). Do not use any tools. Reply with only the summary.`;
+
+function taskIntro(task) {
+  return [`You are working on task #${task.id}: ${task.title}`, task.body ? `\n${task.body}` : ''].join('\n');
+}
+
+async function readHandoff(dir) {
+  try { return (await fsp.readFile(path.join(dir, 'handoff.md'), 'utf8')).trim(); } catch { return ''; }
+}
+
+async function buildPrompt(dir, task, job) {
+  if (job.kind === 'start') {
+    return `${taskIntro(task)}\n\nDo the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me.`;
+  }
+  let prompt = job.body;
+  if (job.parent) {
+    const parent = task.comments.find((c) => c.id === job.parent);
+    if (parent) prompt = `(Replying to ${parent.author}: "${parent.body.slice(0, 400)}")\n\n${job.body}`;
+  }
+  if (!task.session) {
+    // No session yet (fresh start, or Claude was turned on later): give the new session its bearings.
+    const handoff = await readHandoff(dir);
+    prompt = `${taskIntro(task)}\n\n${handoff ? `## Handoff from the previous session\n\n${handoff}\n\n` : ''}## New message\n\n${prompt}`;
+  }
+  return prompt;
+}
+
+function summarizeTool(block) {
+  const i = block.input || {};
+  const arg = i.file_path || i.path || i.command || i.pattern || i.url || i.description || '';
+  return `${block.name}${arg ? ` · ${String(arg).split('\n')[0].slice(0, 80)}` : ''}`;
+}
+
+const fmtK = (n) => `${(n / 1000).toFixed(1)}k`;
+
+// Spawn one `claude -p` and collect the outcome. Does not touch task files.
+async function invokeClaude(taskId, task, prompt, run, { resume = true } = {}) {
+  let policy = '';
+  try { policy = await fsp.readFile(POLICY_FILE, 'utf8'); } catch { /* optional */ }
+  const artDir = artifactsDir(path.join(DATA, task.dir));
+  await fsp.mkdir(artDir, { recursive: true });
+  const artifactNote = `## Task artifacts
+
+This task has an artifacts folder: ${artDir}
+When you produce a resource worth keeping (organized data, a report, research notes, a reference
+list of links, a CSV/JSON export, a draft document), save it there as a file, usually Markdown, with a
+short descriptive kebab-case name. Update an existing artifact instead of creating a near-duplicate.
+Mention the file name in your reply; the user views and edits artifacts next to the thread.
+When you cite sources, include full URLs: links in the thread and in artifacts are collected automatically.`;
+  const args = [
+    '-p', prompt, '--output-format', 'stream-json', '--verbose',
+    '--permission-mode', PERMISSION_MODE, '--permission-prompts', 'none',
+    '--add-dir', artDir,
+    '--settings', HOOK_SETTINGS,
+    // The system prompt is per-invocation, so the policy is re-sent on every resume.
+    '--append-system-prompt', `This conversation is task #${task.id} in duet-lite.\n\n${artifactNote}\n\n${policy}`,
+  ];
+  if (USE_CHROME) args.push('--chrome');
+  if (resume && task.session) args.push('--resume', task.session);
+  args.push(...EXTRA_ARGS);
+  // Variadic flag: keep it last so it can't swallow other arguments.
+  if (blockedTools.size) args.push('--disallowedTools', ...blockedTools);
+
+  return new Promise((resolve) => {
+    let proc;
+    try {
+      proc = spawn(CLAUDE_BIN, args, { cwd: task.cwd, env: childEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) {
+      return resolve({ error: true, text: `Could not start \`${CLAUDE_BIN}\`: ${e.message}` });
+    }
+    run.proc = proc;
+    let buf = '', stderr = '', final = null, session = null, lastText = '', context = null, compact = null;
+    proc.stdout.on('data', (chunk) => {
+      buf += chunk;
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+        if (!line) continue;
+        let ev; try { ev = JSON.parse(line); } catch { continue; }
+        if (ev.session_id) session = ev.session_id;
+        if (ev.type === 'system' && ev.subtype === 'init') {
+          learnBlocked(ev.tools);
+          const env = {
+            mcp: (ev.mcp_servers || []).map((s) => ({ name: s.name, status: s.status })),
+            mcpTools: (ev.tools || []).filter((t) => t.startsWith('mcp__')).length,
+            skills: (ev.skills || []).length,
+            plugins: (ev.plugins || []).map((p) => p.name),
+            mode: ev.permissionMode,
+            at: new Date().toISOString(),
+          };
+          run.env = env; lastEnv.set(taskId, env); broadcast();
+        }
+        if (ev.type === 'system' && ev.subtype === 'status' && ev.status === 'compacting') { run.activity = 'Compacting context…'; broadcast(); }
+        if (ev.type === 'system' && ev.subtype === 'compact_boundary') compact = ev.compact_metadata || {};
+        if (ev.type === 'assistant') {
+          const u = ev.message?.usage;
+          // Context size = everything the model read this turn (fresh + cached input).
+          if (u && !ev.parent_tool_use_id) {
+            const total = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+            if (total) context = total;
+          }
+          for (const b of ev.message?.content || []) {
+            if (b.type === 'tool_use') { run.activity = summarizeTool(b); broadcast(); }
+            if (b.type === 'text' && b.text.trim()) { lastText = b.text; run.activity = 'Writing…'; broadcast(); }
+          }
+        }
+        if (ev.type === 'result') final = ev;
+      }
+    });
+    proc.stderr.on('data', (c) => { stderr += c; });
+    proc.on('error', (e) => resolve({ error: true, text: `Could not run \`${CLAUDE_BIN}\`: ${e.message}`, session }));
+    proc.on('close', (code) => {
+      run.proc = null;
+      if (run.stopped) return resolve({ error: true, text: '_Stopped by user._', session });
+      if (final) {
+        const text = final.result || lastText || '';
+        const authFail = /failed to authenticate|not logged in|please run \/login/i.test(text);
+        return resolve({ error: final.is_error || authFail, text, session: final.session_id || session, cost: final.total_cost_usd, context, compact });
+      }
+      resolve({ error: true, text: `claude exited with code ${code}.\n\n\`\`\`\n${(stderr || lastText).trim().slice(-2000)}\n\`\`\``, session });
+    });
+  });
+}
+
+// Record session id, cumulative cost and context size; returns this run's own cost.
+async function recordRun(dir, result) {
+  const { meta: before } = await readTaskMeta(dir);
+  const sameSession = result.session && result.session === before.session;
+  const prevTotal = sameSession ? Number(before.sessionCost || 0) : 0;
+  const runCost = result.cost ? Math.max(0, result.cost - prevTotal) : 0;
+  // Don't adopt a session from a run that failed (e.g. auth error): it may not exist to --resume.
+  if (result.session && !result.error) {
+    await writeTaskMeta(dir, (meta) => {
+      meta.session = result.session;
+      if (result.cost) meta.sessionCost = result.cost.toFixed(4);
+      if (result.compact?.post_tokens) meta.contextTokens = `~${result.compact.post_tokens}`;
+      else if (result.context) meta.contextTokens = String(result.context);
+    });
+  }
+  return runCost;
+}
+
+const costExtra = (cost) => (cost ? cost.toFixed(4) : undefined);
+
+async function runClaude(taskId, job, run) {
+  const dir = await findTaskDir(taskId);
+  if (!dir) return;
+  const task = await readTask(dir);
+
+  if (job.kind === 'compact') {
+    if (!task.session) return writeComment(dir, { body: 'Nothing to compact yet: this task has no Claude session.', author: CLAUDE_AUTHOR, extra: { system: 'true' } });
+    run.activity = 'Compacting context…'; broadcast();
+    const result = await invokeClaude(taskId, task, '/compact', run);
+    const cost = await recordRun(dir, result);
+    const c = result.compact;
+    const body = result.error ? `Compaction failed.\n\n${result.text}`
+      : c ? `Compacted the conversation: ${fmtK(c.pre_tokens)} → ${fmtK(c.post_tokens)} tokens. Same session, older turns are now a summary.`
+      : 'Compacted the conversation.';
+    return writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', error: result.error ? 'true' : undefined, cost: costExtra(cost) } });
+  }
+
+  if (job.kind === 'fresh') {
+    let handoff = '';
+    let cost = 0;
+    if (task.session) {
+      run.activity = 'Writing handoff summary…'; broadcast();
+      const result = await invokeClaude(taskId, task, HANDOFF_PROMPT, run);
+      cost = await recordRun(dir, result);
+      if (result.error) {
+        return writeComment(dir, { body: `Couldn't write the handoff summary, so the session was kept.\n\n${result.text}`, author: CLAUDE_AUTHOR, extra: { system: 'true', error: 'true', cost: costExtra(cost) } });
+      }
+      handoff = result.text.trim();
+    }
+    if (handoff) await writeAtomic(path.join(dir, 'handoff.md'), `${handoff}\n`);
+    await writeTaskMeta(dir, (meta) => {
+      if (meta.session) meta.previousSessions = [meta.previousSessions, meta.session].filter(Boolean).join(',');
+      delete meta.session; delete meta.sessionCost; delete meta.contextTokens;
+    });
+    const body = handoff
+      ? `**Started a fresh session.** Your next message opens a new Claude session that starts from this handoff summary (saved as \`handoff.md\`):\n\n${handoff}`
+      : '**Started a fresh session.** Your next message opens a new Claude session.';
+    return writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', cost: costExtra(cost) } });
+  }
+
+  run.activity = job.kind === 'start' ? 'Starting session…' : 'Thinking…'; broadcast();
+  const prompt = await buildPrompt(dir, task, job);
+  const before = await snapshotArtifacts(dir);
+  const result = await invokeClaude(taskId, task, prompt, run);
+  const cost = await recordRun(dir, result);
+  const changed = diffArtifacts(before, await snapshotArtifacts(dir));
+  await writeComment(dir, {
+    body: result.text || '(no response)',
+    parent: job.kind === 'comment' ? job.commentId : undefined,
+    author: CLAUDE_AUTHOR,
+    // "+new.md|~updated.md" so the thread can show which artifacts this reply touched.
+    extra: { error: result.error ? 'true' : undefined, cost: costExtra(cost), artifacts: changed.join('|') || undefined },
+  });
+}
+
+function stopRun(taskId) {
+  const run = runs.get(taskId);
+  if (!run) return false;
+  run.stopped = true;
+  run.queue.length = 0;
+  run.proc?.kill('SIGTERM');
+  return true;
+}
+
+// ---------- live updates (SSE) ----------
+const clients = new Set();
+let pending = null;
+function broadcast() {
+  clearTimeout(pending);
+  pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
+}
+try {
+  fs.watch(TASKS, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); });
+} catch (e) {
+  console.warn('fs.watch unavailable; live refresh disabled:', e.message);
+}
+
+// ---------- http ----------
+function httpError(status, message) { return Object.assign(new Error(message), { status }); }
+
+function send(res, status, data, type = 'application/json') {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(type === 'application/json' ? JSON.stringify(data) : data);
+}
+
+async function readBody(req) {
+  let raw = '';
+  for await (const chunk of req) { raw += chunk; if (raw.length > 1e6) throw httpError(413, 'too large'); }
+  try { return raw ? JSON.parse(raw) : {}; } catch { throw httpError(400, 'invalid JSON'); }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  const p = url.pathname;
+  try {
+    if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
+      return send(res, 200, await fsp.readFile(path.join(ROOT, 'public', 'index.html')), 'text/html; charset=utf-8');
+    }
+    if (p === '/api/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write(': hi\n\n');
+      clients.add(res);
+      req.on('close', () => clients.delete(res));
+      return;
+    }
+    if (p === '/api/meta' && req.method === 'GET') {
+      return send(res, 200, { user: USER, statuses: STATUSES, dataDir: DATA, defaultCwd: DEFAULT_CWD, permissionMode: PERMISSION_MODE });
+    }
+    if (p === '/api/tasks' && req.method === 'GET') return send(res, 200, await listTasks());
+    if (p === '/api/tasks' && req.method === 'POST') return send(res, 201, await createTask(await readBody(req)));
+
+    let m;
+    if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
+      if (req.method === 'GET') {
+        const dir = await findTaskDir(m[1]);
+        if (!dir) throw httpError(404, 'task not found');
+        return send(res, 200, await readTask(dir));
+      }
+      if (req.method === 'PATCH') return send(res, 200, await updateTask(m[1], await readBody(req)));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
+      return send(res, 201, await addComment(m[1], await readBody(req)));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
+      const dir = await findTaskDir(m[1]);
+      if (!dir) throw httpError(404, 'task not found');
+      const full = safeArtifactPath(dir, decodeURIComponent(m[2]));
+      if (req.method === 'GET') {
+        let data;
+        try { data = await fsp.readFile(full); } catch { throw httpError(404, 'artifact not found'); }
+        const ext = path.extname(full).slice(1).toLowerCase();
+        const type = MIME[ext] || (TEXT_EXT.test(full) ? 'text/plain' : 'application/octet-stream');
+        // Served as data, never as an active page: HTML/SVG artifacts are shown as source or in a sandbox.
+        res.writeHead(200, {
+          'Content-Type': type.startsWith('text/') || type === 'application/json' ? `${type}; charset=utf-8` : type,
+          'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+        });
+        return res.end(data);
+      }
+      if (req.method === 'PUT') {
+        const { content } = await readBody(req);
+        if (typeof content !== 'string') throw httpError(400, 'content (string) is required');
+        await fsp.mkdir(path.dirname(full), { recursive: true });
+        await writeAtomic(full, content);
+        return send(res, 200, { saved: path.relative(artifactsDir(dir), full) });
+      }
+      if (req.method === 'DELETE') {
+        await fsp.rm(full, { force: true });
+        return send(res, 200, { deleted: true });
+      }
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/(compact|fresh)$/.exec(p)) && req.method === 'POST') {
+      const dir = await findTaskDir(m[1]);
+      if (!dir) throw httpError(404, 'task not found');
+      enqueue(String(parseInt(m[1], 10)), { kind: m[2] });
+      return send(res, 202, { queued: m[2] });
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/stop$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, { stopped: stopRun(String(parseInt(m[1], 10))) });
+    }
+    send(res, 404, { error: 'not found' });
+  } catch (err) {
+    send(res, err.status || 500, { error: err.message });
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`duet-lite → http://localhost:${PORT}`);
+  console.log(`data dir  → ${DATA}`);
+  console.log(`claude    → ${CLAUDE_BIN} (permission mode: ${PERMISSION_MODE}, chrome: ${USE_CHROME}, default cwd: ${DEFAULT_CWD})`);
+  console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed)`);
+});

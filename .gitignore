@@ -1,0 +1,12 @@
+# Runtime task data: your tasks, comments, artifacts and Claude session ids (personal, not source)
+data/
+
+# OS / editor
+.DS_Store
+*.tmp
+
+# Local-only Claude Code settings
+.claude/settings.local.json
+
+# Machine-specific preview launcher (absolute node path)
+.claude/launch.json
