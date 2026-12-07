@@ -390,6 +390,8 @@ async function readTask(dir, withComments = true) {
     action: meta.action || null,
     hasLessons: artifacts.some((a) => a.name === LESSONS_FILE),
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
+    planChange: meta.planChange || null, // the last automatic plan update: what changed, and when
+    planChanged: meta.planChanged || null,
     ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir), lessons: await readArtifactText(dir, LESSONS_FILE) } : {}),
   };
 }
@@ -506,6 +508,7 @@ async function nameTask(dir, provisional, body) {
 async function updateTask(id, patch) {
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
+  const wasDone = (await readTaskMeta(dir)).meta.status === 'done';
   const projectId = patch.project !== undefined ? await projectIdFor(patch.project) : null;
   await writeTaskMeta(dir, (meta) => {
     if (patch.title !== undefined) meta.title = String(patch.title).trim() || meta.title;
@@ -518,6 +521,7 @@ async function updateTask(id, patch) {
     meta.updated = new Date().toISOString();
     return patch.body !== undefined ? { body: patch.body } : undefined;
   });
+  if (patch.status === 'done' && !wasDone) tellParentDone(dir).catch((e) => console.error('parent note:', e.message));
   return readTask(dir);
 }
 
@@ -566,7 +570,9 @@ async function wrapUp(id, { notes = '', lessons = true } = {}) {
   if (!dir) throw httpError(404, 'task not found');
   const text = String(notes).trim();
   if (text) await writeComment(dir, { body: `**Wrap-up notes**\n\n${text}`, author: USER, extra: { wrapup: 'yes' } });
+  const wasDone = (await readTaskMeta(dir)).meta.status === 'done';
   await writeTaskMeta(dir, (meta) => { meta.status = 'done'; meta.updated = new Date().toISOString(); });
+  if (!wasDone) tellParentDone(dir, text).catch((e) => console.error('parent note:', e.message));
   const task = await readTask(dir, false);
   // Only worth asking when Claude actually worked on it.
   const worked = task.session || task.previousSessions.length;
@@ -832,8 +838,10 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
       : `This conversation is task #${task.id} in duet-lite.`}
 
 ${isTodo(task) ? `## Keeping the action plan current
-When you finish a step, tick it ("- [x]") and retag it **[Claude ✓]**. When the user says a step is done or a
-blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
+The plan must always reflect where things stand. Before every final message, update it if this exchange
+changed anything: tick finished steps ("- [x]", retag **[Claude ✓]** if you did them), add steps the
+conversation produced, reword or drop steps that changed, and update "waiting on" notes. When the user says
+a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -962,6 +970,8 @@ async function runClaude(taskId, job, run) {
     return writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', cost: costExtra(cost) } });
   }
 
+  if (job.kind === 'sync') return syncPlan(dir, task, job, run);
+
   run.activity = job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
@@ -997,7 +1007,60 @@ async function runClaude(taskId, job, run) {
       scheduleId, scheduleTitle, artifacts: changed.map((c) => c.slice(1)),
       snippet: plainSnippet(result.text),
     });
+    // A conversation that didn't touch the plan gets a quick, silent plan check afterwards
+    // (only once nothing else is queued, so a burst of messages costs one check).
+    const touchedPlan = changed.some((c) => c.slice(1) === PLAN_FILE);
+    if (PLAN_SYNC && job.kind === 'comment' && isTodo(task) && task.hasPlan && !result.error && !touchedPlan && !run.queue.length) {
+      run.queue.push({ kind: 'sync', reason: 'conversation' });
+    }
   }
+}
+
+// ---------- keeping the action plan current ----------
+const PLAN_SYNC = process.env.DUET_PLAN_SYNC !== '0';
+const PLAN_SYNC_PROMPT = (reason) => `[Plan check from duet-lite, not a message from the user] ${reason}
+
+Bring ${PLAN_FILE} up to date with where things stand now: tick steps that are done (retag them **[Claude ✓]**
+if you did them), add steps the conversation produced, reword or remove steps that changed, and update
+"waiting on" notes. Keep its format. Do no other work: only read and edit the plan file. If nothing needs
+to change, leave the file alone.
+
+Reply with one short line: what you changed in the plan, or exactly "No change".`;
+
+// Runs in the TODO's own session (so Claude knows the conversation), but posts nothing to the thread:
+// the plan panel shows when it was last updated and what changed.
+async function syncPlan(dir, task, job, run) {
+  if (!task.session || !task.claude) return;
+  run.activity = 'Updating the plan…'; broadcast();
+  const before = await snapshotArtifacts(dir);
+  const result = await invokeClaude(task.id, task, PLAN_SYNC_PROMPT(job.reason === 'conversation'
+    ? 'The last exchange may have changed the plan.' : job.reason), run);
+  await recordRun(dir, result);
+  const changed = diffArtifacts(before, await snapshotArtifacts(dir)).some((c) => c.slice(1) === PLAN_FILE);
+  if (result.error) return;
+  const line = plainSnippet(result.text).split('\n')[0].slice(0, 200);
+  await writeTaskMeta(dir, (meta) => {
+    meta.planChecked = new Date().toISOString();
+    if (changed) { meta.planChange = line && !/^no change\.?$/i.test(line) ? line : 'Plan updated'; meta.planChanged = meta.planChecked; }
+  });
+}
+
+// When a sub-TODO is done, its parent's plan should hear about it: post a note in the parent's thread
+// and let Claude update the plan and do whatever that unblocks.
+async function tellParentDone(dir, notes = '') {
+  const { meta } = await readTaskMeta(dir);
+  if (!meta.from) return;
+  const pdir = await findTaskDir(meta.from);
+  if (!pdir) return;
+  const parent = await readTask(pdir, false);
+  if (!parent.claude || !parent.todo || parent.status === 'done') return;
+  const n = String(notes || '').trim();
+  await addComment(parent.id, {
+    body: `✓ **Sub-TODO done:** #${meta.id} ${meta.title}${n ? `\n\n${n}` : ''}`,
+    prompt: `Sub-TODO #${meta.id} "${meta.title}" is done.${n ? `\n\nWrap-up notes: ${n}` : ''}\n\n`
+      + (parent.hasPlan ? `Update ${PLAN_FILE} (tick the matching step), do the [Claude] and [Waiting] steps this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me.`
+        : 'Take it into account and tell me if it changes what\'s next for me.'),
+  });
 }
 
 // "Claude finished a reply": sent to every open page and to the Electron shell as a named

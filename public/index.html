@@ -325,6 +325,7 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .pfocus { margin: 2px 0 10px 28px; padding: 8px 10px; border-left: 2px solid var(--accent); display: flex; flex-direction: column; gap: 8px; }
   .pfocus .composer { margin-top: 0; }
   .plan-hint { font-size: 11.5px; margin-top: 6px; }
+  .plan-change { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
   .plan .spacer { flex: 1; }
 </style>
@@ -1226,6 +1227,13 @@ function stepRow(t, st) {
         <button class="btn ghost" data-act="step-go" data-go="ask" data-line="${st.line}" ${busy ? 'disabled' : ''} title="Ask Claude about this step">Ask</button>${goBtns}</div></div>
   </div>`;
 }
+// When the plan file last changed, plus what the automatic plan check changed if that was the last edit.
+function planUpdated(t) {
+  const mod = t.artifacts?.find((a) => a.name === 'action-plan.md')?.modified;
+  if (!mod) return '';
+  const note = t.planChange && t.planChanged && new Date(t.planChanged) >= new Date(mod) - 5000 ? t.planChange : '';
+  return `<span class="muted plan-change" title="${esc(note || new Date(mod).toLocaleString())}">updated ${ago(mod)}${note ? ` · ${esc(note)}` : ''}</span>`;
+}
 function planPanel(t) {
   const busy = t.agent.running;
   const btn = `<button class="btn ghost" data-act="plan" ${busy ? 'disabled' : ''} title="Ask Claude to review this TODO and ${t.plan ? 'update' : 'write'} its action plan">${t.plan ? 'Re-plan' : 'Plan it'}</button>`;
@@ -1240,7 +1248,8 @@ function planPanel(t) {
   const open = localStorage.getItem('duet.planOpen') !== '0';
   return `<details class="plan" ${open ? 'open' : ''} data-plan>
     <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}${waiting ? `<span class="wait-chip">${waiting} waiting</span>` : ''}
-      ${busy ? '<span class="waiting"><span class="spin"></span>Claude is on it…</span>' : ''}
+      ${busy ? `<span class="waiting"><span class="spin"></span>${esc(/plan/i.test(t.agent.activity) ? t.agent.activity : 'Claude is on it…')}</span>`
+        : planUpdated(t)}
       <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'action-plan.md')}">Edit</a>${btn}</summary>
     <div class="plan-body">${blocks.map((b) => b.md ? `<div class="md">${md(b.md)}</div>` : stepRow(t, b.step)).join('')}</div>
     ${steps.length ? '<div class="plan-hint muted">Tick your steps and Claude carries on · click a step for its details · ▶ Do it / 🔓 Ready hand a step to Claude</div>' : ''}</details>`;

@@ -65,6 +65,16 @@ Steps are interactive, so you can move the plan along without typing instruction
 - **▶ Do it** on a [Claude] step has Claude do it now.
 - **🔓 Ready** on a [Waiting] step tells Claude the blocker has cleared. Claude then does the step (for example,
   pulls Jira to confirm it's ticketed) and carries on. Add "what changed" in the step's box if it helps.
+- **The plan keeps itself current.**
+  - Claude is told to update the plan in every reply that changes anything: tick finished steps, add new
+    ones from the conversation, and reword or drop ones that changed.
+  - If a reply in a TODO with a plan didn't touch the plan, a quick plan check runs right after. It uses the
+    same session, does no other work and posts nothing to the thread. A burst of messages gets one check.
+  - The plan header shows when it was last updated and, after a check, what changed.
+  - The check costs one short resumed turn. Set `DUET_PLAN_SYNC=0` to turn it off.
+- **Finishing a sub-TODO updates its parent.** Marking a sub-TODO done (with any wrap-up notes) posts
+  "✓ Sub-TODO done" in the parent's thread. Claude then ticks the matching step, does what that unblocks,
+  and tells you what's next.
 - In a step's box, ⌘↵ presses its main button and Esc closes it. Each button posts a short line in the thread
   ("✓ Done: …", "🔓 Ready: …"), so the history shows what you did.
   Uncheck "Have Claude plan it…" when creating a TODO to keep it a plain note. Use **Plan it** later.
@@ -258,3 +268,4 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 | `DUET_CLAUDE_ARGS` | | extra args, e.g. `--model opus --allowedTools Bash(git:*)` |
 | `DUET_CLAUDE_BIN` | `claude` | |
 | `DUET_CHROME` | `1` | `0` drops `--chrome` |
+| `DUET_PLAN_SYNC` | `1` | `0` turns off the automatic plan check after conversations |
