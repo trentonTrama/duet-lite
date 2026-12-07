@@ -307,7 +307,24 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .plan summary::-webkit-details-marker { display: none; }
   .plan summary::before { content: '▸'; color: var(--muted); transition: transform .15s; }
   .plan[open] summary::before { transform: rotate(90deg); }
-  .plan .md { margin-top: 8px; max-height: 360px; overflow: auto; }
+  .plan-body { margin-top: 8px; max-height: 520px; overflow: auto; }
+  .plan-body > .md > :first-child { margin-top: 0; }
+  .pstep { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; }
+  .pstep:hover { background: var(--sunk); }
+  .pstep.focus { background: var(--accent-soft); }
+  .pstep input { flex: none; margin: 0; position: relative; top: 2px; cursor: pointer; }
+  .pstep .ptext { flex: 1; cursor: pointer; min-width: 0; }
+  .pstep.done .ptext { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+  .ptag { flex: none; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .ptag.me { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ptag.waiting { border-color: var(--s-in-progress); color: var(--s-in-progress); }
+  .pstep.done .ptag { background: none; border-color: var(--line); color: var(--muted); }
+  .pwait { font-size: 12px; color: var(--s-in-progress); }
+  .wait-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--s-in-progress); color: var(--s-in-progress); }
+  .btn.sm { padding: 0 6px; font-size: 12px; flex: none; }
+  .pfocus { margin: 2px 0 10px 28px; padding: 8px 10px; border-left: 2px solid var(--accent); display: flex; flex-direction: column; gap: 8px; }
+  .pfocus .composer { margin-top: 0; }
+  .plan-hint { font-size: 11.5px; margin-top: 6px; }
   .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
   .plan .spacer { flex: 1; }
 </style>
@@ -492,7 +509,7 @@ async function load() {
     try {
       const t = await api(`/api/tasks/${r.id}`);
       if (state.task?.id !== t.id) {
-        state.openThreads = new Set(); state.editingDesc = false; state.art = null;
+        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null;
         // Messages after this count as "new" while the task stays open (opening it marks it read).
         state.seenBefore = t.lastRead || '';
         // Open the newest thread when it has something you haven't seen.
@@ -685,8 +702,9 @@ function msgHead(t, c, extra = '') {
     ${c.cost ? `<span class="cost">$${c.cost.toFixed(2)}</span>` : ''}${c.error ? '<span style="color:var(--s-blocked)">error</span>' : ''}${isNew(c) ? '<span class="new-pill">new</span>' : ''}
     <span class="spacer"></span>${extra}<span class="actions"><button class="btn ghost" data-act="link" data-cid="${c.id}">Copy link</button></span></div>`;
 }
-function threadCard(t, { root, replies }) {
-  const open = state.openThreads.has(root.id);
+// inStep: shown inside a plan step, always open, without its own reply box (the step's box posts here).
+function threadCard(t, { root, replies }, inStep = false) {
+  const open = inStep || state.openThreads.has(root.id);
   const g = gist(root.body);
   const title = root.title || g.title;
   const all = [root, ...replies];
@@ -709,14 +727,14 @@ function threadCard(t, { root, replies }) {
     </div>`;
   }
   return `<div class="${cls}" id="c-${root.id}" data-thread="${root.id}">
-    ${msgHead(t, root, '<button class="btn ghost" data-act="thread-close" data-id="' + root.id + '">Collapse</button>')}
+    ${msgHead(t, root, inStep ? '' : '<button class="btn ghost" data-act="thread-close" data-id="' + root.id + '">Collapse</button>')}
     ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}
     <div class="md">${md(root.body)}</div>${artChips(t, root)}
     <div class="replies">${replies.map((c) => `
       <div class="comment ${c.author === 'claude' ? 'claude' : ''} ${c.error ? 'err' : ''} ${c.system ? 'system' : ''}" id="c-${c.id}">
         ${msgHead(t, c)}<div class="md">${md(c.body)}</div>${artChips(t, c)}</div>`).join('')}
       ${waiting ? '<div class="waiting"><span class="spin"></span>Claude is replying…</div>' : ''}
-      ${composer(`reply:${root.id}`, t.claude ? 'Reply in this thread — Claude answers here…' : 'Reply…', true)}</div>
+      ${inStep ? '' : composer(`reply:${root.id}`, t.claude ? 'Reply in this thread — Claude answers here…' : 'Reply…', true)}</div>
   </div>`;
 }
 const plain = (s = '') => String(s).replace(/```[\s\S]*?```/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*([-*+]|\d+[.)]|#+|>)\s+/gm, '').replace(/[*_`|]+/g, '').replace(/\s+/g, ' ').trim();
@@ -1131,20 +1149,134 @@ function openActionManager(editId = null) {
 }
 
 // ---------- action plan (TODOs) ----------
+// The plan is a Markdown checklist (action-plan.md). Each step is tagged [Me], [Claude], [Waiting] or
+// [Claude ✓]; indented lines under a step are its details; "→ @@ Title" links it to a thread.
+const STEP_RE = /^(\s*)[-*] \[([ xX])\] (.*)$/;
+const TAG_RE = /^\*{0,2}\[(Claude ✓|Claude|Me|Waiting)\]\*{0,2}\s*/i;
+function parsePlan(text) {
+  const lines = text.split('\n');
+  const blocks = []; // { md } | { step }
+  let prose = [];
+  const flush = () => { if (prose.join('').trim()) blocks.push({ md: prose.join('\n') }); prose = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const m = STEP_RE.exec(lines[i]);
+    if (!m) { prose.push(lines[i]); continue; }
+    flush();
+    const indent = m[1].length;
+    // Details: the indented, non-step lines right under the step (blank lines inside them allowed).
+    const details = [];
+    const lead = (l) => l.match(/^\s*/)[0].length;
+    let j = i + 1;
+    while (j < lines.length && !STEP_RE.test(lines[j]) && (/^\s*$/.test(lines[j]) || lead(lines[j]) > indent)) j++;
+    while (j > i + 1 && /^\s*$/.test(lines[j - 1])) j--; // trailing blanks belong to what follows
+    const line = i;
+    details.push(...lines.slice(i + 1, j)); i = j - 1;
+    let rest = m[3];
+    const tm = TAG_RE.exec(rest);
+    let tag = tm ? tm[1].toLowerCase() : null;
+    if (tm) rest = rest.slice(tm[0].length);
+    let threadTitle = null;
+    rest = rest.replace(/\s*→\s*@@\s*(.+)$/, (_, t) => { threadTitle = t.replace(/[*_`]/g, '').trim(); return ''; });
+    let waitingOn = null;
+    rest = rest.replace(/\s*[—–-]+\s*waiting on:\s*(.+)$/i, (_, w) => { waitingOn = w.trim(); return ''; });
+    const done = m[2] !== ' ';
+    if (tag === 'claude ✓') tag = 'claude';
+    blocks.push({ step: { line, raw: m[3], text: rest.trim(), tag, done, threadTitle, waitingOn,
+      details: details.map((d) => d.slice(Math.min(indent + 2, d.match(/^\s*/)[0].length))).join('\n').trim() } });
+  }
+  flush();
+  return blocks;
+}
+// Threads a step points at: its "→ @@ Title", else any titled thread named in the step.
+function stepThreads(t, st) {
+  const ths = threadsOf(t).filter((th) => th.root.title);
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (st.threadTitle) {
+    const hit = ths.filter((th) => norm(th.root.title) === norm(st.threadTitle));
+    if (hit.length) return [hit.at(-1)];
+  }
+  const text = norm(`${st.text} ${st.details}`);
+  return ths.filter((th) => norm(th.root.title).length > 3 && text.includes(norm(th.root.title))).slice(-2);
+}
+const inlineMd = (src) => md(src).replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1');
+const STEP_TAG = { me: ['Me', 'For you'], claude: ['Claude', 'Claude can do this'], waiting: ['Waiting', 'Claude does this once the blocker clears'] };
+function stepRow(t, st) {
+  const focus = state.planFocus === st.line;
+  const ths = stepThreads(t, st);
+  const busy = t.agent.running;
+  const quick = st.done ? ''
+    : st.tag === 'claude' ? `<button class="btn ghost sm" data-act="step-go" data-go="run" data-line="${st.line}" ${busy ? 'disabled' : ''} title="Have Claude do this step now">▶ Do it</button>`
+    : st.tag === 'waiting' ? `<button class="btn ghost sm" data-act="step-go" data-go="ready" data-line="${st.line}" ${busy ? 'disabled' : ''} title="It's ready: have Claude do this step now">🔓 Ready</button>` : '';
+  const head = `<div class="pstep ${st.done ? 'done' : ''} ${st.tag ? `is-${st.tag}` : ''} ${focus ? 'focus' : ''}" data-line="${st.line}">
+    <input type="checkbox" data-act="step-check" data-line="${st.line}" ${st.done ? 'checked' : ''} title="${st.tag === 'me' && !st.done ? 'Mark done — Claude continues the plan' : st.done ? 'Mark not done' : 'Mark done'}">
+    ${st.tag ? `<span class="ptag ${st.tag}" title="${STEP_TAG[st.tag][1]}">${STEP_TAG[st.tag][0]}</span>` : ''}
+    <span class="ptext" data-act="step-focus" data-line="${st.line}">${inlineMd(st.text)}${st.waitingOn && !st.done ? ` <span class="pwait">waiting on: ${esc(st.waitingOn)}</span>` : ''}</span>
+    ${ths.length ? `<span class="muted" title="Has a thread">💬</span>` : ''}${st.details ? '<span class="muted" title="Has details">⋯</span>' : ''}${quick}</div>`;
+  if (!focus) return head;
+  const key = `step:${st.line}`;
+  const goBtns = st.done ? `<button class="btn" data-act="step-check" data-line="${st.line}">Mark not done</button>`
+    : st.tag === 'me' ? `<button class="btn" data-act="step-only" data-line="${st.line}">Just tick it</button><button class="btn primary" data-act="step-go" data-go="continue" data-line="${st.line}" ${busy ? 'disabled' : ''}>Done — continue plan</button>`
+    : st.tag === 'waiting' ? `<button class="btn primary" data-act="step-go" data-go="ready" data-line="${st.line}" ${busy ? 'disabled' : ''}>It's ready — do it</button>`
+    : `<button class="btn primary" data-act="step-go" data-go="run" data-line="${st.line}" ${busy ? 'disabled' : ''}>Do it now</button>`;
+  return `${head}<div class="pfocus">
+    ${st.details ? `<div class="md">${md(st.details)}</div>` : ths.length ? '' : '<div class="muted">No extra details for this step.</div>'}
+    ${ths.map((th) => threadCard(t, th, true)).join('')}
+    <div class="composer inline" data-key="${key}"><textarea data-key="${key}" placeholder="${st.tag === 'me' && !st.done ? 'Notes for Claude (optional) — e.g. what you decided' : st.tag === 'waiting' ? 'What changed? (optional)' : 'Notes or a question about this step (optional)'}"></textarea>
+      <div class="bar">${micBtn(`.composer textarea[data-key="${key}"]`, key)}<span class="spacer"></span>
+        <button class="btn ghost" data-act="step-go" data-go="ask" data-line="${st.line}" ${busy ? 'disabled' : ''} title="Ask Claude about this step">Ask</button>${goBtns}</div></div>
+  </div>`;
+}
 function planPanel(t) {
   const busy = t.agent.running;
   const btn = `<button class="btn ghost" data-act="plan" ${busy ? 'disabled' : ''} title="Ask Claude to review this TODO and ${t.plan ? 'update' : 'write'} its action plan">${t.plan ? 'Re-plan' : 'Plan it'}</button>`;
   if (!t.plan) {
     return `<div class="plan empty"><span class="muted">${busy ? 'Claude is working out a plan…' : 'No action plan yet.'}</span><span class="spacer"></span>${btn}</div>`;
   }
-  const steps = (t.plan.match(/^\s*[-*] \[[ xX]\]/gm) || []);
-  const done = steps.filter((x) => /\[[xX]\]/.test(x)).length;
-  const mine = (t.plan.match(/\[Me\]/g) || []).length;
+  const blocks = parsePlan(t.plan);
+  const steps = blocks.filter((b) => b.step).map((b) => b.step);
+  const done = steps.filter((x) => x.done).length;
+  const mine = steps.filter((x) => x.tag === 'me' && !x.done).length;
+  const waiting = steps.filter((x) => x.tag === 'waiting' && !x.done).length;
   const open = localStorage.getItem('duet.planOpen') !== '0';
   return `<details class="plan" ${open ? 'open' : ''} data-plan>
-    <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}
+    <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}${waiting ? `<span class="wait-chip">${waiting} waiting</span>` : ''}
+      ${busy ? '<span class="waiting"><span class="spin"></span>Claude is on it…</span>' : ''}
       <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'action-plan.md')}">Edit</a>${btn}</summary>
-    <div class="md">${md(t.plan)}</div></details>`;
+    <div class="plan-body">${blocks.map((b) => b.md ? `<div class="md">${md(b.md)}</div>` : stepRow(t, b.step)).join('')}</div>
+    ${steps.length ? '<div class="plan-hint muted">Tick your steps and Claude carries on · click a step for its details · ▶ Do it / 🔓 Ready hand a step to Claude</div>' : ''}</details>`;
+}
+function findStep(line) {
+  return parsePlan(state.task.plan || '').map((b) => b.step).find((st) => st && st.line === Number(line));
+}
+async function planStepApi(st, body) {
+  try {
+    const ths = stepThreads(state.task, st);
+    state.task = await api(`/api/tasks/${state.task.id}/plan/step`, { method: 'POST', body: { line: st.line, text: st.raw, ...body, thread: body.go && body.go !== 'continue' ? ths.at(-1)?.root.id : undefined } });
+    return true;
+  } catch (e) { toast(e.message); return false; }
+}
+async function stepGo(line, go) {
+  const st = findStep(line); if (!st) return;
+  const key = `step:${st.line}`;
+  const ta = document.querySelector(`.composer textarea[data-key="${key}"]`);
+  const note = ta?.value.trim() || '';
+  if (go === 'ask' && !note) { ta?.focus(); return toast('Write a question first'); }
+  stopVoice();
+  const done = go === 'continue' ? true : undefined;
+  if (!(await planStepApi(st, { go, note, done }))) return;
+  if (ta) ta.value = ''; delete state.drafts[`${state.task.id}:${key}`];
+  state.planFocus = null;
+  toast({ continue: 'Ticked — Claude is continuing the plan', run: 'Claude is doing this step', ready: 'Claude is picking it up', ask: 'Asked Claude' }[go]);
+  const newest = state.task.comments.at(-1); if (newest) state.openThreads.add(threadOf(state.task, newest.id)?.root.id || newest.id);
+  renderMain(); state.tasks = await api('/api/tasks'); renderList();
+}
+async function stepCheck(line, input) {
+  const st = findStep(line); if (!st) return;
+  // Ticking one of your own steps hands the plan back to Claude; anything else just ticks.
+  const handOff = !st.done && st.tag === 'me' && state.task.claude;
+  if (!(await planStepApi(st, handOff ? { done: true, go: 'continue' } : { done: !st.done }))) { if (input) input.checked = st.done; return; }
+  if (handOff) toast('Ticked — Claude is continuing the plan');
+  renderMain();
 }
 
 // ---------- artifacts ----------
@@ -1337,6 +1469,10 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'voice') return startVoice(b.dataset.target, b.dataset.vkey);
   if (act === 'mark-unread') return markUnread();
+  if (act === 'step-focus') { if (getSelection().toString()) return; saveDrafts(); state.planFocus = state.planFocus === Number(b.dataset.line) ? null : Number(b.dataset.line); return renderMain(); }
+  if (act === 'step-check') return stepCheck(b.dataset.line, b.matches('input') ? b : null);
+  if (act === 'step-only') { const st = findStep(b.dataset.line); if (st && await planStepApi(st, { done: true })) { state.planFocus = null; renderMain(); } return; }
+  if (act === 'step-go') { e.preventDefault(); return stepGo(b.dataset.line, b.dataset.go); }
   if (act === 'plan') { await api(`/api/tasks/${state.task.id}/plan`, { method: 'POST' }); toast(state.task.plan ? 'Re-planning…' : 'Planning…'); }
   if (act === 'notify-toggle') return cycleBrowserNotify();
   if (act === 'compact') { await api(`/api/tasks/${state.task.id}/compact`, { method: 'POST' }); toast('Compacting…'); }
@@ -1390,6 +1526,13 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'artEdit' && e.key === 'Escape' && state.artEdit.value === state.art?.content) { state.artEdit = null; renderMain(); }
   if (e.target.id === 'title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'title' && e.key === 'Escape') { e.target.textContent = state.task.title; e.target.blur(); }
+  if (e.target.matches('.composer textarea[data-key^="step:"]')) {
+    // ⌘↵ in a step's box does the step's main button; Esc closes the step.
+    const line = e.target.dataset.key.slice(5);
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const st = findStep(line); if (st) stepGo(line, st.done ? 'ask' : st.tag === 'me' ? 'continue' : st.tag === 'waiting' ? 'ready' : 'run'); }
+    if (e.key === 'Escape') { saveDrafts(); state.planFocus = null; renderMain(); }
+    return;
+  }
   if (e.target.matches('.composer textarea') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); stopVoice(); post(e.target.dataset.key); }
   if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('reply:')) closeThread(e.target.dataset.key.slice(6));
 });

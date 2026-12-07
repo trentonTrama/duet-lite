@@ -42,15 +42,31 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
 - **New TODO** → Claude reviews it (`claude -p` in the task's working directory):
   1. works out what "done" means;
   2. writes the artifact `action-plan.md`, a checklist where each step is marked **[Claude ✓]** (done),
-     **[Claude]** (it can do it) or **[Me]** (needs you: a decision, a send, something only you can access);
+     **[Claude]** (it can do it), **[Me]** (needs you: a decision, a review, a send, something only you can
+     access) or **[Waiting]** (Claude does it once something happens, "— waiting on: unit authorized");
   3. does the safe work now: looks things up with every connected tool, organizes what it finds,
      and prepares drafts. It never sends, posts or changes anything others can see;
   4. replies with what it did and "Next for you:".
 
   For example, "Get data for Jane" → Claude gathers Jane's history into an artifact,
   drafts the email, and leaves "review and send the draft" for you.
-- The plan is pinned above the thread with a progress count and the number of [Me] steps.
+- The plan is pinned above the thread with a progress count, the number of [Me] steps and the waiting ones.
   **Re-plan** asks Claude to update it from the thread so far; **Edit** opens it as an artifact.
+
+### Working the plan
+
+Steps are interactive, so you can move the plan along without typing instructions:
+- **Tick a [Me] step** and Claude continues the plan. It does the [Claude] and [Waiting] steps that this
+  unblocks, ticks them, and tells you what's next. Ticking any other step just ticks it.
+- **Click a step** to see only what you need for it: the details Claude wrote under it, and the thread it
+  points to (Claude ends a step with `→ @@ Thread title`). From there you can:
+  - add notes and press **Done — continue plan**, or **Just tick it**;
+  - **Ask** a question, which lands in that step's thread.
+- **▶ Do it** on a [Claude] step has Claude do it now.
+- **🔓 Ready** on a [Waiting] step tells Claude the blocker has cleared. Claude then does the step (for example,
+  pulls Jira to confirm it's ticketed) and carries on. Add "what changed" in the step's box if it helps.
+- In a step's box, ⌘↵ presses its main button and Esc closes it. Each button posts a short line in the thread
+  ("✓ Done: …", "🔓 Ready: …"), so the history shows what you did.
   Uncheck "Have Claude plan it…" when creating a TODO to keep it a plain note. Use **Plan it** later.
 - Tasks created by a schedule are instructions for Claude, so they skip the TODO framing.
 - **The title is optional.** Leave it blank and the TODO is named from its description: a stand-in title

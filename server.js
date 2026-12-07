@@ -587,14 +587,52 @@ async function markRead(id, read = true) {
   return readTask(dir, false);
 }
 
-async function addComment(id, { body, parent, author, schedule }) {
+// ---------- interactive plan steps ----------
+const STEP_RE = /^(\s*[-*] \[)([ xX])(\] )(.*)$/;
+// Tick/untick a step in action-plan.md, and optionally have Claude act on it:
+//   go=continue  you did a [Me] step: Claude continues the plan
+//   go=run       do this [Claude] step now
+//   go=ready     what a [Waiting] step waited on has happened: do it now
+//   go=ask       just a question about the step
+async function planStep(id, { line, text, done, go, note = '', thread }) {
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  const file = path.join(artifactsDir(dir), PLAN_FILE);
+  let plan;
+  try { plan = await fsp.readFile(file, 'utf8'); } catch { throw httpError(404, 'no action plan'); }
+  const lines = plan.split('\n');
+  // The line number can be stale if the plan changed since the page loaded: fall back to the text.
+  const same = (l) => STEP_RE.test(l || '') && (!text || l.replace(STEP_RE, '$4').trim() === String(text).trim());
+  let i = Number.isInteger(line) && same(lines[line]) ? line : lines.findIndex(same);
+  if (i < 0) throw httpError(409, 'that step changed — reload the plan');
+  const stepText = lines[i].replace(STEP_RE, '$4').trim();
+  if (typeof done === 'boolean') {
+    lines[i] = lines[i].replace(STEP_RE, (_, a, _x, b, rest) => `${a}${done ? 'x' : ' '}${b}${rest}`);
+    await writeAtomic(file, lines.join('\n'));
+  }
+  const n = String(note || '').trim();
+  const label = stepText.replace(/\*{0,2}\[(?:Claude ✓|Claude|Me|Waiting)\]\*{0,2}\s*/i, '').replace(/\s*→\s*@@.*$/, '').replace(/\s*— waiting on:.*$/i, '');
+  const say = {
+    continue: [`✓ **Done:** ${label}`, `I've done this step of the action plan: "${stepText}".${n ? `\n\nMy notes: ${n}` : ''}\n\nContinue with the plan: do the [Claude] and [Waiting] steps this unblocks now (look things up and prepare drafts — never send), tick what's done in ${PLAN_FILE}, and tell me what's next for me.`],
+    run: [`▶ **Do this step:** ${label}`, `Do this step of the action plan now: "${stepText}".${n ? `\n\nMy notes: ${n}` : ''}\n\nThen tick it in ${PLAN_FILE} and tell me the result.`],
+    ready: [`🔓 **Ready:** ${label}`, `What this step was waiting on has happened: "${stepText}".${n ? `\n\nMy notes: ${n}` : ''}\n\nDo the step now (check whatever you need, e.g. Jira or Slack), update ${PLAN_FILE}, and continue with anything else it unblocks.`],
+    ask: [n, `About this step of the action plan: "${stepText}"\n\n${n}`],
+  }[go];
+  if (!say) return readTask(dir);
+  if (go === 'ask' && !n) throw httpError(400, 'write a question');
+  const human = n && go !== 'ask' ? `${say[0]}\n\n${n}` : say[0];
+  return addComment(id, { body: human, prompt: say[1], parent: thread || undefined });
+}
+
+// prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
+async function addComment(id, { body, parent, author, schedule, prompt }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
   const who = author || USER;
   const cid = await writeComment(dir, { body, parent, author: who });
   const { meta } = await readTaskMeta(dir);
-  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body, parent, schedule });
+  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule });
   return readTask(dir);
 }
 
@@ -639,6 +677,18 @@ Be complete but concise (under 500 words). Do not use any tools. Reply with only
 // A task you create is a TODO on *your* list; Claude is the assistant. Tasks a schedule creates are
 // instructions for Claude, so they keep the plain "do the task" framing.
 const PLAN_FILE = 'action-plan.md';
+// The plan is interactive in the app: you tick [Me] steps (Claude then continues), "Do it" runs a
+// [Claude] step, "Ready" unblocks a [Waiting] one, and clicking a step shows its details and threads.
+const PLAN_FORMAT = `Format, so the app can make steps clickable:
+   - A one-line goal, then a checklist: one "- [ ] " line per step ("- [x] " once done), each starting with a tag:
+     **[Claude ✓]** done by you · **[Claude]** you can do it now · **[Me]** needs me (a decision, a review,
+     a send/submit, something only I can access) · **[Waiting]** you'll do it once something happens; end
+     the line with "— waiting on: <what>" (e.g. "**[Waiting]** Check Jira for the ticket — waiting on: unit authorized").
+   - Keep each step line short. Put what I need to know for it (what to check, where, the draft's location)
+     as indented "  - " lines under the step: the app shows them when I click the step.
+   - When a step goes with a thread in your reply, end its line with "→ @@ <the exact thread title>" so the
+     step opens that thread.
+   - Add "Open questions" at the end if anything is ambiguous.`;
 const isTodo = (task) => !task.schedule;
 
 function taskIntro(task) {
@@ -712,9 +762,7 @@ function todoPrompt(task, replan) {
 ${replan ? 'Review this TODO again in light of the thread so far and update the plan.' : 'This is something I need to get done. Be my assistant on it:'}
 
 1. Work out what "done" means and what it takes to get there.
-2. Write (or update) the action plan as the artifact \`${PLAN_FILE}\`: a short goal line, then a checklist of steps.
-   Mark each step: **[Claude ✓]** done by you, **[Claude]** you can do it, **[Me]** needs me (a decision, a
-   send/submit, something only I can access). Add "Open questions" if anything is ambiguous.
+2. Write (or update) the action plan as the artifact \`${PLAN_FILE}\`. ${PLAN_FORMAT}
 3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
    docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
    Jira updates, documents) as drafts or artifacts. Read freely; never send, post, submit, change, delete or
@@ -783,7 +831,9 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
       : `This conversation is task #${task.id} in duet-lite.`}
 
-${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
+${isTodo(task) ? `## Keeping the action plan current
+When you finish a step, tick it ("- [x]") and retag it **[Claude ✓]**. When the user says a step is done or a
+blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
@@ -1425,6 +1475,9 @@ const server = http.createServer(async (req, res) => {
     if ((m = /^\/api\/tasks\/([^/]+)\/read$/.exec(p)) && req.method === 'POST') {
       const { read = true } = await readBody(req);
       return send(res, 200, await markRead(m[1], read !== false));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/plan\/step$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await planStep(m[1], await readBody(req)));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/(compact|fresh|plan)$/.exec(p)) && req.method === 'POST') {
       const dir = await findTaskDir(m[1]);
