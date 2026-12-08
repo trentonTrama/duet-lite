@@ -28,6 +28,9 @@ header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; pad
 header .brand { font-weight: 650; letter-spacing: -.01em; }
 header .brand span { color: var(--accent); }
 header .spacer { flex: 1; }
+header .navbtns { display: flex; gap: 2px; }
+header .navbtns .btn { font-size: 16px; line-height: 1; padding: 3px 7px; }
+header .navbtns .btn:disabled { opacity: .35; pointer-events: none; }
 /* Electron (hidden title bar): the header is the window's drag handle; controls stay clickable. */
 html.electron header { -webkit-app-region: drag; user-select: none; }
 html.electron header button, html.electron header a, html.electron header input, html.electron header select { -webkit-app-region: no-drag; }
@@ -489,6 +492,10 @@ h2.section .spacer { flex: 1; }
 <body>
 <div class="app">
   <header>
+    <div class="navbtns">
+      <button class="btn ghost" id="backBtn" title="Back (⌘[)" aria-label="Back" disabled>‹</button>
+      <button class="btn ghost" id="fwdBtn" title="Forward (⌘])" aria-label="Forward" disabled>›</button>
+    </div>
     <div class="brand">Duet<span>·</span>lite</div>
     <div class="spacer"></div>
     <button class="btn ghost" id="notifyBtn" data-act="notify-toggle" title="Desktop notifications"></button>
@@ -2349,6 +2356,33 @@ document.addEventListener('keydown', (e) => {
 // Remember whether the action plan is expanded.
 document.addEventListener('toggle', (e) => { if (e.target.matches?.('[data-plan]')) try { localStorage.setItem('duet.planOpen', e.target.open ? '1' : '0'); } catch {} }, true);
 $('#jumpBtn').onclick = openJump;
+
+// Back/forward: every hash route is a history entry. Number each entry so the buttons
+// know whether there is anywhere to go (the browser doesn't expose that to the page).
+const navMax = () => +(sessionStorage.getItem('duet.navMax') || 0);
+function syncNav() {
+  let idx = history.state?.navIdx;
+  if (idx == null) {
+    // A new entry: anything after it in the old forward stack is gone.
+    const prev = +(sessionStorage.getItem('duet.navIdx') ?? -1);
+    idx = prev + 1;
+    history.replaceState({ ...(history.state || {}), navIdx: idx }, '');
+    sessionStorage.setItem('duet.navMax', idx);
+  }
+  sessionStorage.setItem('duet.navIdx', idx);
+  $('#backBtn').disabled = idx <= 0;
+  $('#fwdBtn').disabled = idx >= navMax();
+}
+$('#backBtn').onclick = () => history.back();
+$('#fwdBtn').onclick = () => history.forward();
+window.addEventListener('hashchange', syncNav);
+window.addEventListener('popstate', syncNav);
+syncNav();
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
+  if (e.key === '[') { e.preventDefault(); history.back(); }
+  else if (e.key === ']') { e.preventDefault(); history.forward(); }
+});
 $('#newBtn').onclick = openNew;
 
 document.addEventListener('keydown', (e) => {
