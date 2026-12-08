@@ -11,7 +11,7 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { verdict } from './hooks/policy.js';
+import { verdict, approvable } from './hooks/policy.js';
 import { parseCron, nextRun, describeCron } from './lib/cron.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -42,30 +42,37 @@ const HOOK_SETTINGS = JSON.stringify({
 // Second, independent guard for the drafts-only policy: tools the policy blocks are
 // removed from Claude entirely via --disallowedTools. The list is learned from each
 // run's tool list (so newly connected tools are picked up) and kept on disk.
+// Slack and Jira tools (approvable) stay visible to Claude: the hook queues every call to them for the
+// user's approval and lets it through only in the run the user starts by approving that exact call.
 const BLOCKED_FILE = path.join(DATA, 'blocked-tools.json');
+const APPROVALS = path.join(DATA, 'approvals');
 const blockedTools = new Set();
-try { for (const t of JSON.parse(fs.readFileSync(BLOCKED_FILE, 'utf8'))) blockedTools.add(t); } catch { /* first run */ }
+try { for (const t of JSON.parse(fs.readFileSync(BLOCKED_FILE, 'utf8'))) if (!approvable(t)) blockedTools.add(t); } catch { /* first run */ }
 function learnBlocked(tools = []) {
   let added = false;
-  for (const t of tools) if (!blockedTools.has(t) && verdict(t)) { blockedTools.add(t); added = true; }
+  for (const t of tools) if (!blockedTools.has(t) && verdict(t) && !approvable(t)) { blockedTools.add(t); added = true; }
   if (added) fs.writeFileSync(BLOCKED_FILE, JSON.stringify([...blockedTools].sort(), null, 2) + '\n');
 }
 
 // The child `claude` must behave like a fresh terminal session, not inherit the
 // state of whatever launched this server (e.g. the Claude desktop app sets vars that
 // make MCP connections non-blocking or hand auth refresh to the parent).
-function childEnv() {
+// extra: DUET_TASK_ID / DUET_APPROVAL_ID for the drafts-only hook (see hooks/drafts-only.js).
+function childEnv(extra = {}) {
   const env = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (/^(CLAUDE|CLAUDECODE|MCP_|ELECTRON_)/.test(k) || ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER'].includes(k)) continue;
+    if (/^(CLAUDE|CLAUDECODE|MCP_|ELECTRON_|DUET_TASK_ID$|DUET_APPROVAL_ID$)/.test(k) || ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER'].includes(k)) continue;
     env[k] = v;
   }
+  env.DUET_APPROVALS = APPROVALS;
+  for (const [k, v] of Object.entries(extra)) if (v) env[k] = String(v);
   env.MCP_CONNECTION_NONBLOCKING = 'false'; // wait for MCP servers before the first turn
   env.ENABLE_CLAUDEAI_MCP_SERVERS = 'true'; // include claude.ai connectors (Slack, Jira, ...)
   return env;
 }
 
 fs.mkdirSync(TASKS, { recursive: true });
+fs.mkdirSync(APPROVALS, { recursive: true });
 
 // ---------- frontmatter ----------
 function parseDoc(text) {
@@ -932,6 +939,7 @@ async function readTask(dir, withComments = true) {
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
     // Unanswered open questions from the plan, so the list can show and answer them anywhere.
     questions: parseQuestions(planText).filter((q) => !q.answered),
+    approvals: await taskApprovals(id),
     planChange: meta.planChange || null, // the last automatic plan update: what changed, and when
     planChanged: meta.planChanged || null,
     ...(withComments ? { comments, artifacts, links, plan: planText, lessons: await readArtifactText(dir, LESSONS_FILE) } : {}),
@@ -1510,7 +1518,7 @@ function summarizeTool(block) {
 const fmtK = (n) => `${(n / 1000).toFixed(1)}k`;
 
 // Spawn one `claude -p` and collect the outcome. Does not touch task files.
-async function invokeClaude(taskId, task, prompt, run, { resume = true } = {}) {
+async function invokeClaude(taskId, task, prompt, run, { resume = true, approval } = {}) {
   let policy = '';
   try { policy = await fsp.readFile(POLICY_FILE, 'utf8'); } catch { /* optional */ }
   const artDir = artifactsDir(path.join(DATA, task.dir));
@@ -1552,7 +1560,7 @@ a step is done or a blocker is cleared, do whatever that unblocks right away, th
   return new Promise((resolve) => {
     let proc;
     try {
-      proc = spawn(CLAUDE_BIN, args, { cwd: task.cwd, env: childEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
+      proc = spawn(CLAUDE_BIN, args, { cwd: task.cwd, env: childEnv({ DUET_TASK_ID: taskId, DUET_APPROVAL_ID: approval }), stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
       return resolve({ error: true, text: `Could not start \`${CLAUDE_BIN}\`: ${e.message}` });
     }
@@ -1671,6 +1679,7 @@ async function runClaude(taskId, job, run) {
   }
 
   if (job.kind === 'sync') return syncPlan(dir, task, job, run);
+  if (job.kind === 'approved') return sendApproved(taskId, dir, task, job, run);
 
   run.activity = job.kind === 'agenda' ? (job.instructions ? 'Revising the agenda…' : 'Drafting the agenda…') : job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided ? 'Summarizing the meeting…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
@@ -1714,6 +1723,81 @@ async function runClaude(taskId, job, run) {
       run.queue.push({ kind: 'sync', reason: 'conversation' });
     }
   }
+}
+
+// ---------- approvals: Slack / Jira calls the user approves one at a time ----------
+// The hook writes data/approvals/<id>.json { id, task, tool, input, reason, status, created } when Claude
+// tries an approvable call. status: pending → approved (user said yes; a run is sending it) → used (the hook
+// let it through) | failed (the run didn't make that exact call) ; or pending → rejected.
+const approvalFile = (aid) => {
+  if (!/^[a-f0-9]{4,32}$/.test(String(aid))) throw httpError(400, 'bad approval id');
+  return path.join(APPROVALS, `${aid}.json`);
+};
+async function readApproval(aid) {
+  try { return JSON.parse(await fsp.readFile(approvalFile(aid), 'utf8')); } catch (e) { if (e.status) throw e; return null; }
+}
+const writeApproval = (a) => writeAtomic(approvalFile(a.id), JSON.stringify(a, null, 2) + '\n');
+async function taskApprovals(taskId) {
+  let files = [];
+  try { files = (await fsp.readdir(APPROVALS)).filter((f) => f.endsWith('.json')); } catch { return []; }
+  const all = [];
+  for (const f of files) {
+    try { const a = JSON.parse(await fsp.readFile(path.join(APPROVALS, f), 'utf8')); if (a.task === String(taskId)) all.push(a); } catch { /* half-written */ }
+  }
+  // Waiting on you or in flight; settled ones only for a day, so the outcome stays visible.
+  const recent = Date.now() - 86400000;
+  return all.filter((a) => ['pending', 'approved'].includes(a.status) || Date.parse(a.decided || a.created) > recent)
+    .sort((a, b) => (a.created < b.created ? -1 : 1));
+}
+
+async function decideApproval(taskId, aid, { decision, note = '' }) {
+  const dir = await findTaskDir(taskId);
+  if (!dir) throw httpError(404, 'task not found');
+  const id = String(parseInt(taskId, 10));
+  const a = await readApproval(aid);
+  if (!a || a.task !== id) throw httpError(404, 'approval not found');
+  const now = new Date().toISOString();
+  if (decision === 'approve' || decision === 'retry') {
+    if (!(a.status === 'pending' || (decision === 'retry' && a.status === 'failed'))) throw httpError(409, `already ${a.status}`);
+    await writeApproval({ ...a, status: 'approved', decided: now, by: USER });
+    enqueue(id, { kind: 'approved', approval: a.id });
+  } else if (decision === 'reject') {
+    if (a.status !== 'pending') throw httpError(409, `already ${a.status}`);
+    await writeApproval({ ...a, status: 'rejected', decided: now, by: USER });
+    const n = String(note).trim();
+    const body = `Rejected approval ${a.id}: \`${a.tool}\`. Not sent.${n ? `\n\n${n}` : ''}`;
+    if (n) await addComment(id, { body: `${body}\n\n(Revise the draft based on this; it will need my approval again.)` });
+    else await writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true' } });
+  } else throw httpError(400, 'decision must be approve, retry or reject');
+  return readTask(dir);
+}
+
+const approvedPrompt = (a) => `I approved this exact call in duet-lite (approval ${a.id}). Make it now, once: call the tool
+\`${a.tool}\` with exactly this input, unchanged (same fields, same values, nothing added or dropped):
+
+\`\`\`json
+${JSON.stringify(a.input, null, 2)}
+\`\`\`
+
+Make no other call that sends, posts or changes anything shared. Then reply in a line or two with the outcome,
+including a link to the posted message or issue if the result gives one.`;
+
+async function sendApproved(taskId, dir, task, job, run) {
+  const a = await readApproval(job.approval);
+  if (!a || a.status !== 'approved') {
+    return writeComment(dir, { body: `Approval ${job.approval} is ${a ? a.status : 'gone'}, so nothing was sent.`, author: CLAUDE_AUTHOR, extra: { system: 'true', error: 'true' } });
+  }
+  run.activity = `Sending approved ${a.tool.split('__').pop()}…`; broadcast();
+  const result = await invokeClaude(taskId, task, approvedPrompt(a), run, { approval: a.id });
+  const cost = await recordRun(dir, result);
+  const after = await readApproval(a.id);
+  const used = after?.status === 'used';
+  // Never leave an approval usable after its run: if the exact call didn't happen, it needs a new yes.
+  if (after?.status === 'approved') await writeApproval({ ...after, status: 'failed', failedAt: new Date().toISOString() });
+  const head = used ? `**Sent (approval ${a.id})** \`${a.tool}\``
+    : `**Not sent (approval ${a.id})**: the run didn't make the exact approved call. Retry it from the approvals panel, or check for a new pending approval.`;
+  await writeComment(dir, { body: `${head}\n\n${stripThreadMarks(result.text || '')}`.trim(), author: CLAUDE_AUTHOR,
+    extra: { error: result.error || !used ? 'true' : undefined, cost: costExtra(cost) } });
 }
 
 // ---------- keeping the action plan current ----------
@@ -2304,7 +2388,7 @@ function broadcast() {
   clearTimeout(pending);
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
-for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS, MEMORY]) {
+for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS, MEMORY, APPROVALS]) {
   try { fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); }); }
   catch (e) { console.warn(`fs.watch unavailable for ${d}; live refresh is limited:`, e.message); }
 }
@@ -2495,6 +2579,9 @@ const server = http.createServer(async (req, res) => {
     if ((m = /^\/api\/tasks\/([^/]+)\/questions\/answer$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await answerQuestion(m[1], await readBody(req)));
     }
+    if ((m = /^\/api\/tasks\/([^/]+)\/approvals\/([a-f0-9]+)$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await decideApproval(m[1], m[2], await readBody(req)));
+    }
     if ((m = /^\/api\/tasks\/([^/]+)\/plan\/step$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await planStep(m[1], await readBody(req)));
     }
@@ -2522,7 +2609,7 @@ export const ready = new Promise((resolve, reject) => {
     console.log(`duet-lite → http://localhost:${port}`);
     console.log(`data dir  → ${DATA}`);
     console.log(`claude    → ${CLAUDE_BIN} (permission mode: ${PERMISSION_MODE}, chrome: ${USE_CHROME}, default cwd: ${DEFAULT_CWD})`);
-    console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed)`);
+    console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed; Slack/Jira only with your approval each time)`);
     resolve(port);
   });
 });

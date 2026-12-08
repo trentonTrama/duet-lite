@@ -27,3 +27,17 @@ export function verdict(name) {
   if (has(['share'])) return 'shares with other people';
   return null;
 }
+
+// Blocked tools the user may approve one call at a time: Slack and Jira/Atlassian. Everything else the
+// policy blocks (email, calendar, shares, ...) stays drafts-only.
+const APPROVABLE = ['slack', 'jira', 'atlassian', 'confluence'];
+export function approvable(name) {
+  return !!verdict(name) && tokens(name).some((t) => APPROVABLE.includes(t));
+}
+
+// Stable JSON (sorted keys) so an approval matches the exact same call however its keys are ordered.
+export function canonical(v) {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+  return JSON.stringify(v ?? null);
+}

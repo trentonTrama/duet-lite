@@ -344,6 +344,22 @@ Jira updates, Slack messages, emails, calendar invites, shares and comments othe
 3. [`hooks/drafts-only.js`](hooks/drafts-only.js): a PreToolUse hook that blocks any matching MCP tool
    not yet on that list. Rules are in [`hooks/policy.js`](hooks/policy.js); tools with "draft" in the name are allowed.
 
+### Slack and Jira: sent only with your approval, every time
+
+Slack and Jira/Confluence (Atlassian) write tools are the one exception, and each call needs your yes:
+
+1. They are left off the `--disallowedTools` list so Claude can try them. The hook blocks every call and
+   saves it to `data/approvals/<id>.json` as **pending**, with the exact tool and input.
+2. The TODO shows an **Approvals** panel (and the list a "⏳ to approve" chip) with that exact payload.
+   **Approve & send** asks once more, then starts a run that is told to make that one call.
+3. In that run, and only there (`DUET_APPROVAL_ID`), the hook lets the call through if tool and input match
+   the approved ones exactly, and marks the approval **used** so it can't be replayed. If the run doesn't make
+   that exact call, the approval becomes **failed** (Retry to try again). **Reject** sends nothing; a reason
+   you type goes to Claude so it can revise.
+
+The hook fails closed: any error blocks the call. Email, calendar invites, shares and other trackers stay
+drafts-only. Which tools count is `approvable()` in [`hooks/policy.js`](hooks/policy.js).
+
 ## Context
 
 Each task is one Claude session. Every comment resumes it (`--resume`), so Claude keeps the full

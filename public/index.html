@@ -340,6 +340,12 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .doc-ctx { font-size: 12px; margin-top: 4px; }
   .doc-ctx a { color: var(--accent); text-decoration: none; }
   .selc { position: fixed; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .approvals { border: 1px solid #d97706; border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel); }
+  .apitem { padding: 8px 0; border-top: 1px solid var(--line); }
+  .qhead + .apitem { border-top: none; }
+  .apitem pre { max-height: 260px; overflow: auto; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+  .apitem .apbar { display: flex; gap: 8px; align-items: center; }
+  .ap-count { color: #d97706; font-weight: 650; }
   .questions { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel); }
   .qhead { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
   .qitem { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -819,7 +825,7 @@ function kidSummary(g) {
 function taskRow(t, extraClass = '', group = null) {
   return `<a class="item ${extraClass} ${t.unread ? 'unread' : ''}" href="#/t/${t.id}" data-id="${t.id}">
     <div class="row">${dot(t.status)}<span class="id">#${t.id}</span>${t.project && state.projectFilter !== t.project && state.section !== 'projects' ? projBadge(t.project) : ''}<span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
-    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}${group ? kidSummary(group) : `<span>${t.commentCount} message${t.commentCount === 1 ? '' : 's'}</span>`}${openQs(t).length ? `<span class="q-count" title="Open questions">? ${openQs(t).length}</span>` : ''}${t.artifactCount && !group ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(group ? group.activity : t.lastActivity)}</span></div>
+    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}${group ? kidSummary(group) : `<span>${t.commentCount} message${t.commentCount === 1 ? '' : 's'}</span>`}${pendingApprovals(t).length ? `<span class="ap-count" title="Slack/Jira calls waiting for your approval">⏳ ${pendingApprovals(t).length} to approve</span>` : ''}${openQs(t).length ? `<span class="q-count" title="Open questions">? ${openQs(t).length}</span>` : ''}${t.artifactCount && !group ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(group ? group.activity : t.lastActivity)}</span></div>
   </a>`;
 }
 function groupRows(g) {
@@ -1003,6 +1009,7 @@ function renderMain() {
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
     ${t.meeting ? '' : `${t.status === 'done' ? lessonsPanel(t) : ''}
+    ${approvalsPanel(t)}
     ${questionsPanel(t)}
     ${t.todo && t.claude ? planPanel(t) : ''}
     ${!t.from ? subTodoPanel(t, kids) : ''}`}
@@ -1582,6 +1589,34 @@ function openActionManager(editId = null) {
   f.title.focus();
 }
 
+// ---------- approvals ----------
+// Slack / Jira calls Claude tried: nothing goes out until you approve that exact call here.
+const pendingApprovals = (t) => (t.approvals || []).filter((a) => a.status === 'pending');
+const AP_STATUS = { pending: 'Waiting for your approval', approved: 'Approved — sending…', used: 'Sent', rejected: 'Rejected', failed: 'Not sent — the run did not make the exact call' };
+function approvalsPanel(t) {
+  const list = t.approvals || [];
+  if (!list.length) return '';
+  const n = pendingApprovals(t).length;
+  return `<div class="approvals"><div class="qhead"><b>Approvals</b>${n ? `<span class="me-chip">${n} to approve</span>` : ''}<span class="muted">Slack / Jira calls go out only after you approve them, one at a time</span></div>
+    ${list.map((a) => `<div class="apitem">
+      <div class="apbar"><code>${esc(a.tool.replace(/^mcp__/, '').replace(/__/g, ' · '))}</code><span class="muted">${esc(a.reason || '')} · ${ago(a.created)}</span><span class="spacer"></span><b class="${a.status === 'pending' ? 'ap-count' : 'muted'}">${esc(AP_STATUS[a.status] || a.status)}</b></div>
+      ${a.status === 'pending' || a.status === 'failed' ? `<pre>${esc(JSON.stringify(a.input, null, 2))}</pre>` : ''}
+      ${a.status === 'pending' ? `<div class="apbar"><button class="btn primary" data-act="ap-approve" data-aid="${a.id}" title="Send exactly this, once">Approve &amp; send</button><button class="btn" data-act="ap-reject" data-aid="${a.id}">Reject</button></div>`
+        : a.status === 'failed' ? `<div class="apbar"><button class="btn" data-act="ap-retry" data-aid="${a.id}" title="Try sending exactly this again">Retry</button></div>` : ''}
+    </div>`).join('')}</div>`;
+}
+async function decideApproval(aid, decision) {
+  const t0 = state.task;
+  let note = '';
+  if (decision === 'approve' && !confirm('Send this exactly as shown? It goes out to other people.')) return;
+  if (decision === 'reject') { note = prompt('Reject. Why? (optional — if you write something, it goes to Claude so it can revise)'); if (note === null) return; }
+  try {
+    state.task = await api(`/api/tasks/${t0.id}/approvals/${aid}`, { method: 'POST', body: { decision, note } });
+    toast(decision === 'reject' ? 'Rejected — nothing sent' : 'Approved — sending');
+    state.tasks = await api('/api/tasks'); renderList(); renderMain();
+  } catch (e) { toast(e.message); }
+}
+
 // ---------- open questions ----------
 // Claude lists open questions in each plan ("- [ ] **[?]** …"). You answer them inline — one click for
 // suggested options — from the TODO, from its parent or sub-TODOs, or from the Q inbox.
@@ -2068,6 +2103,9 @@ document.addEventListener('click', async (e) => {
   if (b.classList.contains('chip')) { state.statusFilter = b.dataset.f; return renderList(); }
   const act = b.dataset.act;
   if (act === 'q-answer') { e.preventDefault(); return answerQ(b, b.dataset.answer, e.shiftKey ? 'apply' : 'send'); }
+  if (act === 'ap-approve') { e.preventDefault(); return decideApproval(b.dataset.aid, 'approve'); }
+  if (act === 'ap-retry') { e.preventDefault(); return decideApproval(b.dataset.aid, 'retry'); }
+  if (act === 'ap-reject') { e.preventDefault(); return decideApproval(b.dataset.aid, 'reject'); }
   if (act === 'q-apply') { e.preventDefault(); return answerQ(b, undefined, 'apply'); }
   if (act === 'q-dismiss') { e.preventDefault(); return answerQ(b, undefined, 'dismiss'); }
   if (act === 'q-inbox') return openQuestionInbox();
