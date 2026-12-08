@@ -95,6 +95,11 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
 - Put a TODO in a project from the New TODO form or the picker under a TODO's title.
   New TODOs and actions started from a project page, or while the sidebar is filtered to a project, land in it.
   Follow-ups Claude adds stay in their project.
+- **Context folder** (optional, in the project's Settings): a folder of reference material such as notes,
+  specs, past decks or exports. Every Claude run on a TODO in the project can read it (it's added with
+  `--add-dir`) and gets a list of its files, with instructions to read what's relevant, say which files it used,
+  and not change the folder unless you ask. The project page lists the files (hidden folders and `node_modules`
+  are skipped); click one to preview it. If the folder is moved or deleted, the page says so and Claude mentions it.
 - Optional per-project working directory for its TODOs. Status: active, paused or done (done projects drop out of pickers).
 - Deleting a project keeps its TODOs; they just leave the project.
 - Stored as `data/projects/<0001-slug>/project.md` (brief is the body); a TODO's `task.md` has `project: <id>`.

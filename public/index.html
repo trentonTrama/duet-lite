@@ -366,6 +366,16 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .plan-change { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
   .plan .spacer { flex: 1; }
+.ctx-panel { margin-top: 14px; border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.ctx-panel.empty-ctx { border-style: dashed; }
+.ctx-panel summary { cursor: pointer; }
+.ctx-panel .warn { color: #b45309; }
+.ctx-files { display: flex; flex-direction: column; margin-top: 8px; max-height: 320px; overflow: auto; }
+.ctx-file { display: flex; gap: 12px; padding: 4px 6px; border-radius: 5px; color: inherit; text-decoration: none; }
+.ctx-file:hover { background: var(--sunk); }
+.ctx-file .art-name { flex: 1; font-family: var(--mono); font-size: 12px; }
+.ctx-view { max-height: 65vh; overflow: auto; margin: 10px 0; }
+.ctx-pre { white-space: pre-wrap; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -525,6 +535,8 @@ async function load() {
   if (pr) {
     state.route = null; state.task = null;
     state.project = pr.id && pr.id !== 'new' ? projById(pr.id) || null : null;
+    // The full project read adds the context folder's file list.
+    if (state.project?.context) { try { state.project = await api(`/api/projects/${state.project.id}`); } catch { /* keep the list entry */ } }
     renderList();
     if (state.projEditing && state.projEditing === (pr.id || 'new')) return; // keep edits in progress
     renderProject(pr.id);
@@ -979,9 +991,10 @@ function renderProject(id) {
   main.innerHTML = `<div class="task project">
     <div class="task-head"><span class="pkey big">${esc(p.key)}</span><h1>${esc(p.title)}</h1>
       <select class="status-select" id="projStatus">${['active', 'paused', 'done'].map((x) => `<option value="${x}" ${x === p.status ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></div>
-    <div class="meta"><span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.cwd ? `<span>Claude works in <code>${esc(p.cwd)}</code></span>` : ''}<code>${esc(p.dir)}/</code>
+    <div class="meta"><span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.cwd ? `<span>Claude works in <code>${esc(p.cwd)}</code></span>` : ''}${p.context ? `<span>📚 Context <code>${esc(p.context)}</code></span>` : ''}<code>${esc(p.dir)}/</code>
       <span class="spacer"></span><button class="btn ghost" data-act="proj-edit">Settings</button></div>
     <div class="desc ${p.body ? '' : 'placeholder'}"><div class="md">${p.body ? md(p.body) : 'No brief yet. Add the goal, deadline, people and links: Claude reads it on every TODO in this project.'}</div></div>
+    ${contextPanel(p)}
     <div class="task-actions" style="margin-top:12px"><button class="btn primary" data-act="proj-new-todo">New TODO in ${esc(p.key)}</button>
       ${acts.map((a) => `<button class="btn ghost" data-act="run-action" data-aid="${a.id}">${esc(a.icon)} ${esc(a.title)}</button>`).join('')}
       <a class="btn ghost" href="#/" data-act="proj-filter" data-pid="${p.id}">Show in task list</a></div>
@@ -990,9 +1003,31 @@ function renderProject(id) {
     ${done.length ? `<details class="done-list"><summary><h2 class="section" style="display:inline">Done <span class="muted">${done.length}</span></h2></summary><div class="art-list">${done.map((t) => taskRow(t)).join('')}</div></details>` : ''}
   </div>`;
 }
+// The project's context folder: what Claude reads on every TODO in the project.
+function contextPanel(p) {
+  if (!p.context) return `<div class="ctx-panel empty-ctx muted">No context folder. <a href="javascript:void 0" data-act="proj-edit">Add one</a> to give Claude your notes, specs and past work on every TODO in ${esc(p.key)}.</div>`;
+  const cf = p.contextFiles || { files: [] };
+  if (cf.missing) return `<div class="ctx-panel"><b>📚 Context folder</b> <code>${esc(p.context)}</code> <span class="warn">doesn't exist any more.</span> <a href="javascript:void 0" data-act="proj-edit">Change it</a></div>`;
+  const files = cf.files || [];
+  return `<details class="ctx-panel" ${files.length <= 12 ? 'open' : ''}><summary><b>📚 Context folder</b> <span class="muted">${files.length}${cf.truncated ? '+' : ''} file${files.length === 1 ? '' : 's'} · Claude reads these on every TODO in ${esc(p.key)}</span></summary>
+    <div class="ctx-files">${files.map((f) => `<a href="javascript:void 0" class="ctx-file" data-act="ctx-open" data-path="${esc(f.path)}"><span class="art-name">${esc(f.path)}</span><span class="muted">${fmtSize(f.size)}</span><span class="muted">${f.modified ? ago(f.modified) : ''}</span></a>`).join('') || '<div class="empty">The folder is empty. Drop notes, specs or past work into it.</div>'}</div></details>`;
+}
+async function openContextFile(rel) {
+  try {
+    const f = await api(`/api/projects/${state.project.id}/context-file?path=${encodeURIComponent(rel)}`);
+    const body = f.text == null ? `<div class="empty">Binary file (${fmtSize(f.size)}), not shown here.</div>`
+      : /\.(md|markdown)$/i.test(rel) ? `<div class="md">${md(f.text)}</div>` : `<pre class="ctx-pre">${esc(f.text)}</pre>`;
+    const o = openOverlay(`<div class="form"><strong>${esc(rel)} <span class="muted" style="font-weight:400">${fmtSize(f.size)} · ${ago(f.modified)}</span></strong>
+      <div class="ctx-view">${body}</div><div class="bar"><span class="spacer"></span><button class="btn" data-x="close">Close</button></div></div>`);
+    o.classList.add('wide');
+    o.addEventListener('click', (e) => { if (e.target.closest('[data-x=close]')) closeOverlay(); });
+    o.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+    o.querySelector('[data-x=close]').focus();
+  } catch (e) { toast(e.message); }
+}
 function renderProjectForm(id) {
   const isNew = id === 'new';
-  const p = isNew ? { title: '', key: '', body: '', cwd: '' } : state.project;
+  const p = isNew ? { title: '', key: '', body: '', cwd: '', context: '' } : state.project;
   if (!p) return;
   state.projEditing = id;
   $('#main').innerHTML = `<div class="task sched"><div class="task-head"><h1 style="font-size:20px">${isNew ? 'New project' : `${esc(p.key)} settings`}</h1></div>
@@ -1001,6 +1036,7 @@ function renderProjectForm(id) {
         <label style="width:140px">Key<input name="key" value="${esc(p.key)}" placeholder="auto" maxlength="10" style="text-transform:uppercase"></label></div>
       <label>Brief for Claude <span class="muted">(goal, deadline, people, links, constraints, what done looks like)</span>
         <div class="voice-field"><textarea name="body" id="projBody" rows="10" placeholder="Renew Acme for FY27 by Jan 15. Buyer: Jane Doe. Legal: Raj. Target: flat price, 2-year term. Deal doc: https://…">${esc(p.body)}</textarea>${micBtn('#projBody', 'proj', true)}</div></label>
+      <label>Context folder (optional) <span class="muted">— notes, specs, past work. Claude reads it on every TODO in the project and doesn't change it.</span><input name="context" value="${esc(p.context || '')}" placeholder="~/Documents/Acme"></label>
       <label>Working directory for its TODOs (optional)<input name="cwd" value="${esc(p.cwd || '')}" placeholder="${esc(state.meta.defaultCwd || '')}"></label>
       <div class="sched-actions">${isNew ? '' : '<button type="button" class="btn ghost" data-act="proj-delete">Delete project</button>'}<span class="spacer"></span>
         <button type="button" class="btn" data-act="proj-cancel">Cancel</button><button type="submit" class="btn primary">${isNew ? 'Create project' : 'Save'}</button></div>
@@ -1014,7 +1050,7 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'projForm') return;
   e.preventDefault(); stopVoice();
   const f = e.target, isNew = state.projEditing === 'new';
-  const body = { title: f.title.value, key: f.key.value, body: f.body.value, cwd: f.cwd.value };
+  const body = { title: f.title.value, key: f.key.value, body: f.body.value, cwd: f.cwd.value, context: f.context.value };
   try {
     const p = await api(isNew ? '/api/projects' : `/api/projects/${state.project.id}`, { method: isNew ? 'POST' : 'PATCH', body });
     state.projEditing = null; toast(isNew ? `Created ${p.key}` : 'Saved');
@@ -1027,6 +1063,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'proj-edit') { state.projEditing = state.project.id; renderProjectForm(state.project.id); }
   if (act === 'proj-cancel') { stopVoice(); const was = state.projEditing; state.projEditing = null; if (was === 'new') location.hash = '#/p'; else load(); }
   if (act === 'proj-new-todo') openNew();
+  if (act === 'ctx-open') openContextFile(b.dataset.path);
   if (act === 'proj-filter') { state.projectFilter = b.dataset.pid; try { localStorage.setItem('duet.projectFilter', state.projectFilter); } catch {} }
   if (act === 'proj-delete' && confirm(`Delete project ${state.project.key}? Its TODOs stay; they just leave the project.`)) {
     await api(`/api/projects/${state.project.id}`, { method: 'DELETE' });

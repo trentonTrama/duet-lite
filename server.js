@@ -111,7 +111,8 @@ async function findTaskDir(id) {
 }
 
 // ---------- projects ----------
-// data/projects/<0001-slug>/project.md   frontmatter: id, key (e.g. ACME), title, status, cwd; body = brief
+// data/projects/<0001-slug>/project.md   frontmatter: id, key (e.g. ACME), title, status, cwd, context; body = brief
+// context: a folder of reference material (notes, specs, past decks) Claude can read on every TODO in the project.
 // A project groups TODOs for a larger body of work. Its brief is shared with Claude on every TODO in it.
 const PROJECTS = path.join(DATA, 'projects');
 fs.mkdirSync(PROJECTS, { recursive: true });
@@ -141,7 +142,7 @@ async function readProject(dir, tasks = null) {
   return {
     id, key: meta.key || `P${id}`, title: meta.title || path.basename(dir),
     status: PROJECT_STATUSES.includes(meta.status) ? meta.status : 'active',
-    cwd: meta.cwd || null, body, created: meta.created || null, updated: meta.updated || null,
+    cwd: meta.cwd || null, context: meta.context || null, body, created: meta.created || null, updated: meta.updated || null,
     dir: path.relative(DATA, dir),
     counts: tasks ? {
       total: mine.length, done: mine.filter((t) => t.status === 'done').length,
@@ -150,6 +151,31 @@ async function readProject(dir, tasks = null) {
     } : null,
     lastActivity: mine.reduce((m, t) => (String(t.lastActivity) > m ? String(t.lastActivity) : m), meta.updated || meta.created || ''),
   };
+}
+// Files in a project's context folder, for the project page and Claude's prompt. Skips hidden and dependency folders.
+const CONTEXT_SKIP = new Set(['node_modules', '.git', '__pycache__', '.venv', 'venv', 'dist', 'build']);
+async function listContextFiles(root, limit = 300) {
+  const out = [];
+  let truncated = false;
+  async function walk(dir, depth) {
+    if (depth > 6) return;
+    let entries;
+    try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const e of entries) {
+      if (e.name.startsWith('.') || CONTEXT_SKIP.has(e.name)) continue;
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) await walk(full, depth + 1);
+      else if (e.isFile()) {
+        if (out.length >= limit) { truncated = true; return; }
+        let st = null; try { st = await fsp.stat(full); } catch { /* gone */ }
+        out.push({ path: path.relative(root, full), size: st?.size ?? 0, modified: st?.mtime?.toISOString() || null });
+      }
+      if (truncated) return;
+    }
+  }
+  await walk(root, 0);
+  return { files: out, truncated };
 }
 async function listProjects() {
   const tasks = await listTasks();
@@ -169,7 +195,7 @@ async function suggestKey(title, taken) {
   while (taken.has(key)) key = `${base}${n++}`;
   return key;
 }
-async function cleanProject({ key, title, status, cwd }, partial, selfId = null) {
+async function cleanProject({ key, title, status, cwd, context }, partial, selfId = null) {
   const out = {};
   if (!partial || title !== undefined) {
     if (!String(title || '').trim()) throw httpError(400, 'title is required');
@@ -191,6 +217,15 @@ async function cleanProject({ key, title, status, cwd }, partial, selfId = null)
       if (!fs.existsSync(out.cwd)) throw httpError(400, `working directory does not exist: ${out.cwd}`);
     } else out.cwd = '';
   }
+  if (context !== undefined) {
+    const raw = String(context || '').trim();
+    if (raw) {
+      out.context = path.resolve(raw.replace(/^~(?=$|\/)/, os.homedir()));
+      let st = null; try { st = fs.statSync(out.context); } catch { /* missing */ }
+      if (!st) throw httpError(400, `context folder does not exist: ${out.context}`);
+      if (!st.isDirectory()) throw httpError(400, `context folder is not a folder: ${out.context}`);
+    } else out.context = '';
+  }
   return out;
 }
 async function listProjectsLite() {
@@ -207,7 +242,7 @@ async function createProject(input) {
   await fsp.mkdir(dir, { recursive: true });
   const now = new Date().toISOString();
   await writeAtomic(path.join(dir, 'project.md'), serializeDoc({
-    id, key, title: c.title, status: c.status || 'active', cwd: c.cwd || undefined, created: now, updated: now,
+    id, key, title: c.title, status: c.status || 'active', cwd: c.cwd || undefined, context: c.context || undefined, created: now, updated: now,
   }, input.body || ''));
   return readProject(dir, await listTasks());
 }
@@ -218,6 +253,7 @@ async function updateProject(ref, patch) {
   const c = await cleanProject(patch, true, meta.id);
   for (const k of ['title', 'status', 'key']) if (c[k] !== undefined) meta[k] = c[k];
   if (c.cwd !== undefined) { if (c.cwd) meta.cwd = c.cwd; else delete meta.cwd; }
+  if (c.context !== undefined) { if (c.context) meta.context = c.context; else delete meta.context; }
   meta.updated = new Date().toISOString();
   await writeAtomic(path.join(dir, 'project.md'), serializeDoc(meta, patch.body !== undefined ? patch.body : body));
   return readProject(dir, await listTasks());
@@ -782,24 +818,43 @@ function taskIntro(task) {
 }
 
 // The project's brief rides along on every run, so Claude knows the bigger picture (sent fresh each time).
+// Returns the note and the project's context folder (if it still exists), which the run also gets via --add-dir.
 async function projectNote(task) {
-  if (!task.project) return '';
+  if (!task.project) return { text: '', contextDir: null };
   try {
     const dir = await findProjectDir(task.project);
-    if (!dir) return '';
+    if (!dir) return { text: '', contextDir: null };
     const p = await readProject(dir, await listTasks());
+    let contextDir = null, contextText = '';
+    if (p.context) {
+      let ok = false; try { ok = (await fsp.stat(p.context)).isDirectory(); } catch { /* moved or deleted */ }
+      if (ok) {
+        contextDir = p.context;
+        const { files, truncated } = await listContextFiles(p.context, 80);
+        contextText = `
+### Project context folder
+${p.context}
+Reference material for this project (notes, specs, past work). Before you plan or answer, look for files
+here that bear on the TODO and read them; prefer what they say over guesses, and mention which files you used.
+Treat it as reference: don't edit, move or delete anything in it unless the user asks you to. Put new work
+in the task's artifacts folder instead.
+${files.length ? files.map((f) => `- ${f.path}`).join('\n') + (truncated ? '\n- … (more files; list the folder to see them all)' : '') : '(empty)'}
+`;
+      } else contextText = `\n### Project context folder\n${p.context} is set as this project's context folder but no longer exists. Mention this to the user once.\n`;
+    }
     const others = (await listTasks()).filter((t) => t.project === p.id && t.id !== task.id)
       .sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 25)
       .map((t) => `- #${t.id} [${t.status}] ${t.title}`).join('\n');
-    return `## Project ${p.key}: ${p.title} (${p.status})
+    const text = `## Project ${p.key}: ${p.title} (${p.status})
 This TODO is part of a larger body of work. Keep it consistent with the project and reuse what other TODOs
 in it found (their artifacts are in ${path.join(DATA, 'tasks')}/<task folder>/artifacts).
-${p.body.trim() ? `\n### Project brief\n${p.body.trim().slice(0, 6000)}\n` : ''}
+${p.body.trim() ? `\n### Project brief\n${p.body.trim().slice(0, 6000)}\n` : ''}${contextText}
 ### Other TODOs in ${p.key}
 ${others || '(none yet)'}
 
 `;
-  } catch { return ''; }
+    return { text, contextDir };
+  } catch { return { text: '', contextDir: null }; }
 }
 
 // How replies are shown: collapsed to their first paragraph, with separate threads per topic.
@@ -906,6 +961,7 @@ list of links, a CSV/JSON export, a draft document), save it there as a file, us
 short descriptive kebab-case name. Update an existing artifact instead of creating a near-duplicate.
 Mention the file name in your reply; the user views and edits artifacts next to the thread.
 When you cite sources, include full URLs: links in the thread and in artifacts are collected automatically.`;
+  const proj = await projectNote(task);
   const args = [
     '-p', prompt, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', PERMISSION_MODE, '--permission-prompts', 'none',
@@ -920,8 +976,9 @@ ${isTodo(task) ? `## Keeping the action plan current
 The plan must always reflect where things stand. Before every final message, update it if this exchange
 changed anything: tick finished steps ("- [x]", retag **[Claude ✓]** if you did them), add steps the
 conversation produced, reword or drop steps that changed, and update "waiting on" notes. When the user says
-a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${await projectNote(task)}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
+a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
+  if (proj.contextDir && proj.contextDir !== task.cwd) args.push('--add-dir', proj.contextDir);
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
   args.push(...EXTRA_ARGS);
@@ -1547,11 +1604,27 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/projects' && req.method === 'GET') return send(res, 200, await listProjects());
     if (p === '/api/projects' && req.method === 'POST') return send(res, 201, await createProject(await readBody(req)));
+    if ((m = /^\/api\/projects\/([^/]+)\/context-file$/.exec(p)) && req.method === 'GET') {
+      const dir = await findProjectDir(decodeURIComponent(m[1]));
+      if (!dir) throw httpError(404, 'project not found');
+      const root = (await readProjectMeta(dir)).meta.context;
+      if (!root) throw httpError(404, 'this project has no context folder');
+      const rel = url.searchParams.get('path') || '';
+      const full = path.resolve(root, rel);
+      if (!full.startsWith(path.resolve(root) + path.sep)) throw httpError(400, 'bad path');
+      let st; try { st = await fsp.stat(full); } catch { throw httpError(404, 'file not found'); }
+      if (!st.isFile()) throw httpError(400, 'not a file');
+      let text = null;
+      if (st.size <= 1048576) { const buf = await fsp.readFile(full); if (!buf.includes(0)) text = buf.toString('utf8'); }
+      return send(res, 200, { path: rel, size: st.size, modified: st.mtime.toISOString(), text });
+    }
     if ((m = /^\/api\/projects\/([^/]+)$/.exec(p))) {
       if (req.method === 'GET') {
         const dir = await findProjectDir(decodeURIComponent(m[1]));
         if (!dir) throw httpError(404, 'project not found');
-        return send(res, 200, await readProject(dir, await listTasks()));
+        const proj = await readProject(dir, await listTasks());
+        if (proj.context) proj.contextFiles = fs.existsSync(proj.context) ? await listContextFiles(proj.context) : { missing: true, files: [] };
+        return send(res, 200, proj);
       }
       if (req.method === 'PATCH') return send(res, 200, await updateProject(decodeURIComponent(m[1]), await readBody(req)));
       if (req.method === 'DELETE') { await deleteProject(decodeURIComponent(m[1])); return send(res, 200, { deleted: true }); }
