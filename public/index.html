@@ -376,6 +376,60 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .ctx-file .art-name { flex: 1; font-family: var(--mono); font-size: 12px; }
 .ctx-view { max-height: 65vh; overflow: auto; margin: 10px 0; }
 .ctx-pre { white-space: pre-wrap; font-size: 12px; }
+/* calendar & meetings */
+.cal-head { padding: 8px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-nav b { font-size: 13px; white-space: nowrap; }
+.cal-head select { flex: 1; min-width: 0; }
+.cal-status { font-size: 11.5px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.warn { color: #b45309; }
+.day-h { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 10px 12px 4px; border-bottom: 1px solid var(--line); background: var(--sunk); }
+.day-h.today { color: var(--accent); font-weight: 600; }
+.mtime { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
+.mtg-item.past .title { color: var(--muted); }
+.mtg-item.cancelled .title, .cal-ev.cancelled b { text-decoration: line-through; }
+.mtg-item .sub, .cal-badges { gap: 6px; align-items: center; }
+.cal-grid { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--panel); }
+.cal-times { width: 52px; flex: none; font-size: 10.5px; color: var(--muted); border-right: 1px solid var(--line); }
+.cal-times span { position: absolute; right: 6px; transform: translateY(-6px); }
+.cal-day { flex: 1; min-width: 96px; border-right: 1px solid var(--line); }
+.cal-day:last-child { border-right: none; }
+.cal-dh { text-align: center; font-size: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--muted); height: 28px; box-sizing: border-box; }
+.cal-day.today .cal-dh { color: var(--accent); }
+.cal-day.today .cal-dh b { background: var(--accent); color: #fff; border-radius: 10px; padding: 0 6px; }
+.cal-allday { min-height: 6px; padding: 2px; border-bottom: 1px solid var(--line); }
+.cal-body { position: relative; }
+.cal-hr { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); opacity: .6; }
+.cal-now { position: absolute; left: 0; right: 0; border-top: 2px solid var(--accent); z-index: 2; }
+.cal-ev { position: absolute; box-sizing: border-box; padding: 2px 5px; font-size: 11px; line-height: 1.25; overflow: hidden; border-radius: 5px; background: var(--accent-soft); border-left: 3px solid var(--accent); color: var(--text); text-decoration: none; display: flex; flex-direction: column; border: 1px solid var(--panel); border-left: 3px solid var(--accent); }
+.cal-ev.allday { position: static; display: block; white-space: nowrap; text-overflow: ellipsis; margin-bottom: 2px; }
+.cal-ev:not(.has-proj) { background: var(--sunk); border-left-color: var(--muted); }
+.cal-ev.past { opacity: .62; }
+.cal-ev.unread b::after { content: ' •'; color: var(--accent); }
+.cal-ev:hover { z-index: 3; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.cal-ev.short { flex-direction: row; gap: 5px; align-items: baseline; }
+.cal-ev b { flex-shrink: 0; max-width: 100%; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-ev span { color: var(--muted); white-space: nowrap; }
+.cal-badges { display: inline-flex; font-size: 10.5px; }
+.mtg { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+.mtg-when { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; }
+.mtg-people { display: flex; flex-wrap: wrap; gap: 5px; }
+.person { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--sunk); border: 1px solid var(--line); }
+.person.me { border-color: var(--accent); }
+.person.declined { text-decoration: line-through; opacity: .6; }
+.mtg-links { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; }
+.mtg-links label { display: flex; gap: 6px; align-items: center; }
+.mtg-links .suggest { border: 1px dashed var(--accent); }
+.mtg-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mtg-doc { border: 1px solid var(--line); border-radius: 8px; padding: 0 14px 10px; background: var(--panel); }
+.mtg-doc-tabs { display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 6px; font-size: 13px; }
+.mtg-doc-tabs a { color: var(--muted); text-decoration: none; }
+.mtg-doc-tabs a.on { color: var(--text); font-weight: 600; }
+.mtg-sec h3 { font-size: 13px; margin: 6px 0; }
+.mtg-sec summary { cursor: pointer; font-size: 13px; }
+.mtg-todo { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 5px; color: inherit; text-decoration: none; font-size: 13px; }
+.mtg-todo:hover { background: var(--sunk); }
+h2.section .spacer { flex: 1; }
 </style>
 </head>
 <body>
@@ -390,6 +444,7 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   <aside>
     <nav class="sections" id="sections">
       <a href="#/" data-sec="tasks">Tasks</a>
+      <a href="#/c" data-sec="calendar">Calendar <span id="calCount"></span></a>
       <a href="#/p" data-sec="projects">Projects <span id="projCount"></span></a>
       <a href="#/s" data-sec="schedules">Scheduled <span id="schedCount"></span></a>
     </nav>
@@ -529,20 +584,40 @@ async function load() {
   // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
   const run = /^#\/run\/(\d+)$/.exec(location.hash);
   if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
-  const sr = sroute(), pr = proute();
-  state.section = sr ? 'schedules' : pr ? 'projects' : 'tasks';
-  [state.tasks, state.schedules, state.actions, state.projects] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions'), api('/api/projects')]);
+  const sr = sroute(), pr = proute(), cr = croute();
+  state.section = sr ? 'schedules' : pr ? 'projects' : cr ? 'calendar' : 'tasks';
+  let allTasks;
+  [allTasks, state.schedules, state.actions, state.projects] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions'), api('/api/projects')]);
+  // Meeting conversations live in the calendar, not the task list.
+  state.meetingTasks = allTasks.filter((t) => t.meeting);
+  state.tasks = allTasks.filter((t) => !t.meeting);
   if (pr) {
     state.route = null; state.task = null;
     state.project = pr.id && pr.id !== 'new' ? projById(pr.id) || null : null;
     // The full project read adds the context folder's file list.
     if (state.project?.context) { try { state.project = await api(`/api/projects/${state.project.id}`); } catch { /* keep the list entry */ } }
+    if (state.project) { try { state.projMeetings = (await api(`/api/meetings?project=${state.project.id}`)).events; } catch { state.projMeetings = []; } }
     renderList();
     if (state.projEditing && state.projEditing === (pr.id || 'new')) return; // keep edits in progress
     renderProject(pr.id);
     return;
   }
   state.project = null;
+  if (cr) {
+    state.route = null; state.task = null;
+    if (state.meeting?.id !== cr.id) state.mtgDoc = null;
+    state.meeting = null;
+    if (cr.id) {
+      try { state.meeting = await api(`/api/meetings/${encodeURIComponent(cr.id)}`); } catch { /* not found */ }
+      // Once a meeting has a conversation, that's its page.
+      if (state.meeting?.taskId) { location.replace(`#/t/${state.meeting.taskId}`); return; }
+    }
+    await loadCalendar(cr, state.meeting);
+    renderList();
+    if (cr.id) renderMeetingPage(); else renderCalendarMain();
+    updateTitle();
+    return;
+  }
   if (sr) {
     state.route = null; state.task = null;
     if (sr.id && sr.id !== 'new') {
@@ -560,7 +635,7 @@ async function load() {
     try {
       const t = await api(`/api/tasks/${r.id}`);
       if (state.task?.id !== t.id) {
-        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null; state.docTarget = null; state.docOpenAnchor = null;
+        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null; state.docTarget = null; state.docOpenAnchor = null; state.mtgDoc = null;
         // Messages after this count as "new" while the task stays open (opening it marks it read).
         state.seenBefore = t.lastRead || '';
         // Open the newest thread when it has something you haven't seen.
@@ -569,6 +644,12 @@ async function load() {
       }
       if (r.comment) { const th = threadOf(t, r.comment); if (th) state.openThreads.add(th.root.id); }
       state.task = t;
+      state.meeting = null;
+      if (t.meeting) {
+        state.section = 'calendar';
+        try { state.meeting = await api(`/api/meetings/${encodeURIComponent(t.meeting)}`); } catch { /* gone from the calendar */ }
+        await loadCalendar(null, state.meeting);
+      }
       if (r.artifact) await loadArtifact(r.artifact);
       if (r.artifact && state.artEditNext === r.artifact && state.art?.content != null) {
         state.artEditNext = null;
@@ -603,7 +684,7 @@ async function markUnread() {
   toast('Marked unread'); load();
 }
 function updateTitle() {
-  const n = state.tasks.filter((t) => t.unread > 0).length;
+  const n = state.tasks.filter((t) => t.unread > 0).length + (state.meetingTasks || []).filter((t) => t.unread > 0).length;
   document.title = n ? `(${n}) duet-lite` : 'duet-lite';
 }
 window.addEventListener('focus', maybeMarkRead);
@@ -702,6 +783,9 @@ function renderList() {
   $('.filters').style.display = state.section === 'tasks' ? '' : 'none';
   const activeProjects = (state.projects || []).filter((p) => p.status === 'active').length;
   $('#projCount').textContent = activeProjects || '';
+  const mtgUnread = (state.meetingTasks || []).filter((t) => t.unread > 0).length;
+  $('#calCount').innerHTML = mtgUnread ? `<span class="badge">${mtgUnread}</span>` : '';
+  if (state.section === 'calendar') return renderCalendarList();
   if (state.section === 'schedules') return renderScheduleList();
   if (state.section === 'projects') return renderProjectList();
   renderProjFilter();
@@ -839,12 +923,12 @@ function renderMain() {
 
   main.innerHTML = `<div class="task">
     <div class="task-head">
-      <span class="id">#${t.id}</span>
+      ${t.meeting ? `<a class="btn ghost" href="${calHref()}" title="Back to the calendar">‹</a>` : `<span class="id">#${t.id}</span>`}
       <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>${t.titlePending ? '<span class="muted" style="font-size:12px">Claude is naming it…</span>' : ''}
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
-      <select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
+      ${t.meeting ? '' : `<select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>`}
     </div>
-    <div class="meta"><select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta">${t.meeting ? '<span>📅 Meeting</span>' : `<select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>`}${t.fromMeeting ? `<a href="#/t/${t.fromMeeting}" style="color:var(--accent)">📅 from ${esc((state.meetingTasks || []).find((x) => x.id === t.fromMeeting)?.title || 'a meeting')}</a>` : ''}${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -855,14 +939,14 @@ function renderMain() {
       <label class="toggle"><input type="checkbox" id="claudeToggle" ${t.claude ? 'checked' : ''}> Claude</label>
     </div>
     ${t.env ? envLine(t.env) : ''}
-    ${t.claude ? taskActionsRow(t) : ''}
-    ${state.editingDesc
+    ${t.claude && !t.meeting ? taskActionsRow(t) : ''}
+    ${t.meeting ? (state.meeting ? meetingPanel(state.meeting, t) : '<div class="empty">This meeting is no longer in the synced calendar.</div>') : state.editingDesc
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
-    ${t.status === 'done' ? lessonsPanel(t) : ''}
+    ${t.meeting ? '' : `${t.status === 'done' ? lessonsPanel(t) : ''}
     ${questionsPanel(t)}
     ${t.todo && t.claude ? planPanel(t) : ''}
-    ${!t.from ? subTodoPanel(t, kids) : ''}
+    ${!t.from ? subTodoPanel(t, kids) : ''}`}
     <nav class="tabs">
       <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${t.comments.length}</span></a>
       <a href="#/t/${t.id}/artifacts" class="${tab === 'artifacts' ? 'on' : ''}">Artifacts <span>${t.artifacts.length}</span></a>
@@ -998,6 +1082,7 @@ function renderProject(id) {
     <div class="task-actions" style="margin-top:12px"><button class="btn primary" data-act="proj-new-todo">New TODO in ${esc(p.key)}</button>
       ${acts.map((a) => `<button class="btn ghost" data-act="run-action" data-aid="${a.id}">${esc(a.icon)} ${esc(a.title)}</button>`).join('')}
       <a class="btn ghost" href="#/" data-act="proj-filter" data-pid="${p.id}">Show in task list</a></div>
+    ${projectMeetingsPanel(p)}
     <h2 class="section">Open <span class="muted">${open.length}</span></h2>
     <div class="art-list">${open.map((t) => taskRow(t)).join('') || '<div class="empty">Nothing open.</div>'}</div>
     ${done.length ? `<details class="done-list"><summary><h2 class="section" style="display:inline">Done <span class="muted">${done.length}</span></h2></summary><div class="art-list">${done.map((t) => taskRow(t)).join('')}</div></details>` : ''}
@@ -1905,6 +1990,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'v' && VOICE_OK && state.section !== 'schedules') { e.preventDefault(); return openNew(true); }
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'p' && !e.shiftKey) { e.preventDefault(); location.hash = '#/p'; }
+  if (e.key === 'm') { e.preventDefault(); location.hash = '#/c'; }
   if (e.key === 'q') { e.preventDefault(); return openQuestionInbox(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
@@ -2137,6 +2223,270 @@ function browserNotify(info) {
     : `${info.error ? 'Claude hit an error' : 'Claude replied'} · #${info.taskId} ${info.taskTitle}`;
   const n = new Notification(title, { body: info.snippet || '', tag: `run-${info.taskId}-${info.commentId}` });
   n.onclick = () => { window.focus(); location.hash = `#/t/${info.taskId}/c/${info.commentId}`; n.close(); };
+}
+
+// ---------- meetings / calendar ----------
+// #/c  this week     #/c?w=2026-12-07&project=1&series=s:…  a week, filtered     #/c/<meeting id>  one meeting
+// A meeting you've prepared or followed up on has a conversation (a meeting task) and opens at #/t/<task id>.
+function croute() {
+  const m = /^#\/c(?:\/([^?]+?))?\/?(?:\?(.*))?$/.exec(location.hash);
+  if (!m) return null;
+  const q = new URLSearchParams(m[2] || '');
+  return { id: m[1] ? decodeURIComponent(m[1]) : null, week: q.get('w'), project: q.get('project'), series: q.get('series') };
+}
+const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseYmd = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const tfmt = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const dfmt = (iso, long) => new Date(iso).toLocaleDateString([], long ? { weekday: 'long', month: 'long', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' });
+function calHref(over = {}) {
+  const c = { ...state.cal, ...over }, q = new URLSearchParams();
+  if (c.week && c.week !== ymd(weekStart(new Date()))) q.set('w', c.week);
+  if (c.project) q.set('project', c.project);
+  if (c.series) q.set('series', c.series);
+  const s = q.toString();
+  return `#/c${s ? `?${s}` : ''}`;
+}
+const mtgHref = (m) => m.taskId ? `#/t/${m.taskId}` : `#/c/${encodeURIComponent(m.id)}`;
+const seriesName = (key) => key?.startsWith('t:') ? key.slice(2) : (state.meetings || []).find((m) => m.series === key)?.title || 'Series';
+function mtgRel(m) {
+  const now = Date.now(), s = Date.parse(m.start), e = Date.parse(m.end);
+  if (now < s) return `in ${until(m.start).replace(/^in /, '')}`;
+  if (now < e) return 'happening now';
+  return `ended ${ago(m.end)}`;
+}
+function mtgBadges(m) {
+  return `${m.project ? projBadge(m.project) : ''}${m.series ? '<span title="Recurring series">🔁</span>' : ''}${m.docs?.prep ? '<span title="Prep ready">📝</span>' : ''}${m.docs?.summary ? '<span title="Summary ready">✓ summary</span>' : m.recording ? `<span title="Recording found${m.recording.hasTranscript ? ', with transcript' : ''}">🎙</span>` : ''}${m.running ? '<span style="color:var(--accent)">✻</span>' : ''}`;
+}
+
+async function loadCalendar(cr, focus) {
+  const prev = state.cal || {};
+  const week = cr?.week || (cr ? null : prev.week) || (focus ? ymd(weekStart(new Date(focus.start))) : null) || ymd(weekStart(new Date()));
+  state.cal = { week, project: cr ? cr.project : prev.project || null, series: cr ? cr.series : prev.series || null };
+  const ws = parseYmd(week), from = ws.toISOString(), to = addDays(ws, 7).toISOString();
+  const filtered = state.cal.project || state.cal.series;
+  const q = filtered ? `project=${encodeURIComponent(state.cal.project || '')}&series=${encodeURIComponent(state.cal.series || '')}` : `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  const r = await api(`/api/meetings?${q}`);
+  state.meetings = r.events; state.mtgSync = r.sync; state.mtgWeeks = r.weeks;
+  // Sync the week you're looking at when it's never been synced, or not for a while.
+  const last = r.weeks[from];
+  state.autoSynced ||= new Set();
+  if (!filtered && r.autoSyncMinutes > 0 && !r.sync.running && !state.autoSynced.has(from)
+    && (!last || Date.now() - Date.parse(last) > r.autoSyncMinutes * 60000)) {
+    state.autoSynced.add(from);
+    syncWeek(true);
+  }
+}
+async function syncWeek(auto = false) {
+  const ws = parseYmd(state.cal?.week || ymd(weekStart(new Date())));
+  try { state.mtgSync = await api('/api/meetings/sync', { method: 'POST', body: { from: ws.toISOString(), to: addDays(ws, 7).toISOString() } }); renderList(); }
+  catch (e) { if (!auto) toast(e.message); }
+}
+function syncLine() {
+  const s = state.mtgSync || {};
+  if (s.running) return `<span class="spin"></span> ${esc(s.activity || 'Syncing…')} <button class="btn ghost" data-act="cal-sync-stop">Stop</button>`;
+  if (s.error) return `<span class="warn">Sync failed: ${esc(s.error)}</span>`;
+  const ws = parseYmd(state.cal?.week || ymd(weekStart(new Date()))).toISOString();
+  const last = state.mtgWeeks?.[ws];
+  return last ? `Synced ${ago(last)}${s.note && s.from === ws ? ` · ${esc(s.note)}` : ''}` : 'Not synced yet';
+}
+
+function renderCalendarList() {
+  const c = state.cal || {};
+  const ws = parseYmd(c.week || ymd(weekStart(new Date())));
+  const filtered = c.project || c.series;
+  const sel = state.meeting?.id;
+  const row = (m) => `<a class="item mtg-item ${sel === m.id ? 'sel' : ''} ${m.unread ? 'unread' : ''} ${Date.parse(m.end) < Date.now() ? 'past' : ''} ${m.cancelled ? 'cancelled' : ''}" href="${mtgHref(m)}">
+      <div class="row"><span class="mtime">${m.allDay ? 'all day' : tfmt(m.start)}</span><span class="title">${esc(m.title)}</span>${m.unread ? `<span class="badge">${m.unread}</span>` : ''}</div>
+      <div class="sub">${filtered ? `<span>${dfmt(m.start)}</span>` : ''}${mtgBadges(m)}${m.attendees?.length ? `<span>${m.attendees.length} 👤</span>` : ''}</div></a>`;
+  let body;
+  if (filtered) {
+    const now = Date.now();
+    const up = state.meetings.filter((m) => Date.parse(m.end) >= now), past = state.meetings.filter((m) => Date.parse(m.end) < now).reverse();
+    body = `${up.length ? `<div class="day-h">Upcoming</div>${up.map(row).join('')}` : ''}${past.length ? `<div class="day-h">Past</div>${past.map(row).join('')}` : ''}`
+      || `<div class="empty">No meetings found.${c.project ? '<br>Link a meeting or a whole series to this project from the meeting page.' : ''}</div>`;
+  } else {
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(ws, i), key = ymd(d);
+      const list = state.meetings.filter((m) => ymd(new Date(m.start)) === key);
+      if (list.length) days.push(`<div class="day-h ${key === ymd(new Date()) ? 'today' : ''}">${dfmt(d.toISOString())}</div>${list.map(row).join('')}`);
+    }
+    body = days.join('') || `<div class="empty">No meetings this week${state.mtgWeeks?.[ws.toISOString()] ? '' : ' yet.<br>Sync to pull them from your calendar'}.</div>`;
+  }
+  const projSel = `<select id="calProject" title="Project"><option value="">All projects</option>${(state.projects || []).filter((p) => p.status !== 'done' || p.id === c.project).map((p) => `<option value="${p.id}" ${p.id === c.project ? 'selected' : ''}>${esc(p.key)} · ${esc(p.title)}</option>`).join('')}</select>`;
+  $('#list').innerHTML = `<div class="cal-head">
+      ${filtered ? `<div class="cal-nav"><b>${c.series ? `🔁 ${esc(seriesName(c.series))}` : 'All meetings'}</b><span class="spacer"></span><a class="btn ghost" href="${calHref({ project: null, series: null })}" title="Clear the filter">✕</a></div>`
+        : `<div class="cal-nav"><a class="btn ghost" href="${calHref({ week: ymd(addDays(ws, -7)) })}" title="Previous week">‹</a><b>${ws.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${addDays(ws, 6).toLocaleDateString([], { month: 'short', day: 'numeric' })}</b><a class="btn ghost" href="${calHref({ week: ymd(addDays(ws, 7)) })}" title="Next week">›</a>
+        <a class="btn ghost" href="${calHref({ week: ymd(weekStart(new Date())) })}">Today</a><span class="spacer"></span><button class="btn ghost" data-act="cal-sync" title="Pull this week from your calendar and recorders" ${state.mtgSync?.running ? 'disabled' : ''}>↻ Sync</button></div>`}
+      <div style="display:flex;gap:6px">${projSel}<button class="btn ghost" data-act="mtg-new" title="Add a meeting that isn't on your calendar">＋</button></div>
+      ${filtered ? '' : `<div class="cal-status muted">${syncLine()}</div>`}
+    </div>${body}`;
+}
+
+function renderCalendarMain() {
+  const c = state.cal || {};
+  const ws = parseYmd(c.week || ymd(weekStart(new Date())));
+  const inWeek = state.meetings.filter((m) => { const t = Date.parse(m.start); return t >= ws.getTime() && t < addDays(ws, 7).getTime(); });
+  const days = [...Array(7)].map((_, i) => addDays(ws, i)).filter((d, i) => i < 5 || inWeek.some((m) => ymd(new Date(m.start)) === ymd(d)));
+  const timed = inWeek.filter((m) => !m.allDay);
+  let h0 = 8, h1 = 18;
+  for (const m of timed) { const s = new Date(m.start), e = new Date(m.end); h0 = Math.min(h0, s.getHours()); h1 = Math.max(h1, e.getHours() + (e.getMinutes() ? 1 : 0)); }
+  h1 = Math.min(24, Math.max(h1, h0 + 1));
+  const H = 44; // px per hour
+  const col = (d) => {
+    const key = ymd(d);
+    const list = timed.filter((m) => ymd(new Date(m.start)) === key).sort((a, b) => a.start.localeCompare(b.start));
+    // Side-by-side lanes for overlapping meetings.
+    const lanes = [];
+    for (const m of list) { let i = lanes.findIndex((end) => end <= m.start); if (i < 0) { i = lanes.length; lanes.push(''); } lanes[i] = m.end; m._lane = i; }
+    const n = Math.max(1, lanes.length);
+    const allDay = inWeek.filter((m) => m.allDay && ymd(new Date(m.start)) === key);
+    const now = new Date(), isToday = key === ymd(now);
+    const nowTop = (now.getHours() + now.getMinutes() / 60 - h0) * H;
+    return `<div class="cal-day ${isToday ? 'today' : ''}"><div class="cal-dh">${d.toLocaleDateString([], { weekday: 'short' })} <b>${d.getDate()}</b></div>
+      <div class="cal-allday">${allDay.map((m) => `<a href="${mtgHref(m)}" class="cal-ev allday">${esc(m.title)}</a>`).join('')}</div>
+      <div class="cal-body" style="height:${(h1 - h0) * H}px">${[...Array(h1 - h0)].map((_, i) => `<div class="cal-hr" style="top:${i * H}px"></div>`).join('')}
+      ${isToday && nowTop >= 0 && nowTop <= (h1 - h0) * H ? `<div class="cal-now" style="top:${nowTop}px"></div>` : ''}
+      ${list.map((m) => { const s = new Date(m.start), e = new Date(m.end); const top = (s.getHours() + s.getMinutes() / 60 - h0) * H; const ht = Math.max(18, (e - s) / 3600000 * H - 2);
+        return `<a href="${mtgHref(m)}" class="cal-ev ${ht < 36 ? 'short' : ''} ${Date.parse(m.end) < Date.now() ? 'past' : ''} ${m.project ? 'has-proj' : ''} ${m.cancelled ? 'cancelled' : ''} ${m.unread ? 'unread' : ''}" style="top:${top}px;height:${ht}px;left:${m._lane / n * 100}%;width:${100 / n}%" title="${esc(`${tfmt(m.start)}–${tfmt(m.end)} ${m.title}`)}">
+          <b>${esc(m.title)}</b><span>${tfmt(m.start)}</span><span class="cal-badges">${mtgBadges(m)}</span></a>`; }).join('')}</div></div>`;
+  };
+  const filtered = c.project || c.series;
+  $('#main').innerHTML = `<div class="task calendar">
+    <div class="task-head"><h1>${filtered ? (c.series ? `🔁 ${esc(seriesName(c.series))}` : `${esc(projById(c.project)?.key || '')} meetings`) : 'Calendar'}</h1>${filtered ? `<a class="btn ghost" href="${calHref({ week: ymd(addDays(ws, -7)) })}" title="Previous week">‹</a>` : ''}<span class="muted">week of ${ws.toLocaleDateString([], { month: 'long', day: 'numeric' })}</span>${filtered ? `<a class="btn ghost" href="${calHref({ week: ymd(addDays(ws, 7)) })}" title="Next week">›</a>` : ''}
+      <span class="spacer"></span><button class="btn ghost" data-act="mtg-new">＋ Add meeting</button></div>
+    <p class="muted" style="margin:4px 0 10px;font-size:13px">Click a meeting to prepare for it, or after it's over, to pull the transcript, summarize it and turn your action items into TODOs.</p>
+    ${filtered && !inWeek.length ? `<div class="empty">None of these meetings are in this week. They're listed on the left.</div>` : ''}
+    <div class="cal-grid"><div class="cal-times"><div class="cal-dh">&nbsp;</div><div class="cal-allday"></div><div style="position:relative;height:${(h1 - h0) * H}px">${[...Array(h1 - h0)].map((_, i) => `<span style="top:${i * H}px">${new Date(2000, 0, 1, h0 + i).toLocaleTimeString([], { hour: 'numeric' })}</span>`).join('')}</div></div>
+      ${days.map(col).join('')}</div>
+  </div>`;
+}
+
+// The meeting panel: shown on its own page before you've acted on it, and on top of its conversation after.
+function meetingPanel(m, t) {
+  const now = Date.now(), st = Date.parse(m.start), en = Date.parse(m.end);
+  const phase = now < st ? 'before' : now < en ? 'during' : 'after';
+  const people = m.attendees || [];
+  const shown = people.slice(0, 14);
+  const docTabs = ['summary', 'prep'].filter((k) => m.text?.[k]);
+  const doc = docTabs.includes(state.mtgDoc) ? state.mtgDoc : (phase === 'after' && docTabs.includes('summary') ? 'summary' : docTabs[0]);
+  const DOC = { prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+  const past = (m.seriesItems || []).filter((x) => x.start < m.start).slice(0, 5);
+  const next = (m.seriesItems || []).filter((x) => x.start > m.start).slice(-1);
+  const running = t?.agent?.running;
+  return `<div class="mtg">
+    <div class="mtg-when"><b>${dfmt(m.start, true)}</b><span>${m.allDay ? 'all day' : `${tfmt(m.start)} – ${tfmt(m.end)}`}</span><span class="muted">${mtgRel(m)}</span>
+      ${m.cancelled ? '<span class="warn">No longer on your calendar</span>' : ''}
+      ${m.joinUrl ? `<a class="btn ghost" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join ↗</a>` : ''}${m.location ? `<span>📍 ${esc(m.location)}</span>` : ''}
+      ${m.recording ? `<span title="${esc(m.recording.url || '')}">🎙 ${esc(m.recording.source)} recording${m.recording.hasTranscript ? ' with transcript' : ''}</span>` : ''}
+      ${m.source === 'manual' ? '<span class="muted">added here</span>' : m.source === 'recording' ? '<span class="muted">from a recording, not on your calendar</span>' : ''}</div>
+    ${people.length ? `<div class="mtg-people">${shown.map((a) => `<span class="person ${a.self ? 'me' : ''} ${a.response === 'declined' ? 'declined' : ''}" title="${esc([a.email, a.response].filter(Boolean).join(' · '))}">${esc(a.name || a.email)}${a.response === 'accepted' ? ' ✓' : a.response === 'tentative' ? ' ?' : ''}</span>`).join('')}${people.length > shown.length ? `<span class="muted">+${people.length - shown.length} more</span>` : ''}</div>` : ''}
+    <div class="mtg-links">
+      ${m.series ? `<a href="${calHref({ series: m.series, project: null })}" title="See every meeting in this series">🔁 Series · ${m.seriesCount} meeting${m.seriesCount === 1 ? '' : 's'}</a>` : ''}
+      <label>Project <select id="mtgProject">${projOptions(m.project, 'No project')}</select></label>
+      ${m.series ? `<label class="muted"><input type="checkbox" id="mtgSeries" ${m.projectVia === 'series' ? 'checked' : ''}> whole series</label>` : ''}
+      ${m.suggestedProject && projById(m.suggestedProject) ? `<button class="btn ghost suggest" data-act="mtg-accept" data-pid="${m.suggestedProject}">Link to ${esc(projById(m.suggestedProject).key)}${m.series ? ' (whole series)' : ''}?</button>` : ''}
+    </div>
+    <div class="mtg-actions">
+      ${running ? `<span class="spin"></span><span class="muted">${esc(t.agent.activity || 'Working…')}</span>` : `
+      <button class="btn ${phase === 'before' ? 'primary' : ''}" data-act="mtg-prep">${m.docs?.prep ? '↻ Update prep' : '📝 Prepare'}</button>
+      <button class="btn ${phase !== 'before' ? 'primary' : ''}" data-act="mtg-debrief" ${phase === 'before' ? 'title="After the meeting"' : ''}>${m.docs?.summary ? '↻ Summarize again' : '🎙 Pull transcript & summarize'}</button>
+      <button class="btn ghost" data-act="mtg-paste">Paste transcript or notes</button>`}
+      ${m.source === 'manual' && !m.taskId ? '<span class="spacer"></span><button class="btn ghost" data-act="mtg-delete">Delete</button>' : ''}
+    </div>
+    ${doc ? `<div class="mtg-doc"><nav class="mtg-doc-tabs">${docTabs.map((k) => `<a href="javascript:void 0" data-act="mtg-doc" data-doc="${k}" class="${k === doc ? 'on' : ''}">${k === 'summary' ? 'Summary' : 'Prep'}</a>`).join('')}
+        ${m.docs?.transcript ? `<a href="${artHref(m.taskId, DOC.transcript)}">Transcript ↗</a>` : ''}<span class="spacer"></span><a href="${artHref(m.taskId, DOC[doc])}" class="muted">Open to edit or comment</a></nav>
+      <div class="md">${md(m.text[doc])}</div></div>` : ''}
+    ${m.todos?.length ? `<div class="mtg-sec"><h3>TODOs from this meeting</h3>${m.todos.map((x) => `<a class="mtg-todo" href="#/t/${x.id}">${dot(x.status)}<span class="id">#${x.id}</span> ${esc(x.title)}${x.unread ? ` <span class="badge">${x.unread}</span>` : ''}</a>`).join('')}</div>` : ''}
+    ${m.description ? `<details class="mtg-sec"><summary>Invite description</summary><div class="md">${md(m.description)}</div></details>` : ''}
+    ${past.length || next.length ? `<div class="mtg-sec"><h3>Also in this series</h3>${[...next, ...past].map((x) => `<a class="mtg-todo" href="${mtgHref(x)}"><span class="mtime">${dfmt(x.start)}</span> ${x.start > m.start ? '<span class="muted">next</span>' : ''}${x.docs?.summary ? '✓ summary' : x.docs?.prep ? '📝 prep' : '<span class="muted">no notes</span>'}${x.todos ? '' : ''}</a>`).join('')}</div>` : ''}
+  </div>`;
+}
+function renderMeetingPage() {
+  const m = state.meeting;
+  if (!m) { $('#main').innerHTML = '<div class="welcome"><h1>Meeting not found</h1><p>It may have been removed from your calendar. <a href="#/c">Back to the calendar</a></p></div>'; return; }
+  $('#main').innerHTML = `<div class="task"><div class="task-head"><a class="btn ghost" href="${calHref()}" title="Back to the calendar">‹</a><h1>${esc(m.title)}</h1></div>${meetingPanel(m, null)}</div>`;
+}
+const rerenderMeeting = () => (state.task?.meeting ? renderMain() : renderMeetingPage());
+
+async function meetingAction(kind, body = {}) {
+  const m = state.meeting; if (!m) return;
+  try {
+    const r = await api(`/api/meetings/${encodeURIComponent(m.id)}/${kind}`, { method: 'POST', body });
+    toast(kind === 'prep' ? 'Claude is preparing…' : 'Claude is on it…');
+    if (location.hash !== `#/t/${r.taskId}`) location.hash = `#/t/${r.taskId}`; else load();
+  } catch (e) { toast(e.message); }
+}
+async function linkMeeting(project, series) {
+  try { await api(`/api/meetings/${encodeURIComponent(state.meeting.id)}`, { method: 'PATCH', body: { project: project || null, series } }); toast(project ? `Linked to ${projById(project)?.key}${series ? ' (whole series)' : ''}` : 'Unlinked'); load(); }
+  catch (e) { toast(e.message); }
+}
+function openPasteTranscript() {
+  const o = openOverlay(`<div class="form"><strong>Paste the transcript or your notes</strong>
+    <div class="muted" style="font-size:12px">Saved as transcript.md on this meeting. Claude summarizes it and turns your action items into TODOs.</div>
+    <div class="voice-field"><textarea id="mt-text" rows="14" placeholder="Paste a transcript, or type or dictate your notes…"></textarea>${micBtn('#mt-text', 'transcript', true)}</div>
+    <div class="bar"><span class="spacer"></span><button class="btn" data-x="close">Cancel</button><button class="btn primary" data-x="go">Summarize</button></div></div>`);
+  o.classList.add('wide');
+  const go = () => { const v = $('#mt-text', o).value.trim(); if (!v) return toast('Paste or type something first'); stopVoice(); closeOverlay(); meetingAction('debrief', { transcript: v }); };
+  o.addEventListener('click', (e) => { if (e.target.closest('[data-x=close]')) { stopVoice(); closeOverlay(); } if (e.target.closest('[data-x=go]')) go(); });
+  o.addEventListener('keydown', (e) => { if (e.key === 'Escape') { stopVoice(); closeOverlay(); } if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) go(); });
+  $('#mt-text', o).focus();
+}
+function openNewMeeting() {
+  const d = new Date(); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
+  const o = openOverlay(`<div class="form"><strong>Add a meeting</strong>
+    <div class="muted" style="font-size:12px">For meetings that aren't on your calendar (in person, a call). Calendar meetings come in with Sync.</div>
+    <label>Title<input id="nm-title" placeholder="Coffee with Jane"></label>
+    <div style="display:flex;gap:8px"><label style="flex:1">Date<input id="nm-date" type="date" value="${ymd(d)}"></label><label>Start<input id="nm-time" type="time" value="${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}"></label><label style="width:90px">Minutes<input id="nm-mins" type="number" value="30" min="5" step="5"></label></div>
+    <label>Attendees <span class="muted">(names or emails, comma-separated)</span><input id="nm-people" placeholder="Jane Doe <jane@acme.com>, Raj"></label>
+    <label>Project<select id="nm-project">${projOptions(state.cal?.project || currentProject(), 'No project', true)}</select></label>
+    <label>Notes<textarea id="nm-desc" rows="3" placeholder="What it's about (optional)"></textarea></label>
+    <div class="bar"><span class="spacer"></span><button class="btn" data-x="close">Cancel</button><button class="btn primary" data-x="go">Add meeting</button></div></div>`);
+  const go = async () => {
+    const start = new Date(`${$('#nm-date', o).value}T${$('#nm-time', o).value || '09:00'}`);
+    if (Number.isNaN(start.getTime())) return toast('Pick a date and time');
+    const end = new Date(start.getTime() + (Number($('#nm-mins', o).value) || 30) * 60000);
+    try {
+      const m = await api('/api/meetings', { method: 'POST', body: { title: $('#nm-title', o).value, start: start.toISOString(), end: end.toISOString(), attendees: $('#nm-people', o).value, project: $('#nm-project', o).value || undefined, description: $('#nm-desc', o).value } });
+      closeOverlay(); location.hash = `#/c/${encodeURIComponent(m.id)}`;
+    } catch (e) { toast(e.message); }
+  };
+  o.addEventListener('click', (e) => { if (e.target.closest('[data-x=close]')) closeOverlay(); if (e.target.closest('[data-x=go]')) go(); });
+  o.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') go(); });
+  $('#nm-title', o).focus();
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'cal-sync') syncWeek();
+  if (act === 'cal-sync-stop') { await api('/api/meetings/sync/stop', { method: 'POST' }).catch(() => {}); }
+  if (act === 'mtg-new') openNewMeeting();
+  if (act === 'mtg-prep') meetingAction('prep');
+  if (act === 'mtg-debrief') meetingAction('debrief');
+  if (act === 'mtg-paste') openPasteTranscript();
+  if (act === 'mtg-doc') { state.mtgDoc = b.dataset.doc; rerenderMeeting(); }
+  if (act === 'mtg-accept') linkMeeting(b.dataset.pid, !!state.meeting?.series);
+  if (act === 'mtg-delete' && confirm('Delete this meeting? It was added here, so this only removes it from duet-lite.')) {
+    try { await api(`/api/meetings/${encodeURIComponent(state.meeting.id)}`, { method: 'DELETE' }); location.hash = calHref(); } catch (err) { toast(err.message); }
+  }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'calProject') location.hash = calHref({ project: e.target.value || null, series: null });
+  if (e.target.id === 'mtgProject' || e.target.id === 'mtgSeries') linkMeeting($('#mtgProject').value, !!$('#mtgSeries')?.checked);
+});
+
+// Meetings on a project page: the next few and the last few, with a link to all of them in the calendar.
+function projectMeetingsPanel(p) {
+  const list = state.projMeetings || [];
+  const now = Date.now();
+  const up = list.filter((m) => Date.parse(m.end) >= now).slice(0, 3);
+  const past = list.filter((m) => Date.parse(m.end) < now).reverse().slice(0, 5);
+  const row = (m) => `<a class="mtg-todo" href="${mtgHref(m)}"><span class="mtime">${dfmt(m.start)} ${m.allDay ? '' : tfmt(m.start)}</span> ${esc(m.title)} <span class="cal-badges">${mtgBadges({ ...m, project: null })}</span>${m.unread ? ` <span class="badge">${m.unread}</span>` : ''}</a>`;
+  return `<h2 class="section" style="display:flex;align-items:center;gap:6px">Meetings <span class="muted">${list.length}</span><span class="spacer"></span><a class="btn ghost" href="#/c?project=${p.id}" style="font-weight:400;text-transform:none;letter-spacing:0">${list.length ? 'All in calendar →' : 'Open calendar →'}</a></h2>
+    ${list.length ? `${up.length ? `<div class="muted" style="font-size:12px;margin:4px 0">Upcoming</div>${up.map(row).join('')}` : ''}${past.length ? `<div class="muted" style="font-size:12px;margin:8px 0 4px">Recent</div>${past.map(row).join('')}` : ''}`
+      : `<div class="empty">No meetings linked yet. Open a meeting in the calendar and pick ${esc(p.key)} as its project (for one meeting or its whole series).</div>`}`;
 }
 
 // ---------- boot ----------

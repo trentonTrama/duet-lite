@@ -138,7 +138,7 @@ async function readProjectMeta(dir) {
 async function readProject(dir, tasks = null) {
   const { meta, body } = await readProjectMeta(dir);
   const id = meta.id || String(parseInt(path.basename(dir), 10));
-  const mine = (tasks || []).filter((t) => t.project === id);
+  const mine = (tasks || []).filter((t) => t.project === id && !t.meeting);
   return {
     id, key: meta.key || `P${id}`, title: meta.title || path.basename(dir),
     status: PROJECT_STATUSES.includes(meta.status) ? meta.status : 'active',
@@ -267,6 +267,446 @@ async function deleteProject(ref) {
   for (const t of await listTasks()) if (t.project === id) await writeTaskMeta(path.join(DATA, t.dir), (m) => { delete m.project; });
   await fsp.rm(dir, { recursive: true, force: true });
 }
+// ---------- meetings ----------
+// data/meetings/events.json  cached calendar events and recordings, merged: { events: { <id>: event }, weeks: { <from ISO>: synced ISO } }
+// data/meetings/links.json   what you decided: { meetings: { <id>: { project, task } }, series: { <series key>: { project } } }
+// Events come from your calendar and meeting recorders through Claude's own tools (claude.ai connectors or
+// MCP servers), so duet-lite needs no API keys. A meeting gets a conversation (a hidden "meeting task" with
+// threads and artifacts: prep.md, transcript.md, summary.md) only once you act on it.
+const MEETINGS = path.join(DATA, 'meetings');
+fs.mkdirSync(MEETINGS, { recursive: true });
+const EVENTS_FILE = path.join(MEETINGS, 'events.json');
+const LINKS_FILE = path.join(MEETINGS, 'links.json');
+const MEETING_DOCS = { prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+const MEETINGS_MODEL = process.env.DUET_MEETINGS_MODEL || '';
+const MEETINGS_AUTO_SYNC_MIN = Number(process.env.DUET_MEETINGS_AUTO_SYNC ?? 60);
+
+async function readJson(file, fallback) {
+  try { return JSON.parse(await fsp.readFile(file, 'utf8')); } catch { return fallback; }
+}
+const readEvents = async () => { const s = await readJson(EVENTS_FILE, {}); return { events: s.events || {}, weeks: s.weeks || {} }; };
+const readLinks = async () => { const s = await readJson(LINKS_FILE, {}); return { meetings: s.meetings || {}, series: s.series || {} }; };
+const writeEvents = (s) => writeAtomic(EVENTS_FILE, JSON.stringify(s, null, 1));
+const writeLinks = (s) => writeAtomic(LINKS_FILE, JSON.stringify(s, null, 1));
+
+const normTitle = (t) => String(t || '').toLowerCase().replace(/\b(re|fwd?)\b:?/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Recurring events share their calendar series id; recordings with no calendar event group by title.
+const seriesKey = (ev) => ev.seriesId ? `s:${ev.seriesId}` : ev.source === 'recording' && normTitle(ev.title) ? `t:${normTitle(ev.title)}` : null;
+const zoomId = (s) => /zoom\.us\/(?:j|my|s)\/(\d{9,12})/.exec(String(s || ''))?.[1] || null;
+
+function cleanPeople(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 200).map((a) => typeof a === 'string' ? { name: a } : {
+    name: String(a?.name || '').slice(0, 120) || undefined, email: String(a?.email || '').slice(0, 200) || undefined,
+    self: a?.self ? true : undefined, response: a?.response ? String(a.response).slice(0, 20) : undefined,
+  }).filter((a) => a.name || a.email);
+}
+function cleanEvent(raw, source) {
+  const start = Date.parse(raw?.start), end = Date.parse(raw?.end);
+  if (!raw || !raw.id || Number.isNaN(start)) return null;
+  return {
+    title: String(raw.title || '(no title)').slice(0, 300),
+    start: new Date(start).toISOString(),
+    end: new Date(Number.isNaN(end) || end < start ? start + 30 * 60000 : end).toISOString(),
+    allDay: raw.allDay ? true : undefined,
+    attendees: cleanPeople(raw.attendees),
+    organizer: raw.organizer ? String(raw.organizer).slice(0, 200) : undefined,
+    seriesId: raw.seriesId ? String(raw.seriesId).slice(0, 300) : undefined,
+    location: raw.location ? String(raw.location).slice(0, 300) : undefined,
+    joinUrl: raw.joinUrl ? String(raw.joinUrl).slice(0, 500) : undefined,
+    description: raw.description ? String(raw.description).slice(0, 4000) : undefined,
+    source,
+  };
+}
+function cleanRecording(raw) {
+  if (!raw || !raw.id || Number.isNaN(Date.parse(raw.start))) return null;
+  return {
+    source: String(raw.source || 'recorder').slice(0, 40), id: String(raw.id).slice(0, 300),
+    meetingId: raw.meetingId ? String(raw.meetingId).replace(/\s/g, '').slice(0, 40) : undefined,
+    title: String(raw.title || '').slice(0, 300), start: new Date(Date.parse(raw.start)).toISOString(),
+    end: raw.end && !Number.isNaN(Date.parse(raw.end)) ? new Date(Date.parse(raw.end)).toISOString() : undefined,
+    hasTranscript: raw.hasTranscript ? true : raw.hasTranscript === false ? false : undefined,
+    url: raw.url ? String(raw.url).slice(0, 500) : undefined,
+    attendees: cleanPeople(raw.attendees),
+  };
+}
+function titleMatch(a, b) {
+  const x = normTitle(a), y = normTitle(b);
+  if (!x || !y) return false;
+  if (x.includes(y) || y.includes(x)) return true;
+  const wa = new Set(x.split(' ')), wb = y.split(' ');
+  return wb.filter((w) => wa.has(w)).length / Math.max(wa.size, wb.length) >= 0.5;
+}
+// Attach a recording to the calendar event it came from: same Zoom meeting id, else close in time and a similar title.
+function matchRecording(rec, events) {
+  const t = Date.parse(rec.start);
+  let best = null, bestGap = Infinity;
+  for (const ev of Object.values(events)) {
+    if (ev.source === 'recording' || ev.cancelled) continue;
+    const gap = Math.abs(Date.parse(ev.start) - t);
+    if (gap > 12 * 3600000) continue;
+    const zid = zoomId(ev.joinUrl) || zoomId(ev.location) || zoomId(ev.description);
+    if (rec.meetingId && zid && zid === rec.meetingId && gap < bestGap) { best = ev; bestGap = gap; continue; }
+    if (gap <= 20 * 60000 && titleMatch(ev.title, rec.title) && gap < bestGap) { best = ev; bestGap = gap; }
+  }
+  return best;
+}
+
+// Which project a meeting belongs to: its own link, else its series' link.
+function meetingProject(ev, links) {
+  const own = links.meetings[ev.id];
+  if (own && own.project !== undefined) return { project: own.project || null, via: own.project ? 'meeting' : 'none' };
+  const sk = seriesKey(ev);
+  const s = sk && links.series[sk];
+  if (s?.project) return { project: s.project, via: 'series' };
+  return { project: null, via: null };
+}
+function meetingView(ev, links, tasksById) {
+  const { project, via } = meetingProject(ev, links);
+  const taskId = links.meetings[ev.id]?.task || null;
+  const t = taskId ? tasksById.get(taskId) : null;
+  const docs = {};
+  for (const [k] of Object.entries(MEETING_DOCS)) docs[k] = !!t?.meetingDocs?.includes(k);
+  return {
+    ...ev, series: seriesKey(ev), project, projectVia: via,
+    suggestedProject: !project && via !== 'none' && ev.suggestedProject ? ev.suggestedProject : null,
+    taskId: t ? t.id : null, docs, unread: t?.unread || 0, running: !!t?.agent?.running, activity: t?.agent?.activity || null,
+  };
+}
+async function listMeetings({ from, to, project, series } = {}) {
+  const [{ events, weeks }, links, tasks] = await Promise.all([readEvents(), readLinks(), listTasks()]);
+  const tasksById = new Map(tasks.map((t) => [t.id, t]));
+  const f = from ? Date.parse(from) : -Infinity, tt = to ? Date.parse(to) : Infinity;
+  const out = [];
+  for (const ev of Object.values(events)) {
+    const s = Date.parse(ev.start);
+    if (s < f || s >= tt) continue;
+    const v = meetingView(ev, links, tasksById);
+    if (project && v.project !== project) continue;
+    if (series && v.series !== series) continue;
+    out.push(v);
+  }
+  out.sort((a, b) => a.start.localeCompare(b.start));
+  return { events: out, weeks, sync: syncStatus(), autoSyncMinutes: MEETINGS_AUTO_SYNC_MIN };
+}
+async function getMeeting(id) {
+  const [{ events }, links, tasks] = await Promise.all([readEvents(), readLinks(), listTasks()]);
+  const ev = events[id];
+  if (!ev) throw httpError(404, 'meeting not found');
+  const tasksById = new Map(tasks.map((t) => [t.id, t]));
+  const v = meetingView(ev, links, tasksById);
+  // The rest of its series, newest first, so the page can show "earlier in this series".
+  const seriesItems = v.series ? Object.values(events).filter((e) => seriesKey(e) === v.series && e.id !== ev.id)
+    .map((e) => meetingView(e, links, tasksById)).sort((a, b) => b.start.localeCompare(a.start)) : [];
+  const out = { ...v, seriesItems, seriesCount: seriesItems.length + 1, todos: [], text: {} };
+  if (v.taskId) {
+    out.todos = tasks.filter((t) => t.fromMeeting === v.taskId).map((t) => ({ id: t.id, title: t.title, status: t.status, unread: t.unread }));
+    const dir = await findTaskDir(v.taskId);
+    if (dir) for (const [k, name] of Object.entries(MEETING_DOCS)) {
+      if (k === 'transcript') continue; // can be huge: opened as an artifact instead
+      const txt = await readArtifactText(dir, name);
+      if (txt) out.text[k] = txt.slice(0, 200000);
+    }
+  }
+  return out;
+}
+
+// What Claude is told about a meeting: when, who, the invite, and how earlier meetings in its series went.
+const fmtWhen = (ev) => {
+  const s = new Date(ev.start), e = new Date(ev.end);
+  const day = s.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const tm = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return ev.allDay ? `${day} (all day)` : `${day}, ${tm(s)}–${tm(e)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
+};
+async function meetingBrief(ev, { history = true } = {}) {
+  const me = ev.attendees?.find((a) => a.self);
+  const people = (ev.attendees || []).map((a) => `- ${[a.name, a.email && `<${a.email}>`].filter(Boolean).join(' ')}${a.self ? ' (me)' : ''}${a.response ? ` — ${a.response}` : ''}`).join('\n');
+  let hist = '';
+  if (history && seriesKey(ev)) {
+    const { events } = await readEvents();
+    const links = await readLinks();
+    const tasks = await listTasks();
+    const earlier = Object.values(events).filter((e) => seriesKey(e) === seriesKey(ev) && e.start < ev.start && !e.cancelled)
+      .sort((a, b) => b.start.localeCompare(a.start)).slice(0, 3);
+    const parts = [];
+    for (const e of earlier) {
+      const tid = links.meetings[e.id]?.task;
+      const dir = tid ? await findTaskDir(tid) : null;
+      const summary = dir ? await readArtifactText(dir, MEETING_DOCS.summary) : '';
+      const todos = tid ? tasks.filter((t) => t.fromMeeting === tid).map((t) => `  - #${t.id} [${t.status}] ${t.title}`).join('\n') : '';
+      parts.push(`### ${fmtWhen(e)}${summary ? `\n${summary.trim().slice(0, 2500)}` : '\n(no summary saved)'}${todos ? `\nTODOs I took from it:\n${todos}` : ''}`);
+    }
+    if (parts.length) hist = `\n## Earlier meetings in this series\n${parts.join('\n\n')}\n`;
+  }
+  return `## Meeting: ${ev.title}
+- When: ${fmtWhen(ev)}
+${ev.organizer ? `- Organizer: ${ev.organizer}\n` : ''}${ev.location ? `- Location: ${ev.location}\n` : ''}${ev.joinUrl ? `- Join link: ${ev.joinUrl}\n` : ''}${me ? `- I am: ${[me.name, me.email].filter(Boolean).join(' ')}\n` : ''}${ev.recording ? `- Recording found by sync: ${ev.recording.source} id ${ev.recording.id}${ev.recording.meetingId ? ` (meeting ${ev.recording.meetingId})` : ''}${ev.recording.url ? ` ${ev.recording.url}` : ''}${ev.recording.hasTranscript ? ', has a transcript' : ''}\n` : ''}${people ? `\nAttendees:\n${people}\n` : ''}${ev.description ? `\nInvite description:\n${ev.description}\n` : ''}${hist}`;
+}
+
+function prepPrompt(brief) {
+  return `Help me prepare for this meeting.
+
+${brief}
+1. Work out what it's about and where things stand. Use the invite, the earlier meetings in the series (their
+   summaries and the TODOs I took, above), the project brief and context folder if there is one, and recent
+   Slack, email, Jira, docs and calendar context on the topic and the attendees. Read only.
+2. Write the artifact \`${MEETING_DOCS.prep}\` (replace it if it exists):
+   - **Goal**: one or two lines on why this meeting matters and what I want out of it.
+   - **Where things stand**: the facts I need, with links.
+   - **Open items from last time**: action items and decisions from earlier meetings in the series, and whether they're done.
+   - **People**: who's who and what each likely cares about. Only what helps me.
+   - **Talking points and questions**: what I should raise, most important first.
+   - **Decisions needed**.
+   - **Before the meeting**: anything to read or do first, with links.
+   Leave out sections with nothing useful in them.
+3. If a pre-read or an agenda message would help, draft it. Draft only: never send it.
+
+Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand.`;
+}
+function debriefPrompt(brief, provided) {
+  return `This meeting has happened. Help me follow up on it.
+
+${brief}
+1. ${provided
+    ? `I saved the transcript or my notes as \`${MEETING_DOCS.transcript}\` in the artifacts folder. Work from that.`
+    : `Find the transcript, recording or notes. Look in Zoom (cloud recordings, transcripts, AI summaries) and every
+   other meeting recorder or notes tool you have (Google Meet or Drive transcripts, Notion meeting notes, Gong,
+   Otter, Fireflies, Granola, and so on). Match on date, time, title and attendees. Save the full transcript as
+   \`${MEETING_DOCS.transcript}\`, with speakers and timestamps when available. If there's only a summary or notes,
+   save that instead and say so at the top. If you find nothing, say so in one or two sentences, ask me to paste
+   my notes or the transcript, and stop here.`}
+2. Write \`${MEETING_DOCS.summary}\` (replace it if it exists):
+   - **TL;DR**: two or three lines.
+   - **Decisions**.
+   - **Action items**: \`- [ ] Owner: item (due date)\`, one line each.
+   - **Open questions**.
+   - **Discussion**: brief notes by topic.
+   - **Links mentioned**.
+3. Add each action item that is mine as its own TODO (see "Adding TODOs" below), with the meeting context,
+   the due date and links. Other people's action items stay in the summary only.
+4. If a recap message is expected from me, draft it. Draft only: never send it.
+
+Reply briefly: the TL;DR, the TODOs you added (#id and title), and where any drafts are.`;
+}
+
+// One meeting task per meeting, created the first time you act on it.
+const meetingTaskLocks = new Map();
+async function ensureMeetingTask(id) {
+  if (meetingTaskLocks.has(id)) return meetingTaskLocks.get(id);
+  const p = (async () => {
+    const { events } = await readEvents();
+    const ev = events[id];
+    if (!ev) throw httpError(404, 'meeting not found');
+    const links = await readLinks();
+    const existing = links.meetings[id]?.task;
+    if (existing && await findTaskDir(existing)) return existing;
+    const { project } = meetingProject(ev, links);
+    const t = await createTask({ title: ev.title, body: '', claude: true, project: project || undefined, meeting: id });
+    const fresh = await readLinks();
+    fresh.meetings[id] = { ...(fresh.meetings[id] || {}), task: t.id };
+    await writeLinks(fresh);
+    return t.id;
+  })();
+  meetingTaskLocks.set(id, p);
+  try { return await p; } finally { meetingTaskLocks.delete(id); }
+}
+async function meetingJob(id, kind, { transcript, notes } = {}) {
+  const taskId = await ensureMeetingTask(id);
+  const dir = await findTaskDir(taskId);
+  const provided = typeof transcript === 'string' && transcript.trim();
+  if (provided) await writeAtomic(path.join(artifactsDir(dir), MEETING_DOCS.transcript), `${transcript.trim()}\n`);
+  const label = kind === 'prep' ? 'Prepare for this meeting.' : provided ? 'Summarize this meeting from the transcript/notes I pasted.' : 'Pull the transcript and summarize this meeting.';
+  const commentId = await writeComment(dir, { body: `${label}${notes ? `\n\n${notes}` : ''}`, author: USER });
+  enqueue(taskId, { kind, commentId, meeting: id, provided: !!provided, notes: notes || '' });
+  return { taskId };
+}
+
+async function setMeetingProject(id, { project, series = false }) {
+  const { events } = await readEvents();
+  const ev = events[id];
+  if (!ev) throw httpError(404, 'meeting not found');
+  const pid = project ? await projectIdFor(project) : null;
+  const links = await readLinks();
+  const sk = seriesKey(ev);
+  const affected = [id];
+  if (series && sk) {
+    links.series[sk] = { project: pid || '' };
+    // The series link applies to every meeting in it, except ones you linked on their own.
+    for (const e of Object.values(events)) if (seriesKey(e) === sk) {
+      if (e.id !== id && links.meetings[e.id]?.project !== undefined) continue;
+      affected.push(e.id);
+    }
+    if (links.meetings[id]) delete links.meetings[id].project;
+  } else links.meetings[id] = { ...(links.meetings[id] || {}), project: pid || '' };
+  await writeLinks(links);
+  // Keep the meeting tasks' projects (and so Claude's project context) in step.
+  for (const eid of new Set(affected)) {
+    const tid = links.meetings[eid]?.task;
+    const dir = tid ? await findTaskDir(tid) : null;
+    if (dir) await writeTaskMeta(dir, (m) => { if (pid) m.project = pid; else delete m.project; });
+  }
+  broadcast();
+  return getMeeting(id);
+}
+
+async function createMeeting({ title, start, end, attendees, project, description }) {
+  if (!String(title || '').trim()) throw httpError(400, 'title is required');
+  if (Number.isNaN(Date.parse(start))) throw httpError(400, 'start must be a date and time');
+  const id = `m:${Date.now().toString(36)}`;
+  const people = typeof attendees === 'string' ? attendees.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
+    .map((s) => /@/.test(s) ? { email: s.replace(/^.*<|>.*$/g, ''), name: s.includes('<') ? s.split('<')[0].trim() : undefined } : { name: s }) : attendees;
+  const ev = cleanEvent({ id, title, start, end: end || undefined, attendees: people, description }, 'manual');
+  const s = await readEvents();
+  s.events[id] = { id, ...ev };
+  await writeEvents(s);
+  if (project) await setMeetingProject(id, { project });
+  broadcast();
+  return getMeeting(id);
+}
+async function deleteMeeting(id) {
+  const s = await readEvents();
+  const ev = s.events[id];
+  if (!ev) throw httpError(404, 'meeting not found');
+  if (ev.source !== 'manual') throw httpError(400, 'only meetings you added here can be deleted; calendar meetings follow your calendar');
+  delete s.events[id];
+  await writeEvents(s);
+  broadcast();
+}
+
+// ---------- syncing from the calendar and meeting recorders ----------
+let meetingSync = { running: false, activity: null, started: null, finished: null, error: null, note: null, from: null, to: null };
+let meetingSyncProc = null;
+const syncStatus = () => ({ ...meetingSync });
+
+function syncPrompt(from, to, projects) {
+  const now = new Date();
+  const pastEnd = new Date(Math.min(Date.parse(to), now.getTime())).toISOString();
+  const projList = projects.filter((p) => p.status !== 'done').map((p) => `- ${p.key}: ${p.title}${p.body ? ` — ${p.body.trim().split('\n')[0].slice(0, 160)}` : ''}`).join('\n');
+  return `[Calendar sync from duet-lite, not a conversation] Collect my meetings and reply with JSON only.
+
+Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone}. Now: ${now.toISOString()}.
+
+1. Calendar: list the events on my calendar(s) that start between ${from} and ${to}, using my calendar tools
+   (Google Calendar, or whatever calendar you have). Include meetings with other people and blocks I'd prepare
+   for; skip events I declined and cancelled ones.
+${Date.parse(from) < now.getTime() ? `2. Recordings: list meetings recorded between ${from} and ${pastEnd} in Zoom (cloud recordings, transcripts)
+   and in any other meeting recorder or notes tool you have (Google Meet/Drive transcripts, Notion meeting notes,
+   Gong, Otter, Fireflies, Granola). Don't fetch transcripts, only list them.` : '2. Recordings: skip (the range is in the future).'}
+${projList ? `3. Projects: when a calendar event is clearly about one of these projects, set "project" to its key:\n${projList}` : '3. Projects: none, leave "project" out.'}
+
+Read only: change nothing. If a tool isn't available, skip that part and say so in "notes".
+Reply with exactly one JSON object and nothing else:
+{"calendar": [{"id": "event id", "title": "", "start": "ISO 8601 with offset", "end": "", "allDay": false,
+  "attendees": [{"name": "", "email": "", "self": true, "response": "accepted|declined|tentative|needsAction"}],
+  "organizer": "", "seriesId": "recurring event id, if recurring", "location": "", "joinUrl": "",
+  "description": "first 1500 characters", "project": "KEY or omit"}],
+ "recordings": [{"source": "zoom|meet|notion|…", "id": "", "meetingId": "Zoom meeting number if any", "title": "",
+  "start": "", "end": "", "hasTranscript": true, "url": "", "attendees": []}],
+ "tools": {"calendar": "the tool or server you used, or null", "recordings": "… or null"},
+ "notes": "anything I should know: tools missing, partial results"}
+Use null for "calendar" or "recordings" if you couldn't check that source at all (an empty list means none found).`;
+}
+function parseJsonReply(text) {
+  const s = String(text || '').replace(/^```(?:json)?\s*|\s*```\s*$/g, '');
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('no JSON in the reply');
+  return JSON.parse(s.slice(a, b + 1));
+}
+async function syncMeetings({ from, to } = {}) {
+  if (meetingSync.running) return syncStatus();
+  const f = Date.parse(from), t = Date.parse(to);
+  if (Number.isNaN(f) || Number.isNaN(t) || t <= f) throw httpError(400, 'from and to must be dates, from before to');
+  if (t - f > 62 * 86400000) throw httpError(400, 'sync at most two months at a time');
+  meetingSync = { running: true, activity: 'Reading your calendar and recordings…', started: new Date().toISOString(), finished: null, error: null, note: null, from: new Date(f).toISOString(), to: new Date(t).toISOString() };
+  broadcast();
+  runMeetingSync(meetingSync.from, meetingSync.to).catch((e) => {
+    meetingSync = { ...meetingSync, running: false, finished: new Date().toISOString(), error: e.message };
+    broadcast();
+  });
+  return syncStatus();
+}
+async function runMeetingSync(from, to) {
+  let policy = '';
+  try { policy = await fsp.readFile(POLICY_FILE, 'utf8'); } catch { /* optional */ }
+  const projects = await listProjectsLite();
+  const prompt = syncPrompt(from, to, projects);
+  const args = ['-p', prompt, '--output-format', 'json', '--permission-mode', PERMISSION_MODE, '--permission-prompts', 'none',
+    '--settings', HOOK_SETTINGS, '--no-session-persistence', '--append-system-prompt', policy];
+  if (MEETINGS_MODEL) args.push('--model', MEETINGS_MODEL);
+  args.push(...EXTRA_ARGS);
+  if (blockedTools.size) args.push('--disallowedTools', ...blockedTools);
+  const out = await new Promise((resolve, reject) => {
+    let buf = '', err = '';
+    let proc;
+    try { proc = spawn(CLAUDE_BIN, args, { cwd: DEFAULT_CWD, env: childEnv(), stdio: ['ignore', 'pipe', 'pipe'] }); }
+    catch (e) { return reject(e); }
+    meetingSyncProc = proc;
+    const timer = setTimeout(() => proc.kill('SIGTERM'), 8 * 60000);
+    proc.stdout.on('data', (d) => { buf += d; });
+    proc.stderr.on('data', (d) => { err += d; });
+    proc.on('error', (e) => { clearTimeout(timer); reject(e); });
+    proc.on('close', (code) => {
+      clearTimeout(timer); meetingSyncProc = null;
+      try {
+        const r = JSON.parse(buf.slice(buf.indexOf('{'), buf.lastIndexOf('}') + 1));
+        if (r.is_error) return reject(new Error(String(r.result || 'Claude reported an error').slice(0, 300)));
+        resolve({ text: r.result, cost: r.total_cost_usd });
+      } catch { reject(new Error(code ? `claude exited with code ${code}: ${err.trim().slice(-300)}` : 'no reply from claude')); }
+    });
+  });
+  const data = parseJsonReply(out.text);
+  const s = await readEvents();
+  const links = await readLinks();
+  const fT = Date.parse(from), tT = Date.parse(to);
+  let added = 0, updated = 0, removed = 0, recs = 0;
+  if (Array.isArray(data.calendar)) {
+    const seen = new Set();
+    for (const raw of data.calendar) {
+      const ev = cleanEvent(raw, 'calendar');
+      if (!ev) continue;
+      const id = `g:${String(raw.id).slice(0, 300)}`;
+      seen.add(id);
+      const prev = s.events[id];
+      const suggestedProject = raw?.project ? projects.find((p) => p.key === String(raw.project).toUpperCase())?.id : undefined;
+      s.events[id] = { id, ...ev, recording: prev?.recording, suggestedProject: suggestedProject || prev?.suggestedProject };
+      if (prev) updated++; else added++;
+    }
+    // Calendar events in the range that are gone were cancelled or declined: drop them, unless you've worked on them.
+    for (const ev of Object.values(s.events)) {
+      if (ev.source !== 'calendar' || seen.has(ev.id)) continue;
+      const st = Date.parse(ev.start);
+      if (st < fT || st >= tT) continue;
+      if (links.meetings[ev.id]?.task) ev.cancelled = true;
+      else { delete s.events[ev.id]; removed++; }
+    }
+  }
+  if (Array.isArray(data.recordings)) {
+    for (const raw of data.recordings) {
+      const rec = cleanRecording(raw);
+      if (!rec) continue;
+      recs++;
+      const match = matchRecording(rec, s.events);
+      if (match) { match.recording = { source: rec.source, id: rec.id, meetingId: rec.meetingId, hasTranscript: rec.hasTranscript, url: rec.url }; continue; }
+      const id = `r:${rec.source}:${rec.id}`;
+      const ev = cleanEvent({ id, title: rec.title || `${rec.source} meeting`, start: rec.start, end: rec.end, attendees: rec.attendees }, 'recording');
+      s.events[id] = { id, ...ev, recording: { source: rec.source, id: rec.id, meetingId: rec.meetingId, hasTranscript: rec.hasTranscript, url: rec.url } };
+    }
+  }
+  s.weeks[from] = new Date().toISOString();
+  await writeEvents(s);
+  const missing = [data.calendar == null && 'calendar', data.recordings == null && Date.parse(from) < Date.now() && 'recordings'].filter(Boolean);
+  meetingSync = {
+    ...meetingSync, running: false, activity: null, finished: new Date().toISOString(),
+    error: data.calendar == null ? `Claude couldn't read a calendar.${data.notes ? ` ${String(data.notes).slice(0, 300)}` : ''}` : null,
+    note: `${added} new, ${updated} updated, ${removed} removed${recs ? `, ${recs} recording${recs === 1 ? '' : 's'}` : ''}${missing.length ? ` · couldn't check ${missing.join(' or ')}` : ''}${data.notes ? ` · ${String(data.notes).slice(0, 200)}` : ''}`,
+    tools: data.tools || null, cost: out.cost || null,
+  };
+  broadcast();
+}
+function stopMeetingSync() {
+  if (meetingSyncProc) { meetingSyncProc.kill('SIGTERM'); return true; }
+  return false;
+}
+
 // Resolve a project reference (id or key) to its id; null clears it.
 async function projectIdFor(ref) {
   if (ref == null || ref === '') return null;
@@ -424,7 +864,10 @@ async function readTask(dir, withComments = true) {
     snippet: plainSnippet(comments.filter((c) => c.author !== USER && !c.system).at(-1)?.body || '').slice(0, 160) || null,
     dir: path.relative(DATA, dir),
     artifactsPath: artifactsDir(dir),
-    todo: !meta.schedule,
+    todo: !meta.schedule && !meta.meeting,
+    meeting: meta.meeting || null,
+    fromMeeting: meta.fromMeeting || null,
+    meetingDocs: meta.meeting ? Object.entries(MEETING_DOCS).filter(([, n]) => artifacts.some((a) => a.name === n)).map(([k]) => k) : null,
     titlePending: meta.titlePending === 'yes', // Claude is still naming this TODO
     from: meta.from || null,
     project: meta.project || null,
@@ -486,26 +929,33 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false, meeting }) {
   let projectId = await projectIdFor(project);
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
   const nameFrom = titleFrom || body;
   if (untitled) title = provisionalTitle(nameFrom);
-  let fromId;
+  let fromId, fromMeeting;
   if (from) {
     // A follow-up Claude added from another TODO. Limit the cascade: follow-ups of follow-ups, and anything
     // past FOLLOW_UP_CAP for one TODO, are created as plain notes (use "Plan it" to bring Claude in).
     const src = await findTaskDir(from);
     if (!src) throw httpError(400, `no TODO #${from}`);
     const srcMeta = (await readTaskMeta(src)).meta;
-    // Sub-TODOs are one level deep: a sub-TODO of a sub-TODO hangs off the top-level TODO instead.
-    fromId = srcMeta.from || srcMeta.id || String(parseInt(from, 10));
     if (!projectId && srcMeta.project) projectId = srcMeta.project; // follow-ups stay in the project
-    // The cascade limit is for Claude; a sub-TODO you add yourself (manual) is never held back.
-    if (!manual) {
-      const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
-      if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
+    if (srcMeta.meeting) {
+      // Action items from a meeting are top-level TODOs that remember which meeting they came from.
+      fromMeeting = srcMeta.id || String(parseInt(from, 10));
+      const siblings = (await listTasks()).filter((t) => t.fromMeeting === fromMeeting).length;
+      if (!manual && siblings >= MEETING_TODO_CAP) claude = false;
+    } else {
+      // Sub-TODOs are one level deep: a sub-TODO of a sub-TODO hangs off the top-level TODO instead.
+      fromId = srcMeta.from || srcMeta.id || String(parseInt(from, 10));
+      // The cascade limit is for Claude; a sub-TODO you add yourself (manual) is never held back.
+      if (!manual) {
+        const siblings = (await listTasks()).filter((t) => t.from === fromId).length;
+        if (srcMeta.from || siblings >= FOLLOW_UP_CAP) claude = false;
+      }
     }
   }
   let projectCwd = null;
@@ -524,6 +974,8 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     created: now, updated: now, claude: claude ? 'on' : 'off', cwd: workdir,
     schedule: schedule || undefined, // set when a scheduled run created this task
     from: fromId || undefined, // follow-up Claude added from another TODO
+    fromMeeting: fromMeeting || undefined, // action item from the meeting task with this id
+    meeting: meeting || undefined, // this task is the conversation about meeting <id> (see data/meetings)
     action: action || undefined, // created by an action button
     project: projectId || undefined,
   };
@@ -532,11 +984,12 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
   if (untitled) {
     // Name it first (so Claude's plan and notifications use the real title), then start Claude.
     nameTask(dir, meta.title, nameFrom).finally(() => { if (claude) enqueue(id, { kind: 'start' }); });
-  } else if (claude) enqueue(id, { kind: 'start' });
+  } else if (claude && !meeting) enqueue(id, { kind: 'start' }); // a meeting task waits for prep or debrief
   return readTask(dir);
 }
 
 const FOLLOW_UP_CAP = 8;
+const MEETING_TODO_CAP = 12;
 
 async function nameTask(dir, provisional, body) {
   const generated = await generateTitle(body);
@@ -810,10 +1263,10 @@ const PLAN_FORMAT = `Format, so the app can make steps clickable:
      blocks or changes the plan, one thing per question, answerable in a few words. When there are obvious
      choices, end with "— options: <a> | <b> | <c>" so I can answer with one click. Once I answer, tick it and
      append "— answer: <answer>".`;
-const isTodo = (task) => !task.schedule;
+const isTodo = (task) => !task.schedule && !task.meeting;
 
 function taskIntro(task) {
-  const head = isTodo(task) ? `TODO #${task.id} on my list: ${task.title}` : `You are working on task #${task.id}: ${task.title}`;
+  const head = task.meeting ? `The meeting "${task.title}" on my calendar` : isTodo(task) ? `TODO #${task.id} on my list: ${task.title}` : `You are working on task #${task.id}: ${task.title}`;
   return [head, task.body ? `\n${task.body}` : ''].join('\n');
 }
 
@@ -855,6 +1308,11 @@ ${others || '(none yet)'}
 `;
     return { text, contextDir };
   } catch { return { text: '', contextDir: null }; }
+}
+
+// The meeting's details ride along on every run of its conversation (no series history: prep and debrief add that).
+async function meetingNote(task) {
+  try { const ev = (await readEvents()).events[task.meeting]; return ev ? meetingBrief(ev, { history: false }) : ''; } catch { return ''; }
 }
 
 // How replies are shown: collapsed to their first paragraph, with separate threads per topic.
@@ -919,6 +1377,13 @@ async function readHandoff(dir) {
 
 async function buildPrompt(dir, task, job) {
   if (job.kind === 'lessons') return lessonsPrompt(task, job.notes);
+  if (job.kind === 'prep' || job.kind === 'debrief') {
+    const ev = (await readEvents()).events[job.meeting || task.meeting];
+    if (!ev) return 'This meeting is no longer on the calendar. Say so in one sentence.';
+    const brief = await meetingBrief(ev);
+    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided);
+    return job.notes ? `${p}\n\nMy notes on this:\n${job.notes}` : p;
+  }
   if (job.kind === 'plan' || (job.kind === 'start' && isTodo(task))) return todoPrompt(task, job.kind === 'plan' && !!task.session);
   if (job.kind === 'start') {
     return `${taskIntro(task)}\n\nDo the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me.`;
@@ -970,6 +1435,7 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
     // The system prompt is per-invocation, so the policy is re-sent on every resume.
     '--append-system-prompt', `${isTodo(task)
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
+      : task.meeting ? `This conversation is about a meeting on the user's calendar, in duet-lite. You help them prepare for it and follow up on it: prep notes, transcript, summary and action items, saved as artifacts (${Object.values(MEETING_DOCS).join(', ')}).\n\n${await meetingNote(task)}`
       : `This conversation is task #${task.id} in duet-lite.`}
 
 ${isTodo(task) ? `## Keeping the action plan current
@@ -1108,7 +1574,7 @@ async function runClaude(taskId, job, run) {
 
   if (job.kind === 'sync') return syncPlan(dir, task, job, run);
 
-  run.activity = job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
+  run.activity = job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided ? 'Summarizing the meeting…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
   const result = await invokeClaude(taskId, task, prompt, run);
@@ -1116,8 +1582,8 @@ async function runClaude(taskId, job, run) {
   const changed = diffArtifacts(before, await snapshotArtifacts(dir));
   // Claude's answer to a message lands in that message's thread (threads stay flat: root + replies).
   // A reply that covers several separate things can open more threads with "@@ Title" lines.
-  const inThread = job.kind === 'comment' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
-  const sections = job.kind === 'lessons' || (job.kind === 'comment' && (job.parent || job.noSplit)) || result.error
+  const inThread = job.kind === 'comment' || job.kind === 'prep' || job.kind === 'debrief' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
+  const sections = job.kind === 'lessons' || job.kind === 'prep' || job.kind === 'debrief' || (job.kind === 'comment' && (job.parent || job.noSplit)) || result.error
     ? [{ title: null, body: stripThreadMarks(result.text) }]
     : splitThreads(result.text);
   let commentId;
@@ -1541,7 +2007,7 @@ function broadcast() {
   clearTimeout(pending);
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
-for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS]) {
+for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS]) {
   try { fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); }); }
   catch (e) { console.warn(`fs.watch unavailable for ${d}; live refresh is limited:`, e.message); }
 }
@@ -1556,7 +2022,7 @@ function send(res, status, data, type = 'application/json') {
 
 async function readBody(req) {
   let raw = '';
-  for await (const chunk of req) { raw += chunk; if (raw.length > 1e6) throw httpError(413, 'too large'); }
+  for await (const chunk of req) { raw += chunk; if (raw.length > 8e6) throw httpError(413, 'too large'); }
   try { return raw ? JSON.parse(raw) : {}; } catch { throw httpError(400, 'invalid JSON'); }
 }
 
@@ -1601,6 +2067,24 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = /^\/api\/schedules\/(\d+)\/run$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await runSchedule(m[1], 'manual'));
+    }
+    if (p === '/api/meetings' && req.method === 'GET') {
+      const q = url.searchParams;
+      return send(res, 200, await listMeetings({ from: q.get('from') || undefined, to: q.get('to') || undefined, project: q.get('project') || undefined, series: q.get('series') || undefined }));
+    }
+    if (p === '/api/meetings' && req.method === 'POST') return send(res, 201, await createMeeting(await readBody(req)));
+    if (p === '/api/meetings/sync' && req.method === 'POST') return send(res, 202, await syncMeetings(await readBody(req)));
+    if (p === '/api/meetings/sync/stop' && req.method === 'POST') return send(res, 200, { stopped: stopMeetingSync() });
+    if ((m = /^\/api\/meetings\/([^/]+)\/(prep|debrief)$/.exec(p)) && req.method === 'POST') {
+      const b = await readBody(req);
+      return send(res, 202, await meetingJob(decodeURIComponent(m[1]), m[2], { transcript: b.transcript, notes: b.notes }));
+    }
+    if ((m = /^\/api\/meetings\/([^/]+)\/task$/.exec(p)) && req.method === 'POST') return send(res, 200, { taskId: await ensureMeetingTask(decodeURIComponent(m[1])) });
+    if ((m = /^\/api\/meetings\/([^/]+)$/.exec(p))) {
+      const id = decodeURIComponent(m[1]);
+      if (req.method === 'GET') return send(res, 200, await getMeeting(id));
+      if (req.method === 'PATCH') { const b = await readBody(req); return send(res, 200, await setMeetingProject(id, { project: b.project, series: !!b.series })); }
+      if (req.method === 'DELETE') { await deleteMeeting(id); return send(res, 200, { deleted: true }); }
     }
     if (p === '/api/projects' && req.method === 'GET') return send(res, 200, await listProjects());
     if (p === '/api/projects' && req.method === 'POST') return send(res, 201, await createProject(await readBody(req)));

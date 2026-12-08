@@ -104,6 +104,36 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
 - Deleting a project keeps its TODOs; they just leave the project.
 - Stored as `data/projects/<0001-slug>/project.md` (brief is the body); a TODO's `task.md` has `project: <id>`.
 
+## Meetings and the calendar
+
+**Calendar** in the sidebar (**M**) shows your meetings by week: a time grid, with an agenda list on the left.
+
+- **Where meetings come from.** **↻ Sync** asks Claude to read your calendar (Google Calendar, through your
+  claude.ai connector or any calendar MCP) and your meeting recorders (Zoom cloud recordings, and Meet, Notion,
+  Gong, Otter, Fireflies or Granola if you have them). It only reads. A recording is attached to its calendar
+  event, matched on the Zoom meeting number or on time and title. A recording with no event shows up as its own meeting.
+  A week syncs on its own when you open it and it hasn't synced in the last hour. Meetings that aren't on any calendar
+  (in person, a phone call) can be added with **＋ Add meeting**.
+- **Before a meeting: 📝 Prepare.** Claude writes `prep.md`: the goal, where things stand, open items from
+  earlier meetings in the series, who's who, talking points and questions, decisions needed, and what to read first.
+  It uses the invite, the series history (earlier summaries and the TODOs you took from them), the project brief
+  and context folder, and Slack, email, Jira and docs. It can draft an agenda or pre-read, as a draft only.
+- **After a meeting: 🎙 Pull transcript & summarize.** Claude finds the transcript in Zoom (or another recorder), saves it as
+  `transcript.md`, and writes `summary.md` (TL;DR, decisions, action items with owners, open questions, notes by topic).
+  Each action item that is yours becomes a TODO in the task list, marked "📅 from <meeting>". Claude can draft a recap
+  message, as a draft only. No recording? Use **Paste transcript or notes** and Claude works from what you paste.
+- **Each meeting has a conversation.** Once you prepare or summarize a meeting, its page gets a thread like any TODO's,
+  so you can ask follow-ups. Prep and summary show on the page, where you can open them to edit or comment.
+  These conversations live under Calendar, not in the task list.
+- **Series.** Recurring meetings are grouped into a series. **🔁 Series** shows every meeting in it, and the meeting
+  page lists the others with their notes.
+- **Projects.** Pick a project on the meeting page, for that meeting or for the **whole series** (future ones included).
+  Sync suggests a project when a meeting is clearly about one, and **Link to ACME?** accepts it. The meeting's conversation
+  then gets the project brief and context folder.
+  A project page lists its upcoming and recent meetings, and **All in calendar →** opens the calendar filtered to them.
+- Stored in `data/meetings/events.json` (what sync found) and `links.json` (your project links, and which meeting has a
+  conversation). Each conversation is a task folder with `meeting: <id>` in its `task.md`.
+
 ## Wrapping up and lessons learned
 
 - Setting a TODO to **Done** opens a wrap-up box: add final notes (typed or dictated). They're kept as a
@@ -279,7 +309,8 @@ prompt-cache window is cheap, so keep one session per task and start a new task 
 
 ```
 data/tasks/0001-fix-login-bug/
-  task.md                      # frontmatter: id, title, status, cwd, session, claude, from (parent TODO)
+  task.md                      # frontmatter: id, title, status, cwd, session, claude, from (parent TODO),
+                               #   meeting (a meeting's conversation), fromMeeting (action item from one)
   comments/2026-12-07T15-01-23-781Z-abf296.md   # frontmatter: id, parent (thread), title, author, artifacts
   artifacts/report.md          # files Claude or you create; any type
   handoff.md                   # written by "Fresh start"
@@ -289,7 +320,7 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 
 ## Keys
 
-`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `Q` open questions · `/` filter · `⌘↵` send · `#12` links task 12
+`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `Q` open questions · `M` calendar · `/` filter · `⌘↵` send · `#12` links task 12
 
 ## Config (env vars)
 
@@ -303,3 +334,5 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 | `DUET_CLAUDE_BIN` | `claude` | |
 | `DUET_CHROME` | `1` | `0` drops `--chrome` |
 | `DUET_PLAN_SYNC` | `1` | `0` turns off the automatic plan check after conversations |
+| `DUET_MEETINGS_AUTO_SYNC` | `60` | minutes before a week you open syncs again on its own; `0` = only the Sync button |
+| `DUET_MEETINGS_MODEL` | | model for calendar sync, e.g. `sonnet` (default: your usual model) |
