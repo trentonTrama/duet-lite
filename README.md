@@ -172,6 +172,10 @@ conversation and schedule. Both are added to the system prompt, so a change appl
   **👁 See exactly what Claude gets** shows the text for a TODO in any project.
   - **Applies to** a project: only that project's TODOs get it.
   - **📍 Pin** keeps it in every run even when memory is full. **Archive** stops sending it without deleting it.
+- **Only this memory.** Runs turn off the `claude` CLI's own auto-memory (`~/.claude/projects/…/memory/`), so
+  "remember this" always lands here, where you can see it. Claude says so if a save fails.
+- **Packaged app:** `dist/…/duet-lite.app` carries its own copy of the server. Rebuild it (`npm run package`) after
+  pulling, or memory saves fail against the old copy.
 - **No secrets.** Memories that look like a password or an API key are refused, and Claude is told not to save
   passwords, keys or sensitive personal details (health, finances, family).
 - Stored in `data/memory/`: `context.md`, one `0001-slug.md` per memory (frontmatter: title, kind, project, pinned,

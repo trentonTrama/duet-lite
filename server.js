@@ -34,6 +34,9 @@ const POLICY_FILE = path.join(ROOT, 'claude-policy.md');
 // Inside Electron, process.execPath is the Electron binary; ELECTRON_RUN_AS_NODE makes it act as plain Node.
 const NODE_CMD = process.versions.electron ? `ELECTRON_RUN_AS_NODE=1 "${process.execPath}"` : `"${process.execPath}"`;
 const HOOK_SETTINGS = JSON.stringify({
+  // The CLI's own auto-memory (~/.claude/projects/<dir>/memory/) would compete with duet-lite's memory and
+  // swallow "remember this" into files the app never shows. duet-lite's memory is the only one runs use.
+  autoMemoryEnabled: false,
   hooks: {
     PreToolUse: [{ matcher: 'mcp__.*', hooks: [{ type: 'command', command: `${NODE_CMD} "${path.join(ROOT, 'hooks', 'drafts-only.js')}"` }] }],
   },
@@ -68,6 +71,7 @@ function childEnv(extra = {}) {
   for (const [k, v] of Object.entries(extra)) if (v) env[k] = String(v);
   env.MCP_CONNECTION_NONBLOCKING = 'false'; // wait for MCP servers before the first turn
   env.ENABLE_CLAUDEAI_MCP_SERVERS = 'true'; // include claude.ai connectors (Slack, Jira, ...)
+  env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1'; // see HOOK_SETTINGS: only duet-lite's memory, never the CLI's own
   return env;
 }
 
@@ -2357,6 +2361,11 @@ async function memoryNote(task = {}) {
   if (lines.length) parts.push(`## Memory\nDurable things learned on earlier TODOs. Use them; they can go stale, so when something you find is newer, trust it and update the memory.\n\n${lines.join('\n')}${left ? `\n- … ${left} more not shown. Search them: curl -s 'http://localhost:${PORT}/api/memory?q=<words>'` : ''}`);
   if (settings.autoSave) {
     parts.push(`## Saving to memory
+This is your only memory: save with the API below, never to MEMORY.md, CLAUDE.md or any memory folder of
+your own (the user can't see those, and later runs don't get them). When the user asks you to remember
+something, save it this way. Check the reply: it is the saved memory as JSON with an "id". If it is an
+error or anything else, tell the user it wasn't saved and why.
+
 When you learn something that will still matter on future TODOs, save it so later runs know it: who someone is and
 how to work with them, a preference of the user's, a standing fact about their work (team, systems, customers,
 recurring meetings), a process that worked, or a lesson from a miss. One fact per memory, short and specific.
@@ -2369,7 +2378,7 @@ To correct or extend a memory above, PATCH it instead of adding another: curl -s
 ${task.project ? 'Keep "project" only when the memory is about this project alone; drop it for things true across all work.\n' : ''}Don't save: details that only matter to this TODO (those go in the plan and artifacts), guesses, anything you
 were told in confidence, passwords or keys, or sensitive personal data (health, finances, family). At most
 ${MEMORY_SAVE_CAP} per reply. When you save or change one, say so in your reply in one line ("Saved to memory: …").`);
-  } else if (lines.length || context) parts.push('Saving to memory is turned off: if you learn something worth remembering, suggest it to the user in your reply instead.');
+  } else parts.push('Saving to memory is turned off: don\'t save memories anywhere (no memory files of your own either). If you learn something worth remembering, or the user asks you to remember something, suggest it in your reply and tell them they can add it on the Memory page or turn saving on there.');
   return { text: parts.length ? parts.join('\n\n') + '\n\n' : '', included, total: applies.length, chars: used + context.length };
 }
 async function memoryState(q = '') {
