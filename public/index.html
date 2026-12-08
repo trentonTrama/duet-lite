@@ -354,8 +354,12 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .qopt { border-radius: 99px; }
   .qopt:hover { border-color: var(--accent); color: var(--accent); }
   .qsep { font-size: 12px; margin: 8px 0 0; }
+  .qdismiss { color: var(--muted); }
+  .qdismiss:hover { color: var(--text); text-decoration: line-through; }
   .qans { color: var(--text); font-weight: 550; text-decoration: none; display: inline-block; }
   .pstep.pq .ptext { cursor: default; }
+  .pstep.pq.dismissed .ptext { text-decoration-color: var(--muted); }
+  .pstep.pq.dismissed .qans { font-weight: 400; font-style: italic; }
   .q-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .q-count { color: var(--accent); font-weight: 650; }
   .qa.qbtn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
@@ -1358,7 +1362,9 @@ function questionItem(task, q, { label = false } = {}) {
     <div class="qanswer">${q.options.map((o) => `<button class="btn qopt" data-act="q-answer" data-answer="${esc(o)}" ${data}>${esc(o)}</button>`).join('')}
       <input class="qin" data-key="${key}" ${data} placeholder="${q.options.length ? 'Or type an answer…' : 'Type an answer…'}  ↵" autocomplete="off">
       ${micBtn(`input.qin[data-key="${key}"]`, key)}
-      <button class="btn primary" data-act="q-answer" ${data}>Answer</button></div></div>`;
+      <button class="btn primary" data-act="q-answer" ${data} title="Save the answer and send it to Claude (↵)">Answer</button>
+      <button class="btn" data-act="q-apply" ${data} title="Save the answer in the plan without sending it to Claude (⇧↵)">Apply</button>
+      <button class="btn ghost qdismiss" data-act="q-dismiss" ${data} title="Strike it out: not relevant, or not worth deciding">Dismiss</button></div></div>`;
 }
 // Every unanswered question in this TODO's family (its top-level TODO and all sub-TODOs), this TODO's first.
 function questionsPanel(t) {
@@ -1371,16 +1377,17 @@ function questionsPanel(t) {
     ${mine.map(([x, q]) => questionItem(x, q)).join('')}
     ${others.length ? `${mine.length ? '<div class="qsep muted">From related TODOs</div>' : ''}${others.map(([x, q]) => questionItem(x, q, { label: true })).join('')}` : ''}</div>`;
 }
-async function answerQ(el, answer) {
+// mode: send (answer and tell Claude) | apply (record it in the plan only) | dismiss (strike it out)
+async function answerQ(el, answer, mode = 'send') {
   const { task, line, raw } = el.dataset;
   const input = document.querySelector(`input.qin[data-key="q:${task}:${line}"]`);
-  const a = (answer ?? input?.value ?? '').trim();
-  if (!a) { input?.focus(); return toast('Type an answer'); }
+  const a = mode === 'dismiss' ? '' : (answer ?? input?.value ?? '').trim();
+  if (!a && mode !== 'dismiss') { input?.focus(); return toast('Type an answer'); }
   stopVoice();
   try {
-    const t = await api(`/api/tasks/${task}/questions/answer`, { method: 'POST', body: { line: Number(line), raw, answer: a } });
+    const t = await api(`/api/tasks/${task}/questions/answer`, { method: 'POST', body: { line: Number(line), raw, answer: a, mode } });
     delete state.drafts[`${state.task?.id}:q:${task}:${line}`]; if (input) input.value = '';
-    toast(t.claude ? 'Answered — Claude is picking it up' : 'Answered');
+    toast(mode === 'dismiss' ? 'Dismissed — struck out in the plan' : mode === 'apply' ? 'Applied to the plan — not sent to Claude' : t.claude ? 'Answered — Claude is picking it up' : 'Answered');
     if (state.task?.id === t.id) state.task = t;
     else if (state.task) state.task = await api(`/api/tasks/${state.task.id}`);
     state.tasks = await api('/api/tasks');
@@ -1431,9 +1438,9 @@ function parsePlan(text) {
     flush();
     if (/^\*{0,2}\[\?\]\*{0,2}/.test(m[3])) {
       const done = m[2] !== ' ';
-      let q = m[3].replace(/^\*{0,2}\[\?\]\*{0,2}\s*/, ''), answer = null;
-      q = q.replace(/\s*[—–-]+\s*answer:\s*(.+)$/i, (_, a) => { answer = a; return ''; }).replace(/\s*[—–-]+\s*options:.*$/i, '');
-      blocks.push({ question: { text: q, done: done || answer != null, answer } });
+      let q = m[3].replace(/^\*{0,2}\[\?\]\*{0,2}\s*/, ''), answer = null, dismissed = false;
+      q = q.replace(/\s*[—–-]+\s*dismissed\s*$/i, () => { dismissed = true; return ''; }).replace(/\s*[—–-]+\s*answer:\s*(.+)$/i, (_, a) => { answer = a; return ''; }).replace(/\s*[—–-]+\s*options:.*$/i, '');
+      blocks.push({ question: { text: q, done: done || answer != null || dismissed, answer, dismissed } });
       continue;
     }
     const indent = m[1].length;
@@ -1526,7 +1533,7 @@ function planPanel(t) {
         : planUpdated(t)}
       <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'action-plan.md')}">Edit</a>${btn}</summary>
     <div class="plan-body">${blocks.map((b) => b.md ? `<div class="md">${md(b.md)}</div>`
-      : b.question ? `<div class="pstep pq ${b.question.done ? 'done' : ''}"><span class="qmark">?</span><span class="ptext">${inlineMd(b.question.text)}${b.question.answer ? ` <span class="qans">→ ${esc(b.question.answer)}</span>` : b.question.done ? '' : ' <span class="muted">— answer it above</span>'}</span></div>`
+      : b.question ? `<div class="pstep pq ${b.question.done ? 'done' : ''} ${b.question.dismissed ? 'dismissed' : ''}"><span class="qmark">?</span><span class="ptext">${inlineMd(b.question.text)}${b.question.answer ? ` <span class="qans">→ ${esc(b.question.answer)}</span>` : b.question.dismissed ? ' <span class="qans muted">dismissed</span>' : b.question.done ? '' : ' <span class="muted">— answer it above</span>'}</span></div>`
       : stepRow(t, b.step)).join('')}</div>
     ${steps.length ? '<div class="plan-hint muted">Tick your steps and Claude carries on · click a step for its details · ▶ Do it / 🔓 Ready hand a step to Claude</div>' : ''}</details>`;
 }
@@ -1826,7 +1833,9 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   if (b.classList.contains('chip')) { state.statusFilter = b.dataset.f; return renderList(); }
   const act = b.dataset.act;
-  if (act === 'q-answer') { e.preventDefault(); return answerQ(b, b.dataset.answer); }
+  if (act === 'q-answer') { e.preventDefault(); return answerQ(b, b.dataset.answer, e.shiftKey ? 'apply' : 'send'); }
+  if (act === 'q-apply') { e.preventDefault(); return answerQ(b, undefined, 'apply'); }
+  if (act === 'q-dismiss') { e.preventDefault(); return answerQ(b, undefined, 'dismiss'); }
   if (act === 'q-inbox') return openQuestionInbox();
   if (act === 'toggle-kids') { e.preventDefault(); e.stopPropagation(); return toggleKids(b.dataset.id); }
   if (act === 'post') { stopVoice(); return post(b.dataset.key); }
@@ -1933,7 +1942,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'artEdit' && e.key === 'Escape' && state.artEdit.value === state.art?.content) { state.artEdit = null; renderMain(); }
   if (e.target.id === 'title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'title' && e.key === 'Escape') { e.target.textContent = state.task.title; e.target.blur(); }
-  if (e.target.matches('input.qin') && e.key === 'Enter') { e.preventDefault(); return answerQ(e.target); }
+  if (e.target.matches('input.qin') && e.key === 'Enter') { e.preventDefault(); return answerQ(e.target, undefined, e.shiftKey ? 'apply' : 'send'); }
   if (e.target.matches('.composer textarea[data-key^="step:"]')) {
     // ⌘↵ in a step's box does the step's main button; Esc closes the step.
     const line = e.target.dataset.key.slice(5);

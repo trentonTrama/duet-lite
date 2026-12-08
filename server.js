@@ -1161,19 +1161,24 @@ function parseQuestions(plan) {
     if (step && Q_TAG.test(step[4])) { text = step[4].replace(Q_TAG, ''); answered = step[2] !== ' '; }
     else if (inSection && !step && /^\s{0,3}[-*]\s+\S/.test(l)) text = l.replace(/^\s*[-*]\s+/, '');
     else return;
-    let answer = null, options = [];
+    let answer = null, options = [], dismissed = false;
+    text = text.replace(/\s*[—–-]+\s*dismissed\s*$/i, () => { dismissed = answered = true; return ''; });
     text = text.replace(/\s*[—–-]+\s*answer:\s*(.+)$/i, (_, a) => { answer = a.trim(); answered = true; return ''; });
     text = text.replace(/\s*[—–-]+\s*options:\s*(.+)$/i, (_, o) => { options = o.split('|').map((x) => x.trim()).filter(Boolean); return ''; });
-    out.push({ line, raw: l.trim(), text: text.trim(), options, answered, answer });
+    out.push({ line, raw: l.trim(), text: text.trim(), options, answered, answer, dismissed });
   });
   return out;
 }
 
 // Answer a question: write the answer into the plan at once, then tell Claude. Answers given while Claude
 // is busy (or in quick succession) reach it together in one message.
-async function answerQuestion(id, { line, raw, answer }) {
+//   mode=send     (default) answer and tell Claude
+//   mode=apply    just record the answer in the plan; Claude sees it next time it reads the plan
+//   mode=dismiss  strike the question out: not relevant, or not worth deciding. Claude isn't told.
+async function answerQuestion(id, { line, raw, answer, mode = 'send' }) {
+  if (!['send', 'apply', 'dismiss'].includes(mode)) throw httpError(400, 'bad mode');
   const a = String(answer || '').trim().replace(/\s+/g, ' ');
-  if (!a) throw httpError(400, 'write an answer');
+  if (!a && mode !== 'dismiss') throw httpError(400, 'write an answer');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
   const file = path.join(artifactsDir(dir), PLAN_FILE);
@@ -1184,10 +1189,10 @@ async function answerQuestion(id, { line, raw, answer }) {
   if (!q) throw httpError(409, 'that question changed — reload');
   const lines = plan.split('\n');
   const indent = lines[q.line].match(/^\s*/)[0];
-  lines[q.line] = `${indent}- [x] **[?]** ${q.text} — answer: ${a}`;
+  lines[q.line] = `${indent}- [x] **[?]** ${q.text} — ${mode === 'dismiss' ? 'dismissed' : `answer: ${a}`}`;
   await writeAtomic(file, lines.join('\n'));
   const task = await readTask(dir, false);
-  if (!task.claude) return readTask(dir);
+  if (!task.claude || mode !== 'send') return readTask(dir);
   const item = { q: q.text, a };
   const run = runs.get(task.id);
   const pending = run?.queue.find((j) => j.answers);
@@ -1332,7 +1337,8 @@ const PLAN_FORMAT = `Format, so the app can make steps clickable:
    - Open questions go last, under "## Open questions", one per line: "- [ ] **[?]** <question>". Ask only what
      blocks or changes the plan, one thing per question, answerable in a few words. When there are obvious
      choices, end with "— options: <a> | <b> | <c>" so I can answer with one click. Once I answer, tick it and
-     append "— answer: <answer>".`;
+     append "— answer: <answer>". Questions I've ticked and marked "— dismissed" don't matter to me: leave them
+     as they are, don't ask them again, and use your judgment where they'd have applied.`;
 const isTodo = (task) => !task.schedule && !task.meeting;
 
 function taskIntro(task) {

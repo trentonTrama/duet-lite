@@ -207,6 +207,10 @@ It asks only what blocks or changes the plan, one thing per question. Where ther
 offers them as options.
 - **Answer inline.** Click an option, or type and press ↵ (there's a mic too). The answer goes into the plan at
   once (`— answer: $15k`). Claude then updates the plan and does what the answer unblocks.
+- **Apply without Claude.** Type an answer and press **Apply** (or ⇧↵; shift-click an option) to record it in
+  the plan without sending it to Claude. Claude sees it the next time it works on the plan.
+- **Dismiss.** **Dismiss** strikes a question out (`— dismissed`) when it isn't relevant or is too granular to
+  decide. It leaves the open list and Claude isn't told; Claude won't ask it again and uses its judgment instead.
 - **Answers are batched.** Answers you give while Claude is busy, or in quick succession, reach it together
   in one message.
 - **Across parent and sub-TODOs.** A TODO's **Open questions** panel lists every unanswered question in its
