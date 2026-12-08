@@ -1427,7 +1427,9 @@ artifact \`${LESSONS_FILE}\`. Make it specific to this task and candid: it's for
 - **Next time:** specific changes for a similar TODO (sources to check first, questions to ask, formats I prefer).
 
 Treat my wrap-up notes as the strongest signal. Don't take any other action now: no new research, drafts or
-messages. Reply with the two or three most important lessons, briefly.`;
+messages. The one exception is memory: if a lesson (or something you learned about me, the people involved or
+how I work) applies beyond this TODO, save it to memory as the instructions say, or update the memory it
+corrects. Reply with the two or three most important lessons, briefly, and what you saved to memory.`;
 }
 
 function todoPrompt(task, replan) {
@@ -1521,6 +1523,7 @@ short descriptive kebab-case name. Update an existing artifact instead of creati
 Mention the file name in your reply; the user views and edits artifacts next to the thread.
 When you cite sources, include full URLs: links in the thread and in artifacts are collected automatically.`;
   const proj = await projectNote(task);
+  const mem = await memoryNote(task);
   const args = [
     '-p', prompt, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', PERMISSION_MODE, '--permission-prompts', 'none',
@@ -1536,7 +1539,7 @@ ${isTodo(task) ? `## Keeping the action plan current
 The plan must always reflect where things stand. Before every final message, update it if this exchange
 changed anything: tick finished steps ("- [x]", retag **[Claude ✓]** if you did them), add steps the
 conversation produced, reword or drop steps that changed, and update "waiting on" notes. When the user says
-a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
+a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${mem.text}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (proj.contextDir && proj.contextDir !== task.cwd) args.push('--add-dir', proj.contextDir);
   if (USE_CHROME) args.push('--chrome');
@@ -2094,6 +2097,186 @@ async function runAction(id, { task, details = '', project } = {}) {
 }
 await seedActions();
 
+// ---------- context & memory ----------
+// data/memory/context.md        "About me": who you are, your team, how you like things done. Body only; goes to every run.
+// data/memory/<0001-slug>.md    one memory each. Frontmatter: id, title, kind, project, pinned, status (active | archived),
+//                               author (you | claude), from (task id), reviewed (no = Claude saved it and you haven't looked)
+// data/memory/settings.json     { autoSave: true }  whether Claude may save memories on its own
+// Context is what you tell Claude up front; memory is what Claude (or you) learns along the way. Both ride along in the
+// system prompt of every run, so editing them takes effect on the next message in any TODO.
+const MEMORY = path.join(DATA, 'memory');
+fs.mkdirSync(MEMORY, { recursive: true });
+const CONTEXT_FILE = path.join(MEMORY, 'context.md');
+const MEMORY_SETTINGS_FILE = path.join(MEMORY, 'settings.json');
+const MEMORY_KINDS = ['person', 'preference', 'fact', 'process', 'lesson'];
+const MEMORY_BUDGET = Number(process.env.DUET_MEMORY_BUDGET || 12000); // characters of memory sent per run
+const CONTEXT_MAX = 20000;
+const MEMORY_SAVE_CAP = 3; // per reply, as an instruction
+
+async function memoryFiles() {
+  try { return (await fsp.readdir(MEMORY)).filter((f) => /^\d+-.*\.md$/.test(f)).sort(); } catch { return []; }
+}
+async function findMemoryFile(id) {
+  const num = String(parseInt(id, 10));
+  const hit = (await memoryFiles()).find((f) => String(parseInt(f, 10)) === num);
+  return hit ? path.join(MEMORY, hit) : null;
+}
+async function readMemory(file) {
+  const { meta, body } = parseDoc(await fsp.readFile(file, 'utf8'));
+  return {
+    id: meta.id || String(parseInt(path.basename(file), 10)),
+    title: meta.title || path.basename(file, '.md'),
+    kind: MEMORY_KINDS.includes(meta.kind) ? meta.kind : 'fact',
+    project: meta.project || null,
+    pinned: meta.pinned === 'yes',
+    status: meta.status === 'archived' ? 'archived' : 'active',
+    author: meta.author || 'you',
+    from: meta.from || null,
+    reviewed: meta.reviewed !== 'no',
+    created: meta.created || null, updated: meta.updated || meta.created || null,
+    body,
+    file: path.relative(DATA, file),
+  };
+}
+async function listMemories() {
+  const out = [];
+  for (const f of await memoryFiles()) { try { out.push(await readMemory(path.join(MEMORY, f))); } catch { /* skip */ } }
+  return out;
+}
+async function readMemorySettings() {
+  return { autoSave: true, ...(await readJson(MEMORY_SETTINGS_FILE, {})) };
+}
+async function updateMemorySettings(patch) {
+  const s = await readMemorySettings();
+  if (patch.autoSave !== undefined) s.autoSave = !!patch.autoSave;
+  await writeAtomic(MEMORY_SETTINGS_FILE, JSON.stringify(s, null, 2) + '\n');
+  return s;
+}
+async function readContext() {
+  try { return (await fsp.readFile(CONTEXT_FILE, 'utf8')).trim(); } catch { return ''; }
+}
+async function writeContext(body) {
+  const text = String(body ?? '').trim();
+  if (text.length > CONTEXT_MAX) throw httpError(400, `context is too long (${text.length} characters, max ${CONTEXT_MAX})`);
+  await writeAtomic(CONTEXT_FILE, text ? text + '\n' : '');
+  return text;
+}
+// Looks like a credential? Refuse to store it: memory is sent to every run and sits in plain files.
+const SECRET_RE = /\b(sk-[a-z0-9_-]{16,}|xox[abprs]-[a-z0-9-]{10,}|gh[pousr]_[a-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY)|\bpassword\s*[:=]\s*\S+/i;
+async function cleanMemory({ title, body, kind, project, pinned, status }, partial = false) {
+  const out = {};
+  if (!partial || title !== undefined) {
+    out.title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!out.title) throw httpError(400, 'title is required');
+  }
+  if (!partial || body !== undefined) {
+    out.body = String(body || '').trim();
+    if (!out.body && !partial) out.body = out.title;
+    if (out.body.length > 4000) throw httpError(400, 'a memory should be short: at most 4000 characters (put long material in a project context folder)');
+  }
+  if (SECRET_RE.test(`${out.title || ''}\n${out.body || ''}`)) throw httpError(400, 'that looks like a password or key: memories must not hold secrets');
+  if (kind !== undefined) {
+    if (!MEMORY_KINDS.includes(kind)) throw httpError(400, `kind must be one of ${MEMORY_KINDS.join(', ')}`);
+    out.kind = kind;
+  }
+  if (project !== undefined) {
+    if (project === null || project === '') out.project = '';
+    else { const id = await projectIdFor(project); if (!id) throw httpError(400, `no project ${project}`); out.project = id; }
+  }
+  if (pinned !== undefined) out.pinned = !!pinned;
+  if (status !== undefined) {
+    if (!['active', 'archived'].includes(status)) throw httpError(400, 'status must be active or archived');
+    out.status = status;
+  }
+  return out;
+}
+const normMemTitle = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// author: "you" from the app, "claude" from a run's curl (it passes "from": <task id>).
+async function createMemory(input) {
+  const c = await cleanMemory(input);
+  const byClaude = input.author === 'claude' || (!!input.from && input.author !== 'you');
+  if (byClaude && !(await readMemorySettings()).autoSave) throw httpError(403, 'saving to memory is turned off: tell the user what you would have saved instead');
+  // Same title as an active memory: treat it as an update rather than a near-duplicate.
+  const existing = (await listMemories()).find((m) => m.status === 'active' && normMemTitle(m.title) === normMemTitle(c.title) && (m.project || '') === (c.project || ''));
+  if (existing) return { ...(await updateMemory(existing.id, { body: c.body, kind: c.kind, author: byClaude ? 'claude' : 'you', from: input.from })), merged: true };
+  const id = String((await memoryFiles()).reduce((max, f) => Math.max(max, parseInt(f, 10) || 0), 0) + 1);
+  const file = path.join(MEMORY, `${id.padStart(4, '0')}-${slugify(c.title)}.md`);
+  const now = new Date().toISOString();
+  await writeAtomic(file, serializeDoc({
+    id, title: c.title, kind: c.kind || 'fact', project: c.project || undefined, pinned: c.pinned ? 'yes' : undefined,
+    status: c.status || 'active', author: byClaude ? 'claude' : 'you', from: input.from ? String(parseInt(input.from, 10)) : undefined,
+    reviewed: byClaude ? 'no' : undefined, created: now, updated: now,
+  }, c.body));
+  return readMemory(file);
+}
+async function updateMemory(id, patch) {
+  const file = await findMemoryFile(id);
+  if (!file) throw httpError(404, 'memory not found');
+  const c = await cleanMemory(patch, true);
+  const { meta, body } = parseDoc(await fsp.readFile(file, 'utf8'));
+  for (const k of ['title', 'kind', 'status']) if (c[k] !== undefined) meta[k] = c[k];
+  if (c.project !== undefined) { if (c.project) meta.project = c.project; else delete meta.project; }
+  if (c.pinned !== undefined) { if (c.pinned) meta.pinned = 'yes'; else delete meta.pinned; }
+  const byClaude = patch.author === 'claude' || (!!patch.from && patch.author !== 'you');
+  // Claude's edits need a fresh look from you; yours (or an explicit "reviewed") count as reviewed.
+  if (byClaude) { meta.reviewed = 'no'; if (patch.from) meta.from = String(parseInt(patch.from, 10)); }
+  else if (patch.reviewed !== undefined ? patch.reviewed : (c.body !== undefined || c.title !== undefined)) delete meta.reviewed;
+  if (patch.reviewed === false) meta.reviewed = 'no';
+  meta.updated = new Date().toISOString();
+  await writeAtomic(file, serializeDoc(meta, c.body !== undefined ? c.body : body));
+  return readMemory(file);
+}
+async function deleteMemory(id) {
+  const file = await findMemoryFile(id);
+  if (!file) throw httpError(404, 'memory not found');
+  await fsp.rm(file, { force: true });
+}
+
+// What a run sees: your context, then the memories that apply to it (pinned first, then this project's, then the
+// most recently updated), within MEMORY_BUDGET characters. Also says how to save new ones when that's on.
+async function memoryNote(task = {}) {
+  const [context, all, settings] = await Promise.all([readContext(), listMemories(), readMemorySettings()]);
+  const keyOf = new Map((await listProjectsLite().catch(() => [])).map((p) => [p.id, p.key]));
+  const applies = all.filter((m) => m.status === 'active' && (!m.project || m.project === task.project));
+  const rank = (m) => (m.pinned ? 0 : m.project ? 1 : 2);
+  applies.sort((a, b) => rank(a) - rank(b) || String(b.updated).localeCompare(String(a.updated)));
+  const lines = []; let used = 0; const included = [];
+  for (const m of applies) {
+    const text = m.body.replace(/\s*\n\s*/g, ' ').slice(0, 700);
+    const line = `- [#${m.id} ${m.kind}${m.project ? ` · ${keyOf.get(m.project) || `project ${m.project}`}` : ''}${m.pinned ? ' · pinned' : ''}] **${m.title}**${text && text !== m.title ? `: ${text}` : ''}`;
+    if (used + line.length > MEMORY_BUDGET && lines.length) break;
+    lines.push(line); used += line.length; included.push(m.id);
+  }
+  const left = applies.length - lines.length;
+  const parts = [];
+  if (context) parts.push(`## About the user (their context)\nWhat the user wants you to always know about them and how they work. Follow it.\n\n${context}`);
+  if (lines.length) parts.push(`## Memory\nDurable things learned on earlier TODOs. Use them; they can go stale, so when something you find is newer, trust it and update the memory.\n\n${lines.join('\n')}${left ? `\n- … ${left} more not shown. Search them: curl -s 'http://localhost:${PORT}/api/memory?q=<words>'` : ''}`);
+  if (settings.autoSave) {
+    parts.push(`## Saving to memory
+When you learn something that will still matter on future TODOs, save it so later runs know it: who someone is and
+how to work with them, a preference of the user's, a standing fact about their work (team, systems, customers,
+recurring meetings), a process that worked, or a lesson from a miss. One fact per memory, short and specific.
+
+curl -s -X POST http://localhost:${PORT}/api/memory -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<short name, e.g. Jane Doe (Acme buyer)>", "body": "<the fact, with dates or links where useful>", "kind": "${MEMORY_KINDS.join('|')}", "from": "${task.id || ''}"${task.project ? `, "project": "${task.project}"` : ''}}
+JSON
+
+To correct or extend a memory above, PATCH it instead of adding another: curl -s -X PATCH http://localhost:${PORT}/api/memory/<id> -H 'content-type: application/json' --data-binary @- with {"body": "…", "from": "${task.id || ''}"}.
+${task.project ? 'Keep "project" only when the memory is about this project alone; drop it for things true across all work.\n' : ''}Don't save: details that only matter to this TODO (those go in the plan and artifacts), guesses, anything you
+were told in confidence, passwords or keys, or sensitive personal data (health, finances, family). At most
+${MEMORY_SAVE_CAP} per reply. When you save or change one, say so in your reply in one line ("Saved to memory: …").`);
+  } else if (lines.length || context) parts.push('Saving to memory is turned off: if you learn something worth remembering, suggest it to the user in your reply instead.');
+  return { text: parts.length ? parts.join('\n\n') + '\n\n' : '', included, total: applies.length, chars: used + context.length };
+}
+async function memoryState(q = '') {
+  const [context, settings] = await Promise.all([readContext(), readMemorySettings()]);
+  let memories = await listMemories();
+  const words = normMemTitle(q).split(' ').filter(Boolean);
+  if (words.length) memories = memories.filter((m) => { const hay = normMemTitle(`${m.title} ${m.body} ${m.kind}`); return words.every((w) => hay.includes(w)); });
+  const global = await memoryNote({});
+  return { context, settings, memories, kinds: MEMORY_KINDS, budget: MEMORY_BUDGET, sent: { chars: global.chars, included: global.included.length, total: global.total } };
+}
+
 // ---------- live updates (SSE) ----------
 const clients = new Set();
 let pending = null;
@@ -2101,7 +2284,7 @@ function broadcast() {
   clearTimeout(pending);
   pending = setTimeout(() => { for (const res of clients) res.write(`data: changed\n\n`); }, 120);
 }
-for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS]) {
+for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS, MEMORY]) {
   try { fs.watch(d, { recursive: true }, (_e, f) => { if (!f || !String(f).endsWith('.tmp')) broadcast(); }); }
   catch (e) { console.warn(`fs.watch unavailable for ${d}; live refresh is limited:`, e.message); }
 }
@@ -2206,6 +2389,24 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === 'PATCH') return send(res, 200, await updateProject(decodeURIComponent(m[1]), await readBody(req)));
       if (req.method === 'DELETE') { await deleteProject(decodeURIComponent(m[1])); return send(res, 200, { deleted: true }); }
+    }
+    if (p === '/api/memory' && req.method === 'GET') return send(res, 200, await memoryState(url.searchParams.get('q') || ''));
+    if (p === '/api/memory' && req.method === 'POST') return send(res, 201, await createMemory(await readBody(req)));
+    if (p === '/api/memory/context' && req.method === 'PUT') return send(res, 200, { context: await writeContext((await readBody(req)).body) });
+    if (p === '/api/memory/settings' && req.method === 'PATCH') return send(res, 200, await updateMemorySettings(await readBody(req)));
+    if (p === '/api/memory/preview' && req.method === 'GET') {
+      // Exactly what a run gets: for a TODO (its project's memories too) or, without one, for a TODO outside any project.
+      const id = url.searchParams.get('task');
+      let task = {};
+      if (id) { const dir = await findTaskDir(id); if (!dir) throw httpError(404, 'task not found'); task = await readTask(dir, false); }
+      else if (url.searchParams.get('project')) task = { project: await projectIdFor(url.searchParams.get('project')) };
+      const n = await memoryNote(task);
+      return send(res, 200, { text: n.text, included: n.included, total: n.total, chars: n.text.length });
+    }
+    if ((m = /^\/api\/memory\/(\d+)$/.exec(p))) {
+      if (req.method === 'GET') { const f = await findMemoryFile(m[1]); if (!f) throw httpError(404, 'memory not found'); return send(res, 200, await readMemory(f)); }
+      if (req.method === 'PATCH') return send(res, 200, await updateMemory(m[1], await readBody(req)));
+      if (req.method === 'DELETE') { await deleteMemory(m[1]); return send(res, 200, { deleted: true }); }
     }
     if (p === '/api/actions' && req.method === 'GET') return send(res, 200, await listActions());
     if (p === '/api/actions' && req.method === 'POST') return send(res, 201, await createAction(await readBody(req)));

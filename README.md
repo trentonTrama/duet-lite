@@ -150,6 +150,33 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
 - Stored in `data/meetings/events.json` (what sync found) and `links.json` (your project links, and which meeting has a
   conversation). Each conversation is a task folder with `meeting: <id>` in its `task.md`.
 
+## Context and memory
+
+**Memory** in the sidebar (**R**) holds what Claude should know about you on every run, in every TODO, meeting
+conversation and schedule. Both are added to the system prompt, so a change applies from the next message.
+
+- **About me (context)** is what you tell Claude up front: your role and team, the people you work with, how you
+  like things written, what never to do. One Markdown document; **Write it** starts from a template. ⌘↵ saves.
+- **Memories** are short facts learned along the way, one per file, each with a kind: 👤 person, ⭐ preference,
+  📌 fact, 🔁 process or 💡 lesson.
+  - **Claude saves them as it works** (through the local API) when it learns something that will matter on future
+    TODOs, and says "Saved to memory: …" in its reply. It updates an existing memory rather than adding a near-duplicate,
+    and saving with the same title as an active memory updates that one.
+  - **Review.** What Claude saves or changes is marked **new** (count on the Memory tab, **To review** filter).
+    **✓ Keep**, **Edit** or **Delete** it from the list or the memory's page. **Keep all** clears the queue.
+  - **Turn auto-save off** on the Memory page and Claude suggests memories in its reply instead of saving them.
+  - **Wrapping up a TODO** with lessons learned also saves the lessons (and anything learned about you or the
+    people involved) that apply beyond that TODO.
+- **What gets sent.** Pinned memories first, then the ones tied to the TODO's project, then the most recently updated,
+  up to `DUET_MEMORY_BUDGET` characters (12k by default, about 3k tokens). Claude can search the rest.
+  **👁 See exactly what Claude gets** shows the text for a TODO in any project.
+  - **Applies to** a project: only that project's TODOs get it.
+  - **📍 Pin** keeps it in every run even when memory is full. **Archive** stops sending it without deleting it.
+- **No secrets.** Memories that look like a password or an API key are refused, and Claude is told not to save
+  passwords, keys or sensitive personal details (health, finances, family).
+- Stored in `data/memory/`: `context.md`, one `0001-slug.md` per memory (frontmatter: title, kind, project, pinned,
+  status, author, from, reviewed) and `settings.json`. Edit them by hand if you like; the page refreshes live.
+
 ## Wrapping up and lessons learned
 
 - Setting a TODO to **Done** opens a wrap-up box: add final notes (typed or dictated). They're kept as a
@@ -158,7 +185,7 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
   what it could have done better, and what to do differently next time. Your notes count most.
   It only reflects; it takes no new actions.
 - Lessons are pinned at the top of a done TODO. **Ask Claude for lessons learned** runs it later if you skipped it.
-- Lessons are per task for now: each lives in that TODO's artifacts.
+- Each lesson lives in that TODO's artifacts; the ones that apply beyond it are also saved to [memory](#context-and-memory).
 
 ## Actions (one-click prompts)
 
@@ -340,7 +367,7 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 
 ## Keys
 
-`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `Q` open questions · `M` calendar · `/` filter · `⌘↵` send · `#12` links task 12
+`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `Q` open questions · `M` calendar · `R` memory · `/` filter · `⌘↵` send · `#12` links task 12
 
 ## Config (env vars)
 
@@ -355,4 +382,5 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 | `DUET_CHROME` | `1` | `0` drops `--chrome` |
 | `DUET_PLAN_SYNC` | `1` | `0` turns off the automatic plan check after conversations |
 | `DUET_MEETINGS_AUTO_SYNC` | `60` | minutes before a week you open syncs again on its own; `0` = only the Sync button |
+| `DUET_MEMORY_BUDGET` | `12000` | characters of memory sent on each run (context is extra) |
 | `DUET_MEETINGS_MODEL` | | model for calendar sync, e.g. `sonnet` (default: your usual model) |

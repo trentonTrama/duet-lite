@@ -370,6 +370,24 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .plan-change { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
   .plan .spacer { flex: 1; }
+.mem-card { margin-top: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); padding: 12px 16px; }
+.mem-card-head { display: flex; align-items: baseline; gap: 10px; }
+.mem-card-head h2.section { margin: 0; }
+.mem-card-head .spacer, .mem-sub .spacer, .mem-banner .spacer { flex: 1; }
+.mem-card .empty-ctx { border: 1px dashed var(--line); border-radius: 6px; padding: 12px; margin-top: 8px; }
+.mem-card textarea { width: 100%; padding: 8px; font: 13px/1.5 var(--mono); resize: vertical; margin-top: 8px; }
+.mem-toggle { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 13px; }
+.mem-toggle input { margin-top: 3px; }
+.mem-rules { font-size: 12px; margin: 8px 0 0; padding-left: 18px; }
+.mem-sub { display: flex; gap: 8px; align-items: baseline; font-size: 14px; margin: 14px 0 6px; }
+.mem-review { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-top: 1px solid var(--line); }
+.mem-review > a { flex: 1; min-width: 0; text-decoration: none; color: inherit; }
+.mem-review .mem-snip { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mem-review-btns { display: flex; gap: 2px; flex-shrink: 0; }
+.mem-banner { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--focus); font-size: 13px; }
+.mem .meta .warn { color: #b45309; }
+#list .filters { border-top: none; }
+.sections a { font-size: 13px; }
 .ctx-panel { margin-top: 14px; border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .ctx-panel.empty-ctx { border-style: dashed; }
 .ctx-panel summary { cursor: pointer; }
@@ -474,6 +492,7 @@ h2.section .spacer { flex: 1; }
       <a href="#/c" data-sec="calendar">Calendar <span id="calCount"></span></a>
       <a href="#/p" data-sec="projects">Projects <span id="projCount"></span></a>
       <a href="#/s" data-sec="schedules">Scheduled <span id="schedCount"></span></a>
+      <a href="#/mem" data-sec="memory" title="Context &amp; memory (R)">Memory <span id="memCount"></span></a>
     </nav>
     <div class="filters">
       <div class="quick" id="quick"></div>
@@ -611,13 +630,21 @@ async function load() {
   // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
   const run = /^#\/run\/(\d+)$/.exec(location.hash);
   if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
-  const sr = sroute(), pr = proute(), cr = croute();
-  state.section = sr ? 'schedules' : pr ? 'projects' : cr ? 'calendar' : 'tasks';
+  const sr = sroute(), pr = proute(), cr = croute(), mr = mroute();
+  state.section = sr ? 'schedules' : pr ? 'projects' : cr ? 'calendar' : mr ? 'memory' : 'tasks';
   let allTasks;
-  [allTasks, state.schedules, state.actions, state.projects] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions'), api('/api/projects')]);
+  [allTasks, state.schedules, state.actions, state.projects, state.mem] = await Promise.all([api('/api/tasks'), api('/api/schedules'), api('/api/actions'), api('/api/projects'), api('/api/memory').catch(() => state.mem)]);
   // Meeting conversations live in the calendar, not the task list.
   state.meetingTasks = allTasks.filter((t) => t.meeting);
   state.tasks = allTasks.filter((t) => !t.meeting);
+  if (mr) {
+    state.route = null; state.task = null; state.project = null;
+    renderList(); updateTitle();
+    // Keep edits in progress across live refreshes (only once the form is actually on screen).
+    if (state.memEditing && ($('#memForm') || $('#ctxBody')) && state.memEditing === (state.memEditing === 'context' ? 'context' : mr.id)) return;
+    renderMemory(mr.id);
+    return;
+  }
   if (pr) {
     state.route = null; state.task = null;
     state.project = pr.id && pr.id !== 'new' ? projById(pr.id) || null : null;
@@ -810,11 +837,15 @@ function renderList() {
   $('.filters').style.display = state.section === 'tasks' ? '' : 'none';
   const activeProjects = (state.projects || []).filter((p) => p.status === 'active').length;
   $('#projCount').textContent = activeProjects || '';
+  const memReview = memToReview().length;
+  $('#memCount').textContent = memReview || '';
+  $('#memCount').title = memReview ? `${memReview} saved by Claude to review` : '';
   const mtgUnread = (state.meetingTasks || []).filter((t) => t.unread > 0).length;
   $('#calCount').innerHTML = mtgUnread ? `<span class="badge">${mtgUnread}</span>` : '';
   if (state.section === 'calendar') return renderCalendarList();
   if (state.section === 'schedules') return renderScheduleList();
   if (state.section === 'projects') return renderProjectList();
+  if (state.section === 'memory') return renderMemoryList();
   renderProjFilter();
   renderQuick();
   const unreadCount = state.tasks.filter((t) => t.unread > 0).length;
@@ -935,7 +966,7 @@ function renderMain() {
   if (!t) {
     main.innerHTML = `<div class="welcome"><h1>${route() ? 'Task not found' : 'Pick a task'}</h1>
       <ul><li><kbd>⌘K</kbd> jump to any task by number or title</li><li><kbd>N</kbd> new TODO — Claude reviews it, plans how it can help, and does the safe groundwork</li>
-      <li><kbd>A</kbd> actions — one-click prompts like “After a meeting” (then <kbd>1</kbd>–<kbd>9</kbd>)</li><li><kbd>V</kbd> new TODO by voice</li><li><kbd>P</kbd> projects</li>
+      <li><kbd>A</kbd> actions — one-click prompts like “After a meeting” (then <kbd>1</kbd>–<kbd>9</kbd>)</li><li><kbd>V</kbd> new TODO by voice</li><li><kbd>P</kbd> projects</li><li><kbd>R</kbd> context &amp; memory: what Claude always knows about you</li>
       <li><kbd>J</kbd>/<kbd>K</kbd> next / previous task</li><li><kbd>C</kbd> comment on the open task</li>
       <li><kbd>⌘↵</kbd> post comment</li><li>Type <code>#12</code> in a comment to link task 12</li></ul>
       <p style="font-size:12px">Everything lives as Markdown files under <code>${esc(state.meta.dataDir || 'data/')}</code></p></div>`;
@@ -1184,6 +1215,208 @@ document.addEventListener('click', async (e) => {
 });
 // Leaving the form (by any link) drops the edit; live refreshes on the same page keep it.
 window.addEventListener('hashchange', () => { if (state.projEditing && location.hash !== `#/p/${state.projEditing}`) state.projEditing = null; });
+
+// ---------- context & memory ----------
+// #/mem  context ("About me") and settings   #/mem/new  new memory   #/mem/3  one memory
+function mroute() {
+  const m = /^#\/mem(?:\/(\d+|new))?\/?$/.exec(location.hash);
+  return m ? { id: m[1] || null } : null;
+}
+const MEM_KIND = { person: '👤 Person', preference: '⭐ Preference', fact: '📌 Fact', process: '🔁 Process', lesson: '💡 Lesson' };
+const MEM_PLURAL = { person: 'People', preference: 'Preferences', fact: 'Facts', process: 'Processes', lesson: 'Lessons' };
+const CONTEXT_TEMPLATE = `## Me
+- Role, team, who I report to:
+- What I'm accountable for this quarter:
+
+## People I work with
+- Name — role, how to work with them
+
+## How I like things done
+- Writing: tone, length, how I sign off
+- Meetings, tools, channels I prefer
+
+## Don'ts
+- `;
+state.memFilter = 'all'; state.memQuery = '';
+const memToReview = () => (state.mem?.memories || []).filter((m) => !m.reviewed && m.status === 'active');
+function memVisible() {
+  const f = state.memFilter, q = state.memQuery.trim().toLowerCase();
+  return (state.mem?.memories || []).filter((m) => (f === 'archived' ? m.status === 'archived' : m.status === 'active')
+      && (f === 'all' || f === 'archived' || (f === 'review' ? !m.reviewed : m.kind === f))
+      && (!q || q.split(/\s+/).every((w) => `${m.title} ${m.body}`.toLowerCase().includes(w))))
+    .sort((a, b) => (b.pinned - a.pinned) || (a.reviewed - b.reviewed) || String(b.updated).localeCompare(String(a.updated)));
+}
+function memRow(m, sel) {
+  return `<a class="item ${sel ? 'sel' : ''} ${m.reviewed ? '' : 'unread'} ${m.status === 'archived' ? 'dim' : ''}" href="#/mem/${m.id}">
+    <div class="row">${m.pinned ? '<span title="Pinned: always sent first">📍</span>' : ''}<span class="title">${esc(m.title)}</span>${m.reviewed ? '' : '<span class="badge" title="Claude saved this; you haven\'t reviewed it">new</span>'}</div>
+    <div class="sub"><span>${MEM_KIND[m.kind] || m.kind}</span>${m.project ? projBadge(m.project) : ''}<span>${m.author === 'claude' ? 'by Claude' : 'by you'}</span><span>${ago(m.updated)}</span></div></a>`;
+}
+function renderMemoryList() {
+  const sel = mroute()?.id;
+  const focused = document.activeElement?.id === 'memSearch';
+  const review = memToReview().length;
+  const archived = (state.mem?.memories || []).filter((m) => m.status === 'archived').length;
+  const chips = [['all', 'All'], ['review', `To review${review ? ` ${review}` : ''}`], ...Object.keys(MEM_KIND).map((k) => [k, MEM_PLURAL[k]]), ...(archived ? [['archived', `Archived ${archived}`]] : [])];
+  $('#list').innerHTML = `<div class="sched-new"><a class="btn primary" href="#/mem/new">New memory</a></div>
+    <a class="item ${sel ? '' : 'sel'}" href="#/mem"><div class="row"><span class="title">🧭 About me &amp; settings</span></div>
+      <div class="sub"><span>${state.mem?.context ? 'Sent on every run' : 'Not written yet'}</span></div></a>
+    <div class="filters" style="display:flex"><input id="memSearch" placeholder="Search memory…" autocomplete="off" value="${esc(state.memQuery)}">
+      <div class="chips">${chips.map(([f, l]) => `<button class="chip ${state.memFilter === f ? 'on' : ''}" data-act="mem-filter" data-f="${f}">${esc(l)}</button>`).join('')}</div></div>
+    <div id="memItems"></div>`;
+  drawMemItems();
+  if (focused) { const s = $('#memSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
+}
+function drawMemItems() {
+  const sel = mroute()?.id, list = memVisible();
+  $('#memItems').innerHTML = list.map((m) => memRow(m, sel === m.id)).join('')
+    || `<div class="empty">${(state.mem?.memories || []).length ? 'Nothing matches.' : 'No memories yet.<br>Claude saves what it learns as it works, or add your own.'}</div>`;
+}
+document.addEventListener('input', (e) => { if (e.target.id === 'memSearch') { state.memQuery = e.target.value; drawMemItems(); } });
+
+const approxTokens = (chars) => { const t = Math.max(0, Math.round(chars / 4)); return t < 1000 ? `~${t} tokens` : `~${(t / 1000).toFixed(1)}k tokens`; };
+function renderMemory(id) {
+  if (id === 'new' || (id && state.memEditing === id)) return renderMemoryForm(id);
+  if (id) return renderMemoryItem(id);
+  const s = state.mem || { context: '', settings: {}, memories: [], sent: {} };
+  const editing = state.memEditing === 'context';
+  const active = s.memories.filter((m) => m.status === 'active');
+  const review = memToReview();
+  $('#main').innerHTML = `<div class="task mem">
+    <div class="task-head"><h1>Context &amp; memory</h1></div>
+    <p class="muted" style="margin-top:4px">Both go to Claude on every run, in every TODO, meeting and schedule. <b>Context</b> is what you tell it up front.
+      <b>Memory</b> is what it learns along the way: people, your preferences, facts about your work, lessons. Changes apply from the next message.</p>
+    <section class="mem-card">
+      <div class="mem-card-head"><h2 class="section">🧭 About me</h2><span class="muted">${s.context ? `${approxTokens(s.context.length)} · always sent` : 'empty'}</span><span class="spacer"></span>
+        ${editing ? '' : `<button class="btn ghost" data-act="ctx-edit">${s.context ? 'Edit' : 'Write it'}</button>`}</div>
+      ${editing ? `<div class="voice-field"><textarea id="ctxBody" rows="16" placeholder="Who you are, your team, the people you work with, how you like things done…">${esc(state.ctxDraft ?? (s.context || CONTEXT_TEMPLATE))}</textarea>${micBtn('#ctxBody', 'ctx', true)}</div>
+        <div class="bar" style="display:flex;gap:8px;margin-top:8px"><span class="muted" style="font-size:12px">Markdown. Keep it to what's true across all your work; put project details in a project brief.</span><span class="spacer" style="flex:1"></span>
+          <button class="btn" data-act="ctx-cancel">Cancel</button><button class="btn primary" data-act="ctx-save">Save <kbd style="background:transparent;color:#fff;border-color:rgba(255,255,255,.4)">⌘↵</kbd></button></div>`
+        : s.context ? `<div class="md">${md(s.context)}</div>`
+        : `<div class="empty-ctx muted">Tell Claude who you are, who you work with and how you like things done, once, instead of in every TODO. <a href="javascript:void 0" data-act="ctx-edit">Start from a template</a></div>`}
+    </section>
+    <section class="mem-card">
+      <div class="mem-card-head"><h2 class="section">🧠 Memory</h2><span class="muted">${active.length} active${s.sent.total > s.sent.included ? ` · ${s.sent.included} fit in each run` : ''} · ${approxTokens(s.sent.chars - (s.context || '').length)}</span><span class="spacer"></span>
+        <a class="btn ghost" href="#/mem/new">＋ Add</a></div>
+      <label class="row mem-toggle"><input type="checkbox" data-act="mem-autosave" ${s.settings.autoSave ? 'checked' : ''}>
+        <span><b>Let Claude save memories as it works.</b> <span class="muted">New ones are marked for review here. Off: Claude suggests them in its reply instead.</span></span></label>
+      <ul class="mem-rules muted"><li>Pinned memories are sent first, then the project's own, then the most recently updated, up to ${Math.round((s.budget || 12000) / 1000)}k characters per run.</li>
+        <li>A memory tied to a project only goes to that project's TODOs.</li><li>Archive one to stop sending it without losing it. Memories that look like passwords or keys are refused.</li>
+        <li>Wrapping up a TODO with lessons learned saves the lessons that apply beyond it.</li></ul>
+      ${review.length ? `<h3 class="mem-sub">To review <span class="muted">${review.length} saved by Claude</span><span class="spacer"></span><button class="btn ghost" data-act="mem-ok-all">Keep all</button></h3>
+        <div class="art-list">${review.map((m) => `<div class="mem-review"><a href="#/mem/${m.id}"><b>${esc(m.title)}</b> <span class="muted">${MEM_KIND[m.kind]}${m.from ? ` · from #${esc(m.from)}` : ''}</span><div class="muted mem-snip">${esc(m.body.slice(0, 220))}</div></a>
+          <span class="mem-review-btns"><button class="btn ghost" data-act="mem-ok" data-id="${m.id}" title="Looks right">✓ Keep</button><button class="btn ghost" data-act="mem-edit" data-id="${m.id}">Edit</button><button class="btn ghost" data-act="mem-del" data-id="${m.id}">Delete</button></span></div>`).join('')}</div>` : ''}
+    </section>
+    <div class="task-actions" style="margin-top:14px"><button class="btn" data-act="mem-preview">👁 See exactly what Claude gets</button>
+      <span class="muted" style="font-size:12px">Files: <code>${esc(state.meta.dataDir)}/memory/</code></span></div>
+  </div>`;
+  if (editing) { const ta = $('#ctxBody'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+function renderMemoryItem(id) {
+  const m = (state.mem?.memories || []).find((x) => x.id === id);
+  if (!m) { $('#main').innerHTML = '<div class="welcome"><h1>Memory not found</h1><p><a href="#/mem">Back to memory</a></p></div>'; return; }
+  const p = m.project && projById(m.project);
+  $('#main').innerHTML = `<div class="task mem">
+    <div class="task-head"><h1>${m.pinned ? '📍 ' : ''}${esc(m.title)}</h1></div>
+    <div class="meta"><span>${MEM_KIND[m.kind]}</span>${p ? `<span>${projBadge(m.project, true)} only</span>` : '<span>All work</span>'}
+      <span>${m.author === 'claude' ? `Saved by Claude${m.from ? ` from <a href="#/t/${esc(m.from)}">#${esc(m.from)}</a>` : ''}` : 'Added by you'}</span>
+      <span title="${esc(m.updated)}">updated ${ago(m.updated)}</span>${m.status === 'archived' ? '<span class="warn">Archived: not sent to Claude</span>' : ''}<code>${esc(m.file)}</code></div>
+    ${m.reviewed ? '' : `<div class="mem-banner">Claude ${m.author === 'claude' ? 'saved' : 'changed'} this${m.from ? ` while working on <a href="#/t/${esc(m.from)}">#${esc(m.from)}</a>` : ''}. Is it right? <span class="spacer"></span><button class="btn primary" data-act="mem-ok" data-id="${m.id}">✓ Keep</button><button class="btn" data-act="mem-edit" data-id="${m.id}">Edit</button><button class="btn" data-act="mem-del" data-id="${m.id}">Delete</button></div>`}
+    <div class="desc"><div class="md">${md(m.body)}</div></div>
+    <div class="task-actions" style="margin-top:12px"><button class="btn" data-act="mem-edit" data-id="${m.id}">Edit</button>
+      <button class="btn ghost" data-act="mem-pin" data-id="${m.id}">${m.pinned ? 'Unpin' : '📍 Pin (always send first)'}</button>
+      <button class="btn ghost" data-act="mem-archive" data-id="${m.id}">${m.status === 'archived' ? 'Restore' : 'Archive'}</button>
+      <span class="spacer" style="flex:1"></span><button class="btn ghost" data-act="mem-del" data-id="${m.id}">Delete</button></div>
+  </div>`;
+}
+function renderMemoryForm(id) {
+  const isNew = id === 'new';
+  const m = isNew ? { title: '', body: '', kind: 'fact', project: currentProject() || '', pinned: false } : (state.mem?.memories || []).find((x) => x.id === id);
+  if (!m) return renderMemoryItem(id);
+  state.memEditing = id;
+  $('#main').innerHTML = `<div class="task sched"><div class="task-head"><h1 style="font-size:20px">${isNew ? 'New memory' : 'Edit memory'}</h1></div>
+    <form id="memForm" class="sched-form" autocomplete="off">
+      <label>Title <span class="muted">(short: who or what it's about)</span><input name="title" value="${esc(m.title)}" placeholder="Jane Doe (Acme buyer)" required maxlength="120"></label>
+      <label>What to remember<div class="voice-field"><textarea name="body" id="memBody" rows="6" placeholder="Prefers email over Slack. Out on Fridays. Signs off contracts only after legal (Raj) approves.">${esc(m.body)}</textarea>${micBtn('#memBody', 'mem', true)}</div></label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:160px">Kind<select name="kind">${Object.entries(MEM_KIND).map(([k, v]) => `<option value="${k}" ${k === m.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label style="flex:2;min-width:200px">Applies to<select name="project">${projOptions(m.project || '', 'All work', true)}</select></label></div>
+      <label class="row"><input type="checkbox" name="pinned" ${m.pinned ? 'checked' : ''}><span>📍 Pin: always send it first, even when memory is full</span></label>
+      <div class="sched-actions"><span class="spacer"></span><button type="button" class="btn" data-act="mem-cancel">Cancel</button><button type="submit" class="btn primary">${isNew ? 'Save memory' : 'Save'}</button></div>
+    </form></div>`;
+  $('#memForm').title.focus();
+}
+async function memPatch(id, body, msg) {
+  try { await api(`/api/memory/${id}`, { method: 'PATCH', body }); if (msg) toast(msg); load(); } catch (e) { toast(e.message); }
+}
+async function saveContext() {
+  stopVoice();
+  try { await api('/api/memory/context', { method: 'PUT', body: { body: $('#ctxBody').value } }); state.memEditing = null; state.ctxDraft = null; toast('Saved: Claude gets it from the next message'); load(); }
+  catch (e) { toast(e.message); }
+}
+async function openMemoryPreview() {
+  const opts = projOptions('', 'A TODO outside any project', true);
+  const o = openOverlay(`<div class="form"><strong>What Claude gets on every run</strong>
+    <label class="row" style="gap:8px;font-size:13px"><span class="muted">For</span><select id="mpFor">${opts}</select><span class="muted" id="mpStats"></span></label>
+    <pre class="ctx-pre" id="mpText" style="max-height:60vh;overflow:auto;white-space:pre-wrap">Loading…</pre>
+    <div class="bar"><span class="muted" style="font-size:12px">Added to the system prompt, after the project brief.</span><span class="spacer"></span><button class="btn" data-x="close">Close</button></div></div>`);
+  o.classList.add('wide');
+  const draw = async () => {
+    const pid = $('#mpFor', o).value;
+    try {
+      const r = await api(`/api/memory/preview${pid ? `?project=${pid}` : ''}`);
+      $('#mpText', o).textContent = r.text || '(nothing: no context or memories yet)';
+      $('#mpStats', o).textContent = `${r.included.length} of ${r.total} memories · ${approxTokens(r.chars)}`;
+    } catch (e) { $('#mpText', o).textContent = e.message; }
+  };
+  $('#mpFor', o).addEventListener('change', draw);
+  o.addEventListener('click', (e) => { if (e.target.closest('[data-x=close]')) closeOverlay(); });
+  o.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+  draw();
+}
+document.addEventListener('submit', async (e) => {
+  if (e.target.id !== 'memForm') return;
+  e.preventDefault(); stopVoice();
+  const f = e.target, isNew = state.memEditing === 'new';
+  const body = { title: f.title.value, body: f.body.value, kind: f.kind.value, project: f.project.value || null, pinned: f.pinned.checked };
+  try {
+    const m = await api(isNew ? '/api/memory' : `/api/memory/${state.memEditing}`, { method: isNew ? 'POST' : 'PATCH', body: isNew ? { ...body, author: 'you' } : body });
+    state.memEditing = null; toast(m.merged ? 'Updated the existing memory with that title' : 'Saved');
+    if (location.hash === `#/mem/${m.id}`) load(); else location.hash = `#/mem/${m.id}`;
+  } catch (err) { toast(err.message); }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  if (!act.startsWith('mem-') && !act.startsWith('ctx-')) return;
+  const m = (state.mem?.memories || []).find((x) => x.id === id);
+  if (act === 'mem-filter') { state.memFilter = b.dataset.f; renderMemoryList(); }
+  if (act === 'ctx-edit') { state.memEditing = 'context'; renderMemory(null); }
+  if (act === 'ctx-cancel') { stopVoice(); state.memEditing = null; state.ctxDraft = null; renderMemory(null); }
+  if (act === 'ctx-save') saveContext();
+  if (act === 'mem-autosave') {
+    try { await api('/api/memory/settings', { method: 'PATCH', body: { autoSave: b.checked } }); toast(b.checked ? 'Claude can save memories' : 'Claude will suggest memories instead of saving them'); load(); } catch (err) { toast(err.message); }
+  }
+  if (act === 'mem-preview') openMemoryPreview();
+  if (act === 'mem-ok') memPatch(id, { reviewed: true }, 'Kept');
+  if (act === 'mem-ok-all') { for (const x of memToReview()) await api(`/api/memory/${x.id}`, { method: 'PATCH', body: { reviewed: true } }); toast('Kept all'); load(); }
+  if (act === 'mem-edit') { state.memEditing = id; if (location.hash === `#/mem/${id}`) renderMemoryForm(id); else location.hash = `#/mem/${id}`; }
+  if (act === 'mem-cancel') { stopVoice(); const was = state.memEditing; state.memEditing = null; if (was === 'new') history.back(); else load(); }
+  if (act === 'mem-pin' && m) memPatch(id, { pinned: !m.pinned }, m.pinned ? 'Unpinned' : 'Pinned');
+  if (act === 'mem-archive' && m) memPatch(id, { status: m.status === 'archived' ? 'active' : 'archived' }, m.status === 'archived' ? 'Restored' : 'Archived: Claude no longer gets it');
+  if (act === 'mem-del' && m && confirm(`Delete the memory "${m.title}"? This removes its file and can't be undone. (Archive keeps it without sending it.)`)) {
+    await api(`/api/memory/${id}`, { method: 'DELETE' }); toast('Deleted');
+    if (location.hash === `#/mem/${id}`) location.hash = '#/mem'; else load();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'ctxBody' && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveContext(); }
+  if (e.target.id === 'ctxBody' && e.key === 'Escape') { state.memEditing = null; state.ctxDraft = null; renderMemory(null); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'ctxBody') state.ctxDraft = e.target.value; });
+// Leaving a form (by any link) drops the edit; live refreshes on the same page keep it.
+window.addEventListener('hashchange', () => {
+  if (state.memEditing === 'context' && location.hash !== '#/mem') { state.memEditing = null; state.ctxDraft = null; }
+  else if (state.memEditing && state.memEditing !== 'context' && location.hash !== `#/mem/${state.memEditing}`) state.memEditing = null;
+});
 
 // ---------- wrap-up & lessons learned ----------
 function openWrapUp() {
@@ -2049,6 +2282,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'p' && !e.shiftKey) { e.preventDefault(); location.hash = '#/p'; }
   if (e.key === 'm') { e.preventDefault(); location.hash = '#/c'; }
+  if (e.key === 'r') { e.preventDefault(); location.hash = '#/mem'; }
   if (e.key === 'q') { e.preventDefault(); return openQuestionInbox(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
