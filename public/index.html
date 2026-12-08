@@ -430,6 +430,12 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .mtg-todo { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 5px; color: inherit; text-decoration: none; font-size: 13px; }
 .mtg-todo:hover { background: var(--sunk); }
 h2.section .spacer { flex: 1; }
+.mtg-editor { width: 100%; box-sizing: border-box; min-height: 260px; font: 13px/1.5 var(--mono); padding: 10px; margin-top: 4px; }
+.agenda-improve { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ag-row { display: flex; gap: 6px; align-items: center; }
+.ag-row input { flex: 1; padding: 6px 8px; }
+.ag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mtg-doc-tabs a + a { margin-left: 0; }
 </style>
 </head>
 <body>
@@ -580,7 +586,7 @@ function sroute() {
 
 async function load() {
   // Don't yank an in-progress edit out from under the user on a live refresh.
-  if (state.artEdit) return;
+  if (state.artEdit || state.mtgEdit) return;
   // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
   const run = /^#\/run\/(\d+)$/.exec(location.hash);
   if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
@@ -1736,13 +1742,13 @@ function composer(key, placeholder, inline = false) {
 }
 let focusedKey = null, caret = null;
 function saveDrafts() {
-  document.querySelectorAll('.composer textarea, input.qin').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
+  document.querySelectorAll('.composer textarea, input.qin, input.agin').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
   const a = document.activeElement;
-  focusedKey = a?.matches?.('.composer textarea, input.qin') ? a.dataset.key : null;
+  focusedKey = a?.matches?.('.composer textarea, input.qin, input.agin') ? a.dataset.key : null;
   caret = focusedKey ? a.selectionStart : null;
 }
 function restoreDrafts() {
-  document.querySelectorAll('.composer textarea, input.qin').forEach((ta) => {
+  document.querySelectorAll('.composer textarea, input.qin, input.agin').forEach((ta) => {
     ta.value = state.drafts[`${state.task.id}:${ta.dataset.key}`] || '';
     if (ta.dataset.key === focusedKey) { ta.focus(); ta.selectionStart = ta.selectionEnd = caret ?? ta.value.length; }
   });
@@ -2257,7 +2263,7 @@ function mtgRel(m) {
   return `ended ${ago(m.end)}`;
 }
 function mtgBadges(m) {
-  return `${m.project ? projBadge(m.project) : ''}${m.series ? '<span title="Recurring series">🔁</span>' : ''}${m.docs?.prep ? '<span title="Prep ready">📝</span>' : ''}${m.docs?.summary ? '<span title="Summary ready">✓ summary</span>' : m.recording ? `<span title="Recording found${m.recording.hasTranscript ? ', with transcript' : ''}">🎙</span>` : ''}${m.running ? '<span style="color:var(--accent)">✻</span>' : ''}`;
+  return `${m.project ? projBadge(m.project) : ''}${m.series ? '<span title="Recurring series">🔁</span>' : ''}${m.docs?.agenda ? '<span title="Agenda ready">🗒</span>' : ''}${m.docs?.prep ? '<span title="Prep ready">📝</span>' : ''}${m.docs?.summary ? '<span title="Summary ready">✓ summary</span>' : m.recording ? `<span title="Recording found${m.recording.hasTranscript ? ', with transcript' : ''}">🎙</span>` : ''}${m.running ? '<span style="color:var(--accent)">✻</span>' : ''}`;
 }
 
 async function loadCalendar(cr, focus) {
@@ -2370,9 +2376,11 @@ function meetingPanel(m, t) {
   const phase = now < st ? 'before' : now < en ? 'during' : 'after';
   const people = m.attendees || [];
   const shown = people.slice(0, 14);
-  const docTabs = ['summary', 'prep'].filter((k) => m.text?.[k]);
+  const docTabs = ['agenda', 'prep', 'summary'].filter((k) => m.text?.[k]);
   const doc = docTabs.includes(state.mtgDoc) ? state.mtgDoc : (phase === 'after' && docTabs.includes('summary') ? 'summary' : docTabs[0]);
-  const DOC = { prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+  const DOC = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+  const DOC_LABEL = { agenda: 'Agenda', prep: 'Prep', summary: 'Summary' };
+  const editing = state.mtgEdit && state.mtgEdit.meeting === m.id && state.mtgEdit.doc === doc;
   const past = (m.seriesItems || []).filter((x) => x.start < m.start).slice(0, 5);
   const next = (m.seriesItems || []).filter((x) => x.start > m.start).slice(-1);
   const running = t?.agent?.running;
@@ -2391,14 +2399,29 @@ function meetingPanel(m, t) {
     </div>
     <div class="mtg-actions">
       ${running ? `<span class="spin"></span><span class="muted">${esc(t.agent.activity || 'Working…')}</span>` : `
-      <button class="btn ${phase === 'before' ? 'primary' : ''}" data-act="mtg-prep">${m.docs?.prep ? '↻ Update prep' : '📝 Prepare'}</button>
+      ${m.docs?.agenda ? '' : `<button class="btn ${phase === 'before' ? 'primary' : ''}" data-act="mtg-agenda" title="Claude drafts a time-boxed agenda you can edit and improve">🗒 Draft agenda</button>`}
+      <button class="btn ${phase === 'before' && m.docs?.agenda ? 'primary' : ''}" data-act="mtg-prep">${m.docs?.prep ? '↻ Update prep' : '📝 Prepare'}</button>
       <button class="btn ${phase !== 'before' ? 'primary' : ''}" data-act="mtg-debrief" ${phase === 'before' ? 'title="After the meeting"' : ''}>${m.docs?.summary ? '↻ Summarize again' : '🎙 Pull transcript & summarize'}</button>
       <button class="btn ghost" data-act="mtg-paste">Paste transcript or notes</button>`}
       ${m.source === 'manual' && !m.taskId ? '<span class="spacer"></span><button class="btn ghost" data-act="mtg-delete">Delete</button>' : ''}
     </div>
-    ${doc ? `<div class="mtg-doc"><nav class="mtg-doc-tabs">${docTabs.map((k) => `<a href="javascript:void 0" data-act="mtg-doc" data-doc="${k}" class="${k === doc ? 'on' : ''}">${k === 'summary' ? 'Summary' : 'Prep'}</a>`).join('')}
-        ${m.docs?.transcript ? `<a href="${artHref(m.taskId, DOC.transcript)}">Transcript ↗</a>` : ''}<span class="spacer"></span><a href="${artHref(m.taskId, DOC[doc])}" class="muted">Open to edit or comment</a></nav>
-      <div class="md">${md(m.text[doc])}</div></div>` : ''}
+    ${doc ? `<div class="mtg-doc"><nav class="mtg-doc-tabs">${docTabs.map((k) => `<a href="javascript:void 0" data-act="mtg-doc" data-doc="${k}" class="${k === doc ? 'on' : ''}">${DOC_LABEL[k]}</a>`).join('')}
+        ${m.docs?.transcript ? `<a href="${artHref(m.taskId, DOC.transcript)}">Transcript ↗</a>` : ''}<span class="spacer"></span>
+        ${editing ? '' : `<a href="javascript:void 0" data-act="mtg-edit" data-doc="${doc}">✎ Edit</a><a href="${artHref(m.taskId, DOC[doc])}" class="muted" title="Comment on a passage or a section">💬 Comment</a>`}</nav>
+      ${editing ? `<textarea class="mtg-editor" id="mtgEditor" spellcheck="true">${esc(state.mtgEdit.value)}</textarea>
+        <div class="bar" style="display:flex;gap:8px;margin-top:6px"><span class="muted" style="font-size:12px">Markdown · ⌘↵ saves · Esc cancels</span><span class="spacer"></span><button class="btn" data-act="mtg-edit-cancel">Cancel</button><button class="btn primary" data-act="mtg-edit-save">Save</button></div>`
+        : `<div class="md">${md(m.text[doc])}</div>`}
+      ${doc === 'agenda' && !editing ? (running ? '' : `<div class="agenda-improve">
+        <div class="ag-row"><input class="agin" data-key="agenda:${esc(m.id)}" placeholder="Tell Claude how to improve the agenda…  e.g. fit it in 25 minutes, pricing first" autocomplete="off">${micBtn('input.agin', 'agenda')}<button class="btn primary" data-act="ag-improve">Improve</button></div>
+        <div class="ag-chips">${[
+          ['Fit it to the time', 'Make it fit the meeting length with realistic time boxes; cut or move what does not fit to a parking lot.'],
+          ['Sharper outcomes', 'Make each item end in a clear outcome: a decision, an owner, or a next step.'],
+          ['Add owners', 'Give every item an owner from the attendees, based on who knows the topic.'],
+          ['Carry over open items', 'Add any open action items and unresolved questions from earlier meetings in the series and related TODOs.'],
+          ['Shorter', 'Make it shorter and easier to scan, without losing items.'],
+        ].map(([l, ins]) => `<button class="chip" data-act="ag-chip" data-ins="${esc(ins)}">${l}</button>`).join('')}
+          <button class="chip" data-act="ag-share" title="Claude drafts a message with the agenda for you to send">✉ Draft a message to attendees</button>
+          <button class="chip" data-act="ag-redo" title="Start over from scratch">↻ Start over</button></div></div>`) : ''}</div>` : ''}
     ${m.todos?.length ? `<div class="mtg-sec"><h3>TODOs from this meeting</h3>${m.todos.map((x) => `<a class="mtg-todo" href="#/t/${x.id}">${dot(x.status)}<span class="id">#${x.id}</span> ${esc(x.title)}${x.unread ? ` <span class="badge">${x.unread}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${m.description ? `<details class="mtg-sec"><summary>Invite description</summary><div class="md">${md(m.description)}</div></details>` : ''}
     ${past.length || next.length ? `<div class="mtg-sec"><h3>Also in this series</h3>${[...next, ...past].map((x) => `<a class="mtg-todo" href="${mtgHref(x)}"><span class="mtime">${dfmt(x.start)}</span> ${x.start > m.start ? '<span class="muted">next</span>' : ''}${x.docs?.summary ? '✓ summary' : x.docs?.prep ? '📝 prep' : '<span class="muted">no notes</span>'}${x.todos ? '' : ''}</a>`).join('')}</div>` : ''}
@@ -2419,6 +2442,47 @@ async function meetingAction(kind, body = {}) {
     if (location.hash !== `#/t/${r.taskId}`) location.hash = `#/t/${r.taskId}`; else load();
   } catch (e) { toast(e.message); }
 }
+async function improveAgenda(text) {
+  const ins = String(text || '').trim();
+  if (!ins) { $('input.agin')?.focus(); return toast('Say what to change'); }
+  const inp = $('input.agin'); if (inp) { state.drafts[`${state.task?.id}:${inp.dataset.key}`] = ''; inp.value = ''; }
+  stopVoice();
+  await meetingAction('agenda', { instructions: ins });
+}
+async function shareAgenda() {
+  const t = state.task; if (!t) return;
+  try {
+    await api(`/api/tasks/${t.id}/comments`, { method: 'POST', body: { body: 'Draft a short message to the attendees sharing agenda.md (paste the agenda into it). Make it a draft in my email or Slack, whichever fits these attendees; never send it. Tell me where the draft is.' } });
+    toast('Claude is drafting the message…'); load();
+  } catch (e) { toast(e.message); }
+}
+async function saveMeetingDoc() {
+  const e = state.mtgEdit, m = state.meeting; if (!e || !m?.taskId) return;
+  const value = $('#mtgEditor')?.value ?? e.value;
+  const name = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md' }[e.doc];
+  try { await api(artUrl(m.taskId, name), { method: 'PUT', body: { content: value } }); state.mtgEdit = null; toast('Saved'); load(); }
+  catch (err) { toast(err.message); }
+}
+function cancelMeetingEdit() {
+  const e = state.mtgEdit; if (!e) return;
+  if (e.value !== e.orig && !confirm('Discard your changes?')) return;
+  state.mtgEdit = null; load();
+}
+// Leaving the page while editing discards unsaved changes, after asking.
+window.addEventListener('hashchange', () => {
+  if (state.mtgReverting) { state.mtgReverting = false; return; }
+  const e = state.mtgEdit; if (!e) return;
+  if (e.value !== e.orig && !confirm('Discard your changes?')) { state.mtgReverting = true; history.back(); return; }
+  state.mtgEdit = null;
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'mtgEditor' && state.mtgEdit) state.mtgEdit.value = e.target.value; });
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'mtgEditor') {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveMeetingDoc(); }
+    if (e.key === 'Escape') { e.preventDefault(); cancelMeetingEdit(); }
+  }
+  if (e.target.matches?.('input.agin') && e.key === 'Enter') { e.preventDefault(); improveAgenda(e.target.value); }
+});
 async function linkMeeting(project, series) {
   try { await api(`/api/meetings/${encodeURIComponent(state.meeting.id)}`, { method: 'PATCH', body: { project: project || null, series } }); toast(project ? `Linked to ${projById(project)?.key}${series ? ' (whole series)' : ''}` : 'Unlinked'); load(); }
   catch (e) { toast(e.message); }
@@ -2464,6 +2528,14 @@ document.addEventListener('click', async (e) => {
   if (act === 'cal-sync-stop') { await api('/api/meetings/sync/stop', { method: 'POST' }).catch(() => {}); }
   if (act === 'mtg-new') openNewMeeting();
   if (act === 'mtg-prep') meetingAction('prep');
+  if (act === 'mtg-agenda') { state.mtgDoc = 'agenda'; meetingAction('agenda'); }
+  if (act === 'ag-improve') improveAgenda($('input.agin')?.value);
+  if (act === 'ag-chip') improveAgenda(b.dataset.ins);
+  if (act === 'ag-redo' && confirm('Draft a new agenda from scratch? Your edits to the current one will be replaced.')) meetingAction('agenda', { instructions: '' , redo: true });
+  if (act === 'ag-share') shareAgenda();
+  if (act === 'mtg-edit') { const m = state.meeting; state.mtgEdit = { meeting: m.id, doc: b.dataset.doc, value: m.text[b.dataset.doc] || '', orig: m.text[b.dataset.doc] || '' }; state.mtgDoc = b.dataset.doc; rerenderMeeting(); const ta = $('#mtgEditor'); if (ta) { ta.focus(); ta.style.height = `${Math.min(window.innerHeight * 0.7, ta.scrollHeight + 8)}px`; } }
+  if (act === 'mtg-edit-cancel') cancelMeetingEdit();
+  if (act === 'mtg-edit-save') saveMeetingDoc();
   if (act === 'mtg-debrief') meetingAction('debrief');
   if (act === 'mtg-paste') openPasteTranscript();
   if (act === 'mtg-doc') { state.mtgDoc = b.dataset.doc; rerenderMeeting(); }

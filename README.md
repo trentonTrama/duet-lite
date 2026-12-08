@@ -114,6 +114,15 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
   event, matched on the Zoom meeting number or on time and title. A recording with no event shows up as its own meeting.
   A week syncs on its own when you open it and it hasn't synced in the last hour. Meetings that aren't on any calendar
   (in person, a phone call) can be added with **＋ Add meeting**.
+- **Agenda: 🗒 Draft agenda.** Claude writes `agenda.md`: a one-line goal, then time-boxed items with owners and the
+  outcome each one needs (decide, align or inform), pre-reads and decisions needed. The time boxes fit the meeting's length.
+  Open items from earlier meetings in the series carry over. Then make it yours:
+  - **✎ Edit** it in place (Markdown; ⌘↵ saves). Live refresh pauses while you edit, and leaving with unsaved changes asks first.
+  - **Improve**: tell Claude what to change ("pricing first", "fit it in 25 minutes"), or use a chip: *Fit it to the time*,
+    *Sharper outcomes*, *Add owners*, *Carry over open items*, *Shorter*. Claude edits the file in place and keeps your own edits.
+  - **💬 Comment** on a section or passage, like any document.
+  - **✉ Draft a message to attendees** with the agenda in it (draft only), or **↻ Start over**.
+  Prep reads the agenda and points out gaps. After the meeting, the summary says which agenda items were covered.
 - **Before a meeting: 📝 Prepare.** Claude writes `prep.md`: the goal, where things stand, open items from
   earlier meetings in the series, who's who, talking points and questions, decisions needed, and what to read first.
   It uses the invite, the series history (earlier summaries and the TODOs you took from them), the project brief

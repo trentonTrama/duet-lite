@@ -277,7 +277,7 @@ const MEETINGS = path.join(DATA, 'meetings');
 fs.mkdirSync(MEETINGS, { recursive: true });
 const EVENTS_FILE = path.join(MEETINGS, 'events.json');
 const LINKS_FILE = path.join(MEETINGS, 'links.json');
-const MEETING_DOCS = { prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+const MEETING_DOCS = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
 const MEETINGS_MODEL = process.env.DUET_MEETINGS_MODEL || '';
 const MEETINGS_AUTO_SYNC_MIN = Number(process.env.DUET_MEETINGS_AUTO_SYNC ?? 60);
 
@@ -458,7 +458,9 @@ ${brief}
    - **Decisions needed**.
    - **Before the meeting**: anything to read or do first, with links.
    Leave out sections with nothing useful in them.
-3. If a pre-read or an agenda message would help, draft it. Draft only: never send it.
+3. Don't write an agenda here: the agenda lives in \`${MEETING_DOCS.agenda}\`, which I generate and edit separately.
+   If it exists, read it and point out anything the agenda is missing. If a pre-read message would help, draft it.
+   Draft only: never send it.
 
 Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand.`;
 }
@@ -481,11 +483,56 @@ ${brief}
    - **Open questions**.
    - **Discussion**: brief notes by topic.
    - **Links mentioned**.
+   - **Agenda coverage**: only if \`${MEETING_DOCS.agenda}\` exists. Which agenda items were covered, and which weren't.
 3. Add each action item that is mine as its own TODO (see "Adding TODOs" below), with the meeting context,
    the due date and links. Other people's action items stay in the summary only.
 4. If a recap message is expected from me, draft it. Draft only: never send it.
 
 Reply briefly: the TL;DR, the TODOs you added (#id and title), and where any drafts are.`;
+}
+
+const meetingMinutes = (ev) => Math.max(5, Math.round((Date.parse(ev.end) - Date.parse(ev.start)) / 60000));
+function agendaPrompt(brief, ev, { instructions, hasAgenda, hasPrep }) {
+  const mins = meetingMinutes(ev);
+  if (hasAgenda && instructions) {
+    return `Revise the agenda for this meeting in \`${MEETING_DOCS.agenda}\`.
+
+My request: ${instructions}
+
+Read the current \`${MEETING_DOCS.agenda}\` first. It may contain my own edits: keep them unless my request says otherwise.
+Keep the same format, and keep the time boxes within the meeting's ${mins} minutes. Look things up if the request needs
+it (read only). Edit the file in place.
+
+${brief}
+Reply in one sentence: what you changed.`;
+  }
+  return `Draft an agenda for this meeting and save it as \`${MEETING_DOCS.agenda}\`${hasAgenda ? ' (replace the current one)' : ''}.
+
+${brief}
+${hasPrep ? `My prep notes are in \`${MEETING_DOCS.prep}\`: build on them.\n` : ''}${instructions ? `What I want from it: ${instructions}\n` : ''}
+Use the invite, earlier meetings in the series (open action items and unresolved questions carry over), the project
+brief and context folder, and recent Slack, email, Jira and docs. Read only.
+
+Format, in Markdown, short enough to paste into an invite:
+
+# Agenda: <meeting title>
+<day and time> · ${mins} min · <attendees' first names>
+
+**Goal:** one line: what we should leave the meeting with.
+
+## Items
+1. **<Topic>** (<minutes> min, <owner>): what to cover, and the outcome wanted (decide, align or inform).
+
+## Before the meeting
+- pre-reads, with links
+
+## Decisions needed
+- ...
+
+Time boxes add up to at most ${mins} minutes, leaving two or three for wrap-up. Put the most important item first.
+Leave out sections with nothing in them. Don't send it or change the calendar invite.
+
+Reply in one or two sentences: the goal, and anything you weren't sure about.`;
 }
 
 // One meeting task per meeting, created the first time you act on it.
@@ -509,9 +556,16 @@ async function ensureMeetingTask(id) {
   meetingTaskLocks.set(id, p);
   try { return await p; } finally { meetingTaskLocks.delete(id); }
 }
-async function meetingJob(id, kind, { transcript, notes } = {}) {
+async function meetingJob(id, kind, { transcript, notes, instructions } = {}) {
   const taskId = await ensureMeetingTask(id);
   const dir = await findTaskDir(taskId);
+  if (kind === 'agenda') {
+    const ask = String(instructions || '').trim().slice(0, 4000);
+    const has = !!(await readArtifactText(dir, MEETING_DOCS.agenda));
+    const commentId = await writeComment(dir, { body: ask ? (has ? `Improve the agenda: ${ask}` : `Draft an agenda. ${ask}`) : 'Draft an agenda for this meeting.', author: USER });
+    enqueue(taskId, { kind: 'agenda', commentId, meeting: id, instructions: ask });
+    return { taskId };
+  }
   const provided = typeof transcript === 'string' && transcript.trim();
   if (provided) await writeAtomic(path.join(artifactsDir(dir), MEETING_DOCS.transcript), `${transcript.trim()}\n`);
   const label = kind === 'prep' ? 'Prepare for this meeting.' : provided ? 'Summarize this meeting from the transcript/notes I pasted.' : 'Pull the transcript and summarize this meeting.';
@@ -1384,6 +1438,14 @@ async function buildPrompt(dir, task, job) {
     const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided);
     return job.notes ? `${p}\n\nMy notes on this:\n${job.notes}` : p;
   }
+  if (job.kind === 'agenda') {
+    const ev = (await readEvents()).events[job.meeting || task.meeting];
+    if (!ev) return 'This meeting is no longer on the calendar. Say so in one sentence.';
+    const has = (n) => task.artifacts.some((a) => a.name === n);
+    // A revision needs only the meeting's basics; a new agenda gets the series history too.
+    const brief = await meetingBrief(ev, { history: !(has(MEETING_DOCS.agenda) && job.instructions) });
+    return agendaPrompt(brief, ev, { instructions: job.instructions, hasAgenda: has(MEETING_DOCS.agenda), hasPrep: has(MEETING_DOCS.prep) });
+  }
   if (job.kind === 'plan' || (job.kind === 'start' && isTodo(task))) return todoPrompt(task, job.kind === 'plan' && !!task.session);
   if (job.kind === 'start') {
     return `${taskIntro(task)}\n\nDo the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me.`;
@@ -1574,7 +1636,7 @@ async function runClaude(taskId, job, run) {
 
   if (job.kind === 'sync') return syncPlan(dir, task, job, run);
 
-  run.activity = job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided ? 'Summarizing the meeting…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
+  run.activity = job.kind === 'agenda' ? (job.instructions ? 'Revising the agenda…' : 'Drafting the agenda…') : job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided ? 'Summarizing the meeting…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
   const result = await invokeClaude(taskId, task, prompt, run);
@@ -1582,8 +1644,8 @@ async function runClaude(taskId, job, run) {
   const changed = diffArtifacts(before, await snapshotArtifacts(dir));
   // Claude's answer to a message lands in that message's thread (threads stay flat: root + replies).
   // A reply that covers several separate things can open more threads with "@@ Title" lines.
-  const inThread = job.kind === 'comment' || job.kind === 'prep' || job.kind === 'debrief' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
-  const sections = job.kind === 'lessons' || job.kind === 'prep' || job.kind === 'debrief' || (job.kind === 'comment' && (job.parent || job.noSplit)) || result.error
+  const inThread = job.kind === 'comment' || job.kind === 'prep' || job.kind === 'debrief' || job.kind === 'agenda' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
+  const sections = job.kind === 'lessons' || job.kind === 'prep' || job.kind === 'debrief' || job.kind === 'agenda' || (job.kind === 'comment' && (job.parent || job.noSplit)) || result.error
     ? [{ title: null, body: stripThreadMarks(result.text) }]
     : splitThreads(result.text);
   let commentId;
@@ -2075,9 +2137,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/meetings' && req.method === 'POST') return send(res, 201, await createMeeting(await readBody(req)));
     if (p === '/api/meetings/sync' && req.method === 'POST') return send(res, 202, await syncMeetings(await readBody(req)));
     if (p === '/api/meetings/sync/stop' && req.method === 'POST') return send(res, 200, { stopped: stopMeetingSync() });
-    if ((m = /^\/api\/meetings\/([^/]+)\/(prep|debrief)$/.exec(p)) && req.method === 'POST') {
+    if ((m = /^\/api\/meetings\/([^/]+)\/(prep|debrief|agenda)$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);
-      return send(res, 202, await meetingJob(decodeURIComponent(m[1]), m[2], { transcript: b.transcript, notes: b.notes }));
+      return send(res, 202, await meetingJob(decodeURIComponent(m[1]), m[2], { transcript: b.transcript, notes: b.notes, instructions: b.instructions }));
     }
     if ((m = /^\/api\/meetings\/([^/]+)\/task$/.exec(p)) && req.method === 'POST') return send(res, 200, { taskId: await ensureMeetingTask(decodeURIComponent(m[1])) });
     if ((m = /^\/api\/meetings\/([^/]+)$/.exec(p))) {
