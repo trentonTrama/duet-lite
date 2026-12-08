@@ -500,7 +500,8 @@ function agendaPrompt(brief, ev, { instructions, hasAgenda, hasPrep }) {
 My request: ${instructions}
 
 Read the current \`${MEETING_DOCS.agenda}\` first. It may contain my own edits: keep them unless my request says otherwise.
-Keep the same format, and keep the time boxes within the meeting's ${mins} minutes. Look things up if the request needs
+Keep the same format, and keep the time boxes within the meeting's ${mins} minutes. Keep each item's bold title
+unless the request is about it: comments on an item are attached to its title. Look things up if the request needs
 it (read only). Edit the file in place.
 
 ${brief}
@@ -530,6 +531,7 @@ Format, in Markdown, short enough to paste into an invite:
 - ...
 
 Time boxes add up to at most ${mins} minutes, leaving two or three for wrap-up. Put the most important item first.
+Give every item a short bold title: I comment on items, and comments attach to the title.
 Leave out sections with nothing in them. Don't send it or change the calendar invite.
 
 Reply in one or two sentences: the goal, and anything you weren't sure about.`;
@@ -782,7 +784,7 @@ async function readComments(dir) {
       title: meta.title || null, // thread title, when Claude split a reply into threads
       // A comment on an artifact: which file, which section (heading; "" = whole document), what passage.
       doc: meta.doc || null,
-      anchor: meta.doc ? meta.anchor || '' : null,
+      anchor: meta.doc ? meta.anchor || '' : null, item: meta.item === 'true',
       quote: meta.quote || null,
       author: meta.author || 'unknown',
       created: meta.created || null,
@@ -1238,7 +1240,7 @@ async function planStep(id, { line, text, done, go, note = '', thread }) {
 }
 
 // prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
-async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote }) {
+async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote, item }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
@@ -1251,7 +1253,19 @@ async function addComment(id, { body, parent, author, schedule, prompt, doc, anc
     if (name.split('/').includes('..')) throw httpError(400, 'bad document name');
     const a = String(anchor || '').replace(/\s+/g, ' ').trim().slice(0, 200);
     const q = String(quote || '').replace(/\s+/g, ' ').trim().slice(0, 600);
-    extra = { doc: name, anchor: a || undefined, quote: q || undefined };
+    extra = { doc: name, anchor: a || undefined, quote: q || undefined, item: item && a ? 'true' : undefined };
+    if (item && a) {
+      // A comment on one item of a list (an agenda item): Claude changes just that item when asked.
+      let len = '';
+      try {
+        const tm = (await readTaskMeta(dir)).meta;
+        const ev = tm.meeting && (await readEvents()).events[tm.meeting];
+        if (ev) len = ` and keep the time boxes within the meeting's ${meetingMinutes(ev)} minutes`;
+      } catch { /* not a meeting */ }
+      prompt ||= `Comment on the item "${a}" in \`${name}\`${q ? `, about this passage:\n\n> ${q}\n` : ':\n'}\n${body.trim()}\n\n`
+        + `If it asks for a change, edit that item in \`${name}\` directly: leave the other items and my own edits as they are${len}. `
+        + `If the item's topic changes, keep its bold title recognizable. Say in a line what you changed. Otherwise answer briefly. Don't split this reply into threads.`;
+    }
     prompt ||= `Comment on the artifact \`${name}\`${a ? `, section "${a}"` : ' (the whole document)'}${q ? `, about this passage:\n\n> ${q}\n` : ':\n'}\n${body.trim()}\n\n`
       + `If it asks for a change, edit \`${name}\` in your artifacts folder directly and say in a line or two what you changed. Otherwise answer it briefly. Don't split this reply into threads.`;
   }
@@ -2200,7 +2214,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);
-      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote }));
+      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item }));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
       const dir = await findTaskDir(m[1]);

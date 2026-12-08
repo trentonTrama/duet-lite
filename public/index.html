@@ -430,6 +430,20 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .mtg-todo { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 5px; color: inherit; text-decoration: none; font-size: 13px; }
 .mtg-todo:hover { background: var(--sunk); }
 h2.section .spacer { flex: 1; }
+.agenda-doc { display: flex; flex-direction: column; }
+.ag-item { border-radius: 6px; padding: 2px 6px; margin: 1px -6px; }
+.ag-item:hover { background: var(--sunk); }
+.ag-item.active { background: var(--sunk); padding: 6px; margin: 6px -6px; }
+.ag-line { display: flex; gap: 8px; align-items: baseline; }
+.ag-line .md { flex: 1; min-width: 0; }
+.ag-line .md > :first-child { margin-top: 0; } .ag-line .md > :last-child { margin-bottom: 0; }
+.ag-n { font-weight: 650; color: var(--muted); min-width: 1.3em; text-align: right; }
+.ag-c { border: 1px solid transparent; background: none; border-radius: 99px; padding: 0 6px; font-size: 12px; cursor: pointer; color: var(--muted); opacity: .35; flex: none; }
+.ag-item:hover .ag-c, .ag-item.active .ag-c, .ag-c.has { opacity: 1; }
+.ag-c.has { color: var(--accent); border-color: var(--accent); font-weight: 650; background: var(--panel); }
+.ag-c.fresh::after { content: ' •'; }
+.ag-c:hover { border-color: var(--accent); }
+.ag-hint { font-size: 12px; margin-top: 8px; }
 .mtg-editor { width: 100%; box-sizing: border-box; min-height: 260px; font: 13px/1.5 var(--mono); padding: 10px; margin-top: 4px; }
 .agenda-improve { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .ag-row { display: flex; gap: 6px; align-items: center; }
@@ -641,7 +655,7 @@ async function load() {
     try {
       const t = await api(`/api/tasks/${r.id}`);
       if (state.task?.id !== t.id) {
-        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null; state.docTarget = null; state.docOpenAnchor = null; state.mtgDoc = null;
+        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null; state.docTarget = null; state.docOpenAnchor = null; state.mtgDoc = null; state.agOpen = null;
         // Messages after this count as "new" while the task stays open (opening it marks it read).
         state.seenBefore = t.lastRead || '';
         // Open the newest thread when it has something you haven't seen.
@@ -850,7 +864,7 @@ function msgHead(t, c, extra = '') {
 // "📝 report.md › Pricing" plus the quoted passage, on threads that comment on a document.
 function docCtx(t, c) {
   if (!c.doc) return '';
-  const here = state.route?.artifact === c.doc;
+  const here = state.route?.artifact === c.doc || (c.doc === 'agenda.md' && state.agOpen === c.anchor);
   return `<div class="doc-ctx">${here ? '' : `<a href="${artHref(t.id, c.doc)}">📝 ${esc(c.doc)}${c.anchor ? ` › ${esc(c.anchor)}` : ''}</a>`}
     ${c.quote ? `<blockquote class="doc-quote">${esc(c.quote)}</blockquote>` : ''}</div>`;
 }
@@ -1762,7 +1776,7 @@ async function post(key) {
   const parent = key.startsWith('reply:') ? key.slice(6) : undefined;
   const doc = key.startsWith('doc:') ? state.docTarget : null;
   try {
-    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent, ...(doc ? { doc: doc.name, anchor: doc.anchor, quote: doc.quote } : {}) } });
+    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent, ...(doc ? { doc: doc.name, anchor: doc.anchor, quote: doc.quote, item: doc.item || undefined } : {}) } });
     if (doc) state.docTarget = null;
     ta.value = ''; delete state.drafts[`${state.task.id}:${key}`];
     focusedKey = null;
@@ -2410,7 +2424,7 @@ function meetingPanel(m, t) {
         ${editing ? '' : `<a href="javascript:void 0" data-act="mtg-edit" data-doc="${doc}">✎ Edit</a><a href="${artHref(m.taskId, DOC[doc])}" class="muted" title="Comment on a passage or a section">💬 Comment</a>`}</nav>
       ${editing ? `<textarea class="mtg-editor" id="mtgEditor" spellcheck="true">${esc(state.mtgEdit.value)}</textarea>
         <div class="bar" style="display:flex;gap:8px;margin-top:6px"><span class="muted" style="font-size:12px">Markdown · ⌘↵ saves · Esc cancels</span><span class="spacer"></span><button class="btn" data-act="mtg-edit-cancel">Cancel</button><button class="btn primary" data-act="mtg-edit-save">Save</button></div>`
-        : `<div class="md">${md(m.text[doc])}</div>`}
+        : doc === 'agenda' && t ? agendaBody(t, m.text.agenda) : `<div class="md">${md(m.text[doc])}</div>`}
       ${doc === 'agenda' && !editing ? (running ? '' : `<div class="agenda-improve">
         <div class="ag-row"><input class="agin" data-key="agenda:${esc(m.id)}" placeholder="Tell Claude how to improve the agenda…  e.g. fit it in 25 minutes, pricing first" autocomplete="off">${micBtn('input.agin', 'agenda')}<button class="btn primary" data-act="ag-improve">Improve</button></div>
         <div class="ag-chips">${[
@@ -2441,6 +2455,70 @@ async function meetingAction(kind, body = {}) {
     toast(kind === 'prep' ? 'Claude is preparing…' : 'Claude is on it…');
     if (location.hash !== `#/t/${r.taskId}`) location.hash = `#/t/${r.taskId}`; else load();
   } catch (e) { toast(e.message); }
+}
+// ---------- comments on agenda items ----------
+// The agenda's numbered items each get a 💬: comments on an item are threads tagged with agenda.md and the
+// item's topic, shown under the item here and in the main thread. Claude answers, or changes just that item.
+const AGENDA = 'agenda.md';
+function agendaBlocks(src) {
+  const out = [];
+  let text = [], cur = null, fence = false;
+  const flush = () => { if (text.join('').trim()) out.push({ type: 'md', src: text.join('\n') }); text = []; };
+  for (const l of String(src).split('\n')) {
+    if (/^\s*(```|~~~)/.test(l)) fence = !fence;
+    const m = !fence && /^(\d+)[.)]\s+(.*)$/.exec(l);
+    if (m) { flush(); if (cur) out.push(cur); cur = { type: 'item', n: m[1], lines: [m[2]] }; continue; }
+    // An item runs on through its indented lines (details, sub-bullets).
+    if (cur && /^(\s{2,}|\t)\S/.test(l)) { cur.lines.push(l.replace(/^( {1,4}|\t)/, '')); continue; }
+    if (cur) { out.push(cur); cur = null; }
+    text.push(l);
+  }
+  if (cur) out.push(cur);
+  flush();
+  const seen = new Map();
+  for (const b of out) if (b.type === 'item') {
+    const first = b.lines[0];
+    let a = (/\*\*(.+?)\*\*/.exec(first)?.[1] || first.split(/\s[(—–:-]\s?|:\s/)[0]).replace(/[*_`\[\]]/g, '').trim().slice(0, 80) || `Item ${b.n}`;
+    const k = seen.get(a) || 0; seen.set(a, k + 1);
+    if (k) a = `${a} (${k + 1})`; // two items with the same topic stay apart
+    b.anchor = a; b.body = b.lines.join('\n');
+  }
+  return out;
+}
+function agendaBody(t, src) {
+  const blocks = agendaBlocks(src);
+  const ths = threadsOf(t).filter((th) => th.root.doc === AGENDA);
+  const items = blocks.filter((b) => b.type === 'item');
+  const anchors = new Set(items.map((b) => b.anchor));
+  const target = state.docTarget?.name === AGENDA ? state.docTarget : null;
+  const others = ths.filter((th) => !anchors.has(th.root.anchor));
+  const html = blocks.map((b) => {
+    if (b.type === 'md') return `<div class="md">${md(b.src)}</div>`;
+    const mine = ths.filter((th) => th.root.anchor === b.anchor);
+    const fresh = mine.some((th) => [th.root, ...th.replies].some(isNew));
+    const composing = target && target.anchor === b.anchor;
+    const open = state.agOpen === b.anchor || composing;
+    return `<div class="ag-item ${open ? 'active' : ''}" data-anchor="${esc(b.anchor)}">
+      <div class="ag-line"><span class="ag-n">${esc(b.n)}.</span><div class="md">${md(b.body)}</div>
+        <button class="ag-c ${mine.length ? 'has' : ''} ${fresh ? 'fresh' : ''}" data-act="ag-c" data-anchor="${esc(b.anchor)}" title="${mine.length ? 'Show comments on this item' : 'Comment on this item'}">💬${mine.length ? ` ${mine.length}` : ''}</button></div>
+      ${open ? `<div class="doc-threads">${mine.map((th) => threadCard(t, th)).join('')}${composing ? docComposer(t, AGENDA, target) : `<button class="btn ghost" data-act="ag-new" data-anchor="${esc(b.anchor)}">+ New comment on this item</button>`}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `<div class="agenda-doc">${html}</div>
+    ${items.length ? `<div class="ag-hint muted">💬 on an item to comment on it or ask for a change to just that item.${others.length ? ` <a href="javascript:void 0" data-act="ag-c" data-anchor="__other__">${others.length} other comment${others.length === 1 ? '' : 's'} on the agenda</a>` : ''}</div>` : ''}
+    ${state.agOpen === '__other__' && others.length ? `<div class="doc-threads">${others.map((th) => threadCard(t, th)).join('')}</div>` : ''}`;
+}
+function agendaComment(anchor, compose) {
+  const t = state.task; if (!t) return;
+  saveDrafts();
+  const mine = threadsOf(t).filter((th) => th.root.doc === AGENDA && (anchor === '__other__' || th.root.anchor === anchor));
+  if (!compose && state.agOpen === anchor && !(state.docTarget?.name === AGENDA)) { state.agOpen = null; return renderMain(); }
+  state.agOpen = anchor;
+  // Open its threads; with none yet, go straight to writing one.
+  for (const th of mine) state.openThreads.add(th.root.id);
+  state.docTarget = anchor !== '__other__' && (compose || !mine.length) ? { name: AGENDA, anchor, quote: null, item: true } : null;
+  renderMain();
+  if (state.docTarget) document.querySelector(`.composer textarea[data-key="${CSS.escape(`doc:${AGENDA}:${anchor}`)}"]`)?.focus();
 }
 async function improveAgenda(text) {
   const ins = String(text || '').trim();
@@ -2533,6 +2611,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'ag-chip') improveAgenda(b.dataset.ins);
   if (act === 'ag-redo' && confirm('Draft a new agenda from scratch? Your edits to the current one will be replaced.')) meetingAction('agenda', { instructions: '' , redo: true });
   if (act === 'ag-share') shareAgenda();
+  if (act === 'ag-c') agendaComment(b.dataset.anchor, false);
+  if (act === 'ag-new') agendaComment(b.dataset.anchor, true);
   if (act === 'mtg-edit') { const m = state.meeting; state.mtgEdit = { meeting: m.id, doc: b.dataset.doc, value: m.text[b.dataset.doc] || '', orig: m.text[b.dataset.doc] || '' }; state.mtgDoc = b.dataset.doc; rerenderMeeting(); const ta = $('#mtgEditor'); if (ta) { ta.focus(); ta.style.height = `${Math.min(window.innerHeight * 0.7, ta.scrollHeight + 8)}px`; } }
   if (act === 'mtg-edit-cancel') cancelMeetingEdit();
   if (act === 'mtg-edit-save') saveMeetingDoc();

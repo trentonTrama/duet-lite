@@ -120,6 +120,10 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
   - **✎ Edit** it in place (Markdown; ⌘↵ saves). Live refresh pauses while you edit, and leaving with unsaved changes asks first.
   - **Improve**: tell Claude what to change ("pricing first", "fit it in 25 minutes"), or use a chip: *Fit it to the time*,
     *Sharper outcomes*, *Add owners*, *Carry over open items*, *Shorter*. Claude edits the file in place and keeps your own edits.
+  - **💬 on an item** (the button at the end of each numbered item) to comment on just that item: ask about it, or ask
+    for a change ("make this 15 minutes", "Raj should own this"). The thread shows under the item, with a count on its 💬,
+    and in the main thread. Claude answers there, or edits only that item. Comments attach to the item's bold title: if an
+    item is renamed or removed, its comments move to "other comments on the agenda".
   - **💬 Comment** on a section or passage, like any document.
   - **✉ Draft a message to attendees** with the agenda in it (draft only), or **↻ Start over**.
   Prep reads the agenda and points out gaps. After the meeting, the summary says which agenda items were covered.
