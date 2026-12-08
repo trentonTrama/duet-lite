@@ -250,6 +250,10 @@ async function readComments(dir) {
       id: meta.id || f.replace(/\.md$/, ''),
       parent: meta.parent || null,
       title: meta.title || null, // thread title, when Claude split a reply into threads
+      // A comment on an artifact: which file, which section (heading; "" = whole document), what passage.
+      doc: meta.doc || null,
+      anchor: meta.doc ? meta.anchor || '' : null,
+      quote: meta.quote || null,
       author: meta.author || 'unknown',
       created: meta.created || null,
       error: meta.error === 'true',
@@ -355,6 +359,7 @@ async function readTask(dir, withComments = true) {
   const id = meta.id || String(parseInt(name, 10));
   const run = runs.get(id);
   const links = withComments ? await collectLinks(dir, body, comments, artifacts) : null;
+  const planText = artifacts.some((a) => a.name === PLAN_FILE) ? await readPlan(dir) : null;
   // Unread = anything Claude or the scheduler posted since you last opened the task.
   const lastRead = meta.lastRead || meta.created || '';
   const unread = comments.filter((c) => c.author !== USER && (c.created || '') > lastRead).length;
@@ -390,9 +395,11 @@ async function readTask(dir, withComments = true) {
     action: meta.action || null,
     hasLessons: artifacts.some((a) => a.name === LESSONS_FILE),
     hasPlan: artifacts.some((a) => a.name === PLAN_FILE),
+    // Unanswered open questions from the plan, so the list can show and answer them anywhere.
+    questions: parseQuestions(planText).filter((q) => !q.answered),
     planChange: meta.planChange || null, // the last automatic plan update: what changed, and when
     planChanged: meta.planChanged || null,
-    ...(withComments ? { comments, artifacts, links, plan: await readPlan(dir), lessons: await readArtifactText(dir, LESSONS_FILE) } : {}),
+    ...(withComments ? { comments, artifacts, links, plan: planText, lessons: await readArtifactText(dir, LESSONS_FILE) } : {}),
   };
 }
 
@@ -593,6 +600,63 @@ async function markRead(id, read = true) {
   return readTask(dir, false);
 }
 
+// ---------- open questions ----------
+// "- [ ] **[?]** Question — options: a | b" in the plan's checklist. Older plans have plain bullets under an
+// "Open questions" heading; those count too.
+const Q_TAG = /^\*{0,2}\[\?\]\*{0,2}\s*/;
+function parseQuestions(plan) {
+  if (!plan) return [];
+  const out = [];
+  let inSection = false;
+  plan.split('\n').forEach((l, line) => {
+    if (/^\s*(#{1,6}\s*|\*\*)\s*open questions\b/i.test(l)) { inSection = true; return; }
+    if (/^\s*#{1,6}\s/.test(l) || /^\*\*[^*]+\*\*\s*$/.test(l)) inSection = false;
+    const step = STEP_RE.exec(l);
+    let text, answered = false;
+    if (step && Q_TAG.test(step[4])) { text = step[4].replace(Q_TAG, ''); answered = step[2] !== ' '; }
+    else if (inSection && !step && /^\s{0,3}[-*]\s+\S/.test(l)) text = l.replace(/^\s*[-*]\s+/, '');
+    else return;
+    let answer = null, options = [];
+    text = text.replace(/\s*[—–-]+\s*answer:\s*(.+)$/i, (_, a) => { answer = a.trim(); answered = true; return ''; });
+    text = text.replace(/\s*[—–-]+\s*options:\s*(.+)$/i, (_, o) => { options = o.split('|').map((x) => x.trim()).filter(Boolean); return ''; });
+    out.push({ line, raw: l.trim(), text: text.trim(), options, answered, answer });
+  });
+  return out;
+}
+
+// Answer a question: write the answer into the plan at once, then tell Claude. Answers given while Claude
+// is busy (or in quick succession) reach it together in one message.
+async function answerQuestion(id, { line, raw, answer }) {
+  const a = String(answer || '').trim().replace(/\s+/g, ' ');
+  if (!a) throw httpError(400, 'write an answer');
+  const dir = await findTaskDir(id);
+  if (!dir) throw httpError(404, 'task not found');
+  const file = path.join(artifactsDir(dir), PLAN_FILE);
+  let plan;
+  try { plan = await fsp.readFile(file, 'utf8'); } catch { throw httpError(404, 'no action plan'); }
+  const qs = parseQuestions(plan);
+  const q = qs.find((x) => x.line === line && x.raw === String(raw).trim()) || qs.find((x) => x.raw === String(raw).trim());
+  if (!q) throw httpError(409, 'that question changed — reload');
+  const lines = plan.split('\n');
+  const indent = lines[q.line].match(/^\s*/)[0];
+  lines[q.line] = `${indent}- [x] **[?]** ${q.text} — answer: ${a}`;
+  await writeAtomic(file, lines.join('\n'));
+  const task = await readTask(dir, false);
+  if (!task.claude) return readTask(dir);
+  const item = { q: q.text, a };
+  const run = runs.get(task.id);
+  const pending = run?.queue.find((j) => j.answers);
+  if (pending) { pending.answers.push(item); pending.body = answersPrompt(pending.answers); broadcast(); }
+  const cid = await writeComment(dir, { body: `❓ ${q.text}\n\n**Answer:** ${a}`, author: USER });
+  if (!pending) enqueue(task.id, { kind: 'comment', commentId: cid, answers: [item], body: answersPrompt([item]) });
+  return readTask(dir);
+}
+const answersPrompt = (items) => `I answered ${items.length === 1 ? 'an open question' : `${items.length} open questions`} in the action plan (already marked answered there):
+
+${items.map((x) => `- "${x.q}" → ${x.a}`).join('\n')}
+
+Update ${PLAN_FILE} with what ${items.length === 1 ? 'this changes' : 'these change'}, do the [Claude] and [Waiting] steps this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me.`;
+
 // ---------- interactive plan steps ----------
 const STEP_RE = /^(\s*[-*] \[)([ xX])(\] )(.*)$/;
 // Tick/untick a step in action-plan.md, and optionally have Claude act on it:
@@ -631,14 +695,26 @@ async function planStep(id, { line, text, done, go, note = '', thread }) {
 }
 
 // prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
-async function addComment(id, { body, parent, author, schedule, prompt }) {
+async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
   const who = author || USER;
-  const cid = await writeComment(dir, { body, parent, author: who });
+  let extra = {};
+  if (doc) {
+    // Comment on an artifact (or a section / passage of it). Claude gets the context and edits the file
+    // when the comment asks for a change.
+    const name = String(doc).replace(/^\/+/, '');
+    if (name.split('/').includes('..')) throw httpError(400, 'bad document name');
+    const a = String(anchor || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const q = String(quote || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    extra = { doc: name, anchor: a || undefined, quote: q || undefined };
+    prompt ||= `Comment on the artifact \`${name}\`${a ? `, section "${a}"` : ' (the whole document)'}${q ? `, about this passage:\n\n> ${q}\n` : ':\n'}\n${body.trim()}\n\n`
+      + `If it asks for a change, edit \`${name}\` in your artifacts folder directly and say in a line or two what you changed. Otherwise answer it briefly. Don't split this reply into threads.`;
+  }
+  const cid = await writeComment(dir, { body, parent, author: who, extra });
   const { meta } = await readTaskMeta(dir);
-  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule });
+  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule, noSplit: !!doc || undefined });
   return readTask(dir);
 }
 
@@ -694,7 +770,10 @@ const PLAN_FORMAT = `Format, so the app can make steps clickable:
      as indented "  - " lines under the step: the app shows them when I click the step.
    - When a step goes with a thread in your reply, end its line with "→ @@ <the exact thread title>" so the
      step opens that thread.
-   - Add "Open questions" at the end if anything is ambiguous.`;
+   - Open questions go last, under "## Open questions", one per line: "- [ ] **[?]** <question>". Ask only what
+     blocks or changes the plan, one thing per question, answerable in a few words. When there are obvious
+     choices, end with "— options: <a> | <b> | <c>" so I can answer with one click. Once I answer, tick it and
+     append "— answer: <answer>".`;
 const isTodo = (task) => !task.schedule;
 
 function taskIntro(task) {
@@ -981,7 +1060,7 @@ async function runClaude(taskId, job, run) {
   // Claude's answer to a message lands in that message's thread (threads stay flat: root + replies).
   // A reply that covers several separate things can open more threads with "@@ Title" lines.
   const inThread = job.kind === 'comment' ? threadRoot((await readComments(dir)), job.commentId)?.id || job.commentId : undefined;
-  const sections = job.kind === 'lessons' || (job.kind === 'comment' && job.parent) || result.error
+  const sections = job.kind === 'lessons' || (job.kind === 'comment' && (job.parent || job.noSplit)) || result.error
     ? [{ title: null, body: stripThreadMarks(result.text) }]
     : splitThreads(result.text);
   let commentId;
@@ -1501,7 +1580,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'PATCH') return send(res, 200, await updateTask(m[1], await readBody(req)));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
-      return send(res, 201, await addComment(m[1], await readBody(req)));
+      const b = await readBody(req);
+      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote }));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
       const dir = await findTaskDir(m[1]);
@@ -1538,6 +1618,9 @@ const server = http.createServer(async (req, res) => {
     if ((m = /^\/api\/tasks\/([^/]+)\/read$/.exec(p)) && req.method === 'POST') {
       const { read = true } = await readBody(req);
       return send(res, 200, await markRead(m[1], read !== false));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/questions\/answer$/.exec(p)) && req.method === 'POST') {
+      return send(res, 200, await answerQuestion(m[1], await readBody(req)));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/plan\/step$/.exec(p)) && req.method === 'POST') {
       return send(res, 200, await planStep(m[1], await readBody(req)));

@@ -325,6 +325,44 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .pfocus { margin: 2px 0 10px 28px; padding: 8px 10px; border-left: 2px solid var(--accent); display: flex; flex-direction: column; gap: 8px; }
   .pfocus .composer { margin-top: 0; }
   .plan-hint { font-size: 11.5px; margin-top: 6px; }
+  .doc-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; margin: 0 0 8px; }
+  .doc-bar .spacer { flex: 1; }
+  .art-view.doc { padding: 10px 22px 18px 44px; }
+  .doc-sec { position: relative; border-radius: 6px; }
+  .doc-sec.active { background: var(--sunk); box-shadow: 0 0 0 8px var(--sunk); margin: 8px 0; }
+  .sec-c { position: absolute; left: -38px; top: 10px; border: 1px solid transparent; background: none; border-radius: 99px; padding: 0 5px; font-size: 12px; opacity: 0; cursor: pointer; color: var(--muted); }
+  .doc-sec:hover .sec-c, .sec-c.has, .doc-sec.active .sec-c { opacity: 1; }
+  .sec-c.has { color: var(--accent); border-color: var(--accent); font-weight: 650; background: var(--panel); }
+  .sec-c:hover { border-color: var(--accent); }
+  .doc-threads { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 10px; }
+  .doc-compose .composer { margin-top: 0; }
+  .doc-quote { margin: 4px 0; padding: 2px 10px; border-left: 3px solid var(--accent); color: var(--muted); font-size: 13px; background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+  .doc-ctx { font-size: 12px; margin-top: 4px; }
+  .doc-ctx a { color: var(--accent); text-decoration: none; }
+  .selc { position: fixed; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .questions { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel); }
+  .qhead { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .qitem { padding: 8px 0; border-top: 1px solid var(--line); }
+  .qhead + .qitem { border-top: none; }
+  .qtext { display: flex; gap: 8px; align-items: baseline; }
+  .qtext > span:nth-child(2) { flex: 1; }
+  .qmark { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 12px; display: inline-grid; place-items: center; position: relative; top: 3px; }
+  .qfrom { font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+  .qfrom:hover { color: var(--accent); }
+  .qanswer { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0 0 26px; }
+  .qanswer input.qin { flex: 1; min-width: 160px; padding: 5px 8px; }
+  .qopt { border-radius: 99px; }
+  .qopt:hover { border-color: var(--accent); color: var(--accent); }
+  .qsep { font-size: 12px; margin: 8px 0 0; }
+  .qans { color: var(--text); font-weight: 550; text-decoration: none; display: inline-block; }
+  .pstep.pq .ptext { cursor: default; }
+  .q-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .q-count { color: var(--accent); font-weight: 650; }
+  .qa.qbtn { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .qgroup { border-top: 1px solid var(--line); padding-top: 8px; }
+  .qgroup-h { display: flex; gap: 6px; align-items: center; font-weight: 600; text-decoration: none; color: inherit; }
+  .qgroup-h .id { font: 12px var(--mono); color: var(--muted); }
+  .overlay.wide .modal { width: min(760px, 94vw); max-height: 86vh; overflow: auto; }
   .plan-change { font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; }
   .me-chip { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #fff; }
   .plan .spacer { flex: 1; }
@@ -510,7 +548,7 @@ async function load() {
     try {
       const t = await api(`/api/tasks/${r.id}`);
       if (state.task?.id !== t.id) {
-        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null;
+        state.openThreads = new Set(); state.editingDesc = false; state.art = null; state.planFocus = null; state.docTarget = null; state.docOpenAnchor = null;
         // Messages after this count as "new" while the task stays open (opening it marks it read).
         state.seenBefore = t.lastRead || '';
         // Open the newest thread when it has something you haven't seen.
@@ -578,7 +616,7 @@ function flash(cid) {
 function matchesFilters(t) {
   const q = state.filter.toLowerCase();
   return (!state.projectFilter || (state.projectFilter === 'none' ? !t.project : t.project === state.projectFilter))
-    && (state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
+    && (state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'questions' ? openQs(t).length > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
     && (!q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q));
 }
 // Sub-TODOs (follow-ups) are one level deep: each hangs off its top-level TODO, however it was created.
@@ -614,6 +652,7 @@ function taskGroups() {
     g.activity = all.map((t) => String(t.lastActivity || '')).sort().at(-1);
     g.kidUnread = g.kids.reduce((n, t) => n + (t.unread || 0), 0);
     g.kidRunning = g.kids.some((t) => t.agent?.running);
+    g.kidQs = g.kids.reduce((n, t) => n + openQs(t).length, 0);
     g.open = !collapsed.has(g.root.id) || g.kids.some((t) => t.id === state.task?.id);
     out.push(g);
   }
@@ -627,12 +666,13 @@ function kidSummary(g) {
   const done = g.kids.filter((t) => t.status === 'done').length;
   return `<span class="kids-toggle" data-act="toggle-kids" data-id="${g.root.id}" title="${g.open ? 'Hide' : 'Show'} sub-TODOs">${g.open ? '▾' : '▸'} ${g.kids.length} sub-TODO${g.kids.length === 1 ? '' : 's'}${done ? ` · ${done} done` : ''}</span>`
     + (g.kidRunning ? '<span style="color:var(--accent)">✻</span>' : '')
+    + (!g.open && g.kidQs ? `<span class="q-count" title="Open questions in sub-TODOs">? ${g.kidQs}</span>` : '')
     + (!g.open && g.kidUnread ? `<span class="badge" title="${g.kidUnread} unread in sub-TODOs">${g.kidUnread}</span>` : '');
 }
 function taskRow(t, extraClass = '', group = null) {
   return `<a class="item ${extraClass} ${t.unread ? 'unread' : ''}" href="#/t/${t.id}" data-id="${t.id}">
     <div class="row">${dot(t.status)}<span class="id">#${t.id}</span>${t.project && state.projectFilter !== t.project && state.section !== 'projects' ? projBadge(t.project) : ''}<span class="title">${esc(t.title)}</span>${t.unread ? `<span class="badge" title="${t.unread} unread">${t.unread}</span>` : ''}</div>
-    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}${group ? kidSummary(group) : `<span>${t.commentCount} message${t.commentCount === 1 ? '' : 's'}</span>`}${t.artifactCount && !group ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(group ? group.activity : t.lastActivity)}</span></div>
+    <div class="sub">${t.agent?.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}${group ? kidSummary(group) : `<span>${t.commentCount} message${t.commentCount === 1 ? '' : 's'}</span>`}${openQs(t).length ? `<span class="q-count" title="Open questions">? ${openQs(t).length}</span>` : ''}${t.artifactCount && !group ? `<span>${t.artifactCount} artifact${t.artifactCount === 1 ? '' : 's'}</span>` : ''}<span>${ago(group ? group.activity : t.lastActivity)}</span></div>
   </a>`;
 }
 function groupRows(g) {
@@ -655,8 +695,9 @@ function renderList() {
   renderProjFilter();
   renderQuick();
   const unreadCount = state.tasks.filter((t) => t.unread > 0).length;
-  const filters = ['active', 'unread', 'all', ...state.meta.statuses];
-  const label = (f) => f === 'active' ? 'Active' : f === 'all' ? 'All' : f === 'unread' ? `Unread${unreadCount ? ` ${unreadCount}` : ''}` : STATUS_LABEL[f];
+  const qCount = totalOpenQs();
+  const filters = ['active', 'unread', 'questions', 'all', ...state.meta.statuses];
+  const label = (f) => f === 'active' ? 'Active' : f === 'all' ? 'All' : f === 'unread' ? `Unread${unreadCount ? ` ${unreadCount}` : ''}` : f === 'questions' ? `Questions${qCount ? ` ${qCount}` : ''}` : STATUS_LABEL[f];
   $('#chips').innerHTML = filters.map((f) => `<button class="chip ${state.statusFilter === f ? 'on' : ''}" data-f="${f}">${label(f)}</button>`).join('');
   const groups = taskGroups();
   $('#list').innerHTML = groups.length
@@ -704,6 +745,13 @@ function msgHead(t, c, extra = '') {
     <span class="spacer"></span>${extra}<span class="actions"><button class="btn ghost" data-act="link" data-cid="${c.id}">Copy link</button></span></div>`;
 }
 // inStep: shown inside a plan step, always open, without its own reply box (the step's box posts here).
+// "📝 report.md › Pricing" plus the quoted passage, on threads that comment on a document.
+function docCtx(t, c) {
+  if (!c.doc) return '';
+  const here = state.route?.artifact === c.doc;
+  return `<div class="doc-ctx">${here ? '' : `<a href="${artHref(t.id, c.doc)}">📝 ${esc(c.doc)}${c.anchor ? ` › ${esc(c.anchor)}` : ''}</a>`}
+    ${c.quote ? `<blockquote class="doc-quote">${esc(c.quote)}</blockquote>` : ''}</div>`;
+}
 function threadCard(t, { root, replies }, inStep = false) {
   const open = inStep || state.openThreads.has(root.id);
   const g = gist(root.body);
@@ -718,7 +766,7 @@ function threadCard(t, { root, replies }, inStep = false) {
   if (!open) {
     return `<div class="${cls}" id="c-${root.id}" data-thread="${root.id}" tabindex="0">
       ${msgHead(t, root)}
-      ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}
+      ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}${docCtx(t, root)}
       <div class="md gist">${g.first ? md(g.first) : '<span class="muted">(details inside)</span>'}</div>
       <div class="tfoot">${g.more ? '<span class="more">Details</span>' : ''}
         ${replies.length ? `<span>💬 ${replies.length} repl${replies.length === 1 ? 'y' : 'ies'}${replies.some(isNew) ? ` · <b class="new-txt">${replies.filter(isNew).length} new</b>` : ''}</span>
@@ -729,7 +777,7 @@ function threadCard(t, { root, replies }, inStep = false) {
   }
   return `<div class="${cls}" id="c-${root.id}" data-thread="${root.id}">
     ${msgHead(t, root, inStep ? '' : '<button class="btn ghost" data-act="thread-close" data-id="' + root.id + '">Collapse</button>')}
-    ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}
+    ${title ? `<div class="ttitle">${esc(title)}</div>` : ''}${docCtx(t, root)}
     <div class="md">${md(root.body)}</div>${artChips(t, root)}
     <div class="replies">${replies.map((c) => `
       <div class="comment ${c.author === 'claude' ? 'claude' : ''} ${c.error ? 'err' : ''} ${c.system ? 'system' : ''}" id="c-${c.id}">
@@ -800,6 +848,7 @@ function renderMain() {
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
     ${t.status === 'done' ? lessonsPanel(t) : ''}
+    ${questionsPanel(t)}
     ${t.todo && t.claude ? planPanel(t) : ''}
     ${!t.from ? subTodoPanel(t, kids) : ''}
     <nav class="tabs">
@@ -1034,7 +1083,8 @@ const actionLabel = (id) => { const a = (state.actions || []).find((x) => x.id =
 function renderQuick() {
   const box = $('#quick'); if (!box) return;
   box.innerHTML = newActions().map((a) => `<button class="qa" data-act="run-action" data-aid="${a.id}" title="${esc(a.title)}${a.ask ? ' — asks for details first' : ''}">${esc(a.icon)} ${esc(a.title)}</button>`).join('')
-    + `<button class="qa more" data-act="actions" title="All actions (A)">⚡ <kbd>A</kbd></button>`;
+    + `<button class="qa more" data-act="actions" title="All actions (A)">⚡ <kbd>A</kbd></button>`
+    + (totalOpenQs() ? `<button class="qa qbtn" data-act="q-inbox" title="Answer open questions (Q)">? ${totalOpenQs()} open question${totalOpenQs() === 1 ? '' : 's'} <kbd>Q</kbd></button>` : '');
 }
 function taskActionsRow(t) {
   const list = taskActions();
@@ -1149,6 +1199,77 @@ function openActionManager(editId = null) {
   f.title.focus();
 }
 
+// ---------- open questions ----------
+// Claude lists open questions in each plan ("- [ ] **[?]** …"). You answer them inline — one click for
+// suggested options — from the TODO, from its parent or sub-TODOs, or from the Q inbox.
+const familyOf = (t) => { const root = rootOf(state.tasks.find((x) => x.id === t.id) || t); return [root, ...kidsOf(root.id)]; };
+const openQs = (t) => (t.questions || []).filter((q) => !q.answered);
+function questionItem(task, q, { label = false } = {}) {
+  const key = `q:${task.id}:${q.line}`;
+  const data = `data-task="${task.id}" data-line="${q.line}" data-raw="${esc(q.raw)}"`;
+  return `<div class="qitem" ${data}>
+    <div class="qtext"><span class="qmark">?</span><span>${inlineMd(q.text)}</span>
+      ${label ? `<a class="qfrom" href="#/t/${task.id}" title="${esc(task.title)}">#${task.id} ${esc(task.title)}</a>` : ''}</div>
+    <div class="qanswer">${q.options.map((o) => `<button class="btn qopt" data-act="q-answer" data-answer="${esc(o)}" ${data}>${esc(o)}</button>`).join('')}
+      <input class="qin" data-key="${key}" ${data} placeholder="${q.options.length ? 'Or type an answer…' : 'Type an answer…'}  ↵" autocomplete="off">
+      ${micBtn(`input.qin[data-key="${key}"]`, key)}
+      <button class="btn primary" data-act="q-answer" ${data}>Answer</button></div></div>`;
+}
+// Every unanswered question in this TODO's family (its top-level TODO and all sub-TODOs), this TODO's first.
+function questionsPanel(t) {
+  const fam = familyOf(t).map((x) => (x.id === t.id ? t : x));
+  const mine = openQs(t).map((q) => [t, q]);
+  const others = fam.filter((x) => x.id !== t.id).flatMap((x) => openQs(x).map((q) => [x, q]));
+  if (!mine.length && !others.length) return '';
+  const where = fam.length > 1 ? (t.from ? ' · with its parent and sibling sub-TODOs' : ' · with its sub-TODOs') : '';
+  return `<div class="questions"><div class="qhead"><b>Open questions</b><span class="me-chip">${mine.length + others.length}</span><span class="muted">${where}</span></div>
+    ${mine.map(([x, q]) => questionItem(x, q)).join('')}
+    ${others.length ? `${mine.length ? '<div class="qsep muted">From related TODOs</div>' : ''}${others.map(([x, q]) => questionItem(x, q, { label: true })).join('')}` : ''}</div>`;
+}
+async function answerQ(el, answer) {
+  const { task, line, raw } = el.dataset;
+  const input = document.querySelector(`input.qin[data-key="q:${task}:${line}"]`);
+  const a = (answer ?? input?.value ?? '').trim();
+  if (!a) { input?.focus(); return toast('Type an answer'); }
+  stopVoice();
+  try {
+    const t = await api(`/api/tasks/${task}/questions/answer`, { method: 'POST', body: { line: Number(line), raw, answer: a } });
+    delete state.drafts[`${state.task?.id}:q:${task}:${line}`]; if (input) input.value = '';
+    toast(t.claude ? 'Answered — Claude is picking it up' : 'Answered');
+    if (state.task?.id === t.id) state.task = t;
+    else if (state.task) state.task = await api(`/api/tasks/${state.task.id}`);
+    state.tasks = await api('/api/tasks');
+    renderList(); if (state.task) renderMain();
+    if (document.querySelector('.overlay .qinbox')) openQuestionInbox();
+  } catch (e) { toast(e.message); }
+}
+// Q: every open question on your list, grouped by top-level TODO.
+function openQuestionInbox() {
+  const focusKey = document.activeElement?.matches?.('input.qin') ? document.activeElement.dataset.key : null;
+  const groups = taskGroupsAll().map((g) => ({ g, items: [g.root, ...g.kids].flatMap((x) => openQs(x).map((q) => [x, q])) })).filter((x) => x.items.length);
+  const n = groups.reduce((a, x) => a + x.items.length, 0);
+  const o = openOverlay(`<div class="form qinbox"><strong>Open questions <span class="muted" style="font-weight:400">${n ? `${n} across ${groups.length} TODO${groups.length === 1 ? '' : 's'}` : ''}</span></strong>
+    ${n ? groups.map(({ g, items }) => `<div class="qgroup"><a class="qgroup-h" href="#/t/${g.root.id}">${dot(g.root.status)}<span class="id">#${g.root.id}</span> ${esc(g.root.title)}${g.kids.length ? ` <span class="muted">+ ${g.kids.length} sub-TODO${g.kids.length === 1 ? '' : 's'}</span>` : ''}</a>
+      ${items.map(([x, q]) => questionItem(x, q, { label: x.id !== g.root.id })).join('')}</div>`).join('') : '<div class="empty">No open questions. 🎉</div>'}
+    <div class="bar muted" style="font-size:12px">Answers go into each plan right away; Claude picks them up and carries on.<span class="spacer"></span><button class="btn" data-x="close">Close</button></div></div>`);
+  o.classList.add('wide');
+  o.addEventListener('click', (e) => { if (e.target.closest('[data-x=close]')) closeOverlay(); if (e.target.closest('.qgroup-h, .qfrom')) closeOverlay(); });
+  o.addEventListener('keydown', (e) => { if (e.key === 'Escape') { stopVoice(); closeOverlay(); } });
+  (focusKey && o.querySelector(`input.qin[data-key="${focusKey}"]`) || o.querySelector('input.qin'))?.focus();
+}
+// All task groups regardless of the sidebar filters.
+function taskGroupsAll() {
+  const byId = new Map(state.tasks.map((t) => [t.id, t]));
+  const groups = new Map();
+  for (const t of state.tasks) {
+    const r = rootOf(t, byId);
+    if (!groups.has(r.id)) groups.set(r.id, { root: r, kids: [] });
+    if (r !== t) groups.get(r.id).kids.push(t);
+  }
+  return [...groups.values()].filter((g) => g.root.status !== 'done' || g.kids.some((k) => k.status !== 'done'));
+}
+const totalOpenQs = () => state.tasks.reduce((n, t) => n + openQs(t).length, 0);
+
 // ---------- action plan (TODOs) ----------
 // The plan is a Markdown checklist (action-plan.md). Each step is tagged [Me], [Claude], [Waiting] or
 // [Claude ✓]; indented lines under a step are its details; "→ @@ Title" links it to a thread.
@@ -1163,6 +1284,13 @@ function parsePlan(text) {
     const m = STEP_RE.exec(lines[i]);
     if (!m) { prose.push(lines[i]); continue; }
     flush();
+    if (/^\*{0,2}\[\?\]\*{0,2}/.test(m[3])) {
+      const done = m[2] !== ' ';
+      let q = m[3].replace(/^\*{0,2}\[\?\]\*{0,2}\s*/, ''), answer = null;
+      q = q.replace(/\s*[—–-]+\s*answer:\s*(.+)$/i, (_, a) => { answer = a; return ''; }).replace(/\s*[—–-]+\s*options:.*$/i, '');
+      blocks.push({ question: { text: q, done: done || answer != null, answer } });
+      continue;
+    }
     const indent = m[1].length;
     // Details: the indented, non-step lines right under the step (blank lines inside them allowed).
     const details = [];
@@ -1242,16 +1370,19 @@ function planPanel(t) {
   }
   const blocks = parsePlan(t.plan);
   const steps = blocks.filter((b) => b.step).map((b) => b.step);
+  const qn = openQs(t).length;
   const done = steps.filter((x) => x.done).length;
   const mine = steps.filter((x) => x.tag === 'me' && !x.done).length;
   const waiting = steps.filter((x) => x.tag === 'waiting' && !x.done).length;
   const open = localStorage.getItem('duet.planOpen') !== '0';
   return `<details class="plan" ${open ? 'open' : ''} data-plan>
-    <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}${waiting ? `<span class="wait-chip">${waiting} waiting</span>` : ''}
+    <summary><b>Action plan</b>${steps.length ? `<span class="muted">${done}/${steps.length} done</span>` : ''}${mine ? `<span class="me-chip">${mine} for you</span>` : ''}${waiting ? `<span class="wait-chip">${waiting} waiting</span>` : ''}${qn ? `<span class="q-chip">${qn} question${qn === 1 ? '' : 's'}</span>` : ''}
       ${busy ? `<span class="waiting"><span class="spin"></span>${esc(/plan/i.test(t.agent.activity) ? t.agent.activity : 'Claude is on it…')}</span>`
         : planUpdated(t)}
       <span class="spacer"></span><a class="btn ghost" href="${artHref(t.id, 'action-plan.md')}">Edit</a>${btn}</summary>
-    <div class="plan-body">${blocks.map((b) => b.md ? `<div class="md">${md(b.md)}</div>` : stepRow(t, b.step)).join('')}</div>
+    <div class="plan-body">${blocks.map((b) => b.md ? `<div class="md">${md(b.md)}</div>`
+      : b.question ? `<div class="pstep pq ${b.question.done ? 'done' : ''}"><span class="qmark">?</span><span class="ptext">${inlineMd(b.question.text)}${b.question.answer ? ` <span class="qans">→ ${esc(b.question.answer)}</span>` : b.question.done ? '' : ' <span class="muted">— answer it above</span>'}</span></div>`
+      : stepRow(t, b.step)).join('')}</div>
     ${steps.length ? '<div class="plan-hint muted">Tick your steps and Claude carries on · click a step for its details · ▶ Do it / 🔓 Ready hand a step to Claude</div>' : ''}</details>`;
 }
 function findStep(line) {
@@ -1331,6 +1462,95 @@ function renderArtifactBody(t, a) {
   return `<pre class="art-pre">${esc(a.content)}</pre>`;
 }
 
+// ---------- comments on documents ----------
+// Text artifacts are split into sections at Markdown headings. Each section has a 💬 button; selecting text
+// offers "Comment on this". Comments become threads (tagged with the file, section and passage), shown under
+// their section here and in the main thread; Claude answers, or edits the file when asked to.
+function docSections(a) {
+  const ext = extOf(a.name);
+  if (!(ext === 'md' || ext === 'markdown')) return null;
+  const out = [];
+  let cur = { anchor: '', lines: [] }, fence = false;
+  for (const l of a.content.split('\n')) {
+    if (/^\s*(```|~~~)/.test(l)) fence = !fence;
+    const h = !fence && /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(l);
+    if (h) { if (cur.lines.join('').trim() || cur.anchor) out.push(cur); cur = { anchor: h[1].replace(/[*_`]/g, '').trim(), lines: [] }; }
+    cur.lines.push(l);
+  }
+  if (cur.lines.join('').trim() || cur.anchor) out.push(cur);
+  return out.map((x) => ({ anchor: x.anchor, src: x.lines.join('\n') }));
+}
+const docThreads = (t, name) => threadsOf(t).filter((th) => th.root.doc === name);
+function docComposer(t, name, target) {
+  const key = `doc:${name}:${target.anchor}`;
+  return `<div class="doc-compose">
+    ${target.quote ? `<blockquote class="doc-quote">${esc(target.quote)}</blockquote>` : ''}
+    ${composer(key, t.claude ? `Comment on ${target.quote ? 'this passage' : target.anchor ? `“${target.anchor}”` : 'the whole document'} — ask a question or say what to change…` : 'Add a note on this…', true)}</div>`;
+}
+function docThreadList(t, ths) {
+  return ths.map((th) => threadCard(t, th)).join('');
+}
+function renderDocBody(t, a) {
+  const secs = docSections(a);
+  const ths = docThreads(t, a.name);
+  const target = state.docTarget?.name === a.name ? state.docTarget : null;
+  const anchors = new Set((secs || []).map((x) => x.anchor));
+  const whole = ths.filter((th) => !th.root.anchor || !anchors.has(th.root.anchor));
+  const bar = `<div class="doc-bar"><span class="muted">${ths.length ? `💬 ${ths.length} comment thread${ths.length === 1 ? '' : 's'} on this document` : 'Select text, or use 💬 on a section, to comment.'}</span><span class="spacer"></span>
+    <button class="btn ghost" data-act="doc-c" data-anchor="">💬 Comment on the whole document${whole.length ? ` · ${whole.length}` : ''}</button></div>
+    ${target && target.anchor === '' && !target.quote || (whole.length && state.docOpenAnchor === '') ? `<div class="doc-threads">${docThreadList(t, whole)}${target && target.anchor === '' ? docComposer(t, a.name, target) : ''}</div>` : ''}`;
+  if (!secs) {
+    // Plain text and other files: whole-document comments, plus passage comments on text.
+    return `${bar}<div class="art-view doc-sec" data-anchor="">${renderArtifactBody(t, a)}</div>
+      ${target && target.quote ? `<div class="doc-threads">${docComposer(t, a.name, target)}</div>` : ''}`;
+  }
+  return `${bar}<div class="art-view doc">${secs.map((sec) => {
+    const mine = ths.filter((th) => th.root.anchor === sec.anchor && sec.anchor);
+    const open = state.docOpenAnchor === sec.anchor && sec.anchor;
+    const composing = target && target.anchor === sec.anchor && (sec.anchor || target.quote);
+    return `<div class="doc-sec ${open || composing ? 'active' : ''}" data-anchor="${esc(sec.anchor)}">
+      ${sec.anchor ? `<button class="sec-c ${mine.length ? 'has' : ''}" data-act="doc-c" data-anchor="${esc(sec.anchor)}" title="${mine.length ? 'Show comments on this section' : 'Comment on this section'}">💬${mine.length ? ` ${mine.length}` : ''}</button>` : ''}
+      <div class="md art-md">${md(sec.src)}</div>
+      ${open || composing ? `<div class="doc-threads">${docThreadList(t, mine)}${composing ? docComposer(t, a.name, target) : `<button class="btn ghost" data-act="doc-new" data-anchor="${esc(sec.anchor)}">+ New comment on this section</button>`}</div>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+// Floating "Comment on this" button for a text selection inside a document.
+document.addEventListener('mouseup', (e) => {
+  setTimeout(() => {
+    document.getElementById('selc')?.remove();
+    const sel = getSelection();
+    const text = sel.toString().trim();
+    if (!text || !state.task || !state.art) return;
+    const sec = sel.anchorNode?.parentElement?.closest('.doc-sec');
+    // A selection that spills past its section (e.g. a triple-click) still belongs to where it started.
+    if (!sec || !sel.focusNode?.parentElement?.closest('.doc-sec, .art-view')) return;
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    const btn = Object.assign(document.createElement('button'), { id: 'selc', className: 'btn primary selc', textContent: '💬 Comment on this' });
+    btn.style.top = `${r.bottom + 6}px`; btn.style.left = `${Math.max(8, r.left)}px`;
+    btn.onmousedown = (ev) => ev.preventDefault();
+    btn.onclick = () => {
+      btn.remove();
+      saveDrafts();
+      state.docTarget = { name: state.art.name, anchor: sec.dataset.anchor, quote: text.replace(/\s+/g, ' ').slice(0, 600) };
+      state.docOpenAnchor = sec.dataset.anchor;
+      renderMain();
+      document.querySelector(`.composer textarea[data-key="${CSS.escape(`doc:${state.art.name}:${sec.dataset.anchor}`)}"]`)?.focus();
+    };
+    document.body.append(btn);
+  }, 0);
+});
+function docOpen(anchor, compose) {
+  saveDrafts();
+  const name = state.art.name;
+  const has = docThreads(state.task, name).some((th) => (th.root.anchor || '') === anchor);
+  if (!compose && state.docOpenAnchor === anchor && !state.docTarget) { state.docOpenAnchor = null; return renderMain(); }
+  state.docOpenAnchor = anchor;
+  state.docTarget = compose || !has ? { name, anchor, quote: null } : null;
+  renderMain();
+  if (state.docTarget) document.querySelector(`.composer textarea[data-key="${CSS.escape(`doc:${name}:${anchor}`)}"]`)?.focus();
+}
+
 function renderArtifact(t) {
   const a = state.art;
   const back = `<a class="btn ghost" href="#/t/${t.id}/artifacts">← All artifacts</a>`;
@@ -1344,7 +1564,7 @@ function renderArtifact(t) {
          <button class="btn" data-act="art-copy-path">Copy path</button>
          <button class="btn ghost" data-act="art-delete" title="Delete this artifact">Delete</button>`}</div>
     ${editing ? `<textarea id="artEdit" class="art-edit" spellcheck="false">${esc(state.artEdit.value)}</textarea>`
-      : `<div class="art-view">${renderArtifactBody(t, a)}</div>`}
+      : a.text ? renderDocBody(t, a) : `<div class="art-view">${renderArtifactBody(t, a)}</div>`}
     ${touched.length ? `<div class="muted art-history">Changed by Claude in: ${touched.map((c) => `<a href="#/t/${t.id}/c/${c.id}">${ago(c.created)}</a>`).join(', ')}</div>` : ''}`;
 }
 
@@ -1390,17 +1610,17 @@ function composer(key, placeholder, inline = false) {
     <div class="bar">${avatar(state.meta.user)}<span>${esc(state.meta.user)}</span><span class="spacer"></span>
       ${micBtn(`.composer textarea[data-key="${key}"]`, key)}
       ${inline ? '<button class="btn ghost" data-act="cancel-reply">Cancel</button>' : ''}
-      <button class="btn primary" data-act="post" data-key="${key}">${inline ? 'Reply' : state.task?.claude ? 'Send' : 'Comment'}</button></div></div>`;
+      <button class="btn primary" data-act="post" data-key="${key}">${key.startsWith('doc:') ? 'Comment' : inline ? 'Reply' : state.task?.claude ? 'Send' : 'Comment'}</button></div></div>`;
 }
 let focusedKey = null, caret = null;
 function saveDrafts() {
-  document.querySelectorAll('.composer textarea').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
+  document.querySelectorAll('.composer textarea, input.qin').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
   const a = document.activeElement;
-  focusedKey = a?.matches?.('.composer textarea') ? a.dataset.key : null;
+  focusedKey = a?.matches?.('.composer textarea, input.qin') ? a.dataset.key : null;
   caret = focusedKey ? a.selectionStart : null;
 }
 function restoreDrafts() {
-  document.querySelectorAll('.composer textarea').forEach((ta) => {
+  document.querySelectorAll('.composer textarea, input.qin').forEach((ta) => {
     ta.value = state.drafts[`${state.task.id}:${ta.dataset.key}`] || '';
     if (ta.dataset.key === focusedKey) { ta.focus(); ta.selectionStart = ta.selectionEnd = caret ?? ta.value.length; }
   });
@@ -1412,8 +1632,10 @@ async function post(key) {
   const body = ta.value.trim();
   if (!body) return ta.focus();
   const parent = key.startsWith('reply:') ? key.slice(6) : undefined;
+  const doc = key.startsWith('doc:') ? state.docTarget : null;
   try {
-    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent } });
+    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent, ...(doc ? { doc: doc.name, anchor: doc.anchor, quote: doc.quote } : {}) } });
+    if (doc) state.docTarget = null;
     ta.value = ''; delete state.drafts[`${state.task.id}:${key}`];
     focusedKey = null;
     const newest = state.task.comments.at(-1);
@@ -1433,8 +1655,13 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   if (b.classList.contains('chip')) { state.statusFilter = b.dataset.f; return renderList(); }
   const act = b.dataset.act;
+  if (act === 'q-answer') { e.preventDefault(); return answerQ(b, b.dataset.answer); }
+  if (act === 'q-inbox') return openQuestionInbox();
   if (act === 'toggle-kids') { e.preventDefault(); e.stopPropagation(); return toggleKids(b.dataset.id); }
   if (act === 'post') { stopVoice(); return post(b.dataset.key); }
+  if (act === 'cancel-reply' && b.closest('.composer').dataset.key.startsWith('doc:')) { const k = b.closest('.composer').dataset.key; delete state.drafts[`${state.task.id}:${k}`]; state.docTarget = null; return renderMain(); }
+  if (act === 'doc-c') return docOpen(b.dataset.anchor, false);
+  if (act === 'doc-new') return docOpen(b.dataset.anchor, true);
   if (act === 'cancel-reply') { const id = b.closest('.composer').dataset.key.slice(6); state.drafts[`${state.task.id}:reply:${id}`] = ''; const ta = b.closest('.composer').querySelector('textarea'); ta.value = ''; return closeThread(id); }
   if (act === 'thread-close') return closeThread(b.dataset.id);
   if (act === 'threads-open') { saveDrafts(); threadsOf(state.task).forEach((th) => state.openThreads.add(th.root.id)); return renderMain(); }
@@ -1535,6 +1762,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'artEdit' && e.key === 'Escape' && state.artEdit.value === state.art?.content) { state.artEdit = null; renderMain(); }
   if (e.target.id === 'title' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
   if (e.target.id === 'title' && e.key === 'Escape') { e.target.textContent = state.task.title; e.target.blur(); }
+  if (e.target.matches('input.qin') && e.key === 'Enter') { e.preventDefault(); return answerQ(e.target); }
   if (e.target.matches('.composer textarea[data-key^="step:"]')) {
     // ⌘↵ in a step's box does the step's main button; Esc closes the step.
     const line = e.target.dataset.key.slice(5);
@@ -1544,6 +1772,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.target.matches('.composer textarea') && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); stopVoice(); post(e.target.dataset.key); }
   if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('reply:')) closeThread(e.target.dataset.key.slice(6));
+  if (e.target.matches('.composer textarea') && e.key === 'Escape' && e.target.dataset.key.startsWith('doc:')) { state.docTarget = null; renderMain(); }
 });
 $('#search').addEventListener('input', (e) => { state.filter = e.target.value; renderList(); });
 
@@ -1639,6 +1868,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'v' && VOICE_OK && state.section !== 'schedules') { e.preventDefault(); return openNew(true); }
   if (e.key === 'n') { e.preventDefault(); if (state.section === 'schedules') location.hash = '#/s/new'; else openNew(); }
   if (e.key === 'p' && !e.shiftKey) { e.preventDefault(); location.hash = '#/p'; }
+  if (e.key === 'q') { e.preventDefault(); return openQuestionInbox(); }
   if (e.key === 'c' && state.task) { e.preventDefault(); const ta = document.querySelector('.composer textarea[data-key="root"]'); ta.scrollIntoView({ block: 'center' }); ta.focus(); }
   if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
   if (e.key === 'j' || e.key === 'k') {

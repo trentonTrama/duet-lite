@@ -149,6 +149,23 @@ They become **sub-TODOs** of the TODO they came from. You can add your own with 
 - **Browser:** uses the browser's speech recognition (Chrome, Edge, Safari) and asks for the microphone.
   Firefox has none, so the button is hidden there.
 
+## Open questions
+
+Claude lists what it needs from you at the end of each plan: `- [ ] **[?]** What's the budget? — options: $10k | $15k`.
+It asks only what blocks or changes the plan, one thing per question. Where there are obvious choices, it
+offers them as options.
+- **Answer inline.** Click an option, or type and press ↵ (there's a mic too). The answer goes into the plan at
+  once (`— answer: $15k`). Claude then updates the plan and does what the answer unblocks.
+- **Answers are batched.** Answers you give while Claude is busy, or in quick succession, reach it together
+  in one message.
+- **Across parent and sub-TODOs.** A TODO's **Open questions** panel lists every unanswered question in its
+  family (the top-level TODO and all its sub-TODOs). This TODO's come first, then the others, labeled with
+  where they're from. Answer any of them from there.
+- **Everywhere at once.** Press **Q**, or the "? N open questions" button in the sidebar, for an inbox of every
+  open question, grouped by top-level TODO. The **Questions** filter shows just the TODOs that have some. Rows
+  show `? 2`, and a folded parent shows its sub-TODOs' total.
+- Older plans with a plain "Open questions" list work too.
+
 ## Threads
 
 A TODO's conversation is a list of **threads**, one per thing to talk through.
@@ -199,6 +216,18 @@ The **Scheduled** tab in the sidebar runs a prompt for you automatically.
 
 Stored as files: `data/schedules/0001-morning-digest/schedule.md` (settings in frontmatter, the prompt as the
 body) and `runs.jsonl` (one line per run). Editing `schedule.md` by hand takes effect on the next tick.
+
+## Commenting on documents
+
+Open a text artifact (a Markdown doc, a draft, notes) to comment on it, or on part of it:
+- **On a passage.** Select text and click **💬 Comment on this**. The passage is quoted with your comment.
+- **On a section.** Each heading's section has a 💬 button in the margin. It shows a count once the section
+  has comments; click it to see them and add another.
+- **On the whole document.** Use the button above the document.
+- **Where comments go.** Each comment becomes a thread tagged with the file, section and quote. It shows under
+  its section in the document and in the TODO's thread ("📝 proposal.md › Budget").
+- **What Claude does.** Claude answers in the same thread. If you asked for a change ("budget went up to 15k"),
+  it edits the file directly and says what it changed, and the document updates in place.
 
 ## Artifacts and links
 
@@ -255,7 +284,7 @@ You can edit, grep, or git-commit these files. The UI refreshes live when they c
 
 ## Keys
 
-`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `/` filter · `⌘↵` send · `#12` links task 12
+`⌘K` jump to task · `N` new task · `J`/`K` next/prev · `C` comment · `Q` open questions · `/` filter · `⌘↵` send · `#12` links task 12
 
 ## Config (env vars)
 
