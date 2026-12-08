@@ -984,7 +984,8 @@ function renderMain() {
       ${t.meeting ? `<a class="btn ghost" href="${calHref()}" title="Back to the calendar">‹</a>` : `<span class="id">#${t.id}</span>`}
       <h1 contenteditable="plaintext-only" spellcheck="false" id="title">${esc(t.title)}</h1>${t.titlePending ? '<span class="muted" style="font-size:12px">Claude is naming it…</span>' : ''}
       <button class="btn ghost" data-act="mark-unread" title="Mark unread">Mark unread</button>
-      ${t.meeting ? '' : `<select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>`}
+      ${t.meeting ? '' : `<select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
+      <button class="btn ghost" data-act="task-delete" title="Delete this TODO">Delete</button>`}
     </div>
     <div class="meta">${t.meeting ? '<span>📅 Meeting</span>' : `<select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>`}${t.fromMeeting ? `<a href="#/t/${t.fromMeeting}" style="color:var(--accent)">📅 from ${esc((state.meetingTasks || []).find((x) => x.id === t.fromMeeting)?.title || 'a meeting')}</a>` : ''}${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
@@ -2129,6 +2130,12 @@ document.addEventListener('click', async (e) => {
     await api(`/api/tasks/${state.task.id}/fresh`, { method: 'POST' }); toast('Writing handoff…');
   }
   if (act === 'stop') { await api(`/api/tasks/${state.task.id}/stop`, { method: 'POST' }); toast('Stopping Claude…'); }
+  if (act === 'task-delete') {
+    const t = state.task, kids = kidsOf(t.id).length;
+    const msg = `Delete #${t.id} "${t.title}"?${t.agent.running ? '\n\nClaude is working on it and will be stopped.' : ''}${kids ? `\n\nIts ${kids} sub-TODO${kids === 1 ? '' : 's'} stay and become top-level TODOs.` : ''}\n\nIt moves to data/trash/tasks/, so you can restore it by moving the folder back.`;
+    if (!confirm(msg)) return;
+    try { await api(`/api/tasks/${t.id}`, { method: 'DELETE' }); toast(`Deleted #${t.id}`); location.hash = '#/'; } catch (err) { toast(err.message); }
+  }
   if (act === 'link') {
     const url = `${location.origin}/#/t/${state.task.id}/c/${b.dataset.cid}`;
     try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy link', url); }

@@ -1018,8 +1018,9 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
   if (projectId && !String(cwd || '').trim()) { try { projectCwd = (await readProjectMeta(await findProjectDir(projectId))).meta.cwd || null; } catch { /* none */ } }
   const workdir = path.resolve((cwd || '').trim().replace(/^~(?=$|\/)/, os.homedir()) || projectCwd || DEFAULT_CWD);
   if (claude && !fs.existsSync(workdir)) throw httpError(400, `working directory does not exist: ${workdir}`);
-  const dirs = await taskDirs();
-  const next = dirs.reduce((max, d) => Math.max(max, parseInt(d, 10) || 0), 0) + 1;
+  // Trashed TODOs keep their numbers, so links to a deleted #id never point at a new TODO.
+  const trashed = await fsp.readdir(TRASH_TASKS).catch(() => []);
+  const next = [...await taskDirs(), ...trashed].reduce((max, d) => Math.max(max, parseInt(d, 10) || 0), 0) + 1;
   const id = String(next);
   const dir = path.join(TASKS, `${id.padStart(4, '0')}-${slugify(title)}`);
   await fsp.mkdir(path.join(dir, 'comments'), { recursive: true });
@@ -1785,6 +1786,25 @@ function stopRun(taskId) {
   return true;
 }
 
+// Deleting a TODO moves its folder to data/trash/tasks/ (restore by moving it back into data/tasks/).
+// Claude is stopped first so a finishing run can't write into it. Its sub-TODOs stay and become top-level.
+const TRASH_TASKS = path.join(DATA, 'trash', 'tasks');
+async function deleteTask(ref) {
+  const dir = await findTaskDir(ref);
+  if (!dir) throw httpError(404, 'task not found');
+  const { meta } = parseDoc(await fsp.readFile(path.join(dir, 'task.md'), 'utf8'));
+  if (meta.meeting) throw httpError(400, "a meeting's conversation can't be deleted");
+  const id = meta.id || String(parseInt(path.basename(dir), 10));
+  if (stopRun(id)) {
+    for (let i = 0; i < 50 && runs.has(id); i++) await new Promise((r) => setTimeout(r, 100));
+  }
+  for (const t of await listTasks()) if (t.from === id) await writeTaskMeta(path.join(DATA, t.dir), (m) => { delete m.from; });
+  await fsp.mkdir(TRASH_TASKS, { recursive: true });
+  await fsp.rename(dir, path.join(TRASH_TASKS, `${path.basename(dir)}-${Date.now()}`));
+  lastEnv.delete(id);
+  broadcast();
+}
+
 // ---------- scheduled tasks ----------
 // data/schedules/<0001-slug>/schedule.md  frontmatter (cron, target, …) + the prompt as body
 // data/schedules/<0001-slug>/runs.jsonl   one line per run: when, how it was triggered, what it created
@@ -2430,6 +2450,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, await readTask(dir));
       }
       if (req.method === 'PATCH') return send(res, 200, await updateTask(m[1], await readBody(req)));
+      if (req.method === 'DELETE') { await deleteTask(m[1]); return send(res, 200, { deleted: true }); }
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);

@@ -187,6 +187,14 @@ conversation and schedule. Both are added to the system prompt, so a change appl
 - Lessons are pinned at the top of a done TODO. **Ask Claude for lessons learned** runs it later if you skipped it.
 - Each lesson lives in that TODO's artifacts; the ones that apply beyond it are also saved to [memory](#context-and-memory).
 
+## Deleting a TODO
+
+- **Delete** next to a TODO's status removes one you don't want, such as one Claude generated.
+- If Claude is working on it, the run is stopped first. Its sub-TODOs stay and become top-level TODOs.
+- The folder moves to `data/trash/tasks/`; move it back into `data/tasks/` (dropping the timestamp suffix) to restore it.
+  Its number isn't reused, so links to it never point at a different TODO.
+- A meeting's conversation can't be deleted.
+
 ## Actions (one-click prompts)
 
 Buttons for things you do often, like "After a meeting":
