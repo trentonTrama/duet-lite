@@ -784,7 +784,7 @@ async function readComments(dir) {
       title: meta.title || null, // thread title, when Claude split a reply into threads
       // A comment on an artifact: which file, which section (heading; "" = whole document), what passage.
       doc: meta.doc || null,
-      anchor: meta.doc ? meta.anchor || '' : null, item: meta.item === 'true',
+      anchor: meta.doc ? meta.anchor || '' : null, item: meta.item === 'true', note: meta.note === 'true',
       quote: meta.quote || null,
       author: meta.author || 'unknown',
       created: meta.created || null,
@@ -1240,7 +1240,7 @@ async function planStep(id, { line, text, done, go, note = '', thread }) {
 }
 
 // prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
-async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote, item }) {
+async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote, item, claude }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
@@ -1269,9 +1269,11 @@ async function addComment(id, { body, parent, author, schedule, prompt, doc, anc
     prompt ||= `Comment on the artifact \`${name}\`${a ? `, section "${a}"` : ' (the whole document)'}${q ? `, about this passage:\n\n> ${q}\n` : ':\n'}\n${body.trim()}\n\n`
       + `If it asks for a change, edit \`${name}\` in your artifacts folder directly and say in a line or two what you changed. Otherwise answer it briefly. Don't split this reply into threads.`;
   }
+  // claude: false keeps it a plain note: saved in the thread, not sent to Claude.
+  if (claude === false) extra = { ...extra, note: 'true' };
   const cid = await writeComment(dir, { body, parent, author: who, extra });
   const { meta } = await readTaskMeta(dir);
-  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule, noSplit: !!doc || undefined });
+  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR && claude !== false) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule, noSplit: !!doc || undefined });
   return readTask(dir);
 }
 
@@ -1458,7 +1460,13 @@ async function buildPrompt(dir, task, job) {
     const has = (n) => task.artifacts.some((a) => a.name === n);
     // A revision needs only the meeting's basics; a new agenda gets the series history too.
     const brief = await meetingBrief(ev, { history: !(has(MEETING_DOCS.agenda) && job.instructions) });
-    return agendaPrompt(brief, ev, { instructions: job.instructions, hasAgenda: has(MEETING_DOCS.agenda), hasPrep: has(MEETING_DOCS.prep) });
+    const p = agendaPrompt(brief, ev, { instructions: job.instructions, hasAgenda: has(MEETING_DOCS.agenda), hasPrep: has(MEETING_DOCS.prep) });
+    // My notes on agenda items (comments I didn't send to Claude) inform any rework of the agenda.
+    const notes = task.comments.filter((c) => c.note).map((c) => {
+      const root = threadRoot(task.comments, c.id) || c;
+      return root.doc === MEETING_DOCS.agenda ? `- ${root.anchor ? `On "${root.anchor}"` : 'On the agenda'}: ${c.body.replace(/\s+/g, ' ').slice(0, 500)}` : null;
+    }).filter(Boolean);
+    return notes.length ? `${p}\n\nMy notes on agenda items (for context; I didn't ask you about them):\n${notes.join('\n')}` : p;
   }
   if (job.kind === 'plan' || (job.kind === 'start' && isTodo(task))) return todoPrompt(task, job.kind === 'plan' && !!task.session);
   if (job.kind === 'start') {
@@ -1469,7 +1477,11 @@ async function buildPrompt(dir, task, job) {
     const root = threadRoot(task.comments, job.parent);
     if (root) {
       const label = root.title ? `the thread "${root.title}"` : `the thread ${root.author} started with: "${plainSnippet(root.body).slice(0, 400)}"`;
-      prompt = `(This is a reply in ${label}. Answer in that thread only: no @@ thread lines.)\n\n${job.body}`;
+      // Notes in this thread were never sent to Claude: pass them along now.
+      const notes = task.comments.filter((c) => c.note && c.id !== job.commentId && threadRoot(task.comments, c.id)?.id === root.id)
+        .map((c) => `- ${c.body.replace(/\s+/g, ' ').slice(0, 800)}`);
+      const where = root.doc ? ` It's about \`${root.doc}\`${root.anchor ? `, ${root.item ? 'item' : 'section'} "${root.anchor}"` : ''}: if I ask for a change, edit that directly.` : '';
+      prompt = `(This is a reply in ${label}. Answer in that thread only: no @@ thread lines.${where})${notes.length ? `\n\nMy earlier notes in this thread (not sent to you before):\n${notes.join('\n')}` : ''}\n\n${job.body}`;
     }
   }
   if (!task.session) {
@@ -2214,7 +2226,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);
-      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item }));
+      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item, claude: b.claude === false ? false : undefined }));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
       const dir = await findTaskDir(m[1]);

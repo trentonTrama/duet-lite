@@ -124,6 +124,9 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
     for a change ("make this 15 minutes", "Raj should own this"). The thread shows under the item, with a count on its 💬,
     and in the main thread. Claude answers there, or edits only that item. Comments attach to the item's bold title: if an
     item is renamed or removed, its comments move to "other comments on the agenda".
+    The **Ask Claude** switch in the comment box decides who it's for: on, Claude answers or makes the change; off, it's a
+    plain note (marked "note") that Claude doesn't reply to. The switch remembers your last choice. Notes still reach
+    Claude later: when you ask it something in the same thread, and when it drafts or improves the agenda.
   - **💬 Comment** on a section or passage, like any document.
   - **✉ Draft a message to attendees** with the agenda in it (draft only), or **↻ Start over**.
   Prep reads the agenda and points out gaps. After the meeting, the summary says which agenda items were covered.

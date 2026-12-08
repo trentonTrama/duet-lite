@@ -444,6 +444,9 @@ h2.section .spacer { flex: 1; }
 .ag-c.fresh::after { content: ' •'; }
 .ag-c:hover { border-color: var(--accent); }
 .ag-hint { font-size: 12px; margin-top: 8px; }
+.ask-claude { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+.composer.note-mode { border-style: dashed; }
+.note-pill { font-size: 10.5px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
 .mtg-editor { width: 100%; box-sizing: border-box; min-height: 260px; font: 13px/1.5 var(--mono); padding: 10px; margin-top: 4px; }
 .agenda-improve { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .ag-row { display: flex; gap: 6px; align-items: center; }
@@ -857,7 +860,7 @@ function artChips(t, c) {
 }
 function msgHead(t, c, extra = '') {
   return `<div class="ch">${avatar(c.author)}<b>${authorName(c.author)}</b><a href="#/t/${t.id}/c/${c.id}" title="${esc(new Date(c.created).toLocaleString())}" style="color:inherit">${ago(c.created)}</a>
-    ${c.cost ? `<span class="cost">$${c.cost.toFixed(2)}</span>` : ''}${c.error ? '<span style="color:var(--s-blocked)">error</span>' : ''}${isNew(c) ? '<span class="new-pill">new</span>' : ''}
+    ${c.cost ? `<span class="cost">$${c.cost.toFixed(2)}</span>` : ''}${c.error ? '<span style="color:var(--s-blocked)">error</span>' : ''}${isNew(c) ? '<span class="new-pill">new</span>' : ''}${c.note ? '<span class="note-pill" title="A note: not sent to Claude">note</span>' : ''}
     <span class="spacer"></span>${extra}<span class="actions"><button class="btn ghost" data-act="link" data-cid="${c.id}">Copy link</button></span></div>`;
 }
 // inStep: shown inside a plan step, always open, without its own reply box (the step's box posts here).
@@ -876,7 +879,7 @@ function threadCard(t, { root, replies }, inStep = false) {
   const last = replies.at(-1);
   const fresh = all.filter(isNew).length;
   // Claude is answering in this thread when it's running and the newest message you sent is here.
-  const mine = t.comments.filter((c) => c.author === state.meta.user).at(-1);
+  const mine = t.comments.filter((c) => c.author === state.meta.user && !c.note).at(-1);
   const waiting = t.agent.running && mine && all.some((c) => c.id === mine.id) && all.at(-1).author === state.meta.user;
   const cls = `tcard ${open ? 'open' : ''} ${fresh ? 'has-new' : ''} ${root.author === 'claude' ? 'claude' : ''} ${root.error ? 'err' : ''} ${root.system ? 'system' : ''}`;
   if (!open) {
@@ -1747,13 +1750,37 @@ function envLine(env) {
   </div>`;
 }
 function composer(key, placeholder, inline = false) {
-  return `<div class="composer ${inline ? 'inline' : ''}" data-key="${key}">
-    <textarea placeholder="${esc(placeholder)}" data-key="${key}"></textarea>
+  const tg = hasClaudeToggle(key);
+  const ask = tg ? askClaudePref() : true;
+  const label = key.startsWith('doc:') ? 'Comment' : inline ? 'Reply' : state.task?.claude ? 'Send' : 'Comment';
+  return `<div class="composer ${inline ? 'inline' : ''} ${tg && !ask ? 'note-mode' : ''}" data-key="${key}" data-label="${label}" data-ph="${esc(placeholder)}">
+    <textarea placeholder="${esc(tg && !ask ? NOTE_PH : placeholder)}" data-key="${key}"></textarea>
     <div class="bar">${avatar(state.meta.user)}<span>${esc(state.meta.user)}</span><span class="spacer"></span>
+      ${tg ? `<label class="ask-claude" title="On: Claude answers, or makes the change you ask for. Off: a note for the record; Claude doesn't reply (it sees the note if you ask it something in this thread later)."><input type="checkbox" class="claude-tg" ${ask ? 'checked' : ''}> Ask Claude</label>` : ''}
       ${micBtn(`.composer textarea[data-key="${key}"]`, key)}
       ${inline ? '<button class="btn ghost" data-act="cancel-reply">Cancel</button>' : ''}
-      <button class="btn primary" data-act="post" data-key="${key}">${key.startsWith('doc:') ? 'Comment' : inline ? 'Reply' : state.task?.claude ? 'Send' : 'Comment'}</button></div></div>`;
+      <button class="btn primary" data-act="post" data-key="${key}">${tg && !ask ? 'Add note' : label}</button></div></div>`;
 }
+// Comments on agenda items (and replies in their threads) can go to Claude or stay a plain note.
+const NOTE_PH = 'Add a note on this item: saved here, Claude won\'t reply…';
+const askClaudePref = () => { try { return localStorage.getItem('duet.agendaAskClaude') !== '0'; } catch { return true; } };
+function hasClaudeToggle(key) {
+  const t = state.task;
+  if (!t?.claude) return false;
+  if (key.startsWith('doc:agenda.md:')) return true;
+  if (key.startsWith('reply:')) { const th = threadOf(t, key.slice(6)); return th?.root.doc === 'agenda.md'; }
+  return false;
+}
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('.claude-tg')) return;
+  const on = e.target.checked;
+  try { localStorage.setItem('duet.agendaAskClaude', on ? '1' : '0'); } catch {}
+  const c = e.target.closest('.composer');
+  c.classList.toggle('note-mode', !on);
+  $('button[data-act=post]', c).textContent = on ? c.dataset.label : 'Add note';
+  $('textarea', c).placeholder = on ? c.dataset.ph : NOTE_PH;
+  $('textarea', c).focus();
+});
 let focusedKey = null, caret = null;
 function saveDrafts() {
   document.querySelectorAll('.composer textarea, input.qin, input.agin').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
@@ -1775,8 +1802,10 @@ async function post(key) {
   if (!body) return ta.focus();
   const parent = key.startsWith('reply:') ? key.slice(6) : undefined;
   const doc = key.startsWith('doc:') ? state.docTarget : null;
+  const tg = ta.closest('.composer')?.querySelector('.claude-tg');
+  const claude = tg && !tg.checked ? false : undefined;
   try {
-    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent, ...(doc ? { doc: doc.name, anchor: doc.anchor, quote: doc.quote, item: doc.item || undefined } : {}) } });
+    state.task = await api(`/api/tasks/${state.task.id}/comments`, { method: 'POST', body: { body, parent, claude, ...(doc ? { doc: doc.name, anchor: doc.anchor, quote: doc.quote, item: doc.item || undefined } : {}) } });
     if (doc) state.docTarget = null;
     ta.value = ''; delete state.drafts[`${state.task.id}:${key}`];
     focusedKey = null;
