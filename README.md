@@ -134,10 +134,18 @@ For larger bodies of work (a renewal, a launch, a hire) that span many TODOs.
   earlier meetings in the series, who's who, talking points and questions, decisions needed, and what to read first.
   It uses the invite, the series history (earlier summaries and the TODOs you took from them), the project brief
   and context folder, and Slack, email, Jira and docs. It can draft an agenda or pre-read, as a draft only.
-- **After a meeting: 🎙 Pull transcript & summarize.** Claude finds the transcript in Zoom (or another recorder), saves it as
-  `transcript.md`, and writes `summary.md` (TL;DR, decisions, action items with owners, open questions, notes by topic).
-  Each action item that is yours becomes a TODO in the task list, marked "📅 from <meeting>". Claude can draft a recap
-  message, as a draft only. No recording? Use **Paste transcript or notes** and Claude works from what you paste.
+- **After a meeting: 🎙 Pull transcript & summarize.** Claude finds the transcript in Zoom (or another recorder) and saves
+  it untouched as `transcript-raw.md`. It then cleans it up with the bundled `clean-transcript` skill (VTT captions go
+  through its converter first) into `transcript.md`: speaker turns, no filler or stutters, obvious mis-hearings fixed,
+  unsure words marked `[?]`. From that it writes `summary.md` (TL;DR, decisions, action items with owners, open
+  questions, notes by topic). A subagent then reads the whole transcript against the summary and reports anything
+  missed, unsupported or misattributed, and Claude fixes the summary before taking TODOs from it. Each action item that
+  is yours becomes a TODO in the task list, marked "📅 from <meeting>". Claude can draft a recap message, as a draft
+  only. No recording? Use **Paste transcript or notes** (a pasted .vtt works too) and Claude works from what you paste.
+  **↻ Summarize again** reuses the saved original instead of pulling it again.
+- **Ask about this meeting.** Type a question on the meeting page, or pick one (decisions, what I committed to,
+  disagreements, what was left open). Claude answers in the meeting's conversation from the transcript, quoting the
+  lines with speaker and timestamp, and says so when the transcript doesn't settle it.
 - **Each meeting has a conversation.** Once you prepare or summarize a meeting, its page gets a thread like any TODO's,
   so you can ask follow-ups. Prep and summary show on the page, where you can open them to edit or comment.
   These conversations live under Calendar, not in the task list.

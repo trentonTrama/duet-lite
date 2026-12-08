@@ -288,7 +288,12 @@ const MEETINGS = path.join(DATA, 'meetings');
 fs.mkdirSync(MEETINGS, { recursive: true });
 const EVENTS_FILE = path.join(MEETINGS, 'events.json');
 const LINKS_FILE = path.join(MEETINGS, 'links.json');
-const MEETING_DOCS = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+// transcript.md is the cleaned transcript; transcript-raw.md is exactly what was pulled or pasted.
+const MEETING_DOCS = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md', rawTranscript: 'transcript-raw.md' };
+// The clean-transcript skill ships with duet-lite. Runs use it by path, since a task's working folder may be elsewhere.
+const CLEAN_SKILL_DIR = path.join(ROOT, '.claude', 'skills', 'clean-transcript');
+const CLEAN_SKILL = path.join(CLEAN_SKILL_DIR, 'SKILL.md');
+const VTT_TO_MD = path.join(CLEAN_SKILL_DIR, 'scripts', 'vtt-to-md.mjs');
 const MEETINGS_MODEL = process.env.DUET_MEETINGS_MODEL || '';
 const MEETINGS_AUTO_SYNC_MIN = Number(process.env.DUET_MEETINGS_AUTO_SYNC ?? 60);
 
@@ -413,7 +418,7 @@ async function getMeeting(id) {
     out.todos = tasks.filter((t) => t.fromMeeting === v.taskId).map((t) => ({ id: t.id, title: t.title, status: t.status, unread: t.unread }));
     const dir = await findTaskDir(v.taskId);
     if (dir) for (const [k, name] of Object.entries(MEETING_DOCS)) {
-      if (k === 'transcript') continue; // can be huge: opened as an artifact instead
+      if (k === 'transcript' || k === 'rawTranscript') continue; // can be huge: opened as an artifact instead
       const txt = await readArtifactText(dir, name);
       if (txt) out.text[k] = txt.slice(0, 200000);
     }
@@ -475,19 +480,30 @@ ${brief}
 
 Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand.`;
 }
-function debriefPrompt(brief, provided) {
+function debriefPrompt(brief, provided, saved) {
+  const T = MEETING_DOCS.transcript, RAW = MEETING_DOCS.rawTranscript;
   return `This meeting has happened. Help me follow up on it.
 
 ${brief}
-1. ${provided
-    ? `I saved the transcript or my notes as \`${MEETING_DOCS.transcript}\` in the artifacts folder. Work from that.`
+1. **Get the transcript.** ${provided
+    ? `I saved what I pasted, exactly as I pasted it, as \`${RAW}\` in the artifacts folder. Work from that.`
+    : saved ? `It was pulled before and saved as \`${RAW}\` in the artifacts folder. Work from that, unless my notes
+   below ask you to pull it again.`
     : `Find the transcript, recording or notes. Look in Zoom (cloud recordings, transcripts, AI summaries) and every
    other meeting recorder or notes tool you have (Google Meet or Drive transcripts, Notion meeting notes, Gong,
-   Otter, Fireflies, Granola, and so on). Match on date, time, title and attendees. Save the full transcript as
-   \`${MEETING_DOCS.transcript}\`, with speakers and timestamps when available. If there's only a summary or notes,
-   save that instead and say so at the top. If you find nothing, say so in one or two sentences, ask me to paste
-   my notes or the transcript, and stop here.`}
-2. Write \`${MEETING_DOCS.summary}\` (replace it if it exists):
+   Otter, Fireflies, Granola, and so on). Match on date, time, title and attendees. Prefer the full transcript
+   (a .vtt caption file is fine) over a summary. Save it exactly as you got it, unedited, as \`${RAW}\` in the
+   artifacts folder. If there's only a summary or notes, save that instead. If you find nothing, say so in one
+   or two sentences, ask me to paste my notes or the transcript, and stop here.`}
+2. **Clean it up** into \`${T}\` (replace it if it exists), and leave \`${RAW}\` as it is.
+   - If \`${RAW}\` is a transcript, follow the clean-transcript skill: read ${CLEAN_SKILL} first and do what it says.
+     For WebVTT captions (a "WEBVTT" header or "00:00:01.000 --> 00:00:04.000" timing lines), its converter is
+     \`node "${VTT_TO_MD}" "<artifacts folder>/${RAW}" --title "<meeting title>" -o "<artifacts folder>/${T}"\`,
+     then edit \`${T}\` in place as the skill says. For any other transcript format, apply the skill's editing
+     rules directly and use its output format. Use the attendee list above to fix names.
+   - If it's only notes or a recorder's summary, copy it to \`${T}\` with light tidying, and say at the top
+     that it's notes, not a full transcript.
+3. **Summarize.** Write \`${MEETING_DOCS.summary}\` from \`${T}\` (replace it if it exists):
    - **TL;DR**: two or three lines.
    - **Decisions**.
    - **Action items**: \`- [ ] Owner: item (due date)\`, one line each.
@@ -495,11 +511,35 @@ ${brief}
    - **Discussion**: brief notes by topic.
    - **Links mentioned**.
    - **Agenda coverage**: only if \`${MEETING_DOCS.agenda}\` exists. Which agenda items were covered, and which weren't.
-3. Add each action item that is mine as its own TODO (see "Adding TODOs" below), with the meeting context,
+4. **Have the summary checked.** Use a subagent (the Agent tool), so the check is done by fresh eyes and not by you.
+   Give it the full paths of \`${T}\`, \`${MEETING_DOCS.summary}\` and, if it exists, \`${MEETING_DOCS.agenda}\`,
+   and the attendee list. Ask it to read the whole transcript and report, without editing anything:
+   decisions, action items (with owner and due date), commitments, open questions, numbers, dates and links that the
+   summary misses; anything in the summary the transcript doesn't support, or attributes to the wrong person; and
+   agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
+   Then fix \`${MEETING_DOCS.summary}\` for every point you agree with after checking the transcript yourself. Don't
+   add a section about the review to the summary.
+5. Add each action item that is mine as its own TODO (see "Adding TODOs" below), with the meeting context,
    the due date and links. Other people's action items stay in the summary only.
-4. If a recap message is expected from me, draft it. Draft only: never send it.
+6. If a recap message is expected from me, draft it. Draft only: never send it.
 
-Reply briefly: the TL;DR, the TODOs you added (#id and title), and where any drafts are.`;
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
+you added (#id and title); where any drafts are; and any words in the transcript you marked [?] or speakers you
+couldn't name, so I can check them.`;
+}
+
+// Questions about a meeting: answered from its transcript and notes, with the lines that back the answer.
+function meetingAskPrompt(question) {
+  return `A question about this meeting:
+
+${question}
+
+Answer from what was said. Read \`${MEETING_DOCS.transcript}\` in the artifacts folder (the cleaned transcript), and check
+\`${MEETING_DOCS.rawTranscript}\` when exact wording matters. Also use \`${MEETING_DOCS.summary}\`, \`${MEETING_DOCS.agenda}\`
+and \`${MEETING_DOCS.prep}\` if they exist. Answer in a few sentences, then quote the lines that back it up, each with
+the speaker and timestamp. If the transcript doesn't settle it, say so plainly rather than guess. If there's no
+transcript yet, say so, answer from what you have (invite, prep, notes, earlier meetings in the series), and
+suggest "Pull transcript & summarize". Read only unless I ask for a change. Don't split this reply into threads.`;
 }
 
 const meetingMinutes = (ev) => Math.max(5, Math.round((Date.parse(ev.end) - Date.parse(ev.start)) / 60000));
@@ -569,7 +609,14 @@ async function ensureMeetingTask(id) {
   meetingTaskLocks.set(id, p);
   try { return await p; } finally { meetingTaskLocks.delete(id); }
 }
-async function meetingJob(id, kind, { transcript, notes, instructions } = {}) {
+async function meetingJob(id, kind, { transcript, notes, instructions, question } = {}) {
+  if (kind === 'ask') {
+    const q = String(question || '').trim().slice(0, 4000);
+    if (!q) throw httpError(400, 'question is required');
+    const taskId = await ensureMeetingTask(id);
+    await addComment(taskId, { body: q, prompt: meetingAskPrompt(q) });
+    return { taskId };
+  }
   const taskId = await ensureMeetingTask(id);
   const dir = await findTaskDir(taskId);
   if (kind === 'agenda') {
@@ -580,10 +627,12 @@ async function meetingJob(id, kind, { transcript, notes, instructions } = {}) {
     return { taskId };
   }
   const provided = typeof transcript === 'string' && transcript.trim();
-  if (provided) await writeAtomic(path.join(artifactsDir(dir), MEETING_DOCS.transcript), `${transcript.trim()}\n`);
+  const saved = !provided && kind === 'debrief' && !!(await readArtifactText(dir, MEETING_DOCS.rawTranscript));
+  // Kept as pasted: Claude cleans it into transcript.md during the debrief.
+  if (provided) await writeAtomic(path.join(artifactsDir(dir), MEETING_DOCS.rawTranscript), `${transcript.trim()}\n`);
   const label = kind === 'prep' ? 'Prepare for this meeting.' : provided ? 'Summarize this meeting from the transcript/notes I pasted.' : 'Pull the transcript and summarize this meeting.';
   const commentId = await writeComment(dir, { body: `${label}${notes ? `\n\n${notes}` : ''}`, author: USER });
-  enqueue(taskId, { kind, commentId, meeting: id, provided: !!provided, notes: notes || '' });
+  enqueue(taskId, { kind, commentId, meeting: id, provided: !!provided, saved, notes: notes || '' });
   return { taskId };
 }
 
@@ -1473,7 +1522,7 @@ async function buildPrompt(dir, task, job) {
     const ev = (await readEvents()).events[job.meeting || task.meeting];
     if (!ev) return 'This meeting is no longer on the calendar. Say so in one sentence.';
     const brief = await meetingBrief(ev);
-    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided);
+    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided, job.saved);
     return job.notes ? `${p}\n\nMy notes on this:\n${job.notes}` : p;
   }
   if (job.kind === 'agenda') {
@@ -1546,7 +1595,7 @@ When you cite sources, include full URLs: links in the thread and in artifacts a
     // The system prompt is per-invocation, so the policy is re-sent on every resume.
     '--append-system-prompt', `${isTodo(task)
       ? `This conversation is about TODO #${task.id} on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan in ${PLAN_FILE} current as things change.`
-      : task.meeting ? `This conversation is about a meeting on the user's calendar, in duet-lite. You help them prepare for it and follow up on it: prep notes, transcript, summary and action items, saved as artifacts (${Object.values(MEETING_DOCS).join(', ')}).\n\n${await meetingNote(task)}`
+      : task.meeting ? `This conversation is about a meeting on the user's calendar, in duet-lite. You help them prepare for it and follow up on it: prep notes, transcript, summary and action items, saved as artifacts (${Object.values(MEETING_DOCS).join(', ')}). When the user asks about what was said or decided, answer from ${MEETING_DOCS.transcript} (the cleaned transcript; ${MEETING_DOCS.rawTranscript} is the original) and quote the supporting lines with speaker and timestamp.\n\n${await meetingNote(task)}`
       : `This conversation is task #${task.id} in duet-lite.`}
 
 ${isTodo(task) ? `## Keeping the action plan current
@@ -1556,6 +1605,7 @@ conversation produced, reword or drop steps that changed, and update "waiting on
 a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${mem.text}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (proj.contextDir && proj.contextDir !== task.cwd) args.push('--add-dir', proj.contextDir);
+  if (task.meeting) args.push('--add-dir', CLEAN_SKILL_DIR); // the clean-transcript skill, read and run by path
   if (USE_CHROME) args.push('--chrome');
   if (resume && task.session) args.push('--resume', task.session);
   args.push(...EXTRA_ARGS);
@@ -1686,7 +1736,7 @@ async function runClaude(taskId, job, run) {
   if (job.kind === 'sync') return syncPlan(dir, task, job, run);
   if (job.kind === 'approved') return sendApproved(taskId, dir, task, job, run);
 
-  run.activity = job.kind === 'agenda' ? (job.instructions ? 'Revising the agenda…' : 'Drafting the agenda…') : job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided ? 'Summarizing the meeting…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
+  run.activity = job.kind === 'agenda' ? (job.instructions ? 'Revising the agenda…' : 'Drafting the agenda…') : job.kind === 'prep' ? 'Preparing for the meeting…' : job.kind === 'debrief' ? (job.provided || job.saved ? 'Cleaning up the transcript and summarizing…' : 'Pulling the transcript and summarizing…') : job.kind === 'lessons' ? 'Writing lessons learned…' : job.kind === 'plan' ? 'Planning…' : job.kind === 'start' ? (isTodo(task) ? 'Reviewing the TODO…' : 'Starting session…') : 'Thinking…'; broadcast();
   const prompt = await buildPrompt(dir, task, job);
   const before = await snapshotArtifacts(dir);
   const result = await invokeClaude(taskId, task, prompt, run);
@@ -2466,9 +2516,9 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/meetings' && req.method === 'POST') return send(res, 201, await createMeeting(await readBody(req)));
     if (p === '/api/meetings/sync' && req.method === 'POST') return send(res, 202, await syncMeetings(await readBody(req)));
     if (p === '/api/meetings/sync/stop' && req.method === 'POST') return send(res, 200, { stopped: stopMeetingSync() });
-    if ((m = /^\/api\/meetings\/([^/]+)\/(prep|debrief|agenda)$/.exec(p)) && req.method === 'POST') {
+    if ((m = /^\/api\/meetings\/([^/]+)\/(prep|debrief|agenda|ask)$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);
-      return send(res, 202, await meetingJob(decodeURIComponent(m[1]), m[2], { transcript: b.transcript, notes: b.notes, instructions: b.instructions }));
+      return send(res, 202, await meetingJob(decodeURIComponent(m[1]), m[2], { transcript: b.transcript, notes: b.notes, instructions: b.instructions, question: b.question }));
     }
     if ((m = /^\/api\/meetings\/([^/]+)\/task$/.exec(p)) && req.method === 'POST') return send(res, 200, { taskId: await ensureMeetingTask(decodeURIComponent(m[1])) });
     if ((m = /^\/api\/meetings\/([^/]+)$/.exec(p))) {

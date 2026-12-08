@@ -2099,13 +2099,13 @@ document.addEventListener('change', (e) => {
 });
 let focusedKey = null, caret = null;
 function saveDrafts() {
-  document.querySelectorAll('.composer textarea, input.qin, input.agin').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
+  document.querySelectorAll('.composer textarea, input.qin, input.agin, input.mtgq').forEach((ta) => { state.drafts[`${state.task?.id}:${ta.dataset.key}`] = ta.value; });
   const a = document.activeElement;
-  focusedKey = a?.matches?.('.composer textarea, input.qin, input.agin') ? a.dataset.key : null;
+  focusedKey = a?.matches?.('.composer textarea, input.qin, input.agin, input.mtgq') ? a.dataset.key : null;
   caret = focusedKey ? a.selectionStart : null;
 }
 function restoreDrafts() {
-  document.querySelectorAll('.composer textarea, input.qin, input.agin').forEach((ta) => {
+  document.querySelectorAll('.composer textarea, input.qin, input.agin, input.mtgq').forEach((ta) => {
     ta.value = state.drafts[`${state.task.id}:${ta.dataset.key}`] || '';
     if (ta.dataset.key === focusedKey) { ta.focus(); ta.selectionStart = ta.selectionEnd = caret ?? ta.value.length; }
   });
@@ -2776,7 +2776,7 @@ function meetingPanel(m, t) {
   const shown = people.slice(0, 14);
   const docTabs = ['agenda', 'prep', 'summary'].filter((k) => m.text?.[k]);
   const doc = docTabs.includes(state.mtgDoc) ? state.mtgDoc : (phase === 'after' && docTabs.includes('summary') ? 'summary' : docTabs[0]);
-  const DOC = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md' };
+  const DOC = { agenda: 'agenda.md', prep: 'prep.md', summary: 'summary.md', transcript: 'transcript.md', rawTranscript: 'transcript-raw.md' };
   const DOC_LABEL = { agenda: 'Agenda', prep: 'Prep', summary: 'Summary' };
   const editing = state.mtgEdit && state.mtgEdit.meeting === m.id && state.mtgEdit.doc === doc;
   const past = (m.seriesItems || []).filter((x) => x.start < m.start).slice(0, 5);
@@ -2804,7 +2804,7 @@ function meetingPanel(m, t) {
       ${m.source === 'manual' && !m.taskId ? '<span class="spacer"></span><button class="btn ghost" data-act="mtg-delete">Delete</button>' : ''}
     </div>
     ${doc ? `<div class="mtg-doc"><nav class="mtg-doc-tabs">${docTabs.map((k) => `<a href="javascript:void 0" data-act="mtg-doc" data-doc="${k}" class="${k === doc ? 'on' : ''}">${DOC_LABEL[k]}</a>`).join('')}
-        ${m.docs?.transcript ? `<a href="${artHref(m.taskId, DOC.transcript)}">Transcript ↗</a>` : ''}<span class="spacer"></span>
+        ${m.docs?.transcript ? `<a href="${artHref(m.taskId, DOC.transcript)}">Transcript ↗</a>` : ''}${m.docs?.rawTranscript ? `<a href="${artHref(m.taskId, DOC.rawTranscript)}" class="muted" title="The transcript as it was pulled or pasted, before cleanup">Original ↗</a>` : ''}<span class="spacer"></span>
         ${editing ? '' : `<a href="javascript:void 0" data-act="mtg-edit" data-doc="${doc}">✎ Edit</a><a href="${artHref(m.taskId, DOC[doc])}" class="muted" title="Comment on a passage or a section">💬 Comment</a>`}</nav>
       ${editing ? `<textarea class="mtg-editor" id="mtgEditor" spellcheck="true">${esc(state.mtgEdit.value)}</textarea>
         <div class="bar" style="display:flex;gap:8px;margin-top:6px"><span class="muted" style="font-size:12px">Markdown · ⌘↵ saves · Esc cancels</span><span class="spacer"></span><button class="btn" data-act="mtg-edit-cancel">Cancel</button><button class="btn primary" data-act="mtg-edit-save">Save</button></div>`
@@ -2820,6 +2820,15 @@ function meetingPanel(m, t) {
         ].map(([l, ins]) => `<button class="chip" data-act="ag-chip" data-ins="${esc(ins)}">${l}</button>`).join('')}
           <button class="chip" data-act="ag-share" title="Claude drafts a message with the agenda for you to send">✉ Draft a message to attendees</button>
           <button class="chip" data-act="ag-redo" title="Start over from scratch">↻ Start over</button></div></div>`) : ''}</div>` : ''}
+    ${running || m.cancelled ? '' : `<div class="mtg-sec mtg-ask"><h3>Ask about this meeting</h3>
+      <div class="ag-row"><input class="mtgq" data-key="mtgq:${esc(m.id)}" placeholder="${phase === 'before' ? 'e.g. what did we decide last time about pricing?' : 'e.g. what did Sam say about the launch date?'}" autocomplete="off">${micBtn('input.mtgq', 'mtgq')}<button class="btn primary" data-act="mtg-ask">Ask</button></div>
+      ${phase === 'before' ? '' : `<div class="ag-chips">${[
+        ['What did we decide?', 'What did we decide in this meeting, and who agreed?'],
+        ['What did I commit to?', 'What did I say I would do, and by when?'],
+        ['Disagreements', 'Where did people disagree, and was it resolved?'],
+        ['What was left open?', 'What questions were left open or parked for later?'],
+      ].map(([l, q]) => `<button class="chip" data-act="mtg-ask-chip" data-q="${esc(q)}">${l}</button>`).join('')}</div>`}
+      <div class="muted" style="font-size:12px">Claude answers in this meeting's conversation, quoting the transcript with timestamps.</div></div>`}
     ${m.todos?.length ? `<div class="mtg-sec"><h3>TODOs from this meeting</h3>${m.todos.map((x) => `<a class="mtg-todo" href="#/t/${x.id}">${dot(x.status)}<span class="id">#${x.id}</span> ${esc(x.title)}${x.unread ? ` <span class="badge">${x.unread}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${m.description ? `<details class="mtg-sec"><summary>Invite description</summary><div class="md">${md(m.description)}</div></details>` : ''}
     ${past.length || next.length ? `<div class="mtg-sec"><h3>Also in this series</h3>${[...next, ...past].map((x) => `<a class="mtg-todo" href="${mtgHref(x)}"><span class="mtime">${dfmt(x.start)}</span> ${x.start > m.start ? '<span class="muted">next</span>' : ''}${x.docs?.summary ? '✓ summary' : x.docs?.prep ? '📝 prep' : '<span class="muted">no notes</span>'}${x.todos ? '' : ''}</a>`).join('')}</div>` : ''}
@@ -2911,6 +2920,13 @@ async function improveAgenda(text) {
   stopVoice();
   await meetingAction('agenda', { instructions: ins });
 }
+async function askMeeting(text) {
+  const q = String(text || '').trim();
+  if (!q) { $('input.mtgq')?.focus(); return toast('Type a question first'); }
+  const inp = $('input.mtgq'); if (inp) { state.drafts[`${state.task?.id}:${inp.dataset.key}`] = ''; inp.value = ''; }
+  stopVoice();
+  await meetingAction('ask', { question: q });
+}
 async function shareAgenda() {
   const t = state.task; if (!t) return;
   try {
@@ -2944,6 +2960,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cancelMeetingEdit(); }
   }
   if (e.target.matches?.('input.agin') && e.key === 'Enter') { e.preventDefault(); improveAgenda(e.target.value); }
+  if (e.target.matches?.('input.mtgq') && e.key === 'Enter') { e.preventDefault(); askMeeting(e.target.value); }
 });
 async function linkMeeting(project, series) {
   try { await api(`/api/meetings/${encodeURIComponent(state.meeting.id)}`, { method: 'PATCH', body: { project: project || null, series } }); toast(project ? `Linked to ${projById(project)?.key}${series ? ' (whole series)' : ''}` : 'Unlinked'); load(); }
@@ -2951,7 +2968,7 @@ async function linkMeeting(project, series) {
 }
 function openPasteTranscript() {
   const o = openOverlay(`<div class="form"><strong>Paste the transcript or your notes</strong>
-    <div class="muted" style="font-size:12px">Saved as transcript.md on this meeting. Claude summarizes it and turns your action items into TODOs.</div>
+    <div class="muted" style="font-size:12px">Saved as you paste it (a .vtt caption file is fine). Claude cleans it up into transcript.md, summarizes it and turns your action items into TODOs.</div>
     <div class="voice-field"><textarea id="mt-text" rows="14" placeholder="Paste a transcript, or type or dictate your notes…"></textarea>${micBtn('#mt-text', 'transcript', true)}</div>
     <div class="bar"><span class="spacer"></span><button class="btn" data-x="close">Cancel</button><button class="btn primary" data-x="go">Summarize</button></div></div>`);
   o.classList.add('wide');
@@ -3002,6 +3019,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'mtg-edit-save') saveMeetingDoc();
   if (act === 'mtg-debrief') meetingAction('debrief');
   if (act === 'mtg-paste') openPasteTranscript();
+  if (act === 'mtg-ask') askMeeting($('input.mtgq')?.value);
+  if (act === 'mtg-ask-chip') askMeeting(b.dataset.q);
   if (act === 'mtg-doc') { state.mtgDoc = b.dataset.doc; rerenderMeeting(); }
   if (act === 'mtg-accept') linkMeeting(b.dataset.pid, !!state.meeting?.series);
   if (act === 'mtg-delete' && confirm('Delete this meeting? It was added here, so this only removes it from duet-lite.')) {
