@@ -346,6 +346,9 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
   .apitem pre { max-height: 260px; overflow: auto; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
   .apitem .apbar { display: flex; gap: 8px; align-items: center; }
   .ap-count { color: #d97706; font-weight: 650; }
+  .ap-replies { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 2px 14px; padding-left: 10px; border-left: 2px solid var(--line); }
+  .tabs a.ap-tab-pending { color: #d97706; }
+  .tabs a .ap-badge { background: #d97706; color: #fff; }
   .questions { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 12px 0; background: var(--panel); }
   .qhead { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
   .qitem { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -605,10 +608,11 @@ function toast(msg) {
 // #/t/3            thread        #/t/3/c/<id>   a comment
 // #/t/3/artifacts  artifact list #/t/3/a/<name> one artifact
 // #/t/3/links      collected links
+// #/t/3/approvals  Slack / Jira calls waiting for, or past, your approval
 function route() {
-  const m = /^#\/t\/(\d+)(?:\/(c|a)\/(.+)|\/(artifacts|links))?$/.exec(location.hash);
+  const m = /^#\/t\/(\d+)(?:\/(c|a)\/(.+)|\/(artifacts|links|approvals))?$/.exec(location.hash);
   if (!m) return null;
-  const tab = m[2] === 'a' || m[4] === 'artifacts' ? 'artifacts' : m[4] === 'links' ? 'links' : 'thread';
+  const tab = m[2] === 'a' || m[4] === 'artifacts' ? 'artifacts' : m[4] === 'links' ? 'links' : m[4] === 'approvals' ? 'approvals' : 'thread';
   return { id: m[1], comment: m[2] === 'c' ? m[3] : null, artifact: m[2] === 'a' ? decodeURIComponent(m[3]) : null, tab };
 }
 const artHref = (id, name) => `#/t/${id}/a/${name.split('/').map(encodeURIComponent).join('/')}`;
@@ -702,7 +706,13 @@ async function load() {
         const newest = threadsOf(t).at(-1);
         if (newest && [newest.root, ...newest.replies].some(isNew)) state.openThreads.add(newest.root.id);
       }
-      if (r.comment) { const th = threadOf(t, r.comment); if (th) state.openThreads.add(th.root.id); }
+      if (r.comment) {
+        const th = threadOf(t, r.comment);
+        if (th) state.openThreads.add(th.root.id);
+        // A link to a message about an approval opens the Approvals tab, where that message now lives.
+        const aid = th && approvalIdOf(th.root);
+        if (aid && (t.approvals || []).some((x) => x.id === aid)) r.tab = 'approvals';
+      }
       state.task = t;
       state.meeting = null;
       if (t.meeting) {
@@ -879,6 +889,18 @@ function threadsOf(t) {
   }
   return [...threads.values()];
 }
+// Messages reporting on a Slack / Jira approval (sent, not sent, rejected) show under that approval in the
+// Approvals tab, not in the thread. Older messages carry the id only in their text.
+const approvalIdOf = (c) => c.approval || /\bapproval ([a-f0-9]{4,32})\b/i.exec(c.body || '')?.[1] || null;
+function splitApprovalThreads(t) {
+  const ids = new Set((t.approvals || []).map((a) => a.id));
+  const byApproval = new Map(), rest = [];
+  for (const th of threadsOf(t)) {
+    const aid = approvalIdOf(th.root);
+    if (aid && ids.has(aid)) { if (!byApproval.has(aid)) byApproval.set(aid, []); byApproval.get(aid).push(th); } else rest.push(th);
+  }
+  return { byApproval, rest };
+}
 const threadOf = (t, cid) => threadsOf(t).find((th) => th.root.id === cid || th.replies.some((c) => c.id === cid));
 // First paragraph (skipping a leading heading, which reads as a title) and whether there's more.
 function gist(body = '') {
@@ -981,7 +1003,7 @@ function renderMain() {
   // Preserve whatever the user is typing across re-renders.
   saveDrafts();
   const tab = state.route?.tab || 'thread';
-  const threads = threadsOf(t);
+  const { rest: threads, byApproval } = splitApprovalThreads(t);
   const kids = kidsOf(t.id);
   const parentTask = t.from ? state.tasks.find((x) => x.id === rootOf(t).id) : null;
 
@@ -1009,14 +1031,14 @@ function renderMain() {
       ? `<div class="desc"><textarea id="descEdit">${esc(t.body)}</textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button class="btn" data-act="desc-cancel">Cancel</button><button class="btn primary" data-act="desc-save">Save</button></div></div>`
       : `<div class="desc ${t.body ? '' : 'placeholder'}"><button class="btn ghost edit" data-act="desc-edit">Edit</button><div class="md">${t.body ? md(t.body) : 'No description.'}</div></div>`}
     ${t.meeting ? '' : `${t.status === 'done' ? lessonsPanel(t) : ''}
-    ${approvalsPanel(t)}
     ${questionsPanel(t)}
     ${t.todo && t.claude ? planPanel(t) : ''}
     ${!t.from ? subTodoPanel(t, kids) : ''}`}
     <nav class="tabs">
-      <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${t.comments.length}</span></a>
+      <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${threads.reduce((n, th) => n + 1 + th.replies.length, 0)}</span></a>
       <a href="#/t/${t.id}/artifacts" class="${tab === 'artifacts' ? 'on' : ''}">Artifacts <span>${t.artifacts.length}</span></a>
       <a href="#/t/${t.id}/links" class="${tab === 'links' ? 'on' : ''}">Links <span>${t.links.length}</span></a>
+      ${approvalsTab(t, tab)}
     </nav>
     ${tab === 'thread' ? `
       ${threads.length > 1 ? `<div class="thread-tools"><span class="muted">${threads.length} threads · click one to open it and reply</span><span class="spacer"></span>
@@ -1024,6 +1046,7 @@ function renderMain() {
       <div class="thread">${threads.map((th) => threadCard(t, th)).join('') || '<div style="color:var(--muted)">No messages yet — start a thread.</div>'}</div>
       ${composer('root', t.claude ? 'Start a new thread with Claude…  (⌘↵ to send)' : 'Add a note…  (Markdown supported, ⌘↵ to post)')}`
     : tab === 'artifacts' ? (state.route?.artifact ? renderArtifact(t) : renderArtifactList(t))
+    : tab === 'approvals' ? approvalsPanel(t, byApproval)
     : renderLinks(t)}
   </div>`;
   restoreDrafts();
@@ -1593,16 +1616,26 @@ function openActionManager(editId = null) {
 // Slack / Jira calls Claude tried: nothing goes out until you approve that exact call here.
 const pendingApprovals = (t) => (t.approvals || []).filter((a) => a.status === 'pending');
 const AP_STATUS = { pending: 'Waiting for your approval', approved: 'Approved — sending…', used: 'Sent', rejected: 'Rejected', failed: 'Not sent — the run did not make the exact call' };
-function approvalsPanel(t) {
+const doneApprovals = (t) => (t.approvals || []).filter((a) => a.status === 'used');
+// Tab label: "Approvals 2/5" = 2 of 5 actions completed (sent); turns amber while any wait for you.
+function approvalsTab(t, tab) {
   const list = t.approvals || [];
-  if (!list.length) return '';
   const n = pendingApprovals(t).length;
-  return `<div class="approvals"><div class="qhead"><b>Approvals</b>${n ? `<span class="me-chip">${n} to approve</span>` : ''}<span class="muted">Slack / Jira calls go out only after you approve them, one at a time</span></div>
+  const title = `${list.length} action${list.length === 1 ? '' : 's'} · ${doneApprovals(t).length} completed${n ? ` · ${n} waiting for you` : ''}`;
+  return `<a href="#/t/${t.id}/approvals" class="${tab === 'approvals' ? 'on' : ''}${n ? ' ap-tab-pending' : ''}" title="${title}">Approvals <span>${doneApprovals(t).length}/${list.length}</span>${n ? `<span class="ap-badge">${n} to approve</span>` : ''}</a>`;
+}
+function approvalsPanel(t, byApproval = new Map()) {
+  const list = t.approvals || [];
+  if (!list.length) return `<div class="empty">No approvals yet. When Claude tries to post to Slack or Jira, the exact call waits here until you approve it.</div>`;
+  const n = pendingApprovals(t).length;
+  return `<div class="art-toolbar"><span class="muted"><b>${list.length}</b> action${list.length === 1 ? '' : 's'} · <b>${doneApprovals(t).length}</b> completed${n ? ` · <b class="ap-count">${n} to approve</b>` : ''}</span><span class="spacer"></span><span class="muted">Slack / Jira calls go out only after you approve them, one at a time</span></div>
+    <div class="approvals">
     ${list.map((a) => `<div class="apitem">
       <div class="apbar"><code>${esc(a.tool.replace(/^mcp__/, '').replace(/__/g, ' · '))}</code><span class="muted">${esc(a.reason || '')} · ${ago(a.created)}</span><span class="spacer"></span><b class="${a.status === 'pending' ? 'ap-count' : 'muted'}">${esc(AP_STATUS[a.status] || a.status)}</b></div>
       ${a.status === 'pending' || a.status === 'failed' ? `<pre>${esc(JSON.stringify(a.input, null, 2))}</pre>` : ''}
       ${a.status === 'pending' ? `<div class="apbar"><button class="btn primary" data-act="ap-approve" data-aid="${a.id}" title="Send exactly this, once">Approve &amp; send</button><button class="btn" data-act="ap-reject" data-aid="${a.id}">Reject</button></div>`
         : a.status === 'failed' ? `<div class="apbar"><button class="btn" data-act="ap-retry" data-aid="${a.id}" title="Try sending exactly this again">Retry</button></div>` : ''}
+      ${byApproval.get(a.id)?.length ? `<div class="ap-replies">${byApproval.get(a.id).map((th) => threadCard(t, th)).join('')}</div>` : ''}
     </div>`).join('')}</div>`;
 }
 async function decideApproval(aid, decision) {

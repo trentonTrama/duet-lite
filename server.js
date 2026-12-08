@@ -801,6 +801,7 @@ async function readComments(dir) {
       created: meta.created || null,
       error: meta.error === 'true',
       system: meta.system === 'true',
+      approval: meta.approval || null, // the Slack / Jira approval this message reports on
       cost: meta.cost ? Number(meta.cost) : undefined,
       artifacts: meta.artifacts ? meta.artifacts.split('|').map((s) => ({ name: s.slice(1), change: s[0] === '+' ? 'new' : 'updated' })) : [],
       body,
@@ -1771,7 +1772,7 @@ async function decideApproval(taskId, aid, { decision, note = '' }) {
     const n = String(note).trim();
     const body = `Rejected approval ${a.id}: \`${a.tool}\`. Not sent.${n ? `\n\n${n}` : ''}`;
     if (n) await addComment(id, { body: `${body}\n\n(Revise the draft based on this; it will need my approval again.)` });
-    else await writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true' } });
+    else await writeComment(dir, { body, author: CLAUDE_AUTHOR, extra: { system: 'true', approval: a.id } });
   } else throw httpError(400, 'decision must be approve, retry or reject');
   return readTask(dir);
 }
@@ -1789,7 +1790,7 @@ including a link to the posted message or issue if the result gives one.`;
 async function sendApproved(taskId, dir, task, job, run) {
   const a = await readApproval(job.approval);
   if (!a || a.status !== 'approved') {
-    return writeComment(dir, { body: `Approval ${job.approval} is ${a ? a.status : 'gone'}, so nothing was sent.`, author: CLAUDE_AUTHOR, extra: { system: 'true', error: 'true' } });
+    return writeComment(dir, { body: `Approval ${job.approval} is ${a ? a.status : 'gone'}, so nothing was sent.`, author: CLAUDE_AUTHOR, extra: { system: 'true', error: 'true', approval: job.approval } });
   }
   run.activity = `Sending approved ${a.tool.split('__').pop()}…`; broadcast();
   const result = await invokeClaude(taskId, task, approvedPrompt(a), run, { approval: a.id });
@@ -1799,9 +1800,9 @@ async function sendApproved(taskId, dir, task, job, run) {
   // Never leave an approval usable after its run: if the exact call didn't happen, it needs a new yes.
   if (after?.status === 'approved') await writeApproval({ ...after, status: 'failed', failedAt: new Date().toISOString() });
   const head = used ? `**Sent (approval ${a.id})** \`${a.tool}\``
-    : `**Not sent (approval ${a.id})**: the run didn't make the exact approved call. Retry it from the approvals panel, or check for a new pending approval.`;
+    : `**Not sent (approval ${a.id})**: the run didn't make the exact approved call. Retry it from the Approvals tab, or check for a new pending approval.`;
   await writeComment(dir, { body: `${head}\n\n${stripThreadMarks(result.text || '')}`.trim(), author: CLAUDE_AUTHOR,
-    extra: { error: result.error || !used ? 'true' : undefined, cost: costExtra(cost) } });
+    extra: { error: result.error || !used ? 'true' : undefined, cost: costExtra(cost), approval: a.id } });
 }
 
 // ---------- keeping the action plan current ----------
