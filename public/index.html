@@ -8,7 +8,7 @@
 :root {
   --bg: #fbfaf8; --panel: #ffffff; --sunk: #f3f1ed; --line: #e6e2db; --text: #1f1d1a; --muted: #75706a;
   --accent: #c2603c; --accent-soft: #f6e6de; --focus: #f8efc9;
-  --s-open: #4a7bd0; --s-in-progress: #c28a1c; --s-blocked: #c2463c; --s-done: #3f9460;
+  --s-open: #4a7bd0; --s-in-progress: #c28a1c; --s-blocked: #c2463c; --s-done: #3f9460; --s-dismissed: #9a948c;
   --radius: 8px; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -526,11 +526,13 @@ const IS_ELECTRON = /Electron/.test(navigator.userAgent);
 if (IS_ELECTRON) document.documentElement.classList.add('electron');
 if (/Mac/.test(navigator.platform)) document.documentElement.classList.add('mac');
 const state = {
-  meta: { user: 'me', statuses: ['open', 'in-progress', 'blocked', 'done'] },
+  meta: { user: 'me', statuses: ['open', 'in-progress', 'blocked', 'done', 'dismissed'] },
   tasks: [], task: null, filter: '', statusFilter: 'active',
   openThreads: new Set(), seenBefore: null, drafts: {}, editingDesc: false,
 };
-const STATUS_LABEL = { open: 'Open', 'in-progress': 'In progress', blocked: 'Blocked', done: 'Done' };
+const STATUS_LABEL = { open: 'Open', 'in-progress': 'In progress', blocked: 'Blocked', done: 'Done', dismissed: 'Dismissed' };
+// Done and dismissed TODOs are closed: they drop off the Active list.
+const isClosed = (t) => t.status === 'done' || t.status === 'dismissed';
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -786,7 +788,7 @@ function flash(cid) {
 function matchesFilters(t) {
   const q = state.filter.toLowerCase();
   return (!state.projectFilter || (state.projectFilter === 'none' ? !t.project : t.project === state.projectFilter))
-    && (state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'questions' ? openQs(t).length > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? t.status !== 'done' : t.status === state.statusFilter))
+    && (state.statusFilter === 'unread' ? t.unread > 0 : state.statusFilter === 'questions' ? openQs(t).length > 0 : state.statusFilter === 'all' || (state.statusFilter === 'active' ? !isClosed(t) : t.status === state.statusFilter))
     && (!q || t.title.toLowerCase().includes(q) || `#${t.id}`.includes(q) || t.body.toLowerCase().includes(q));
 }
 // Sub-TODOs (follow-ups) are one level deep: each hangs off its top-level TODO, however it was created.
@@ -833,8 +835,8 @@ function visibleTasks() {
   return taskGroups().flatMap((g) => [g.root, ...(g.open ? g.shown : [])]);
 }
 function kidSummary(g) {
-  const done = g.kids.filter((t) => t.status === 'done').length;
-  return `<span class="kids-toggle" data-act="toggle-kids" data-id="${g.root.id}" title="${g.open ? 'Hide' : 'Show'} sub-TODOs">${g.open ? '▾' : '▸'} ${g.kids.length} sub-TODO${g.kids.length === 1 ? '' : 's'}${done ? ` · ${done} done` : ''}</span>`
+  const done = g.kids.filter(isClosed).length;
+  return `<span class="kids-toggle" data-act="toggle-kids" data-id="${g.root.id}" title="${g.open ? 'Hide' : 'Show'} sub-TODOs">${g.open ? '▾' : '▸'} ${g.kids.length} sub-TODO${g.kids.length === 1 ? '' : 's'}${done ? ` · ${done} closed` : ''}</span>`
     + (g.kidRunning ? '<span style="color:var(--accent)">✻</span>' : '')
     + (!g.open && g.kidQs ? `<span class="q-count" title="Open questions in sub-TODOs">? ${g.kidQs}</span>` : '')
     + (!g.open && g.kidUnread ? `<span class="badge" title="${g.kidUnread} unread in sub-TODOs">${g.kidUnread}</span>` : '');
@@ -985,8 +987,8 @@ function closeThread(id) { saveDrafts(); state.openThreads.delete(id); renderMai
 // ---------- sub-TODOs ----------
 function subTodoPanel(t, kids) {
   if (!kids.length) return `<div class="subtodos empty-sub"><button class="btn ghost" data-act="add-sub">+ Add sub-TODO</button></div>`;
-  const done = kids.filter((k) => k.status === 'done').length;
-  return `<div class="subtodos"><div class="sub-head"><b>Sub-TODOs</b><span class="muted">${done}/${kids.length} done</span><span class="spacer"></span><button class="btn ghost" data-act="add-sub">+ Add</button></div>
+  const done = kids.filter(isClosed).length;
+  return `<div class="subtodos"><div class="sub-head"><b>Sub-TODOs</b><span class="muted">${done}/${kids.length} closed</span><span class="spacer"></span><button class="btn ghost" data-act="add-sub">+ Add</button></div>
     ${kids.map((k) => `<a class="sub-row ${k.unread ? 'unread' : ''}" href="#/t/${k.id}">${dot(k.status)}<span class="id">#${k.id}</span>
       <span class="stitle">${esc(k.title)}${k.snippet ? `<span class="muted"> — ${esc(k.snippet)}</span>` : ''}</span>
       ${k.agent?.running ? '<span class="spin"></span>' : ''}${k.unread ? `<span class="badge">${k.unread}</span>` : ''}<span class="muted">${ago(k.lastActivity)}</span></a>`).join('')}</div>`;
@@ -1139,7 +1141,7 @@ function renderProjFilter() {
     + (state.projects || []).filter((p) => p.status !== 'done' || p.id === state.projectFilter).map((p) => `<option value="${p.id}" ${p.id === state.projectFilter ? 'selected' : ''}>${esc(p.key)} · ${esc(p.title)}</option>`).join('');
   sel.classList.toggle('on', !!state.projectFilter);
 }
-const progress = (c) => c && c.total ? `<span class="prog" title="${c.done} of ${c.total} done"><span style="width:${Math.round(100 * c.done / c.total)}%"></span></span>` : '';
+const progress = (c) => c && c.total ? `<span class="prog" title="${c.done} of ${c.total} closed"><span style="width:${Math.round(100 * c.done / c.total)}%"></span></span>` : '';
 function renderProjectList() {
   const sel = proute()?.id;
   const order = { active: 0, paused: 1, done: 2 };
@@ -1147,7 +1149,7 @@ function renderProjectList() {
   $('#list').innerHTML = `<div class="sched-new"><a class="btn primary" href="#/p/new">New project</a></div>` + (list.length
     ? list.map((p) => `<a class="item ${sel === p.id ? 'sel' : ''} ${p.status !== 'active' ? 'dim' : ''}" href="#/p/${p.id}">
         <div class="row"><span class="pkey">${esc(p.key)}</span><span class="title">${esc(p.title)}</span>${p.counts.unread ? `<span class="badge">${p.counts.unread}</span>` : ''}</div>
-        <div class="sub">${p.counts.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.status !== 'active' ? `<span>${p.status}</span>` : ''}</div></a>`).join('')
+        <div class="sub">${p.counts.running ? '<span style="color:var(--accent)">✻ Claude working…</span>' : ''}<span>${p.counts.open} open · ${p.counts.done} closed</span>${progress(p.counts)}${p.status !== 'active' ? `<span>${p.status}</span>` : ''}</div></a>`).join('')
     : `<div class="empty">No projects yet.<br>Projects group TODOs for a larger body of work.</div>`);
 }
 function renderProject(id) {
@@ -1166,12 +1168,12 @@ function renderProject(id) {
   const p = state.project;
   if (!p) { main.innerHTML = '<div class="welcome"><h1>Project not found</h1></div>'; return; }
   const tasks = state.tasks.filter((t) => t.project === p.id).sort((a, b) => String(b.lastActivity).localeCompare(String(a.lastActivity)));
-  const open = tasks.filter((t) => t.status !== 'done'), done = tasks.filter((t) => t.status === 'done');
+  const open = tasks.filter((t) => !isClosed(t)), done = tasks.filter(isClosed);
   const acts = newActions();
   main.innerHTML = `<div class="task project">
     <div class="task-head"><span class="pkey big">${esc(p.key)}</span><h1>${esc(p.title)}</h1>
       <select class="status-select" id="projStatus">${['active', 'paused', 'done'].map((x) => `<option value="${x}" ${x === p.status ? 'selected' : ''}>${x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></div>
-    <div class="meta"><span>${p.counts.open} open · ${p.counts.done} done</span>${progress(p.counts)}${p.cwd ? `<span>Claude works in <code>${esc(p.cwd)}</code></span>` : ''}${p.context ? `<span>📚 Context <code>${esc(p.context)}</code></span>` : ''}<code>${esc(p.dir)}/</code>
+    <div class="meta"><span>${p.counts.open} open · ${p.counts.done} closed</span>${progress(p.counts)}${p.cwd ? `<span>Claude works in <code>${esc(p.cwd)}</code></span>` : ''}${p.context ? `<span>📚 Context <code>${esc(p.context)}</code></span>` : ''}<code>${esc(p.dir)}/</code>
       <span class="spacer"></span><button class="btn ghost" data-act="proj-edit">Settings</button></div>
     <div class="desc ${p.body ? '' : 'placeholder'}"><div class="md">${p.body ? md(p.body) : 'No brief yet. Add the goal, deadline, people and links: Claude reads it on every TODO in this project.'}</div></div>
     ${contextPanel(p)}
@@ -1181,7 +1183,7 @@ function renderProject(id) {
     ${projectMeetingsPanel(p)}
     <h2 class="section">Open <span class="muted">${open.length}</span></h2>
     <div class="art-list">${open.map((t) => taskRow(t)).join('') || '<div class="empty">Nothing open.</div>'}</div>
-    ${done.length ? `<details class="done-list"><summary><h2 class="section" style="display:inline">Done <span class="muted">${done.length}</span></h2></summary><div class="art-list">${done.map((t) => taskRow(t)).join('')}</div></details>` : ''}
+    ${done.length ? `<details class="done-list"><summary><h2 class="section" style="display:inline">Done &amp; dismissed <span class="muted">${done.length}</span></h2></summary><div class="art-list">${done.map((t) => taskRow(t)).join('')}</div></details>` : ''}
   </div>`;
 }
 // The project's context folder: what Claude reads on every TODO in the project.
@@ -1727,7 +1729,7 @@ function taskGroupsAll() {
     if (!groups.has(r.id)) groups.set(r.id, { root: r, kids: [] });
     if (r !== t) groups.get(r.id).kids.push(t);
   }
-  return [...groups.values()].filter((g) => g.root.status !== 'done' || g.kids.some((k) => k.status !== 'done'));
+  return [...groups.values()].filter((g) => !isClosed(g.root) || g.kids.some((k) => !isClosed(k)));
 }
 const totalOpenQs = () => state.tasks.reduce((n, t) => n + openQs(t).length, 0);
 

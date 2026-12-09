@@ -19,7 +19,9 @@ const DATA = path.resolve(process.env.DUET_DATA || path.join(ROOT, 'data'));
 const TASKS = path.join(DATA, 'tasks');
 const PORT = Number(process.env.PORT || 4317);
 const USER = process.env.DUET_USER || os.userInfo().username;
-const STATUSES = ['open', 'in-progress', 'blocked', 'done'];
+const STATUSES = ['open', 'in-progress', 'blocked', 'done', 'dismissed'];
+// Done and dismissed TODOs are closed: off the active list, but still remembered (a meeting won't re-add them).
+const isClosed = (t) => t.status === 'done' || t.status === 'dismissed';
 
 // Claude CLI settings
 const CLAUDE_BIN = process.env.DUET_CLAUDE_BIN || 'claude';
@@ -156,8 +158,8 @@ async function readProject(dir, tasks = null) {
     cwd: meta.cwd || null, context: meta.context || null, body, created: meta.created || null, updated: meta.updated || null,
     dir: path.relative(DATA, dir),
     counts: tasks ? {
-      total: mine.length, done: mine.filter((t) => t.status === 'done').length,
-      open: mine.filter((t) => t.status !== 'done').length, unread: mine.filter((t) => t.unread > 0).length,
+      total: mine.length, done: mine.filter(isClosed).length,
+      open: mine.filter((t) => !isClosed(t)).length, unread: mine.filter((t) => t.unread > 0).length,
       running: mine.filter((t) => t.agent?.running).length,
     } : null,
     lastActivity: mine.reduce((m, t) => (String(t.lastActivity) > m ? String(t.lastActivity) : m), meta.updated || meta.created || ''),
@@ -480,7 +482,37 @@ ${brief}
 
 Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand.`;
 }
-function debriefPrompt(brief, provided, saved) {
+// TODOs a meeting might repeat: every open one, plus the ones closed (done or dismissed) in the last
+// CLOSED_MATCH_DAYS. Older closed TODOs are left out, so recurring work can come back as a new TODO.
+const CLOSED_MATCH_DAYS = 90;
+const knownTodo = (t) => t.todo && (!isClosed(t) || Date.now() - new Date(t.updated) < CLOSED_MATCH_DAYS * 864e5);
+
+// Those TODOs, one line each, so a debrief can tell an action item the user already has (or finished, or
+// dismissed) from a new one.
+async function knownTodoList(limit = 250) {
+  const tasks = await listTasks();
+  const meetings = new Map(tasks.filter((t) => t.meeting).map((t) => [t.id, t.title]));
+  return tasks.filter(knownTodo)
+    .sort((a, b) => isClosed(a) - isClosed(b) || String(b.updated).localeCompare(String(a.updated))).slice(0, limit)
+    .map((t) => `   - #${t.id} [${t.status}] ${t.title}${t.fromMeeting && meetings.has(t.fromMeeting) ? ` (from "${meetings.get(t.fromMeeting)}")` : ''}`)
+    .join('\n');
+}
+
+// Word sets for spotting a near-identical TODO title ("Send Q3 deck to Dana" vs "send the Q3 deck to Dana").
+const TITLE_STOP = new Set('a an the to for of and or on in with about at by from my our your up re'.split(' '));
+function titleWords(title) {
+  return new Set(String(title).toLowerCase().replace(/[^a-z0-9\s]+/g, ' ').split(/\s+/)
+    .filter((w) => w && !TITLE_STOP.has(w)).map((w) => w.replace(/(?<=\w{3})(?<!s)s$/, '')));
+}
+function sameTodo(a, b) {
+  const A = titleWords(a), B = titleWords(b);
+  if (!A.size || !B.size) return false;
+  let both = 0;
+  for (const w of A) if (B.has(w)) both++;
+  return both / (A.size + B.size - both) >= 0.8;
+}
+
+function debriefPrompt(brief, provided, saved, openTodos = '') {
   const T = MEETING_DOCS.transcript, RAW = MEETING_DOCS.rawTranscript;
   return `This meeting has happened. Help me follow up on it.
 
@@ -521,10 +553,26 @@ ${brief}
    add a section about the review to the summary.
 5. Add each action item that is mine as its own TODO (see "Adding TODOs" below), with the meeting context,
    the due date and links. Other people's action items stay in the summary only.
+   **Don't add an item I already have.** I often talk about the same work in several meetings, sometimes after
+   I've finished it or dismissed it. Check each item against my TODOs below${openTodos ? '' : ' (there are none right now)'}: open ones, and ones
+   I closed in the last ${CLOSED_MATCH_DAYS} days ([done] or [dismissed]). If one already covers it, even in different
+   words, don't add a new TODO: post what this meeting said about it (new details, due date, who asked) as a note
+   on that TODO. Don't reopen a closed one. If it's done, it was probably just reported in the meeting; if it's
+   dismissed, I decided not to do it. Either way, mention it in your reply so I can reopen it if I want.
+
+   curl -s -X POST http://localhost:${PORT}/api/tasks/<id>/comments -H 'content-type: application/json' \\
+     -d '{"body": "From the meeting \\"<title>\\" on <date>: <what was said>", "claude": false}'
+
+   Leave out "claude": false only when the meeting changed the work of an open TODO (new scope, a decision, a
+   nearer due date), so Claude updates that TODO's plan. Add a new TODO for something I closed only when the
+   meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's now
+   wanted): add \`"again": true\` to that request. If adding a TODO returns \`"duplicate": true\`, the server found a
+   near-identical TODO and posted your text there instead: treat it as already on my list.
+${openTodos ? `\n   My TODOs (open first, then recently closed):\n${openTodos}\n` : ''}
 6. If a recap message is expected from me, draft it. Draft only: never send it.
 
 Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
-you added (#id and title); where any drafts are; and any words in the transcript you marked [?] or speakers you
+you added (#id and title), and the ones already on my list that you added notes to (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
 couldn't name, so I can check them.`;
 }
 
@@ -1047,7 +1095,7 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false, meeting }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false, meeting, again = false }) {
   let projectId = await projectIdFor(project);
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
@@ -1064,7 +1112,19 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
     if (srcMeta.meeting) {
       // Action items from a meeting are top-level TODOs that remember which meeting they came from.
       fromMeeting = srcMeta.id || String(parseInt(from, 10));
-      const siblings = (await listTasks()).filter((t) => t.fromMeeting === fromMeeting).length;
+      const all = await listTasks();
+      // The same work often comes up in several meetings. If an open TODO already says the same thing, add this
+      // meeting's context to it as a note instead of making a second copy.
+      // A TODO you closed counts too, unless Claude says the meeting wants it done again.
+      if (!manual && !untitled) {
+        const dup = all.find((t) => knownTodo(t) && !(again && isClosed(t)) && sameTodo(t.title, title));
+        if (dup) {
+          const was = isClosed(dup) ? `, already ${dup.status}` : '';
+          const note = `**Came up again in "${srcMeta.title}"**${was} (would have been a new TODO: ${title.trim()})${String(body).trim() ? `\n\n${String(body).trim()}` : ''}`;
+          return { ...await addComment(dup.id, { body: note, author: CLAUDE_AUTHOR, claude: false }), duplicate: true };
+        }
+      }
+      const siblings = all.filter((t) => t.fromMeeting === fromMeeting).length;
       if (!manual && siblings >= MEETING_TODO_CAP) claude = false;
     } else {
       // Sub-TODOs are one level deep: a sub-TODO of a sub-TODO hangs off the top-level TODO instead.
@@ -1522,7 +1582,7 @@ async function buildPrompt(dir, task, job) {
     const ev = (await readEvents()).events[job.meeting || task.meeting];
     if (!ev) return 'This meeting is no longer on the calendar. Say so in one sentence.';
     const brief = await meetingBrief(ev);
-    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided, job.saved);
+    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided, job.saved, await knownTodoList());
     return job.notes ? `${p}\n\nMy notes on this:\n${job.notes}` : p;
   }
   if (job.kind === 'agenda') {
@@ -1892,7 +1952,7 @@ async function tellParentDone(dir, notes = '') {
   const pdir = await findTaskDir(meta.from);
   if (!pdir) return;
   const parent = await readTask(pdir, false);
-  if (!parent.claude || !parent.todo || parent.status === 'done') return;
+  if (!parent.claude || !parent.todo || isClosed(parent)) return;
   const n = String(notes || '').trim();
   await addComment(parent.id, {
     body: `✓ **Sub-TODO done:** #${meta.id} ${meta.title}${n ? `\n\n${n}` : ''}`,
@@ -2584,7 +2644,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const b = await readBody(req);
       // Only Claude's follow-ups and action runs set these; keep the public fields simple.
-      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual }));
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual, again: !!b.again }));
     }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
