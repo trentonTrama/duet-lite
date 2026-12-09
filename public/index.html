@@ -178,6 +178,11 @@ h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; 
 .sub-row .id { font: 12px var(--mono); color: var(--muted); }
 .sub-row .stitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-row.unread .stitle { font-weight: 650; }
+.sub-row .unlink { visibility: hidden; padding: 0 6px; }
+.sub-row:hover .unlink { visibility: visible; }
+.link-pick { display: flex; gap: 6px; padding: 4px 2px 2px; }
+.link-pick input { flex: 1; min-width: 0; }
+.mtg-todo .repeat { font-size: 11px; color: var(--muted); }
 .comment.system > .md { color: var(--muted); font-size: 13px; }
 .sections { display: flex; border-bottom: 1px solid var(--line); }
 .sections a { flex: 1; text-align: center; padding: 9px 0; text-decoration: none; color: var(--muted); font-weight: 550; border-bottom: 2px solid transparent; }
@@ -645,7 +650,7 @@ function sroute() {
 
 async function load() {
   // Don't yank an in-progress edit out from under the user on a live refresh.
-  if (state.artEdit || state.mtgEdit) return;
+  if (state.artEdit || state.mtgEdit || state.linking) return;
   // #/run/3 opens action 3 (used by the menu-bar menu), then goes back to the task list.
   const run = /^#\/run\/(\d+)$/.exec(location.hash);
   if (run) { history.replaceState(null, '', '#/'); await load(); return startAction(run[1]); }
@@ -984,6 +989,44 @@ function openThread(id, focus = false) {
 }
 function closeThread(id) { saveDrafts(); state.openThreads.delete(id); renderMain(); document.getElementById(`c-${id}`)?.scrollIntoView({ block: 'nearest' }); }
 
+// ---------- related TODOs ----------
+// Links between TODOs go both ways. Meetings that brought a TODO up again are shown in its header instead.
+function relatedPanel(t) {
+  const byId = new Map(state.tasks.map((x) => [x.id, x]));
+  const rel = t.related.map((id) => byId.get(id)).filter(Boolean);
+  const picker = state.linking === t.id ? `<div class="link-pick"><input id="linkPick" list="linkOpts" placeholder="Find a TODO by name or #number…" autocomplete="off">
+      <datalist id="linkOpts">${state.tasks.filter((x) => x.todo && x.id !== t.id && !t.related.includes(x.id))
+        .map((x) => `<option value="#${x.id} ${esc(x.title)}${isClosed(x) ? ` (${STATUS_LABEL[x.status].toLowerCase()})` : ''}"></option>`).join('')}</datalist>
+      <button class="btn" data-act="link-cancel">Cancel</button></div>` : '';
+  if (!rel.length && !picker) return `<div class="subtodos empty-sub"><button class="btn ghost" data-act="link-open">+ Link related TODO</button></div>`;
+  return `<div class="subtodos"><div class="sub-head"><b>Related</b><span class="muted">${rel.length}</span><span class="spacer"></span>${picker ? '' : '<button class="btn ghost" data-act="link-open">+ Link</button>'}</div>
+    ${rel.map((k) => `<a class="sub-row ${k.unread ? 'unread' : ''}" href="#/t/${k.id}">${dot(k.status)}<span class="id">#${k.id}</span>
+      <span class="stitle">${esc(k.title)}${k.snippet ? `<span class="muted"> — ${esc(k.snippet)}</span>` : ''}</span>
+      ${k.unread ? `<span class="badge">${k.unread}</span>` : ''}<span class="muted">${ago(k.lastActivity)}</span>
+      <button class="btn ghost unlink" data-act="unlink" data-id="${k.id}" title="Unlink #${k.id}">×</button></a>`).join('')}${picker}</div>`;
+}
+const meetingTitle = (id) => (state.meetingTasks || []).find((x) => x.id === id)?.title || 'a meeting';
+async function linkTodo(other, on = true) {
+  const id = state.task.id;
+  try {
+    await api(on ? `/api/tasks/${id}/related` : `/api/tasks/${id}/related/${other}`, on ? { method: 'POST', body: { id: other } } : { method: 'DELETE' });
+    state.task = await api(`/api/tasks/${id}`);
+    state.tasks = await api('/api/tasks');
+  } catch (e) { toast(e.message); }
+  state.linking = null; renderList(); renderMain();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'linkPick') return;
+  if (e.key === 'Escape') { state.linking = null; renderMain(); }
+  if (e.key === 'Enter') { const m = /^#?(\d+)/.exec(e.target.value.trim()); if (m) linkTodo(m[1]); }
+});
+// Picking from the list fills in the whole "#12 Title" option; link it right away.
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'linkPick') return;
+  const v = e.target.value;
+  if ([...document.querySelectorAll('#linkOpts option')].some((o) => o.value === v)) linkTodo(/^#(\d+)/.exec(v)[1]);
+});
+
 // ---------- sub-TODOs ----------
 function subTodoPanel(t, kids) {
   if (!kids.length) return `<div class="subtodos empty-sub"><button class="btn ghost" data-act="add-sub">+ Add sub-TODO</button></div>`;
@@ -1024,7 +1067,7 @@ function renderMain() {
       ${t.meeting ? '' : `<select class="status-select" id="status">${state.meta.statuses.map((s) => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${STATUS_LABEL[s]}</option>`).join('')}</select>
       <button class="btn ghost" data-act="task-delete" title="Delete this TODO">Delete</button>`}
     </div>
-    <div class="meta">${t.meeting ? '<span>📅 Meeting</span>' : `<select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>`}${t.fromMeeting ? `<a href="#/t/${t.fromMeeting}" style="color:var(--accent)">📅 from ${esc((state.meetingTasks || []).find((x) => x.id === t.fromMeeting)?.title || 'a meeting')}</a>` : ''}${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
+    <div class="meta">${t.meeting ? '<span>📅 Meeting</span>' : `<select class="proj-select" id="taskProject" title="Project">${projOptions(t.project, 'No project')}</select>`}${t.fromMeeting ? `<a href="#/t/${t.fromMeeting}" style="color:var(--accent)">📅 from ${esc(meetingTitle(t.fromMeeting))}</a>` : ''}${t.mentionedIn?.length ? `<span>📅 came up again in ${t.mentionedIn.map((id) => `<a href="#/t/${id}" style="color:var(--accent)">${esc(meetingTitle(id))}</a>`).join(', ')}</span>` : ''}${t.schedule ? `<a href="#/s/${t.schedule}" style="color:var(--accent)">⏱ scheduled run</a>` : ''}${t.from ? `<a href="#/t/${parentTask?.id || t.from}" style="color:var(--accent)">↳ sub-TODO of #${parentTask?.id || t.from}${parentTask ? ` ${esc(parentTask.title)}` : ''}</a>` : ''}${t.action ? `<span>${esc(actionLabel(t.action))}</span>` : ''}<span>opened by ${esc(t.author)} · ${ago(t.created)}</span><span>updated ${ago(t.updated)}</span><code>${esc(t.dir)}/</code></div>
     <div class="agent ${t.agent.running ? 'running' : ''}">
       ${t.agent.running
         ? `<span class="spin"></span><span class="activity">${esc(t.agent.activity)}${t.agent.queued ? ` · ${t.agent.queued} queued` : ''}</span><button class="btn ghost" data-act="stop">Stop</button>`
@@ -1042,7 +1085,8 @@ function renderMain() {
     ${t.meeting ? '' : `${t.status === 'done' ? lessonsPanel(t) : ''}
     ${questionsPanel(t)}
     ${t.todo && t.claude ? planPanel(t) : ''}
-    ${!t.from ? subTodoPanel(t, kids) : ''}`}
+    ${!t.from ? subTodoPanel(t, kids) : ''}
+    ${t.todo ? relatedPanel(t) : ''}`}
     <nav class="tabs">
       <a href="#/t/${t.id}" class="${tab === 'thread' ? 'on' : ''}">Thread <span>${threads.reduce((n, th) => n + 1 + th.replies.length, 0)}</span></a>
       <a href="#/t/${t.id}/artifacts" class="${tab === 'artifacts' ? 'on' : ''}">Artifacts <span>${t.artifacts.length}</span></a>
@@ -1454,6 +1498,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('input', (e) => { if (e.target.id === 'ctxBody') state.ctxDraft = e.target.value; });
 // Leaving a form (by any link) drops the edit; live refreshes on the same page keep it.
 window.addEventListener('hashchange', () => {
+  state.linking = null;
   if (state.memEditing === 'context' && location.hash !== '#/mem') { state.memEditing = null; state.ctxDraft = null; }
   else if (state.memEditing && state.memEditing !== 'context' && location.hash !== `#/mem/${state.memEditing}`) state.memEditing = null;
 });
@@ -2161,6 +2206,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'threads-open') { saveDrafts(); threadsOf(state.task).forEach((th) => state.openThreads.add(th.root.id)); return renderMain(); }
   if (act === 'threads-close') { saveDrafts(); state.openThreads.clear(); return renderMain(); }
   if (act === 'add-sub') return openNew(false, state.task);
+  if (act === 'link-open') { state.linking = state.task.id; renderMain(); return document.getElementById('linkPick')?.focus(); }
+  if (act === 'link-cancel') { state.linking = null; return renderMain(); }
+  if (act === 'unlink') { e.preventDefault(); e.stopPropagation(); return linkTodo(b.dataset.id, false); }
   if (act === 'art-new') {
     let name = prompt('Artifact file name (e.g. research-notes.md, data.csv)', 'notes.md');
     if (!name?.trim()) return;
@@ -2831,7 +2879,7 @@ function meetingPanel(m, t) {
         ['What was left open?', 'What questions were left open or parked for later?'],
       ].map(([l, q]) => `<button class="chip" data-act="mtg-ask-chip" data-q="${esc(q)}">${l}</button>`).join('')}</div>`}
       <div class="muted" style="font-size:12px">Claude answers in this meeting's conversation, quoting the transcript with timestamps.</div></div>`}
-    ${m.todos?.length ? `<div class="mtg-sec"><h3>TODOs from this meeting</h3>${m.todos.map((x) => `<a class="mtg-todo" href="#/t/${x.id}">${dot(x.status)}<span class="id">#${x.id}</span> ${esc(x.title)}${x.unread ? ` <span class="badge">${x.unread}</span>` : ''}</a>`).join('')}</div>` : ''}
+    ${m.todos?.length ? `<div class="mtg-sec"><h3>TODOs from this meeting</h3>${m.todos.map((x) => `<a class="mtg-todo" href="#/t/${x.id}">${dot(x.status)}<span class="id">#${x.id}</span> ${esc(x.title)}${x.repeat ? ` <span class="repeat" title="Already on your list; this meeting brought it up again">↺ came up again${isClosed(x) ? ` · ${STATUS_LABEL[x.status].toLowerCase()}` : ''}</span>` : ''}${x.unread ? ` <span class="badge">${x.unread}</span>` : ''}</a>`).join('')}</div>` : ''}
     ${m.description ? `<details class="mtg-sec"><summary>Invite description</summary><div class="md">${md(m.description)}</div></details>` : ''}
     ${past.length || next.length ? `<div class="mtg-sec"><h3>Also in this series</h3>${[...next, ...past].map((x) => `<a class="mtg-todo" href="${mtgHref(x)}"><span class="mtime">${dfmt(x.start)}</span> ${x.start > m.start ? '<span class="muted">next</span>' : ''}${x.docs?.summary ? '✓ summary' : x.docs?.prep ? '📝 prep' : '<span class="muted">no notes</span>'}${x.todos ? '' : ''}</a>`).join('')}</div>` : ''}
   </div>`;

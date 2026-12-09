@@ -417,7 +417,9 @@ async function getMeeting(id) {
     .map((e) => meetingView(e, links, tasksById)).sort((a, b) => b.start.localeCompare(a.start)) : [];
   const out = { ...v, seriesItems, seriesCount: seriesItems.length + 1, todos: [], text: {} };
   if (v.taskId) {
-    out.todos = tasks.filter((t) => t.fromMeeting === v.taskId).map((t) => ({ id: t.id, title: t.title, status: t.status, unread: t.unread }));
+    // TODOs it created, then ones you already had that came up again in it.
+    out.todos = [...tasks.filter((t) => t.fromMeeting === v.taskId), ...tasks.filter((t) => t.mentionedIn.includes(v.taskId))]
+      .map((t) => ({ id: t.id, title: t.title, status: t.status, unread: t.unread, repeat: t.fromMeeting !== v.taskId }));
     const dir = await findTaskDir(v.taskId);
     if (dir) for (const [k, name] of Object.entries(MEETING_DOCS)) {
       if (k === 'transcript' || k === 'rawTranscript') continue; // can be huge: opened as an artifact instead
@@ -450,7 +452,8 @@ async function meetingBrief(ev, { history = true } = {}) {
       const tid = links.meetings[e.id]?.task;
       const dir = tid ? await findTaskDir(tid) : null;
       const summary = dir ? await readArtifactText(dir, MEETING_DOCS.summary) : '';
-      const todos = tid ? tasks.filter((t) => t.fromMeeting === tid).map((t) => `  - #${t.id} [${t.status}] ${t.title}`).join('\n') : '';
+      const todos = tid ? tasks.filter((t) => t.fromMeeting === tid || t.mentionedIn.includes(tid))
+        .map((t) => `  - #${t.id} [${t.status}] ${t.title}${t.fromMeeting === tid ? '' : ' (already on my list; came up again)'}`).join('\n') : '';
       parts.push(`### ${fmtWhen(e)}${summary ? `\n${summary.trim().slice(0, 2500)}` : '\n(no summary saved)'}${todos ? `\nTODOs I took from it:\n${todos}` : ''}`);
     }
     if (parts.length) hist = `\n## Earlier meetings in this series\n${parts.join('\n\n')}\n`;
@@ -512,7 +515,7 @@ function sameTodo(a, b) {
   return both / (A.size + B.size - both) >= 0.8;
 }
 
-function debriefPrompt(brief, provided, saved, openTodos = '') {
+function debriefPrompt(brief, provided, saved, openTodos = '', meetingTask = '') {
   const T = MEETING_DOCS.transcript, RAW = MEETING_DOCS.rawTranscript;
   return `This meeting has happened. Help me follow up on it.
 
@@ -561,12 +564,16 @@ ${brief}
    dismissed, I decided not to do it. Either way, mention it in your reply so I can reopen it if I want.
 
    curl -s -X POST http://localhost:${PORT}/api/tasks/<id>/comments -H 'content-type: application/json' \\
-     -d '{"body": "From the meeting \\"<title>\\" on <date>: <what was said>", "claude": false}'
+     -d '{"body": "From the meeting \\"<title>\\" on <date>: <what was said>", "claude": false, "meeting": "${meetingTask}"}'
+
+   ("meeting" links this meeting to that TODO, so each shows the other.)
 
    Leave out "claude": false only when the meeting changed the work of an open TODO (new scope, a decision, a
    nearer due date), so Claude updates that TODO's plan. Add a new TODO for something I closed only when the
    meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's now
-   wanted): add \`"again": true\` to that request. If adding a TODO returns \`"duplicate": true\`, the server found a
+   wanted): add \`"again": true\` to that request. When a new item is new work but closely tied to one of my TODOs
+   (the next step of it, blocked by it, the same deliverable for someone else), add \`"related": ["<id>"]\` so
+   they're linked. If adding a TODO returns \`"duplicate": true\`, the server found a
    near-identical TODO and posted your text there instead: treat it as already on my list.
 ${openTodos ? `\n   My TODOs (open first, then recently closed):\n${openTodos}\n` : ''}
 6. If a recap message is expected from me, draft it. Draft only: never send it.
@@ -1032,6 +1039,8 @@ async function readTask(dir, withComments = true) {
     todo: !meta.schedule && !meta.meeting,
     meeting: meta.meeting || null,
     fromMeeting: meta.fromMeeting || null,
+    mentionedIn: idList(meta.mentionedIn), // meeting tasks this TODO came up in again, after it was added
+    related: idList(meta.related), // TODOs linked to this one, both ways
     meetingDocs: meta.meeting ? Object.entries(MEETING_DOCS).filter(([, n]) => artifacts.some((a) => a.name === n)).map(([k]) => k) : null,
     titlePending: meta.titlePending === 'yes', // Claude is still naming this TODO
     from: meta.from || null,
@@ -1054,6 +1063,35 @@ async function listTasks() {
     try { out.push(await readTask(path.join(TASKS, d), false)); } catch { /* skip malformed */ }
   }
   return out;
+}
+
+// ---------- links between TODOs ----------
+// Lists of task ids live in task.md as comma-separated values.
+const idList = (v) => (v ? String(v).split(',').map((x) => x.trim()).filter(Boolean) : []);
+const withId = (v, id, on) => { const ids = idList(v).filter((x) => x !== id); if (on) ids.push(id); return ids.join(',') || undefined; };
+
+// Link two TODOs as related (or unlink them). The link is stored on both, so each shows the other.
+async function linkTasks(a, b, on = true) {
+  const [da, db] = [await findTaskDir(a), await findTaskDir(b)];
+  if (!da || !db) throw httpError(404, `no TODO #${da ? b : a}`);
+  const [ma, mb] = [(await readTaskMeta(da)).meta, (await readTaskMeta(db)).meta];
+  const [ia, ib] = [ma.id || String(parseInt(a, 10)), mb.id || String(parseInt(b, 10))];
+  if (ia === ib) throw httpError(400, "a TODO can't be related to itself");
+  if (ma.meeting || mb.meeting) throw httpError(400, 'meetings link to TODOs on their own; relate TODOs to TODOs');
+  await writeTaskMeta(da, (m) => { m.related = withId(m.related, ib, on); });
+  await writeTaskMeta(db, (m) => { m.related = withId(m.related, ia, on); });
+  broadcast();
+  return readTask(da);
+}
+
+// Record that a meeting brought up a TODO you already had. The meeting page lists it, and the TODO lists the meeting.
+async function addMention(taskId, meetingTaskId) {
+  const [dir, mdir] = [await findTaskDir(taskId), await findTaskDir(meetingTaskId)];
+  if (!dir || !mdir) return;
+  const mm = (await readTaskMeta(mdir)).meta;
+  if (!mm.meeting) throw httpError(400, `#${meetingTaskId} is not a meeting`);
+  const mid = mm.id || String(parseInt(meetingTaskId, 10));
+  await writeTaskMeta(dir, (m) => { if (m.fromMeeting !== mid) m.mentionedIn = withId(m.mentionedIn, mid, true); });
 }
 
 async function writeTaskMeta(dir, mutate) {
@@ -1095,7 +1133,7 @@ function generateTitle(body) {
   });
 }
 
-async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false, meeting, again = false }) {
+async function createTask({ title, body = '', status = 'open', cwd, claude = true, schedule, from, action, titleFrom, project, manual = false, meeting, again = false, related = [] }) {
   let projectId = await projectIdFor(project);
   const untitled = !title?.trim();
   if (untitled && !String(body).trim()) throw httpError(400, 'give the TODO a title or a description');
@@ -1121,7 +1159,9 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
         if (dup) {
           const was = isClosed(dup) ? `, already ${dup.status}` : '';
           const note = `**Came up again in "${srcMeta.title}"**${was} (would have been a new TODO: ${title.trim()})${String(body).trim() ? `\n\n${String(body).trim()}` : ''}`;
-          return { ...await addComment(dup.id, { body: note, author: CLAUDE_AUTHOR, claude: false }), duplicate: true };
+          await addComment(dup.id, { body: note, author: CLAUDE_AUTHOR, claude: false });
+          await addMention(dup.id, fromMeeting);
+          return { ...await readTask(await findTaskDir(dup.id)), duplicate: true };
         }
       }
       const siblings = all.filter((t) => t.fromMeeting === fromMeeting).length;
@@ -1160,6 +1200,9 @@ async function createTask({ title, body = '', status = 'open', cwd, claude = tru
   };
   if (untitled) meta.titlePending = 'yes';
   await writeAtomic(path.join(dir, 'task.md'), serializeDoc(meta, body));
+  for (const r of [].concat(related || []).map(String).filter(Boolean)) {
+    await linkTasks(id, r).catch((e) => console.error(`relate #${id} to #${r}:`, e.message));
+  }
   if (untitled) {
     // Name it first (so Claude's plan and notifications use the real title), then start Claude.
     nameTask(dir, meta.title, nameFrom).finally(() => { if (claude) enqueue(id, { kind: 'start' }); });
@@ -1523,6 +1566,31 @@ The app shows each message collapsed to its first paragraph until the user click
   Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
 - When the message says it is a reply in a thread, answer in that thread only and don't use @@ lines.`;
 
+// The TODOs linked to this one, so Claude keeps them consistent and reuses what was done there.
+async function relatedNote(task) {
+  if (!isTodo(task)) return '';
+  const lines = [];
+  for (const id of task.related || []) {
+    const dir = await findTaskDir(id);
+    if (!dir) continue;
+    const t = await readTask(dir, false);
+    const gist = t.snippet || String(t.body || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    lines.push(`- #${t.id} [${t.status}] ${t.title}${gist ? ` — ${gist}` : ''} (folder: ${dir})`);
+  }
+  const mtgs = [];
+  for (const id of [task.fromMeeting, ...(task.mentionedIn || [])].filter(Boolean)) {
+    const dir = await findTaskDir(id);
+    if (dir) mtgs.push(`- ${(await readTaskMeta(dir)).meta.title} (artifacts: ${artifactsDir(dir)})`);
+  }
+  const how = `To link another TODO as related when the work turns out to be connected:
+curl -s -X POST http://localhost:${PORT}/api/tasks/${task.id}/related -H 'content-type: application/json' -d '{"id": "<id>"}'`;
+  return `## Related TODOs
+${lines.length ? `Linked to this TODO. Read their folders when they bear on this one, and keep things consistent:
+${lines.join('\n')}` : 'None linked yet.'}
+${mtgs.length ? `\nMeetings where this came up (their ${MEETING_DOCS.summary} and ${MEETING_DOCS.transcript} are in the artifacts folders):\n${mtgs.join('\n')}\n` : ''}
+${how}\n\n`;
+}
+
 function followUpNote(task) {
   if (task.from) return 'This TODO is itself a follow-up of TODO #' + task.from + '. Do not add further TODOs from it; list any next steps in your reply instead.';
   return `## Adding TODOs to the user's list
@@ -1582,7 +1650,7 @@ async function buildPrompt(dir, task, job) {
     const ev = (await readEvents()).events[job.meeting || task.meeting];
     if (!ev) return 'This meeting is no longer on the calendar. Say so in one sentence.';
     const brief = await meetingBrief(ev);
-    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided, job.saved, await knownTodoList());
+    const p = job.kind === 'prep' ? prepPrompt(brief) : debriefPrompt(brief, job.provided, job.saved, await knownTodoList(), task.id);
     return job.notes ? `${p}\n\nMy notes on this:\n${job.notes}` : p;
   }
   if (job.kind === 'agenda') {
@@ -1647,6 +1715,7 @@ Mention the file name in your reply; the user views and edits artifacts next to 
 When you cite sources, include full URLs: links in the thread and in artifacts are collected automatically.`;
   const proj = await projectNote(task);
   const mem = await memoryNote(task);
+  const rel = await relatedNote(task);
   const args = [
     '-p', prompt, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', PERMISSION_MODE, '--permission-prompts', 'none',
@@ -1662,7 +1731,7 @@ ${isTodo(task) ? `## Keeping the action plan current
 The plan must always reflect where things stand. Before every final message, update it if this exchange
 changed anything: tick finished steps ("- [x]", retag **[Claude ✓]** if you did them), add steps the
 conversation produced, reword or drop steps that changed, and update "waiting on" notes. When the user says
-a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${mem.text}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
+a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. ${PLAN_FORMAT}\n\n` : ''}${proj.text}${mem.text}${rel}${followUpNote(task)}\n\n${THREAD_NOTE}\n\n${artifactNote}\n\n${policy}`,
   ];
   if (proj.contextDir && proj.contextDir !== task.cwd) args.push('--add-dir', proj.contextDir);
   if (task.meeting) args.push('--add-dir', CLEAN_SKILL_DIR); // the clean-transcript skill, read and run by path
@@ -2644,7 +2713,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const b = await readBody(req);
       // Only Claude's follow-ups and action runs set these; keep the public fields simple.
-      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual, again: !!b.again }));
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual, again: !!b.again, related: b.related }));
     }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
@@ -2656,8 +2725,18 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'PATCH') return send(res, 200, await updateTask(m[1], await readBody(req)));
       if (req.method === 'DELETE') { await deleteTask(m[1]); return send(res, 200, { deleted: true }); }
     }
+    if ((m = /^\/api\/tasks\/([^/]+)\/related$/.exec(p)) && req.method === 'POST') {
+      const { id } = await readBody(req);
+      if (!id) throw httpError(400, 'id of the TODO to link is required');
+      return send(res, 200, await linkTasks(m[1], String(id).replace(/^#/, '')));
+    }
+    if ((m = /^\/api\/tasks\/([^/]+)\/related\/([^/]+)$/.exec(p)) && req.method === 'DELETE') {
+      return send(res, 200, await linkTasks(m[1], m[2], false));
+    }
     if ((m = /^\/api\/tasks\/([^/]+)\/comments$/.exec(p)) && req.method === 'POST') {
       const b = await readBody(req);
+      // A note from a meeting debrief about a TODO you already had: link that meeting to it.
+      if (b.meeting) await addMention(m[1], String(b.meeting));
       return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item, claude: b.claude === false ? false : undefined }));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
