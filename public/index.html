@@ -607,8 +607,16 @@ function md(src) {
   return out.join('');
 }
 
+// The app's token (see "who may call the API" in server.js) arrives once as ?token=… from the Electron window or
+// the link the server prints. Keep it, then take it out of the address bar.
+const TOKEN_KEY = 'duet-ui-token';
+{
+  const t = new URLSearchParams(location.search).get('token');
+  if (t) { localStorage.setItem(TOKEN_KEY, t); history.replaceState(null, '', location.pathname + location.hash); }
+}
 async function api(path, opts = {}) {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const headers = { 'Content-Type': 'application/json', 'X-Duet-Token': localStorage.getItem(TOKEN_KEY) || '' };
+  const res = await fetch(path, { ...opts, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;

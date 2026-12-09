@@ -42,10 +42,15 @@ let win = null;
 let tray = null;
 let baseUrl = `http://localhost:${PORT}`;
 let ownsServer = false;
+// The server's UI token (see server.js): only when this app started the server. Attached to one started
+// elsewhere, the window can't approve, delete or change settings until you open the link that server printed.
+let uiToken = null;
+const pageUrl = (hash = '') => `${baseUrl}/${uiToken ? `?token=${uiToken}` : ''}${hash}`;
+const apiHeaders = () => ({ 'content-type': 'application/json', ...(uiToken ? { 'x-duet-token': uiToken } : {}) });
 
 function createWindow(hash = '') {
   if (win && !win.isDestroyed()) {
-    if (hash) win.loadURL(`${baseUrl}/${hash}`);
+    if (hash) win.loadURL(pageUrl(hash));
     win.show(); win.focus();
     return;
   }
@@ -59,7 +64,7 @@ function createWindow(hash = '') {
     show: false,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(HERE, 'preload.cjs') },
   });
-  win.loadURL(`${baseUrl}/${hash}`);
+  win.loadURL(pageUrl(hash));
   win.once('ready-to-show', () => win.show());
 
   // Links to the outside world open in the default browser; the window only ever shows duet-lite.
@@ -162,8 +167,9 @@ async function runTrayAction(a) {
   // Actions that ask for details open the app's own dialog (voice works there).
   if (a.ask) return createWindow(`#/run/${a.id}`);
   try {
-    const r = await fetch(`${baseUrl}/api/actions/${a.id}/run`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then((x) => x.json());
-    if (r.task) createWindow(`#/t/${r.task}`);
+    const r = await fetch(`${baseUrl}/api/actions/${a.id}/run`, { method: 'POST', headers: apiHeaders(), body: '{}' }).then((x) => x.json());
+    if (r.error) dialog.showErrorBox('Action failed', r.error);
+    else if (r.task) createWindow(`#/t/${r.task}`);
   } catch (err) { dialog.showErrorBox('Action failed', String(err)); }
 }
 
@@ -239,10 +245,11 @@ app.whenReady().then(async () => {
   adoptShellPath();
   configureEnv();
   try {
-    const { ready } = await import('../server.js');
+    const { ready, UI_TOKEN } = await import('../server.js');
     const port = await ready;
     baseUrl = `http://localhost:${port}`;
     ownsServer = true;
+    uiToken = UI_TOKEN;
   } catch (err) {
     if (err?.code !== 'EADDRINUSE') {
       dialog.showErrorBox('duet-lite could not start', String(err?.stack || err));

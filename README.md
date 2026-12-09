@@ -9,6 +9,7 @@ npm install
 npm start               # Electron app (window + menu-bar icon), data in ./data
 npm run server          # or: plain server only → http://localhost:4317
 npm run package         # build dist/duet-lite-darwin-arm64/duet-lite.app
+npm test                # offline tests (a fake `claude` stands in for the CLI)
 ```
 
 Requires the `claude` CLI, signed in (`claude` → `/login`).
@@ -364,6 +365,7 @@ Slack and Jira/Confluence (Atlassian) write tools are the one exception, and eac
    saves it to `data/approvals/<id>.json` as **pending**, with the exact tool and input.
 2. The TODO shows an **Approvals** panel (and the list a "⏳ to approve" chip) with that exact payload.
    **Approve & send** asks once more, then starts a run that is told to make that one call.
+   Only the app can approve: Claude's runs can't call the approval endpoint (see [Who can use the local API](#who-can-use-the-local-api)).
 3. In that run, and only there (`DUET_APPROVAL_ID`), the hook lets the call through if tool and input match
    the approved ones exactly, and marks the approval **used** so it can't be replayed. If the run doesn't make
    that exact call, the approval becomes **failed** (Retry to try again). **Reject** sends nothing; a reason
@@ -371,6 +373,21 @@ Slack and Jira/Confluence (Atlassian) write tools are the one exception, and eac
 
 The hook fails closed: any error blocks the call. Email, calendar invites, shares and other trackers stay
 drafts-only. Which tools count is `approvable()` in [`hooks/policy.js`](hooks/policy.js).
+
+### Who can use the local API
+
+The server listens only on `127.0.0.1`, and it also refuses:
+
+- **Other websites.** Requests must be addressed to `localhost:<port>` or `127.0.0.1:<port>` (which stops DNS
+  rebinding), browsers may call `/api` only from duet-lite's own pages, and writes must be JSON.
+- **Claude's runs doing more than their job.** The app's window carries a token that's new each time the server
+  starts and never reaches Claude's runs. Without it, a caller can read and can only do what Claude is told to
+  do: add TODOs, add notes to TODOs, link related TODOs, and save or correct memories (marked as Claude's, so you
+  review them). Approving, deleting, schedules, actions, projects and settings need the app.
+- **Browser mode:** `npm run server` prints a link with `?token=…`. Open that link once per server start. Without
+  it, the page works but approving, deleting and changing settings say to open it.
+- The desktop app has the token when it starts the server itself. If it attaches to a server started elsewhere,
+  open that server's link for those actions.
 
 ## Context
 

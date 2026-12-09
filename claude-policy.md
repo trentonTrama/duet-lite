@@ -31,3 +31,9 @@ only if they approve it, in a separate run where you are asked to make that exac
 When you prepare something to be sent, put the full draft in your final message under a heading like
 **Draft — Slack to #channel** or **Draft — Jira PROJ-123 comment**, so the user can review and send it.
 If a send tool is blocked by a hook, that is expected: produce the draft instead and keep going.
+
+## duet-lite's own API
+
+Use only the duet-lite API calls your instructions describe (adding TODOs, notes, related links, memories).
+Never approve, reject or retry an approval yourself, and never look for or use duet-lite's UI token: approvals
+are the user's decision, made in the app.

@@ -1411,7 +1411,7 @@ async function planStep(id, { line, text, done, go, note = '', thread }) {
 }
 
 // prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
-async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote, item, claude }) {
+async function addComment(id, { body, parent, author, schedule, prompt, doc, anchor, quote, item, claude, fromRun = false }) {
   if (!body?.trim()) throw httpError(400, 'body is required');
   const dir = await findTaskDir(id);
   if (!dir) throw httpError(404, 'task not found');
@@ -1444,7 +1444,7 @@ async function addComment(id, { body, parent, author, schedule, prompt, doc, anc
   if (claude === false) extra = { ...extra, note: 'true' };
   const cid = await writeComment(dir, { body, parent, author: who, extra });
   const { meta } = await readTaskMeta(dir);
-  if (meta.claude !== 'off' && who !== CLAUDE_AUTHOR && claude !== false) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule, noSplit: !!doc || undefined });
+  if (meta.claude !== 'off' && (who !== CLAUDE_AUTHOR || fromRun) && claude !== false) enqueue(meta.id || id, { kind: 'comment', commentId: cid, body: prompt || body, parent, schedule, noSplit: !!doc || undefined });
   return readTask(dir);
 }
 
@@ -2585,6 +2585,51 @@ for (const d of [TASKS, SCHEDULES, ACTIONS, PROJECTS, MEETINGS, MEMORY, APPROVAL
 // ---------- http ----------
 function httpError(status, message) { return Object.assign(new Error(message), { status }); }
 
+// ---------- who may call the API ----------
+// The server only listens on 127.0.0.1, but that alone doesn't stop other callers:
+// - Websites the user visits can send requests to localhost, and DNS rebinding can make a site's own name
+//   resolve here. So every request must be addressed to us by Host, and /api calls from a browser must come
+//   from our own pages (Origin, Sec-Fetch-Site). Writes must be JSON, which browsers can't send cross-site
+//   without a CORS preflight we never answer.
+// - Claude's runs call this API too (curl in their prompts), and a run can be steered by what it reads.
+//   The app's own UI proves itself with UI_TOKEN (X-Duet-Token). Runs never get it: it's random per start,
+//   kept in memory, and only handed to the Electron window or printed in the server's terminal link.
+//   Without it a caller may read, and may only make the calls in RUN_API. Everything else that changes data
+//   (approving a Slack/Jira call, deleting, schedules, actions, projects, settings) needs the UI.
+//   New routes are UI-only by default: add one to RUN_API only if a prompt tells Claude to use it.
+export const UI_TOKEN = crypto.randomBytes(24).toString('hex');
+const RUN_API = [
+  ['POST', /^\/api\/tasks$/], // follow-up TODOs
+  ['POST', /^\/api\/tasks\/\d+\/comments$/], // notes on TODOs a meeting brought up again
+  ['POST', /^\/api\/tasks\/\d+\/related$/], // link related TODOs
+  ['POST', /^\/api\/memory$/], // save a memory
+  ['PATCH', /^\/api\/memory\/\d+$/], // correct a memory
+];
+const UI_ONLY = 'Only the duet-lite app can do this. In a browser, open the link duet-lite printed when it started (…/?token=…).';
+
+function isUi(req) {
+  const t = req.headers['x-duet-token'];
+  return typeof t === 'string' && t.length === UI_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(UI_TOKEN));
+}
+
+// Throws for requests that must be refused; returns whether the caller is the app's UI.
+function guard(req, p, port) {
+  const hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
+  if (!hosts.includes(String(req.headers.host || '').toLowerCase())) throw httpError(403, 'unexpected Host header');
+  if (!p.startsWith('/api/')) return false;
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') throw httpError(403, 'cross-site request refused');
+  const origin = req.headers.origin;
+  if (origin && !hosts.some((h) => origin.toLowerCase() === `http://${h}`)) throw httpError(403, 'cross-origin request refused');
+  const ui = isUi(req);
+  if (req.method === 'GET' || req.method === 'HEAD') return ui;
+  if (['POST', 'PUT', 'PATCH'].includes(req.method) && !/^application\/json\b/i.test(req.headers['content-type'] || '')) {
+    throw httpError(415, 'send JSON (Content-Type: application/json)');
+  }
+  if (!ui && !RUN_API.some(([method, re]) => method === req.method && re.test(p))) throw httpError(403, UI_ONLY);
+  return ui;
+}
+
 function send(res, status, data, type = 'application/json') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(type === 'application/json' ? JSON.stringify(data) : data);
@@ -2600,6 +2645,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const p = url.pathname;
   try {
+    const ui = guard(req, p, server.address().port);
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
       return send(res, 200, await fsp.readFile(path.join(ROOT, 'public', 'index.html')), 'text/html; charset=utf-8');
     }
@@ -2684,7 +2730,8 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'DELETE') { await deleteProject(decodeURIComponent(m[1])); return send(res, 200, { deleted: true }); }
     }
     if (p === '/api/memory' && req.method === 'GET') return send(res, 200, await memoryState(url.searchParams.get('q') || ''));
-    if (p === '/api/memory' && req.method === 'POST') return send(res, 201, await createMemory(await readBody(req)));
+    // Who wrote a memory decides whether it needs review and whether auto-save may be skipped: set by the caller, never by the body.
+    if (p === '/api/memory' && req.method === 'POST') return send(res, 201, await createMemory({ ...(await readBody(req)), author: ui ? 'you' : 'claude' }));
     if (p === '/api/memory/context' && req.method === 'PUT') return send(res, 200, { context: await writeContext((await readBody(req)).body) });
     if (p === '/api/memory/settings' && req.method === 'PATCH') return send(res, 200, await updateMemorySettings(await readBody(req)));
     if (p === '/api/memory/preview' && req.method === 'GET') {
@@ -2698,7 +2745,7 @@ const server = http.createServer(async (req, res) => {
     }
     if ((m = /^\/api\/memory\/(\d+)$/.exec(p))) {
       if (req.method === 'GET') { const f = await findMemoryFile(m[1]); if (!f) throw httpError(404, 'memory not found'); return send(res, 200, await readMemory(f)); }
-      if (req.method === 'PATCH') return send(res, 200, await updateMemory(m[1], await readBody(req)));
+      if (req.method === 'PATCH') return send(res, 200, await updateMemory(m[1], { ...(await readBody(req)), author: ui ? 'you' : 'claude' }));
       if (req.method === 'DELETE') { await deleteMemory(m[1]); return send(res, 200, { deleted: true }); }
     }
     if (p === '/api/actions' && req.method === 'GET') return send(res, 200, await listActions());
@@ -2713,7 +2760,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/tasks' && req.method === 'POST') {
       const b = await readBody(req);
       // Only Claude's follow-ups and action runs set these; keep the public fields simple.
-      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: b.cwd, claude: b.claude, from: b.from, project: b.project, manual: !!b.manual, again: !!b.again, related: b.related }));
+      // A run can't pick the working folder of the TODOs it adds, or mark them as yours to skip the follow-up limit.
+      return send(res, 201, await createTask({ title: b.title, body: b.body, status: b.status, cwd: ui ? b.cwd : undefined, claude: b.claude, from: b.from, project: b.project, manual: ui && !!b.manual, again: !!b.again, related: b.related }));
     }
 
     if ((m = /^\/api\/tasks\/([^/]+)$/.exec(p))) {
@@ -2737,7 +2785,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       // A note from a meeting debrief about a TODO you already had: link that meeting to it.
       if (b.meeting) await addMention(m[1], String(b.meeting));
-      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: b.author, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item, claude: b.claude === false ? false : undefined }));
+      // The author is whoever is calling: you from the app, Claude from a run. A run's note still asks Claude to
+      // work on that TODO unless it says "claude": false.
+      return send(res, 201, await addComment(m[1], { body: b.body, parent: b.parent, author: ui ? undefined : CLAUDE_AUTHOR, fromRun: !ui, doc: b.doc, anchor: b.anchor, quote: b.quote, item: !!b.item, claude: b.claude === false ? false : undefined }));
     }
     if ((m = /^\/api\/tasks\/([^/]+)\/artifacts\/(.+)$/.exec(p))) {
       const dir = await findTaskDir(m[1]);
@@ -2806,6 +2856,7 @@ export const ready = new Promise((resolve, reject) => {
   server.listen(PORT, "127.0.0.1", () => {
     const port = server.address().port;
     console.log(`duet-lite → http://localhost:${port}`);
+    console.log(`browser   → http://localhost:${port}/?token=${UI_TOKEN}  (this link lets a browser approve, delete and change settings)`);
     console.log(`data dir  → ${DATA}`);
     console.log(`claude    → ${CLAUDE_BIN} (permission mode: ${PERMISSION_MODE}, chrome: ${USE_CHROME}, default cwd: ${DEFAULT_CWD})`);
     console.log(`policy    → ${POLICY_FILE} + hooks/drafts-only.js (sends blocked, drafts allowed; Slack/Jira only with your approval each time)`);
