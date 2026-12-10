@@ -8,11 +8,14 @@
     "start": "electron .",
     "server": "node server.js",
     "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|\\\\.claude)($|/)\"",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
-    "electron": "45.6.1"
+    "@types/node": "24.19.5",
+    "electron": "45.6.1",
+    "typescript": "7.0.2"
   },
   "main": "electron/main.js"
 }

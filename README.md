@@ -10,6 +10,7 @@ npm start               # Electron app (window + menu-bar icon), data in ./data
 npm run server          # or: plain server only → http://localhost:4317
 npm run package         # build dist/duet-lite-darwin-arm64/duet-lite.app
 npm test                # offline tests (a fake `claude` stands in for the CLI)
+npm run typecheck       # type-check the JavaScript with tsc (no build step)
 ```
 
 Requires the `claude` CLI, signed in (`claude` → `/login`).

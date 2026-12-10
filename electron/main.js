@@ -1,3 +1,4 @@
+// @ts-nocheck: has type errors today; remove this line once they're fixed.
 // Electron shell for duet-lite: runs the server in-process, shows the UI in a window,
 // and lives in the menu bar so scheduled tasks keep firing when the window is closed.
 import { app, BrowserWindow, Tray, Menu, Notification, nativeImage, shell, dialog, ipcMain } from 'electron';
