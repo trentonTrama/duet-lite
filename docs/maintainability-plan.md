@@ -75,6 +75,10 @@ A prompt-injected run (e.g. from a Slack message or doc it read) could approve a
 | Typing | Yes, for stability: `// @ts-check` + JSDoc checked by `tsc --noEmit`, API types generated from the contract. No `.ts` source, no build step. |
 | Refactor freeze | OK during the server and UI splits (issues D, E). |
 | Issue granularity | One issue per workstream with an ordered checklist. Agents work items independently and cut small PRs (§9). |
+| Postman cloud | **Local only.** No workspace sync, no `workspace push`, no Postman API key in CI. |
+| Spec format | YAML, as long as a person can open it in the Postman app and change it in the spec editor (checked in the B spike). The server reads a JSON file generated from it. |
+| Old API tests | Delete `test/api-security.test.js` once the `security` collection covers every case. |
+| Strictness | `strict` type-checking for all code, eventually. |
 | API design | **Contract first.** An OpenAPI spec in a Postman Native Git folder is the source of truth. Postman collections hold examples and tests, run by the Postman CLI. The server is then made to follow the contract (§6). |
 
 ## 5. Target shape
@@ -99,7 +103,7 @@ postman/                # Postman Native Git folder: the API's source of truth
   specs/duet-lite-api.yaml    # OpenAPI 3.1: every route, schemas, examples, x-duet-caller: ui | run
   collections/                # duet-lite-api (one folder per tag), security, run-api
   environments/local.yaml     # baseUrl, uiToken (filled in at run time; never a real secret)
-.postman/resources.yaml # binds the folder to a Postman workspace, if we sync to the cloud (§11)
+.postman/               # only what the Postman app needs to open the folder locally; no cloud binding
 .spectral.yaml          # house rules for the spec, checked by `postman spec lint`
 types/api.d.ts          # GENERATED from the spec, for JSDoc types
 hooks/                  # unchanged location; protected
@@ -149,7 +153,9 @@ these come from search results:
 - whether `postman collection run <local path>` works without `postman login` / `POSTMAN_API_KEY`;
 - flag names for environment variables and reporters;
 - whether the CLI can generate a collection from a spec, or we generate it in the app / through the Postman API and commit the result;
-- what `postman workspace prepare | lint | diff | push` need.
+- that a person can open `postman/` in the Postman app **without syncing to the cloud** and edit the YAML spec in the
+  spec editor, and which `.postman/` files to commit or ignore (decision: local only, YAML spec);
+- what `postman workspace prepare | lint` need locally (no `push`: local only).
 
 ## 7. Issues (one per workstream)
 
@@ -173,7 +179,7 @@ Each item is at most one PR; agents split bigger ones (§9). "Depends on" is per
 ### B · API contract and Postman
 *Goal: the API is fully described and tested before the server is restructured. Lane 1, in parallel with A.
 Touches only `postman/`, `.postman/`, `.spectral.yaml`, `docs/postman.md` and CI.*
-- [ ] Spike (½ day): install the Postman CLI locally and in CI, settle the points in §6, write `docs/postman.md`
+- [ ] Spike (½ day): install the Postman CLI locally and in CI, settle the points in §6, write `docs/postman.md`. *Must show:* the YAML spec opens and saves in the Postman app's spec editor with no cloud sync, and collections run with no Postman login
 - [ ] Native Git folder, `local` environment, and how to run it (in `docs/postman.md`)
 - [ ] `.spectral.yaml` house rules (§6, step 1)
 - [ ] Spec plus its collection folder, one tag per PR: tasks · comments and threads · plan and questions · artifacts and links · approvals · projects · meetings · schedules and cron · actions · memory · meta and events (SSE described, not run)
@@ -190,7 +196,7 @@ example, and CI runs them.
 - [ ] `// @ts-check` + JSDoc on the files that are already small: `hooks/*`, `lib/cron.js`, `electron/*`
 - [ ] Ratchet: a CI script lists files without `// @ts-check`, and the list may only shrink. Every module extracted in D/E gets it in the same PR
 - [ ] Generate `types/api.d.ts` from the spec and use it in handlers *(depends on B; generation lands with D's "apply the contract")*
-- [ ] Turn on `strict` directory by directory once clean
+- [ ] Turn on `strict` directory by directory until it covers all code
 
 ### D · Server structure
 *Goal: `server.js` becomes a shim over small modules that follow the contract. Lane 2: starts when A's tests and
@@ -281,11 +287,4 @@ it), when a dependency isn't met, or when the work needs a secret.
 
 ## 11. Open questions
 
-1. **Postman cloud.** Bind `postman/` to a Postman workspace (needs an account and `POSTMAN_API_KEY` as a CI
-   secret, and `workspace push` on merge), or keep it local only? The repo is public, so any workspace should be
-   private and environments must never hold real secrets.
-2. **Spec format.** YAML (Postman's default; the server reads the generated JSON), or a JSON spec the server reads
-   directly? Recommendation: YAML plus the generated file.
-3. **After the port,** delete `test/api-security.test.js` so Postman is the single home for API tests
-   (recommended), or keep both?
-4. **Strictness.** `strict` everywhere eventually, or only `server/` and `shared/`?
+None. All resolved in review (§4).
