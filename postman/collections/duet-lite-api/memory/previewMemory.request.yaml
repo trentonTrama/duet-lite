@@ -6,6 +6,11 @@ description: |-
 url: "{{baseUrl}}/api/memory/preview?projectId=3"
 method: GET
 headers: {}
+queryParams:
+  - key: projectId
+    value: "3"
+    disabled: false
+    description: For a TODO in this project.
 scripts:
   - type: afterResponse
     language: text/javascript

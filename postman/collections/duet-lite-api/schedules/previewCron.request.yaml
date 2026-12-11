@@ -3,9 +3,14 @@ description: |-
   Preview a cron expression
 
   An expression that makes no sense is still a 200, with `isValid` false.
-url: "{{baseUrl}}/api/cron?expression=0%209%20*%20*%201"
+url: "{{baseUrl}}/api/cron?expression=0 9 * * 1"
 method: GET
 headers: {}
+queryParams:
+  - key: expression
+    value: 0 9 * * 1
+    disabled: false
+    description: Five fields.
 scripts:
   - type: afterResponse
     language: text/javascript

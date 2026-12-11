@@ -58,7 +58,7 @@ function testScript(spec: Spec, operation: Operation): string {
 
 function requestOf(operation: Operation) {
   const query = operation.parameters.filter((p) => p.in === 'query' && p.example !== undefined);
-  const search = query.map((p) => `${p.name}=${encodeURIComponent(String(p.example))}`).join('&');
+  const search = query.map((p) => `${p.name}=${String(p.example)}`).join('&');
   const body = operation.requestBody?.content['application/json']?.example;
   const variables = operation.parameters.filter((p) => p.in === 'path');
   return {
@@ -68,6 +68,15 @@ function requestOf(operation: Operation) {
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...AUTH[operation['x-duet-caller']],
     },
+    // Postman warns unless these match the URL.
+    ...(query.length > 0 && {
+      queryParams: query.map((p) => ({
+        key: p.name,
+        value: String(p.example),
+        disabled: false,
+        description: p.description ?? '',
+      })),
+    }),
     ...(variables.length > 0 && {
       pathVariables: variables.map((p) => ({
         key: p.name,

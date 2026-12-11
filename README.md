@@ -17,6 +17,27 @@ Requires the `claude` CLI, signed in (`claude` → `/login`).
 
 Changing the code? Start with [CLAUDE.md](CLAUDE.md).
 
+## See the API in Postman
+
+duet-lite is being rebuilt around a new API. You can browse it, and try it on a mock server, in the Postman desktop app:
+
+1. **Clone this repo**, then sign in to Postman.
+2. In Postman's workspace menu (top left), choose **Create**. Set **Who can access** to *Only you and invited people*,
+   and choose **From a local folder**.
+3. **Pick the whole repo folder**, not the `postman` folder inside it.
+4. **Click the cube above the sidebar** (**Local Items**). Postman opens on its file browser instead.
+
+You should see one item each under Collections, Environments, Documents, Specs, Mocks and Flows. Open
+**Documents → Start here** to send your first request.
+
+| If you see | Then |
+|---|---|
+| Only files and folders | Click the cube (step 4) |
+| "No items in this panel" | You probably picked the `postman` folder. Create the workspace again with the repo folder |
+
+Don't use **Publish to Cloud**, or the push icon in the footer: they copy the files to Postman's servers. To run the mock
+or change the API, see [docs/postman.md](docs/postman.md).
+
 ## Desktop app
 
 - The app runs the server inside itself and shows the UI in its own window. Links open in your browser.
