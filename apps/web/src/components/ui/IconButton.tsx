@@ -1,10 +1,10 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn.ts';
-import { pressable } from './control.ts';
+import { focusable, press } from './control.ts';
 
 const iconButtonVariants = cva(
-  `inline-flex shrink-0 items-center justify-center rounded-md ${pressable} [&_svg]:shrink-0`,
+  `inline-flex shrink-0 items-center justify-center rounded-md ${focusable} ${press} [&_svg]:shrink-0`,
   {
     variants: {
       variant: {

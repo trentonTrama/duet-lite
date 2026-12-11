@@ -10,12 +10,14 @@ const cardVariants = cva('rounded-lg', {
       outlined: 'border border-border bg-card',
       flat: 'bg-card',
     },
+    // A variant, not a class to override: `cn` doesn't merge `p-0` over `p-4`.
+    padding: { none: '', md: 'p-4' },
   },
-  defaultVariants: { variant: 'default' },
+  defaultVariants: { variant: 'default', padding: 'md' },
 });
 
 export type CardProps = ComponentProps<'div'> & VariantProps<typeof cardVariants>;
 
-export function Card({ className, variant, ...props }: CardProps) {
-  return <div className={cn(cardVariants({ variant }), 'p-4', className)} {...props} />;
+export function Card({ className, variant, padding, ...props }: CardProps) {
+  return <div className={cn(cardVariants({ variant, padding }), className)} {...props} />;
 }

@@ -26,9 +26,12 @@ Load it once, in the app's main stylesheet, in this order:
 
 ```css
 @import 'tailwindcss';
-@import '@duet-lite/design-system/styles.css';
+@import '@duet-lite/design-system/styles.css' layer(base);
 @import '@duet-lite/design-system/theme.css';
 ```
+
+`layer(base)` puts its base rules (page, headings, links) under Tailwind's utilities. Loaded unlayered, they
+would beat any class on an `a` or a heading, so a sidebar link couldn't be anything but vermilion.
 
 Then use the theme's utilities: `bg-app`, `bg-card`, `bg-sunk`, `text-strong`, `text-body`, `text-muted`,
 `border-border`, `bg-accent`, `font-mono`, `text-2xs`, `tracking-caps`, `rounded-md`, `shadow-sm`,

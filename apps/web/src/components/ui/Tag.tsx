@@ -1,20 +1,37 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn.ts';
-import { pressable } from './control.ts';
+import { focusable, press } from './control.ts';
 
-export type TagProps = Omit<ComponentProps<'button'>, 'aria-pressed'> & { selected?: boolean };
+const shape = 'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs';
+const look = (selected: boolean) =>
+  selected ? 'border-accent-300 bg-accent-100 text-accent-600' : 'border-border bg-card text-body';
 
-/** A pill for filters, conversation tags and answer options. It toggles, so it says whether it's on. */
-export function Tag({ selected = false, className, type = 'button', ...props }: TagProps) {
+export type TagProps = ComponentProps<'span'> & { selected?: boolean };
+
+/** A pill that's only shown, such as a conversation's tags. */
+export function Tag({ selected = false, className, ...props }: TagProps) {
+  return <span className={cn(shape, look(selected), className)} {...props} />;
+}
+
+export type ToggleTagProps = Omit<ComponentProps<'button'>, 'aria-pressed'> & {
+  selected: boolean;
+};
+
+/**
+ * A pill that turns on and off, such as a filter, and says which it is. Choosing one of several
+ * answers is a radio group instead, so arrow keys move between them and only one is on.
+ */
+export function ToggleTag({ selected, className, type = 'button', ...props }: ToggleTagProps) {
   return (
     <button
       type={type}
       aria-pressed={selected}
       className={cn(
-        `inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs ${pressable}`,
-        selected
-          ? 'border-accent-300 bg-accent-100 text-accent-600'
-          : 'border-border bg-card text-body hover:border-border-strong hover:bg-paper-1',
+        shape,
+        look(selected),
+        focusable,
+        press,
+        !selected && 'hover:border-border-strong hover:bg-paper-1',
         className,
       )}
       {...props}

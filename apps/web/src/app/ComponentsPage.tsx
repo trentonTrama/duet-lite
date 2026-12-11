@@ -1,12 +1,12 @@
 import { runStatusLook } from '@duet-lite/design-system';
 import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { Badge, Button, Card, IconButton, Tag } from '../components/ui/index.ts';
+import { Badge, Button, Card, IconButton, Tag, ToggleTag } from '../components/ui/index.ts';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-8">
-      <h2 className="tt-eyebrow">{title}</h2>
+      <h2 className="font-mono text-2xs font-normal tracking-caps text-muted uppercase">{title}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-3">{children}</div>
     </section>
   );
@@ -15,7 +15,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // Every shared component in each of its variants, to check the look in one place. Until the
 // layout lands it's reached at `#/ui`.
 export function ComponentsPage() {
-  const [tags, setTags] = useState(new Set(['Design']));
+  const [tags, setTags] = useState(() => new Set(['Design']));
   const toggle = (tag: string) => {
     setTags((current) => {
       const next = new Set(current);
@@ -64,7 +64,7 @@ export function ComponentsPage() {
       </Section>
       <Section title="Tags">
         {['Design', 'Backend', 'Meeting'].map((tag) => (
-          <Tag
+          <ToggleTag
             key={tag}
             selected={tags.has(tag)}
             onClick={() => {
@@ -72,8 +72,9 @@ export function ComponentsPage() {
             }}
           >
             {tag}
-          </Tag>
+          </ToggleTag>
         ))}
+        <Tag>Shown only</Tag>
       </Section>
       <Section title="Cards">
         {(['default', 'sunk', 'outlined', 'flat'] as const).map((variant) => (

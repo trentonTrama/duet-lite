@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Badge, Button, IconButton, Tag } from './index.ts';
+import { Badge, Button, IconButton, Tag, ToggleTag } from './index.ts';
 
 afterEach(cleanup);
 
@@ -26,18 +26,18 @@ describe('IconButton', () => {
   });
 });
 
-describe('Tag', () => {
+describe('ToggleTag', () => {
   function Toggle() {
     const [selected, setSelected] = useState(false);
     return (
-      <Tag
+      <ToggleTag
         selected={selected}
         onClick={() => {
           setSelected(!selected);
         }}
       >
         Design
-      </Tag>
+      </ToggleTag>
     );
   }
 
@@ -47,6 +47,23 @@ describe('Tag', () => {
     expect(tag.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(tag);
     expect(tag.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('Tag', () => {
+  it('is only shown, not something to press', () => {
+    render(<Tag>Design</Tag>);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText('Design').tagName).toBe('SPAN');
+  });
+});
+
+describe('Button', () => {
+  it('as a link, has no size, padding or press to fight its own classes', () => {
+    render(<Button variant="link">Open</Button>);
+    const classes = screen.getByRole('button', { name: 'Open' }).className.split(' ');
+    for (const sized of ['h-10', 'px-4', 'active:translate-y-px', 'active:inset-shadow-press'])
+      expect(classes).not.toContain(sized);
   });
 });
 
