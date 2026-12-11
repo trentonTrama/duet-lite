@@ -1,0 +1,36 @@
+// Every table duet-lite keeps. docs/data-model.md says what each is and what deleting does; the API spec has the
+// fields. Only change this with a migration: CLAUDE.md, "Changing the database".
+//
+// Ready for Postgres (#13): statuses and kinds are plain strings checked against the contract, never database
+// enums. Lists are Json, since SQLite has no scalar lists. Nothing relies on default sort order or case.
+//
+// What deleting does is split between here and the services. Here: what always goes with its parent (Cascade) and
+// links that are simply cleared (SetNull). In the services: refusals ("refused if it has action items") and
+// anything that depends on more than one link ("runs that are only the conversation's own").
+//
+// The schema is split by area, one file each, so workstreams changing different areas don't collide.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// The user's settings: always the one row, id 1.
+model Settings {
+  id                  Int     @id @default(1)
+  aboutMe             String  @default("")
+  isMemoryAutoSaveOn  Boolean @default(true)
+  calendarSyncMinutes Int     @default(60)
+}
+
+/// Tools the drafts-only policy has learned to block. Not in the API.
+model BlockedTool {
+  id        Int      @id @default(autoincrement())
+  tool      String   @unique
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+}

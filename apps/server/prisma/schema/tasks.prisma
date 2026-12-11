@@ -1,0 +1,119 @@
+// Tasks, how Claude plans them, and the documents that belong to a task, a meeting or a conversation.
+
+/// An id is never reused: SQLite's AUTOINCREMENT, and deleting only sets `deletedAt` while its files sit in trash/.
+model Task {
+  id              Int       @id @default(autoincrement())
+  title           String    @default("")
+  description     String    @default("")
+  status          String    @default("open")
+  isClaudeEnabled Boolean   @default(true)
+  cwd             String
+  isTitlePending  Boolean   @default(false)
+  parentId        Int?
+  projectId       Int?
+  /// The conversation it came out of.
+  conversationId  Int?
+  scheduleId      Int?
+  promptId        Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  lastActivityAt  DateTime  @default(now())
+  deletedAt       DateTime?
+
+  parent        Task?          @relation("Subtasks", fields: [parentId], references: [id], onDelete: SetNull)
+  subtasks      Task[]         @relation("Subtasks")
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  cameFrom      Conversation?  @relation("TasksFromConversation", fields: [conversationId], references: [id], onDelete: SetNull)
+  schedule      Schedule?      @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  prompt        Prompt?        @relation(fields: [promptId], references: [id], onDelete: SetNull)
+  links         TaskLink[]     @relation("TaskLinkFrom")
+  linkedFrom    TaskLink[]     @relation("TaskLinkTo")
+  planSteps     PlanStep[]
+  questions     Question[]
+  conversations Conversation[] @relation("TaskConversations")
+  documents     Document[]
+  runs          Run[]
+  approvals     Approval[]
+  actionItems   ActionItem[]
+  memories      Memory[]
+
+  @@index([parentId])
+  @@index([projectId])
+  @@index([conversationId])
+  @@index([scheduleId])
+}
+
+model TaskLink {
+  id            Int      @id @default(autoincrement())
+  taskId        Int
+  relatedTaskId Int
+  createdAt     DateTime @default(now())
+
+  task        Task @relation("TaskLinkFrom", fields: [taskId], references: [id], onDelete: Cascade)
+  relatedTask Task @relation("TaskLinkTo", fields: [relatedTaskId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, relatedTaskId])
+  @@index([relatedTaskId])
+}
+
+model PlanStep {
+  id             Int      @id @default(autoincrement())
+  taskId         Int
+  title          String   @default("")
+  notes          String   @default("")
+  assignee       String   @default("claude")
+  position       Int      @default(0)
+  isDone         Boolean  @default(false)
+  waitingOn      String?
+  conversationId Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  task         Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([taskId])
+}
+
+model Question {
+  id        Int      @id @default(autoincrement())
+  taskId    Int
+  text      String   @default("")
+  /// The choices offered, as a list of strings.
+  options   Json     @default("[]")
+  status    String   @default("open")
+  answer    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+/// The record of a file in the data folder. Its contents stay a file, which Claude edits with its own tools.
+/// Belongs to exactly one task, meeting or conversation, which the service checks.
+model Document {
+  id             Int      @id @default(autoincrement())
+  taskId         Int?
+  meetingId      Int?
+  conversationId Int?
+  kind           String   @default("artifact")
+  name           String
+  /// Where the file is, from the data folder.
+  path           String
+  mediaType      String   @default("text/markdown")
+  size           Int      @default(0)
+  isText         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  task         Task?         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  meeting      Meeting?      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([path])
+  @@index([taskId])
+  @@index([meetingId])
+  @@index([conversationId])
+}

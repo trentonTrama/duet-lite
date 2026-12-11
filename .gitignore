@@ -22,3 +22,6 @@ test-results/
 playwright-report/
 # The new server's development data (DUET_DATA defaults to it)
 .dev-data/
+
+# Made by `prisma generate` from apps/server/prisma/schema.prisma
+apps/server/src/generated/

@@ -1,0 +1,98 @@
+// Conversations between the user and agents, and the agents themselves.
+
+/// Stands alone, or belongs to a task or a meeting, and goes with it.
+model Conversation {
+  id            Int      @id @default(autoincrement())
+  projectId     Int?
+  taskId        Int?
+  meetingId     Int?
+  title         String?
+  isArchived    Boolean  @default(false)
+  /// It's unread while a message is newer than this.
+  lastReadAt    DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project     Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  task        Task?               @relation("TaskConversations", fields: [taskId], references: [id], onDelete: Cascade)
+  meeting     Meeting?            @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  agents      ConversationAgent[]
+  tags        ConversationTag[]
+  messages    Message[]
+  tasksFromIt Task[]              @relation("TasksFromConversation")
+  planSteps   PlanStep[]
+  documents   Document[]
+  runs        Run[]
+  approvals   Approval[]
+  schedules   Schedule[]
+
+  @@index([projectId])
+  @@index([taskId])
+  @@index([meetingId])
+}
+
+model ConversationAgent {
+  conversationId Int
+  agentId        Int
+  /// Who answers when nobody is mentioned: the lowest.
+  position       Int @default(0)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  agent        Agent        @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, agentId])
+  @@index([agentId])
+}
+
+/// What a conversation is about. The resource's kind and id can't be a foreign key, so deleting a resource also
+/// deletes its tags, in its service.
+model ConversationTag {
+  id             Int     @id @default(autoincrement())
+  conversationId Int
+  resource       String
+  resourceId     Int
+  section        String?
+  quote          String?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([resource, resourceId])
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  author         String
+  agentId        Int?
+  runId          Int?
+  kind           String   @default("message")
+  body           String   @default("")
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // An agent that has written a message can't be deleted, only turned off.
+  agent        Agent?       @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  run          Run?         @relation(fields: [runId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([agentId])
+}
+
+model Agent {
+  id           Int      @id @default(autoincrement())
+  handle       String   @unique
+  name         String   @default("")
+  description  String   @default("")
+  instructions String   @default("")
+  isEnabled    Boolean  @default(true)
+  /// Claude itself, which can't be deleted.
+  isBuiltIn    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  conversations ConversationAgent[]
+  messages      Message[]
+  runs          Run[]
+}

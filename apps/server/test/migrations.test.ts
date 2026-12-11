@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { MIGRATIONS, SCHEMA, migrationProblems, parseNameStatus } from '../scripts/migrations.ts';
 
 const migration = (name: string) => `${MIGRATIONS}${name}/migration.sql`;
+const schemaFile = `${SCHEMA}tasks.prisma`;
 
 test('reads added, changed, deleted and renamed files', () => {
   const output = [
@@ -21,13 +22,15 @@ test('reads added, changed, deleted and renamed files', () => {
 });
 
 test('a schema change comes with a new migration', () => {
-  expect(migrationProblems([{ status: 'changed', path: SCHEMA }])).toEqual([
+  expect(migrationProblems([{ status: 'changed', path: schemaFile }])).toEqual([
     expect.stringContaining('without a new migration'),
   ]);
-  expect(migrationProblems([{ status: 'added', path: SCHEMA }])).toHaveLength(1);
+  expect(migrationProblems([{ status: 'added', path: schemaFile }])).toHaveLength(1);
+  // Deleting a schema file removes or moves its models, which changes the schema too.
+  expect(migrationProblems([{ status: 'deleted', path: schemaFile }])).toHaveLength(1);
   expect(
     migrationProblems([
-      { status: 'changed', path: SCHEMA },
+      { status: 'changed', path: schemaFile },
       { status: 'added', path: migration('20261211000000_add_task_notes') },
     ]),
   ).toEqual([]);

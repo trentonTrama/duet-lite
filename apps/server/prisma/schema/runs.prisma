@@ -1,0 +1,84 @@
+// Agents at work, and the Slack and Jira calls they ask the user to approve.
+
+/// Doubles as the queue (`status` queued) and as schedule history. A run with a task and a conversation is kept
+/// when the conversation is deleted; the service deletes the ones that were only the conversation's.
+model Run {
+  id                 Int       @id @default(autoincrement())
+  agentId            Int
+  taskId             Int?
+  meetingId          Int?
+  conversationId     Int?
+  scheduleId         Int?
+  promptId           Int?
+  /// The approved call this run makes, for kind `approved-call`.
+  approvalId         Int?
+  kind               String
+  status             String    @default("queued")
+  trigger            String    @default("user")
+  instructions       String?
+  activity           String?
+  /// The agent's Claude session, resumed by its next run in the same task, meeting or conversation.
+  sessionId          String?
+  contextTokens      Int?
+  costUsd            Float?
+  error              String?
+  /// A list of document ids.
+  changedDocumentIds Json      @default("[]")
+  /// A RunEnvironment, as the spec has it, or null.
+  environment        Json?
+  /// Where the run's log is, from the data folder.
+  logPath            String?
+  createdAt          DateTime  @default(now())
+  startedAt          DateTime?
+  finishedAt         DateTime?
+
+  agent        Agent         @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  task         Task?         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  meeting      Meeting?      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  schedule     Schedule?     @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  prompt       Prompt?       @relation(fields: [promptId], references: [id], onDelete: SetNull)
+  approval     Approval?     @relation("RunMakesApprovedCall", fields: [approvalId], references: [id], onDelete: SetNull)
+  approvals    Approval[]    @relation("RunAsksForApproval")
+  sent         Approval[]    @relation("RunSentApproval")
+  messages     Message[]
+
+  @@index([status, createdAt])
+  @@index([taskId])
+  @@index([meetingId])
+  @@index([conversationId])
+  @@index([scheduleId])
+}
+
+/// One exact Slack or Jira call. `callKey` identifies the call, so the same one is asked for only once.
+model Approval {
+  id             Int       @id @default(autoincrement())
+  runId          Int
+  taskId         Int?
+  meetingId      Int?
+  conversationId Int?
+  sentByRunId    Int?
+  tool           String
+  input          Json
+  callKey        String
+  reason         String    @default("")
+  status         String    @default("pending")
+  note           String?
+  createdAt      DateTime  @default(now())
+  decidedAt      DateTime?
+  sentAt         DateTime?
+
+  run          Run           @relation("RunAsksForApproval", fields: [runId], references: [id], onDelete: Cascade)
+  sentByRun    Run?          @relation("RunSentApproval", fields: [sentByRunId], references: [id], onDelete: SetNull)
+  task         Task?         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  meeting      Meeting?      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  approvedRuns Run[]         @relation("RunMakesApprovedCall")
+
+  @@index([runId])
+  @@index([callKey])
+  @@index([status])
+  @@index([taskId])
+  @@index([meetingId])
+  @@index([conversationId])
+}
