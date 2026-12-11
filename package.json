@@ -19,8 +19,8 @@
     "unused": "knip",
     "test:new": "vitest run --passWithNoTests",
     "mock": "node packages/contract/scripts/mock.ts",
-    "contract": "node packages/contract/scripts/build-collection.ts && node packages/contract/scripts/build-mock.ts",
-    "contract:check": "node packages/contract/scripts/build-collection.ts --check && node packages/contract/scripts/check-mock.ts",
+    "contract": "node packages/contract/scripts/generate-code.ts && node packages/contract/scripts/build-collection.ts && node packages/contract/scripts/build-mock.ts",
+    "contract:check": "node packages/contract/scripts/generate-code.ts --check && node packages/contract/scripts/build-collection.ts --check && node packages/contract/scripts/check-mock.ts",
     "contract:lint": "spectral lint postman/specs/duet-lite-api.yaml --ruleset .spectral.yaml --fail-severity=warn",
     "contract:test": "node packages/contract/scripts/test-contract.ts"
   },
