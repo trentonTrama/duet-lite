@@ -67,6 +67,8 @@ const pairs: [text: string, surfaces: string[]][] = [
   ['--text-strong', paper],
   ['--text-body', paper],
   ['--text-muted', ['--paper-0', '--paper-1']],
+  // A field's error.
+  ['--danger-600', ['--paper-0', '--paper-1']],
   // Badges: each tone's text on its wash.
   ['--ink-700', ['--ink-050']],
   ['--success-600', ['--success-100']],
@@ -82,4 +84,19 @@ test.each(pairs)('%s reaches 4.5:1 on its surfaces', (text, surfaces) => {
 
 test.each(paper)('the focus ring reaches 3:1 on %s', (surface) => {
   expect(contrast('--ring-color', surface)).toBeGreaterThanOrEqual(3);
+});
+
+// A control's edge is all that shows it's there, so it needs 3:1 too (WCAG 1.4.11): a field's
+// border, the danger border of an invalid one, a checkbox's or radio's edge, and a switch that's
+// off (its track on the paper, and its paper thumb on the track).
+const edges: [edge: string, surfaces: string[]][] = [
+  ['--ink-400', ['--paper-0', '--paper-1']],
+  ['--danger-500', ['--paper-0', '--paper-1']],
+  ['--ink-500', paper],
+  ['--paper-0', ['--ink-400']],
+];
+
+test.each(edges)('the control edge %s reaches 3:1 on its surfaces', (edge, surfaces) => {
+  for (const surface of surfaces)
+    expect(contrast(edge, surface), `${edge} on ${surface}`).toBeGreaterThanOrEqual(3);
 });
