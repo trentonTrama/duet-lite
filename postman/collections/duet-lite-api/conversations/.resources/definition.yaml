@@ -1,0 +1,3 @@
+$kind: collection
+description: Chats between the user and one or more AI agents. Each stands alone, or belongs to a task or a meeting.
+order: 8000

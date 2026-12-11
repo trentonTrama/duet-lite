@@ -1,0 +1,81 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/subtasks"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 13,
+          "title": "Compare three venues",
+          "isTitlePending": false,
+          "description": "",
+          "status": "in-progress",
+          "isClaudeEnabled": true,
+          "cwd": "/Users/sam/work",
+          "parentId": 12,
+          "projectId": 3,
+          "conversationId": null,
+          "scheduleId": null,
+          "promptId": null,
+          "isUnread": false,
+          "snippet": null,
+          "activeRunId": 101,
+          "lastRunStatus": "running",
+          "counts": {
+            "conversations": 0,
+            "unreadConversations": 0,
+            "documents": 0,
+            "planSteps": 0,
+            "planStepsDone": 0,
+            "openQuestions": 0,
+            "pendingApprovals": 0
+          },
+          "createdAt": "2026-12-07T09:00:00Z",
+          "updatedAt": "2026-12-10T16:20:00Z",
+          "lastActivityAt": "2026-12-10T16:20:00Z"
+        },
+        {
+          "id": 14,
+          "title": "Draft the invitation email",
+          "isTitlePending": false,
+          "description": "",
+          "status": "done",
+          "isClaudeEnabled": true,
+          "cwd": "/Users/sam/work",
+          "parentId": 12,
+          "projectId": 3,
+          "conversationId": null,
+          "scheduleId": null,
+          "promptId": null,
+          "isUnread": false,
+          "snippet": "The draft is in invitation.md.",
+          "activeRunId": null,
+          "lastRunStatus": null,
+          "counts": {
+            "conversations": 0,
+            "unreadConversations": 0,
+            "documents": 2,
+            "planSteps": 0,
+            "planStepsDone": 0,
+            "openQuestions": 0,
+            "pendingApprovals": 0
+          },
+          "createdAt": "2026-12-07T09:00:00Z",
+          "updatedAt": "2026-12-10T16:20:00Z",
+          "lastActivityAt": "2026-12-10T16:20:00Z"
+        }
+      ]
+order: 1000

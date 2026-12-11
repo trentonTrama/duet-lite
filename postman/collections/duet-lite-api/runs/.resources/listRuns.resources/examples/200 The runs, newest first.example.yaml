@@ -14,9 +14,10 @@ response:
       [
         {
           "id": 101,
+          "agentId": 1,
           "taskId": 13,
           "meetingId": null,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": null,
           "promptId": null,
           "approvalId": null,
@@ -51,10 +52,89 @@ response:
           "finishedAt": null
         },
         {
+          "id": 105,
+          "agentId": 1,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": 5,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "reply",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": "sess-c5",
+          "contextTokens": null,
+          "costUsd": 0.03,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-11T09:02:01Z",
+          "startedAt": "2026-12-11T09:02:02Z",
+          "finishedAt": "2026-12-11T09:04:00Z"
+        },
+        {
+          "id": 104,
+          "agentId": 2,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": 5,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "reply",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": "sess-c5r",
+          "contextTokens": null,
+          "costUsd": 0.05,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-11T09:00:01Z",
+          "startedAt": "2026-12-11T09:00:02Z",
+          "finishedAt": "2026-12-11T09:02:00Z"
+        },
+        {
           "id": 98,
+          "agentId": 1,
           "taskId": 12,
           "meetingId": null,
-          "threadId": 1,
+          "conversationId": 1,
           "scheduleId": null,
           "promptId": null,
           "approvalId": null,
@@ -92,9 +172,10 @@ response:
         },
         {
           "id": 97,
+          "agentId": 1,
           "taskId": 18,
           "meetingId": null,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": null,
           "promptId": null,
           "approvalId": 2,
@@ -115,9 +196,10 @@ response:
         },
         {
           "id": 95,
+          "agentId": 1,
           "taskId": 18,
           "meetingId": null,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": null,
           "promptId": null,
           "approvalId": null,
@@ -153,9 +235,10 @@ response:
         },
         {
           "id": 90,
+          "agentId": 1,
           "taskId": 15,
           "meetingId": null,
-          "threadId": 3,
+          "conversationId": 3,
           "scheduleId": null,
           "promptId": null,
           "approvalId": null,
@@ -176,9 +259,10 @@ response:
         },
         {
           "id": 85,
+          "agentId": 1,
           "taskId": null,
           "meetingId": 1,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": null,
           "promptId": null,
           "approvalId": null,
@@ -202,9 +286,10 @@ response:
         },
         {
           "id": 80,
+          "agentId": 1,
           "taskId": 17,
           "meetingId": null,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": 2,
           "promptId": null,
           "approvalId": null,
@@ -225,9 +310,10 @@ response:
         },
         {
           "id": 79,
+          "agentId": 1,
           "taskId": null,
           "meetingId": null,
-          "threadId": null,
+          "conversationId": null,
           "scheduleId": 2,
           "promptId": null,
           "approvalId": null,

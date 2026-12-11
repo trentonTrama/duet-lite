@@ -1,45 +1,36 @@
 // The examples in the spec are the mock's data, so they have to tell one story: if task 12 is in
 // project 3, every response says so. See docs/postman.md.
+import { isDeepStrictEqual } from 'node:util';
 import { expect, test } from 'vitest';
-import { operationsOf, readSpec } from '../scripts/spec.ts';
+import { operationsOf, readSpec, type Schema } from '../scripts/spec.ts';
 
 type Item = Record<string, unknown> & { id: number };
 
-const operations = operationsOf(readSpec());
+const spec = readSpec();
+const operations = operationsOf(spec);
+const nameOf = (schema?: Schema) =>
+  typeof schema?.$ref === 'string' ? (schema.$ref.split('/').at(-1) ?? '') : '';
 
-function exampleOf(operationId: string): unknown {
-  const operation = operations.find((o) => o.operationId === operationId);
-  if (!operation) throw new Error(`The spec has no ${operationId}`);
-  const [, response] = operation.responses.find(([status]) => status < 300) ?? [];
-  return response?.content?.['application/json']?.example;
+// Every record in the examples, by resource: what reads return, and what `create` adds.
+const resources: Record<string, Item[]> = {};
+const added: Record<string, Item[]> = {};
+for (const { method, responses } of operations) {
+  const body = responses.find(([status]) => status < 300)?.[1].content?.['application/json'];
+  const name = nameOf(body?.schema) || nameOf(body?.schema?.items as Schema | undefined);
+  const properties = spec.components.schemas[name]?.properties ?? {};
+  if (!Object.hasOwn(properties, 'id') || method === 'PATCH') continue;
+  const into = ((method === 'GET' ? resources : added)[name] ??= []);
+  for (const item of [body?.example].flat() as Item[])
+    if (!into.some((other) => isDeepStrictEqual(other, item))) into.push(item);
 }
-const list = (operationId: string) => exampleOf(operationId) as Item[];
-
-// Every resource: its name in the spec, and what's in its list.
-const resources = {
-  Task: list('listTasks'),
-  TaskLink: list('listTaskLinks'),
-  PlanStep: list('listPlanSteps'),
-  Question: list('listQuestions'),
-  Project: list('listProjects'),
-  Meeting: list('listMeetings'),
-  MeetingSeries: list('listMeetingSeries'),
-  CalendarSync: list('listCalendarSyncs'),
-  Agenda: list('listAgendas'),
-  AgendaItem: list('listAgendaItems'),
-  ActionItem: list('listActionItems'),
-  Thread: list('listThreads'),
-  Comment: list('listComments'),
-  Document: list('listDocuments'),
-  Run: list('listRuns'),
-  Approval: list('listApprovals'),
-  Schedule: list('listSchedules'),
-  Prompt: list('listPrompts'),
-  Memory: list('listMemories'),
+const all = (name: string) => {
+  const items = resources[name];
+  if (!items) throw new Error(`The spec has no ${name} examples`);
+  return items;
 };
 
 // Every field that points at another resource.
-const pointers: Record<string, keyof typeof resources> = {
+const pointers: Record<string, string> = {
   taskId: 'Task',
   parentId: 'Task',
   relatedTaskId: 'Task',
@@ -49,8 +40,10 @@ const pointers: Record<string, keyof typeof resources> = {
   seriesId: 'MeetingSeries',
   agendaId: 'Agenda',
   agendaItemId: 'AgendaItem',
-  threadId: 'Thread',
-  commentId: 'Comment',
+  conversationId: 'Conversation',
+  messageId: 'Message',
+  agentId: 'Agent',
+  agentIds: 'Agent',
   documentId: 'Document',
   changedDocumentIds: 'Document',
   runId: 'Run',
@@ -61,40 +54,55 @@ const pointers: Record<string, keyof typeof resources> = {
   promptId: 'Prompt',
   memoryIds: 'Memory',
 };
+const tagged: Record<string, string> = {
+  project: 'Project',
+  task: 'Task',
+  meeting: 'Meeting',
+  agenda: 'Agenda',
+  'agenda-item': 'AgendaItem',
+  'action-item': 'ActionItem',
+  document: 'Document',
+};
 
-test('every resource has a list, and ids are used once', () => {
-  const listed = operations.map((o) => o.operationId).filter((id) => /^list/.test(id));
-  // These two read files and text, and store nothing.
-  expect(listed.length - 2).toBe(Object.keys(resources).length);
+test('every read of a record says the same thing', () => {
   for (const [name, items] of Object.entries(resources))
     expect(new Set(items.map((item) => item.id)).size, name).toBe(items.length);
 });
 
-test('reading one agrees with the list', () => {
-  for (const [name, items] of Object.entries(resources)) {
-    if (name === 'TaskLink') continue; // only listed
-    expect(items, name).toContainEqual(exampleOf(`get${name}`));
+test('a list under a parent has exactly what belongs to it', () => {
+  // These reach their parent through something else.
+  const indirect = ['listMeetingActionItems', 'listTaskTaskLinks'];
+  for (const { operationId, path, parameters, responses } of operations) {
+    const parent = /^\/api\/[a-z-]+\/\{(\w+)\}\/[a-z-]+$/.exec(path)?.[1];
+    const body = responses.find(([status]) => status === 200)?.[1].content?.['application/json'];
+    const items = resources[nameOf(body?.schema?.items as Schema | undefined)];
+    if (!parent || !items || indirect.includes(operationId)) continue;
+    const field =
+      { listSubtasks: 'parentId', listMeetingSeriesMeetings: 'seriesId' }[operationId] ?? parent;
+    const id = parameters.find((p) => p.name === parent)?.example;
+    const ids = items.filter((item) => item[field] === id).map((item) => item.id);
+    const listed = (body?.example as Item[]).map((item) => item.id);
+    expect(listed.sort(), operationId).toEqual(ids.sort());
   }
 });
 
 test('everything pointed at exists', () => {
   const problems: string[] = [];
   const unknown = new Set<string>();
-  // What an update or create answers may point at the thing it just added.
-  const added = (name: string) => {
-    const operation = operations.find((o) => o.operationId === `create${name}`);
-    return operation ? (exampleOf(`create${name}`) as Item).id : undefined;
+  const check = (name: string, id: unknown, where: string) => {
+    // What an update or create answers may point at something it just added.
+    const ids = [...all(name), ...(added[name] ?? [])].map((item) => item.id);
+    if (id !== null && !ids.includes(id as number))
+      problems.push(`${where}: ${name} ${JSON.stringify(id)}`);
   };
   const visit = (value: unknown, where: string) => {
     if (value === null || typeof value !== 'object') return;
     for (const [key, inner] of Object.entries(value)) {
       const target = pointers[key];
-      if (target) {
-        const ids = [...resources[target].map((item) => item.id), added(target)];
-        for (const id of [inner].flat())
-          if (id !== null && !ids.includes(id as number))
-            problems.push(`${where}: ${key} ${String(id)}`);
-      } else if (/Ids?$/.test(key) && !['sessionId', 'calendarEventId'].includes(key))
+      if (target) for (const id of [inner].flat()) check(target, id, where);
+      else if (key === 'resourceId')
+        check(tagged[(value as { resource: string }).resource] ?? '', inner, where);
+      else if (/Ids?$/.test(key) && !['sessionId', 'calendarEventId'].includes(key))
         unknown.add(key);
       visit(inner, where);
     }
@@ -106,29 +114,35 @@ test('everything pointed at exists', () => {
   expect([...unknown], 'add these to `pointers`').toEqual([]);
 });
 
-test('what belongs to a task or a meeting belongs to exactly one', () => {
-  for (const name of ['Thread', 'Document', 'Run', 'Approval'] as const)
-    for (const item of resources[name]) {
-      const owners = [item.taskId, item.meetingId].filter((id) => id !== null).length;
-      const isScheduleFailure = name === 'Run' && item.kind === 'schedule' && owners === 0;
-      expect(isScheduleFailure ? 1 : owners, `${name} ${item.id}`).toBe(1);
+test('nothing belongs to both a task and a meeting', () => {
+  for (const name of ['Conversation', 'Document', 'Run', 'Approval'])
+    for (const { id, taskId, meetingId, conversationId, scheduleId } of all(name)) {
+      const where = `${name} ${id}`;
+      expect(taskId !== null && meetingId !== null, where).toBe(false);
+      if (name === 'Conversation') continue; // it can stand alone
+      const owners = [taskId, meetingId, conversationId, scheduleId];
+      const count = owners.filter((owner) => typeof owner === 'number').length;
+      expect(count, where).toBeGreaterThan(0);
+      if (name === 'Document') expect(count, where).toBe(1);
     }
 });
 
 test('an action item comes up under an item of its own agenda', () => {
-  for (const item of resources.ActionItem) {
-    const from = resources.AgendaItem.find(({ id }) => id === item.agendaItemId);
+  for (const item of all('ActionItem')) {
+    const from = all('AgendaItem').find(({ id }) => id === item.agendaItemId);
     if (from) expect(from.agendaId, `action item ${item.id}`).toBe(item.agendaId);
   }
 });
 
 test('counts add up', () => {
-  const { Task, Project, Thread, Comment, Document, PlanStep, Question, Approval } = resources;
+  const [Task, Project, Conversation] = [all('Task'), all('Project'), all('Conversation')];
+  const [Document, PlanStep] = [all('Document'), all('PlanStep')];
+  const [Question, Approval] = [all('Question'), all('Approval')];
   for (const task of Task) {
     const of = (items: Item[]) => items.filter((item) => item.taskId === task.id);
-    const threads = of(Thread).map((thread) => thread.id);
-    expect(task.counts, String(task.title)).toMatchObject({
-      comments: Comment.filter((c) => threads.includes(Number(c.threadId))).length,
+    expect(task.counts, String(task.title)).toEqual({
+      conversations: of(Conversation).length,
+      unreadConversations: of(Conversation).filter((c) => c.isUnread).length,
       documents: of(Document).length,
       planSteps: of(PlanStep).length,
       planStepsDone: of(PlanStep).filter((s) => s.isDone).length,
@@ -150,23 +164,28 @@ test('counts add up', () => {
 });
 
 // So every state the app can show can be built against the mock.
-const { Task, Question, PlanStep, Approval, Run, ActionItem, Document, Meeting, Memory } =
-  resources;
-test.each<[string, boolean]>([
-  ['a task inside another', Task.some((t) => t.parentId !== null)],
-  ['a task Claude is working on', Task.some((t) => t.activeRunId !== null)],
-  ['a task whose run failed', Task.some((t) => t.lastRunStatus === 'failed')],
-  ['a task a schedule made', Task.some((t) => t.scheduleId !== null)],
-  ['a step that is waiting', PlanStep.some((s) => s.waitingOn !== null)],
-  ['an open question', Question.some((q) => q.status === 'open')],
-  ['a pending approval', Approval.some((a) => a.status === 'pending')],
-  ['a failed approval', Approval.some((a) => a.status === 'failed')],
-  ['an action item with a task', ActionItem.some((a) => a.taskId !== null)],
-  ['an action item without one', ActionItem.some((a) => a.taskId === null)],
-  ['a meeting with a summary', Document.some((d) => d.kind === 'summary')],
-  ['a meeting added by hand', Meeting.some((m) => m.source === 'manual')],
-  ['a schedule that failed', Run.some((r) => r.scheduleId !== null && r.status === 'failed')],
-  ['a memory to review', Memory.some((m) => m.isReviewed === false)],
-])('there is %s', (_, isThere) => {
-  expect(isThere).toBe(true);
+const isAlone = (c: Item) => c.taskId === null && c.meetingId === null;
+test.each<[string, string, (item: Item) => boolean]>([
+  ['a task inside another', 'Task', (t) => t.parentId !== null],
+  ['a task Claude is working on', 'Task', (t) => t.activeRunId !== null],
+  ['a task whose run failed', 'Task', (t) => t.lastRunStatus === 'failed'],
+  ['a task a schedule made', 'Task', (t) => t.scheduleId !== null],
+  ['a task that came out of a conversation', 'Task', (t) => t.conversationId !== null],
+  ['a step that is waiting', 'PlanStep', (s) => s.waitingOn !== null],
+  ['an open question', 'Question', (q) => q.status === 'open'],
+  ['a pending approval', 'Approval', (a) => a.status === 'pending'],
+  ['a failed approval', 'Approval', (a) => a.status === 'failed'],
+  ['an action item with a task', 'ActionItem', (a) => a.taskId !== null],
+  ['an action item without one', 'ActionItem', (a) => a.taskId === null],
+  ['a conversation that stands alone', 'Conversation', isAlone],
+  ['a conversation about a meeting', 'Conversation', (c) => c.meetingId !== null],
+  ['one with several agents', 'Conversation', (c) => (c.agentIds as number[]).length > 1],
+  ['a message from the user', 'Message', (m) => m.author === 'user'],
+  ['a message from another agent', 'Message', (m) => Number(m.agentId) > 1],
+  ['a meeting with a summary', 'Document', (d) => d.kind === 'summary'],
+  ['a meeting added by hand', 'Meeting', (m) => m.source === 'manual'],
+  ['a schedule that failed', 'Run', (r) => r.scheduleId !== null && r.status === 'failed'],
+  ['a memory to review', 'Memory', (m) => m.isReviewed === false],
+])('there is %s', (_, name, isIt) => {
+  expect(all(name).some(isIt)).toBe(true);
 });

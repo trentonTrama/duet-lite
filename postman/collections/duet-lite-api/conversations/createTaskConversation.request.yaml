@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Start a conversation about a task
+
+  It belongs to the task, and shares its Claude session. With a `body`, it starts with that message, and the agents answer.
+url: "{{baseUrl}}/api/tasks/:taskId/conversations"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "body": "Can we keep it under an hour from the office?"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Conversation","definitions":{"Conversation":{"type":"object","required":["id","projectId","taskId","meetingId","title","agentIds","tags","isUnread","isArchived","snippet","activeRunId","createdAt","updatedAt","lastMessageAt"],"properties":{"id":{"type":"integer"},"projectId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"title":{"type":["string","null"]},"agentIds":{"type":"array","items":{"type":"integer"}},"tags":{"type":"array","items":{"$ref":"#/definitions/ConversationTag"}},"isUnread":{"type":"boolean"},"isArchived":{"type":"boolean"},"snippet":{"type":["string","null"]},"activeRunId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastMessageAt":{"type":"string","format":"date-time"}}},"ConversationTag":{"type":"object","required":["resource","resourceId","section","quote"],"properties":{"resource":{"$ref":"#/definitions/TaggedResource"},"resourceId":{"type":"integer"},"section":{"type":["string","null"]},"quote":{"type":["string","null"]}}},"TaggedResource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document"]}}});
+      });
+examples: ./.resources/createTaskConversation.resources/examples
+order: 4000

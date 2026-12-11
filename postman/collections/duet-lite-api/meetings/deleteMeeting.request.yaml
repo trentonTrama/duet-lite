@@ -2,7 +2,7 @@ $kind: http-request
 description: |-
   Delete a meeting
 
-  Only one added by hand (409 for the rest). Deletes its agenda, threads and documents too. Tasks stay.
+  Only one added by hand (409 for the rest). Deletes its agenda, conversations and documents too. Tasks stay.
 url: "{{baseUrl}}/api/meetings/:meetingId"
 method: DELETE
 headers:
@@ -17,4 +17,4 @@ scripts:
     language: text/javascript
     code: pm.test('Status is 204', () => pm.response.to.have.status(204));
 examples: ./.resources/deleteMeeting.resources/examples
-order: 12000
+order: 14000

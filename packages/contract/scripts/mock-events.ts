@@ -1,6 +1,6 @@
 // Stands in for GET /api/events, which Postman's mock can't do: it doesn't stream.
 // Sends a sample event every few seconds. To send a particular one:
-//   curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null}'
+//   curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null,"conversationId":null}'
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { operationsOf, readSpec } from './spec.ts';
 
@@ -13,7 +13,15 @@ const run = operationsOf(readSpec())
 export const SAMPLE_EVENTS = [
   { type: 'run', run },
   { type: 'run', run: { ...run, activity: 'Writing…' } },
-  { type: 'changed', change: 'created', resource: 'comment', id: 101, taskId: 12, meetingId: null },
+  {
+    type: 'changed',
+    change: 'created',
+    resource: 'message',
+    id: 103,
+    taskId: null,
+    meetingId: null,
+    conversationId: 5,
+  },
   {
     type: 'run',
     run: { ...run, status: 'done', activity: null, finishedAt: '2026-12-11T09:40:00Z' },

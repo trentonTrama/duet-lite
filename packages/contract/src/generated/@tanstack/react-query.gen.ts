@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { checkToolCall, createActionItem, createAgenda, createAgendaItem, createCalendarSync, createComment, createDocument, createMeeting, createMemory, createPlanStep, createProject, createPrompt, createQuestion, createRun, createSchedule, createTask, createTaskLink, createThread, deleteActionItem, deleteAgenda, deleteAgendaItem, deleteComment, deleteDocument, deleteMeeting, deleteMemory, deletePlanStep, deleteProject, deletePrompt, deleteQuestion, deleteSchedule, deleteTask, deleteTaskLink, deleteThread, getActionItem, getAgenda, getAgendaItem, getAppInfo, getApproval, getCalendarSync, getComment, getContextFile, getCronPreview, getDocument, getDocumentContent, getHealth, getMeeting, getMeetingSeries, getMemory, getMemoryPreview, getPlanStep, getProject, getPrompt, getQuestion, getRun, getRunLog, getSchedule, getSettings, getTask, getThread, listActionItems, listAgendaItems, listAgendas, listApprovals, listCalendarSyncs, listComments, listContextFiles, listDocuments, listMeetings, listMeetingSeries, listMemories, listPlanSteps, listProjects, listPrompts, listQuestions, listRuns, listSchedules, listTaskLinks, listTasks, listThreads, listWebLinks, type Options, updateActionItem, updateAgenda, updateAgendaItem, updateApproval, updateCalendarSync, updateDocument, updateMeeting, updateMeetingSeries, updateMemory, updatePlanStep, updateProject, updatePrompt, updateQuestion, updateRun, updateSchedule, updateSettings, updateTask } from '../sdk.gen.ts';
-import type { CheckToolCallData, CheckToolCallError, CheckToolCallResponse, CreateActionItemData, CreateActionItemError, CreateActionItemResponse, CreateAgendaData, CreateAgendaError, CreateAgendaItemData, CreateAgendaItemError, CreateAgendaItemResponse, CreateAgendaResponse, CreateCalendarSyncData, CreateCalendarSyncError, CreateCalendarSyncResponse, CreateCommentData, CreateCommentError, CreateCommentResponse, CreateDocumentData, CreateDocumentError, CreateDocumentResponse, CreateMeetingData, CreateMeetingError, CreateMeetingResponse, CreateMemoryData, CreateMemoryError, CreateMemoryResponse, CreatePlanStepData, CreatePlanStepError, CreatePlanStepResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreatePromptData, CreatePromptError, CreatePromptResponse, CreateQuestionData, CreateQuestionError, CreateQuestionResponse, CreateRunData, CreateRunError, CreateRunResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateTaskData, CreateTaskError, CreateTaskLinkData, CreateTaskLinkError, CreateTaskLinkResponse, CreateTaskResponse, CreateThreadData, CreateThreadError, CreateThreadResponse, DeleteActionItemData, DeleteActionItemError, DeleteActionItemResponse, DeleteAgendaData, DeleteAgendaError, DeleteAgendaItemData, DeleteAgendaItemError, DeleteAgendaItemResponse, DeleteAgendaResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DeletePlanStepData, DeletePlanStepError, DeletePlanStepResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeletePromptData, DeletePromptError, DeletePromptResponse, DeleteQuestionData, DeleteQuestionError, DeleteQuestionResponse, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteTaskData, DeleteTaskError, DeleteTaskLinkData, DeleteTaskLinkError, DeleteTaskLinkResponse, DeleteTaskResponse, DeleteThreadData, DeleteThreadError, DeleteThreadResponse, GetActionItemData, GetActionItemError, GetActionItemResponse, GetAgendaData, GetAgendaError, GetAgendaItemData, GetAgendaItemError, GetAgendaItemResponse, GetAgendaResponse, GetAppInfoData, GetAppInfoResponse, GetApprovalData, GetApprovalError, GetApprovalResponse, GetCalendarSyncData, GetCalendarSyncError, GetCalendarSyncResponse, GetCommentData, GetCommentError, GetCommentResponse, GetContextFileData, GetContextFileError, GetContextFileResponse, GetCronPreviewData, GetCronPreviewResponse, GetDocumentContentData, GetDocumentContentError, GetDocumentContentResponse, GetDocumentData, GetDocumentError, GetDocumentResponse, GetHealthData, GetHealthResponse, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeetingSeriesData, GetMeetingSeriesError, GetMeetingSeriesResponse, GetMemoryData, GetMemoryError, GetMemoryPreviewData, GetMemoryPreviewResponse, GetMemoryResponse, GetPlanStepData, GetPlanStepError, GetPlanStepResponse, GetProjectData, GetProjectError, GetProjectResponse, GetPromptData, GetPromptError, GetPromptResponse, GetQuestionData, GetQuestionError, GetQuestionResponse, GetRunData, GetRunError, GetRunLogData, GetRunLogError, GetRunLogResponse, GetRunResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, GetThreadData, GetThreadError, GetThreadResponse, ListActionItemsData, ListActionItemsResponse, ListAgendaItemsData, ListAgendaItemsResponse, ListAgendasData, ListAgendasResponse, ListApprovalsData, ListApprovalsResponse, ListCalendarSyncsData, ListCalendarSyncsResponse, ListCommentsData, ListCommentsResponse, ListContextFilesData, ListContextFilesError, ListContextFilesResponse, ListDocumentsData, ListDocumentsResponse, ListMeetingsData, ListMeetingSeriesData, ListMeetingSeriesResponse, ListMeetingsResponse, ListMemoriesData, ListMemoriesResponse, ListPlanStepsData, ListPlanStepsResponse, ListProjectsData, ListProjectsResponse, ListPromptsData, ListPromptsResponse, ListQuestionsData, ListQuestionsResponse, ListRunsData, ListRunsResponse, ListSchedulesData, ListSchedulesResponse, ListTaskLinksData, ListTaskLinksResponse, ListTasksData, ListTasksResponse, ListThreadsData, ListThreadsResponse, ListWebLinksData, ListWebLinksError, ListWebLinksResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateAgendaData, UpdateAgendaError, UpdateAgendaItemData, UpdateAgendaItemError, UpdateAgendaItemResponse, UpdateAgendaResponse, UpdateApprovalData, UpdateApprovalError, UpdateApprovalResponse, UpdateCalendarSyncData, UpdateCalendarSyncError, UpdateCalendarSyncResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse, UpdateMeetingSeriesData, UpdateMeetingSeriesError, UpdateMeetingSeriesResponse, UpdateMemoryData, UpdateMemoryError, UpdateMemoryResponse, UpdatePlanStepData, UpdatePlanStepError, UpdatePlanStepResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdatePromptData, UpdatePromptError, UpdatePromptResponse, UpdateQuestionData, UpdateQuestionError, UpdateQuestionResponse, UpdateRunData, UpdateRunError, UpdateRunResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse } from '../types.gen.ts';
+import { checkToolCall, createActionItem, createAgenda, createAgendaItem, createAgent, createCalendarSync, createConversation, createConversationDocument, createConversationRun, createMeeting, createMeetingConversation, createMeetingDocument, createMeetingRun, createMemory, createMessage, createPlanStep, createProject, createPrompt, createQuestion, createSchedule, createScheduleRun, createTask, createTaskConversation, createTaskDocument, createTaskLink, createTaskRun, deleteActionItem, deleteAgenda, deleteAgendaItem, deleteAgent, deleteConversation, deleteDocument, deleteMeeting, deleteMemory, deleteMessage, deletePlanStep, deleteProject, deletePrompt, deleteQuestion, deleteSchedule, deleteTask, deleteTaskLink, getActionItem, getAgenda, getAgendaItem, getAgent, getAppInfo, getApproval, getCalendarSync, getContextFile, getConversation, getCronPreview, getDocument, getDocumentContent, getHealth, getMeeting, getMeetingSeries, getMemory, getMemoryPreview, getMessage, getPlanStep, getProject, getPrompt, getQuestion, getRun, getRunLog, getSchedule, getSettings, getTask, listActionItems, listAgendaActionItems, listAgendaAgendaItems, listAgendaItemActionItems, listAgents, listApprovals, listCalendarSyncs, listContextFiles, listConversationApprovals, listConversationDocuments, listConversationMessages, listConversationRuns, listConversations, listConversationTasks, listConversationWebLinks, listDocuments, listMeetingActionItems, listMeetingAgendas, listMeetingApprovals, listMeetingConversations, listMeetingDocuments, listMeetingRuns, listMeetings, listMeetingSeries, listMeetingSeriesMeetings, listMeetingWebLinks, listMemories, listProjectConversations, listProjectMeetings, listProjectMemories, listProjects, listProjectTasks, listPrompts, listQuestions, listRunApprovals, listRuns, listScheduleRuns, listSchedules, listScheduleTasks, listSubtasks, listTaskActionItems, listTaskApprovals, listTaskConversations, listTaskDocuments, listTaskPlanSteps, listTaskQuestions, listTaskRuns, listTasks, listTaskTaskLinks, listTaskWebLinks, type Options, updateActionItem, updateAgenda, updateAgendaItem, updateAgent, updateApproval, updateCalendarSync, updateConversation, updateDocument, updateMeeting, updateMeetingSeries, updateMemory, updatePlanStep, updateProject, updatePrompt, updateQuestion, updateRun, updateSchedule, updateSettings, updateTask } from '../sdk.gen.ts';
+import type { CheckToolCallData, CheckToolCallError, CheckToolCallResponse, CreateActionItemData, CreateActionItemError, CreateActionItemResponse, CreateAgendaData, CreateAgendaError, CreateAgendaItemData, CreateAgendaItemError, CreateAgendaItemResponse, CreateAgendaResponse, CreateAgentData, CreateAgentError, CreateAgentResponse, CreateCalendarSyncData, CreateCalendarSyncError, CreateCalendarSyncResponse, CreateConversationData, CreateConversationDocumentData, CreateConversationDocumentError, CreateConversationDocumentResponse, CreateConversationError, CreateConversationResponse, CreateConversationRunData, CreateConversationRunError, CreateConversationRunResponse, CreateMeetingConversationData, CreateMeetingConversationError, CreateMeetingConversationResponse, CreateMeetingData, CreateMeetingDocumentData, CreateMeetingDocumentError, CreateMeetingDocumentResponse, CreateMeetingError, CreateMeetingResponse, CreateMeetingRunData, CreateMeetingRunError, CreateMeetingRunResponse, CreateMemoryData, CreateMemoryError, CreateMemoryResponse, CreateMessageData, CreateMessageError, CreateMessageResponse, CreatePlanStepData, CreatePlanStepError, CreatePlanStepResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreatePromptData, CreatePromptError, CreatePromptResponse, CreateQuestionData, CreateQuestionError, CreateQuestionResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateScheduleRunData, CreateScheduleRunError, CreateScheduleRunResponse, CreateTaskConversationData, CreateTaskConversationError, CreateTaskConversationResponse, CreateTaskData, CreateTaskDocumentData, CreateTaskDocumentError, CreateTaskDocumentResponse, CreateTaskError, CreateTaskLinkData, CreateTaskLinkError, CreateTaskLinkResponse, CreateTaskResponse, CreateTaskRunData, CreateTaskRunError, CreateTaskRunResponse, DeleteActionItemData, DeleteActionItemError, DeleteActionItemResponse, DeleteAgendaData, DeleteAgendaError, DeleteAgendaItemData, DeleteAgendaItemError, DeleteAgendaItemResponse, DeleteAgendaResponse, DeleteAgentData, DeleteAgentError, DeleteAgentResponse, DeleteConversationData, DeleteConversationError, DeleteConversationResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DeleteMessageData, DeleteMessageError, DeleteMessageResponse, DeletePlanStepData, DeletePlanStepError, DeletePlanStepResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeletePromptData, DeletePromptError, DeletePromptResponse, DeleteQuestionData, DeleteQuestionError, DeleteQuestionResponse, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteTaskData, DeleteTaskError, DeleteTaskLinkData, DeleteTaskLinkError, DeleteTaskLinkResponse, DeleteTaskResponse, GetActionItemData, GetActionItemError, GetActionItemResponse, GetAgendaData, GetAgendaError, GetAgendaItemData, GetAgendaItemError, GetAgendaItemResponse, GetAgendaResponse, GetAgentData, GetAgentError, GetAgentResponse, GetAppInfoData, GetAppInfoResponse, GetApprovalData, GetApprovalError, GetApprovalResponse, GetCalendarSyncData, GetCalendarSyncError, GetCalendarSyncResponse, GetContextFileData, GetContextFileError, GetContextFileResponse, GetConversationData, GetConversationError, GetConversationResponse, GetCronPreviewData, GetCronPreviewResponse, GetDocumentContentData, GetDocumentContentError, GetDocumentContentResponse, GetDocumentData, GetDocumentError, GetDocumentResponse, GetHealthData, GetHealthResponse, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeetingSeriesData, GetMeetingSeriesError, GetMeetingSeriesResponse, GetMemoryData, GetMemoryError, GetMemoryPreviewData, GetMemoryPreviewResponse, GetMemoryResponse, GetMessageData, GetMessageError, GetMessageResponse, GetPlanStepData, GetPlanStepError, GetPlanStepResponse, GetProjectData, GetProjectError, GetProjectResponse, GetPromptData, GetPromptError, GetPromptResponse, GetQuestionData, GetQuestionError, GetQuestionResponse, GetRunData, GetRunError, GetRunLogData, GetRunLogError, GetRunLogResponse, GetRunResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetSettingsData, GetSettingsResponse, GetTaskData, GetTaskError, GetTaskResponse, ListActionItemsData, ListActionItemsResponse, ListAgendaActionItemsData, ListAgendaActionItemsError, ListAgendaActionItemsResponse, ListAgendaAgendaItemsData, ListAgendaAgendaItemsError, ListAgendaAgendaItemsResponse, ListAgendaItemActionItemsData, ListAgendaItemActionItemsError, ListAgendaItemActionItemsResponse, ListAgentsData, ListAgentsResponse, ListApprovalsData, ListApprovalsResponse, ListCalendarSyncsData, ListCalendarSyncsResponse, ListContextFilesData, ListContextFilesError, ListContextFilesResponse, ListConversationApprovalsData, ListConversationApprovalsError, ListConversationApprovalsResponse, ListConversationDocumentsData, ListConversationDocumentsError, ListConversationDocumentsResponse, ListConversationMessagesData, ListConversationMessagesError, ListConversationMessagesResponse, ListConversationRunsData, ListConversationRunsError, ListConversationRunsResponse, ListConversationsData, ListConversationsResponse, ListConversationTasksData, ListConversationTasksError, ListConversationTasksResponse, ListConversationWebLinksData, ListConversationWebLinksError, ListConversationWebLinksResponse, ListDocumentsData, ListDocumentsResponse, ListMeetingActionItemsData, ListMeetingActionItemsError, ListMeetingActionItemsResponse, ListMeetingAgendasData, ListMeetingAgendasError, ListMeetingAgendasResponse, ListMeetingApprovalsData, ListMeetingApprovalsError, ListMeetingApprovalsResponse, ListMeetingConversationsData, ListMeetingConversationsError, ListMeetingConversationsResponse, ListMeetingDocumentsData, ListMeetingDocumentsError, ListMeetingDocumentsResponse, ListMeetingRunsData, ListMeetingRunsError, ListMeetingRunsResponse, ListMeetingsData, ListMeetingSeriesData, ListMeetingSeriesMeetingsData, ListMeetingSeriesMeetingsError, ListMeetingSeriesMeetingsResponse, ListMeetingSeriesResponse, ListMeetingsResponse, ListMeetingWebLinksData, ListMeetingWebLinksError, ListMeetingWebLinksResponse, ListMemoriesData, ListMemoriesResponse, ListProjectConversationsData, ListProjectConversationsError, ListProjectConversationsResponse, ListProjectMeetingsData, ListProjectMeetingsError, ListProjectMeetingsResponse, ListProjectMemoriesData, ListProjectMemoriesError, ListProjectMemoriesResponse, ListProjectsData, ListProjectsResponse, ListProjectTasksData, ListProjectTasksError, ListProjectTasksResponse, ListPromptsData, ListPromptsResponse, ListQuestionsData, ListQuestionsResponse, ListRunApprovalsData, ListRunApprovalsError, ListRunApprovalsResponse, ListRunsData, ListRunsResponse, ListScheduleRunsData, ListScheduleRunsError, ListScheduleRunsResponse, ListSchedulesData, ListSchedulesResponse, ListScheduleTasksData, ListScheduleTasksError, ListScheduleTasksResponse, ListSubtasksData, ListSubtasksError, ListSubtasksResponse, ListTaskActionItemsData, ListTaskActionItemsError, ListTaskActionItemsResponse, ListTaskApprovalsData, ListTaskApprovalsError, ListTaskApprovalsResponse, ListTaskConversationsData, ListTaskConversationsError, ListTaskConversationsResponse, ListTaskDocumentsData, ListTaskDocumentsError, ListTaskDocumentsResponse, ListTaskPlanStepsData, ListTaskPlanStepsError, ListTaskPlanStepsResponse, ListTaskQuestionsData, ListTaskQuestionsError, ListTaskQuestionsResponse, ListTaskRunsData, ListTaskRunsError, ListTaskRunsResponse, ListTasksData, ListTasksResponse, ListTaskTaskLinksData, ListTaskTaskLinksError, ListTaskTaskLinksResponse, ListTaskWebLinksData, ListTaskWebLinksError, ListTaskWebLinksResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateAgendaData, UpdateAgendaError, UpdateAgendaItemData, UpdateAgendaItemError, UpdateAgendaItemResponse, UpdateAgendaResponse, UpdateAgentData, UpdateAgentError, UpdateAgentResponse, UpdateApprovalData, UpdateApprovalError, UpdateApprovalResponse, UpdateCalendarSyncData, UpdateCalendarSyncError, UpdateCalendarSyncResponse, UpdateConversationData, UpdateConversationError, UpdateConversationResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse, UpdateMeetingSeriesData, UpdateMeetingSeriesError, UpdateMeetingSeriesResponse, UpdateMemoryData, UpdateMemoryError, UpdateMemoryResponse, UpdatePlanStepData, UpdatePlanStepError, UpdatePlanStepResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdatePromptData, UpdatePromptError, UpdatePromptResponse, UpdateQuestionData, UpdateQuestionError, UpdateQuestionResponse, UpdateRunData, UpdateRunError, UpdateRunResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse } from '../types.gen.ts';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -260,7 +260,7 @@ export const listTasksOptions = (options?: Options<ListTasksData>) => queryOptio
 /**
  * Add a task
  *
- * Claude starts planning it, unless `isClaudeEnabled` is false. To stop Claude adding tasks without end, some that a run adds start with Claude off: past 8 in one task, past 12 from one meeting, or from a task that has a parent.
+ * Claude starts planning it, unless `isClaudeEnabled` is false. To stop Claude adding tasks without end, some that a run adds start with Claude off: past 8 in one task, past 12 from one meeting or conversation, or from a task that has a parent.
  */
 export const createTaskMutation = (options?: Partial<Options<CreateTaskData>>): UseMutationOptions<CreateTaskResponse, CreateTaskError, Options<CreateTaskData>> => {
     const mutationOptions: UseMutationOptions<CreateTaskResponse, CreateTaskError, Options<CreateTaskData>> = {
@@ -275,6 +275,78 @@ export const createTaskMutation = (options?: Partial<Options<CreateTaskData>>): 
     };
     return mutationOptions;
 };
+
+export const listProjectTasksQueryKey = (options: Options<ListProjectTasksData>) => createQueryKey('listProjectTasks', options);
+
+/**
+ * List a project's tasks
+ */
+export const listProjectTasksOptions = (options: Options<ListProjectTasksData>) => queryOptions<ListProjectTasksResponse, ListProjectTasksError, ListProjectTasksResponse, ReturnType<typeof listProjectTasksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listProjectTasks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listProjectTasksQueryKey(options)
+});
+
+export const listSubtasksQueryKey = (options: Options<ListSubtasksData>) => createQueryKey('listSubtasks', options);
+
+/**
+ * List the tasks inside a task
+ */
+export const listSubtasksOptions = (options: Options<ListSubtasksData>) => queryOptions<ListSubtasksResponse, ListSubtasksError, ListSubtasksResponse, ReturnType<typeof listSubtasksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listSubtasks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listSubtasksQueryKey(options)
+});
+
+export const listConversationTasksQueryKey = (options: Options<ListConversationTasksData>) => createQueryKey('listConversationTasks', options);
+
+/**
+ * List the tasks that came out of a conversation
+ */
+export const listConversationTasksOptions = (options: Options<ListConversationTasksData>) => queryOptions<ListConversationTasksResponse, ListConversationTasksError, ListConversationTasksResponse, ReturnType<typeof listConversationTasksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationTasks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationTasksQueryKey(options)
+});
+
+export const listScheduleTasksQueryKey = (options: Options<ListScheduleTasksData>) => createQueryKey('listScheduleTasks', options);
+
+/**
+ * List the tasks a schedule made
+ */
+export const listScheduleTasksOptions = (options: Options<ListScheduleTasksData>) => queryOptions<ListScheduleTasksResponse, ListScheduleTasksError, ListScheduleTasksResponse, ReturnType<typeof listScheduleTasksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listScheduleTasks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listScheduleTasksQueryKey(options)
+});
 
 /**
  * Delete a task
@@ -316,7 +388,7 @@ export const getTaskOptions = (options: Options<GetTaskData>) => queryOptions<Ge
 /**
  * Change a task
  *
- * Closing a task that has a parent tells the parent. To keep closing notes, add a `wrap-up` comment. For lessons, start a `lessons` run.
+ * Closing a task that has a parent tells the parent. To keep closing notes, add a `wrap-up` message. For lessons, start a `lessons` run.
  */
 export const updateTaskMutation = (options?: Partial<Options<UpdateTaskData>>): UseMutationOptions<UpdateTaskResponse, UpdateTaskError, Options<UpdateTaskData>> => {
     const mutationOptions: UseMutationOptions<UpdateTaskResponse, UpdateTaskError, Options<UpdateTaskData>> = {
@@ -332,14 +404,16 @@ export const updateTaskMutation = (options?: Partial<Options<UpdateTaskData>>): 
     return mutationOptions;
 };
 
-export const listTaskLinksQueryKey = (options?: Options<ListTaskLinksData>) => createQueryKey('listTaskLinks', options);
+export const listTaskTaskLinksQueryKey = (options: Options<ListTaskTaskLinksData>) => createQueryKey('listTaskTaskLinks', options);
 
 /**
- * List task links
+ * List a task's task links
+ *
+ * Whichever side of the link it's on.
  */
-export const listTaskLinksOptions = (options?: Options<ListTaskLinksData>) => queryOptions<ListTaskLinksResponse, DefaultError, ListTaskLinksResponse, ReturnType<typeof listTaskLinksQueryKey>>({
+export const listTaskTaskLinksOptions = (options: Options<ListTaskTaskLinksData>) => queryOptions<ListTaskTaskLinksResponse, ListTaskTaskLinksError, ListTaskTaskLinksResponse, ReturnType<typeof listTaskTaskLinksQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listTaskLinks({
+        const { data } = await listTaskTaskLinks({
             ...options,
             ...queryKey[0],
             signal,
@@ -347,11 +421,11 @@ export const listTaskLinksOptions = (options?: Options<ListTaskLinksData>) => qu
         });
         return data;
     },
-    queryKey: listTaskLinksQueryKey(options)
+    queryKey: listTaskTaskLinksQueryKey(options)
 });
 
 /**
- * Add a task link
+ * Add a task link to a task
  *
  * 400 if it's the same task. 409 if they're already linked.
  */
@@ -386,14 +460,14 @@ export const deleteTaskLinkMutation = (options?: Partial<Options<DeleteTaskLinkD
     return mutationOptions;
 };
 
-export const listPlanStepsQueryKey = (options?: Options<ListPlanStepsData>) => createQueryKey('listPlanSteps', options);
+export const listTaskPlanStepsQueryKey = (options: Options<ListTaskPlanStepsData>) => createQueryKey('listTaskPlanSteps', options);
 
 /**
- * List plan steps
+ * List a task's plan steps
  */
-export const listPlanStepsOptions = (options?: Options<ListPlanStepsData>) => queryOptions<ListPlanStepsResponse, DefaultError, ListPlanStepsResponse, ReturnType<typeof listPlanStepsQueryKey>>({
+export const listTaskPlanStepsOptions = (options: Options<ListTaskPlanStepsData>) => queryOptions<ListTaskPlanStepsResponse, ListTaskPlanStepsError, ListTaskPlanStepsResponse, ReturnType<typeof listTaskPlanStepsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listPlanSteps({
+        const { data } = await listTaskPlanSteps({
             ...options,
             ...queryKey[0],
             signal,
@@ -401,11 +475,11 @@ export const listPlanStepsOptions = (options?: Options<ListPlanStepsData>) => qu
         });
         return data;
     },
-    queryKey: listPlanStepsQueryKey(options)
+    queryKey: listTaskPlanStepsQueryKey(options)
 });
 
 /**
- * Add a plan step
+ * Add a plan step to a task
  */
 export const createPlanStepMutation = (options?: Partial<Options<CreatePlanStepData>>): UseMutationOptions<CreatePlanStepResponse, CreatePlanStepError, Options<CreatePlanStepData>> => {
     const mutationOptions: UseMutationOptions<CreatePlanStepResponse, CreatePlanStepError, Options<CreatePlanStepData>> = {
@@ -459,7 +533,7 @@ export const getPlanStepOptions = (options: Options<GetPlanStepData>) => queryOp
 /**
  * Change a plan step
  *
- * This only records it. To have Claude do a step, or carry on after one, start a thread about it.
+ * This only records it. To have Claude do a step, or carry on after one, start a conversation about it.
  */
 export const updatePlanStepMutation = (options?: Partial<Options<UpdatePlanStepData>>): UseMutationOptions<UpdatePlanStepResponse, UpdatePlanStepError, Options<UpdatePlanStepData>> => {
     const mutationOptions: UseMutationOptions<UpdatePlanStepResponse, UpdatePlanStepError, Options<UpdatePlanStepData>> = {
@@ -493,8 +567,26 @@ export const listQuestionsOptions = (options?: Options<ListQuestionsData>) => qu
     queryKey: listQuestionsQueryKey(options)
 });
 
+export const listTaskQuestionsQueryKey = (options: Options<ListTaskQuestionsData>) => createQueryKey('listTaskQuestions', options);
+
 /**
- * Add a question
+ * List a task's questions
+ */
+export const listTaskQuestionsOptions = (options: Options<ListTaskQuestionsData>) => queryOptions<ListTaskQuestionsResponse, ListTaskQuestionsError, ListTaskQuestionsResponse, ReturnType<typeof listTaskQuestionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskQuestions({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskQuestionsQueryKey(options)
+});
+
+/**
+ * Add a question to a task
  */
 export const createQuestionMutation = (options?: Partial<Options<CreateQuestionData>>): UseMutationOptions<CreateQuestionResponse, CreateQuestionError, Options<CreateQuestionData>> => {
     const mutationOptions: UseMutationOptions<CreateQuestionResponse, CreateQuestionError, Options<CreateQuestionData>> = {
@@ -599,10 +691,46 @@ export const createMeetingMutation = (options?: Partial<Options<CreateMeetingDat
     return mutationOptions;
 };
 
+export const listMeetingSeriesMeetingsQueryKey = (options: Options<ListMeetingSeriesMeetingsData>) => createQueryKey('listMeetingSeriesMeetings', options);
+
+/**
+ * List a meeting series's meetings
+ */
+export const listMeetingSeriesMeetingsOptions = (options: Options<ListMeetingSeriesMeetingsData>) => queryOptions<ListMeetingSeriesMeetingsResponse, ListMeetingSeriesMeetingsError, ListMeetingSeriesMeetingsResponse, ReturnType<typeof listMeetingSeriesMeetingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingSeriesMeetings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingSeriesMeetingsQueryKey(options)
+});
+
+export const listProjectMeetingsQueryKey = (options: Options<ListProjectMeetingsData>) => createQueryKey('listProjectMeetings', options);
+
+/**
+ * List a project's meetings
+ */
+export const listProjectMeetingsOptions = (options: Options<ListProjectMeetingsData>) => queryOptions<ListProjectMeetingsResponse, ListProjectMeetingsError, ListProjectMeetingsResponse, ReturnType<typeof listProjectMeetingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listProjectMeetings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listProjectMeetingsQueryKey(options)
+});
+
 /**
  * Delete a meeting
  *
- * Only one added by hand (409 for the rest). Deletes its agenda, threads and documents too. Tasks stay.
+ * Only one added by hand (409 for the rest). Deletes its agenda, conversations and documents too. Tasks stay.
  */
 export const deleteMeetingMutation = (options?: Partial<Options<DeleteMeetingData>>): UseMutationOptions<DeleteMeetingResponse, DeleteMeetingError, Options<DeleteMeetingData>> => {
     const mutationOptions: UseMutationOptions<DeleteMeetingResponse, DeleteMeetingError, Options<DeleteMeetingData>> = {
@@ -782,14 +910,16 @@ export const updateCalendarSyncMutation = (options?: Partial<Options<UpdateCalen
     return mutationOptions;
 };
 
-export const listAgendasQueryKey = (options?: Options<ListAgendasData>) => createQueryKey('listAgendas', options);
+export const listMeetingAgendasQueryKey = (options: Options<ListMeetingAgendasData>) => createQueryKey('listMeetingAgendas', options);
 
 /**
- * List agendas
+ * Find a meeting's agenda
+ *
+ * A list of one, or none.
  */
-export const listAgendasOptions = (options?: Options<ListAgendasData>) => queryOptions<ListAgendasResponse, DefaultError, ListAgendasResponse, ReturnType<typeof listAgendasQueryKey>>({
+export const listMeetingAgendasOptions = (options: Options<ListMeetingAgendasData>) => queryOptions<ListMeetingAgendasResponse, ListMeetingAgendasError, ListMeetingAgendasResponse, ReturnType<typeof listMeetingAgendasQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listAgendas({
+        const { data } = await listMeetingAgendas({
             ...options,
             ...queryKey[0],
             signal,
@@ -797,11 +927,11 @@ export const listAgendasOptions = (options?: Options<ListAgendasData>) => queryO
         });
         return data;
     },
-    queryKey: listAgendasQueryKey(options)
+    queryKey: listMeetingAgendasQueryKey(options)
 });
 
 /**
- * Add an agenda
+ * Add an agenda to a meeting
  *
  * 409 if the meeting has one. To have Claude draft it, start an `agenda` run.
  */
@@ -873,14 +1003,14 @@ export const updateAgendaMutation = (options?: Partial<Options<UpdateAgendaData>
     return mutationOptions;
 };
 
-export const listAgendaItemsQueryKey = (options?: Options<ListAgendaItemsData>) => createQueryKey('listAgendaItems', options);
+export const listAgendaAgendaItemsQueryKey = (options: Options<ListAgendaAgendaItemsData>) => createQueryKey('listAgendaAgendaItems', options);
 
 /**
- * List agenda items
+ * List an agenda's agenda items
  */
-export const listAgendaItemsOptions = (options?: Options<ListAgendaItemsData>) => queryOptions<ListAgendaItemsResponse, DefaultError, ListAgendaItemsResponse, ReturnType<typeof listAgendaItemsQueryKey>>({
+export const listAgendaAgendaItemsOptions = (options: Options<ListAgendaAgendaItemsData>) => queryOptions<ListAgendaAgendaItemsResponse, ListAgendaAgendaItemsError, ListAgendaAgendaItemsResponse, ReturnType<typeof listAgendaAgendaItemsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listAgendaItems({
+        const { data } = await listAgendaAgendaItems({
             ...options,
             ...queryKey[0],
             signal,
@@ -888,11 +1018,11 @@ export const listAgendaItemsOptions = (options?: Options<ListAgendaItemsData>) =
         });
         return data;
     },
-    queryKey: listAgendaItemsQueryKey(options)
+    queryKey: listAgendaAgendaItemsQueryKey(options)
 });
 
 /**
- * Add an agenda item
+ * Add an agenda item to an agenda
  */
 export const createAgendaItemMutation = (options?: Partial<Options<CreateAgendaItemData>>): UseMutationOptions<CreateAgendaItemResponse, CreateAgendaItemError, Options<CreateAgendaItemData>> => {
     const mutationOptions: UseMutationOptions<CreateAgendaItemResponse, CreateAgendaItemError, Options<CreateAgendaItemData>> = {
@@ -980,8 +1110,26 @@ export const listActionItemsOptions = (options?: Options<ListActionItemsData>) =
     queryKey: listActionItemsQueryKey(options)
 });
 
+export const listAgendaActionItemsQueryKey = (options: Options<ListAgendaActionItemsData>) => createQueryKey('listAgendaActionItems', options);
+
 /**
- * Add an action item
+ * List an agenda's action items
+ */
+export const listAgendaActionItemsOptions = (options: Options<ListAgendaActionItemsData>) => queryOptions<ListAgendaActionItemsResponse, ListAgendaActionItemsError, ListAgendaActionItemsResponse, ReturnType<typeof listAgendaActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listAgendaActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listAgendaActionItemsQueryKey(options)
+});
+
+/**
+ * Add an action item to an agenda
  */
 export const createActionItemMutation = (options?: Partial<Options<CreateActionItemData>>): UseMutationOptions<CreateActionItemResponse, CreateActionItemError, Options<CreateActionItemData>> => {
     const mutationOptions: UseMutationOptions<CreateActionItemResponse, CreateActionItemError, Options<CreateActionItemData>> = {
@@ -996,6 +1144,62 @@ export const createActionItemMutation = (options?: Partial<Options<CreateActionI
     };
     return mutationOptions;
 };
+
+export const listAgendaItemActionItemsQueryKey = (options: Options<ListAgendaItemActionItemsData>) => createQueryKey('listAgendaItemActionItems', options);
+
+/**
+ * List an agenda item's action items
+ */
+export const listAgendaItemActionItemsOptions = (options: Options<ListAgendaItemActionItemsData>) => queryOptions<ListAgendaItemActionItemsResponse, ListAgendaItemActionItemsError, ListAgendaItemActionItemsResponse, ReturnType<typeof listAgendaItemActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listAgendaItemActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listAgendaItemActionItemsQueryKey(options)
+});
+
+export const listMeetingActionItemsQueryKey = (options: Options<ListMeetingActionItemsData>) => createQueryKey('listMeetingActionItems', options);
+
+/**
+ * List a meeting's action items
+ *
+ * The ones from its agenda.
+ */
+export const listMeetingActionItemsOptions = (options: Options<ListMeetingActionItemsData>) => queryOptions<ListMeetingActionItemsResponse, ListMeetingActionItemsError, ListMeetingActionItemsResponse, ReturnType<typeof listMeetingActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingActionItemsQueryKey(options)
+});
+
+export const listTaskActionItemsQueryKey = (options: Options<ListTaskActionItemsData>) => createQueryKey('listTaskActionItems', options);
+
+/**
+ * List the action items a task will get done
+ */
+export const listTaskActionItemsOptions = (options: Options<ListTaskActionItemsData>) => queryOptions<ListTaskActionItemsResponse, ListTaskActionItemsError, ListTaskActionItemsResponse, ReturnType<typeof listTaskActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskActionItemsQueryKey(options)
+});
 
 /**
  * Delete an action item
@@ -1053,14 +1257,14 @@ export const updateActionItemMutation = (options?: Partial<Options<UpdateActionI
     return mutationOptions;
 };
 
-export const listThreadsQueryKey = (options?: Options<ListThreadsData>) => createQueryKey('listThreads', options);
+export const listConversationsQueryKey = (options?: Options<ListConversationsData>) => createQueryKey('listConversations', options);
 
 /**
- * List threads
+ * List conversations
  */
-export const listThreadsOptions = (options?: Options<ListThreadsData>) => queryOptions<ListThreadsResponse, DefaultError, ListThreadsResponse, ReturnType<typeof listThreadsQueryKey>>({
+export const listConversationsOptions = (options?: Options<ListConversationsData>) => queryOptions<ListConversationsResponse, DefaultError, ListConversationsResponse, ReturnType<typeof listConversationsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listThreads({
+        const { data } = await listConversations({
             ...options,
             ...queryKey[0],
             signal,
@@ -1068,18 +1272,18 @@ export const listThreadsOptions = (options?: Options<ListThreadsData>) => queryO
         });
         return data;
     },
-    queryKey: listThreadsQueryKey(options)
+    queryKey: listConversationsQueryKey(options)
 });
 
 /**
- * Start a thread
+ * Start a conversation
  *
- * Claude answers a `message`, unless it's off for the task.
+ * It stands alone. To have a conversation about something without belonging to it, tag it. With a `body`, it starts with that message, and the agents answer.
  */
-export const createThreadMutation = (options?: Partial<Options<CreateThreadData>>): UseMutationOptions<CreateThreadResponse, CreateThreadError, Options<CreateThreadData>> => {
-    const mutationOptions: UseMutationOptions<CreateThreadResponse, CreateThreadError, Options<CreateThreadData>> = {
+export const createConversationMutation = (options?: Partial<Options<CreateConversationData>>): UseMutationOptions<CreateConversationResponse, CreateConversationError, Options<CreateConversationData>> => {
+    const mutationOptions: UseMutationOptions<CreateConversationResponse, CreateConversationError, Options<CreateConversationData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await createThread({
+            const { data } = await createConversation({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1090,15 +1294,33 @@ export const createThreadMutation = (options?: Partial<Options<CreateThreadData>
     return mutationOptions;
 };
 
+export const listTaskConversationsQueryKey = (options: Options<ListTaskConversationsData>) => createQueryKey('listTaskConversations', options);
+
 /**
- * Delete a thread
+ * List a task's conversations
+ */
+export const listTaskConversationsOptions = (options: Options<ListTaskConversationsData>) => queryOptions<ListTaskConversationsResponse, ListTaskConversationsError, ListTaskConversationsResponse, ReturnType<typeof listTaskConversationsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskConversations({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskConversationsQueryKey(options)
+});
+
+/**
+ * Start a conversation about a task
  *
- * Deletes its comments.
+ * It belongs to the task, and shares its Claude session. With a `body`, it starts with that message, and the agents answer.
  */
-export const deleteThreadMutation = (options?: Partial<Options<DeleteThreadData>>): UseMutationOptions<DeleteThreadResponse, DeleteThreadError, Options<DeleteThreadData>> => {
-    const mutationOptions: UseMutationOptions<DeleteThreadResponse, DeleteThreadError, Options<DeleteThreadData>> = {
+export const createTaskConversationMutation = (options?: Partial<Options<CreateTaskConversationData>>): UseMutationOptions<CreateTaskConversationResponse, CreateTaskConversationError, Options<CreateTaskConversationData>> => {
+    const mutationOptions: UseMutationOptions<CreateTaskConversationResponse, CreateTaskConversationError, Options<CreateTaskConversationData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await deleteThread({
+            const { data } = await createTaskConversation({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1109,14 +1331,14 @@ export const deleteThreadMutation = (options?: Partial<Options<DeleteThreadData>
     return mutationOptions;
 };
 
-export const getThreadQueryKey = (options: Options<GetThreadData>) => createQueryKey('getThread', options);
+export const listMeetingConversationsQueryKey = (options: Options<ListMeetingConversationsData>) => createQueryKey('listMeetingConversations', options);
 
 /**
- * Read a thread
+ * List a meeting's conversations
  */
-export const getThreadOptions = (options: Options<GetThreadData>) => queryOptions<GetThreadResponse, GetThreadError, GetThreadResponse, ReturnType<typeof getThreadQueryKey>>({
+export const listMeetingConversationsOptions = (options: Options<ListMeetingConversationsData>) => queryOptions<ListMeetingConversationsResponse, ListMeetingConversationsError, ListMeetingConversationsResponse, ReturnType<typeof listMeetingConversationsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getThread({
+        const { data } = await listMeetingConversations({
             ...options,
             ...queryKey[0],
             signal,
@@ -1124,36 +1346,18 @@ export const getThreadOptions = (options: Options<GetThreadData>) => queryOption
         });
         return data;
     },
-    queryKey: getThreadQueryKey(options)
-});
-
-export const listCommentsQueryKey = (options?: Options<ListCommentsData>) => createQueryKey('listComments', options);
-
-/**
- * List comments
- */
-export const listCommentsOptions = (options?: Options<ListCommentsData>) => queryOptions<ListCommentsResponse, DefaultError, ListCommentsResponse, ReturnType<typeof listCommentsQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listComments({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: listCommentsQueryKey(options)
+    queryKey: listMeetingConversationsQueryKey(options)
 });
 
 /**
- * Reply in a thread
+ * Start a conversation about a meeting
  *
- * Claude answers a `message`, unless it's off for the task. The author comes from who is calling, never from the request.
+ * It belongs to the meeting, and shares its Claude session. With a `body`, it starts with that message, and the agents answer.
  */
-export const createCommentMutation = (options?: Partial<Options<CreateCommentData>>): UseMutationOptions<CreateCommentResponse, CreateCommentError, Options<CreateCommentData>> => {
-    const mutationOptions: UseMutationOptions<CreateCommentResponse, CreateCommentError, Options<CreateCommentData>> = {
+export const createMeetingConversationMutation = (options?: Partial<Options<CreateMeetingConversationData>>): UseMutationOptions<CreateMeetingConversationResponse, CreateMeetingConversationError, Options<CreateMeetingConversationData>> => {
+    const mutationOptions: UseMutationOptions<CreateMeetingConversationResponse, CreateMeetingConversationError, Options<CreateMeetingConversationData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await createComment({
+            const { data } = await createMeetingConversation({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1164,31 +1368,14 @@ export const createCommentMutation = (options?: Partial<Options<CreateCommentDat
     return mutationOptions;
 };
 
-/**
- * Delete a comment
- */
-export const deleteCommentMutation = (options?: Partial<Options<DeleteCommentData>>): UseMutationOptions<DeleteCommentResponse, DeleteCommentError, Options<DeleteCommentData>> => {
-    const mutationOptions: UseMutationOptions<DeleteCommentResponse, DeleteCommentError, Options<DeleteCommentData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await deleteComment({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
-
-export const getCommentQueryKey = (options: Options<GetCommentData>) => createQueryKey('getComment', options);
+export const listProjectConversationsQueryKey = (options: Options<ListProjectConversationsData>) => createQueryKey('listProjectConversations', options);
 
 /**
- * Read a comment
+ * List a project's conversations
  */
-export const getCommentOptions = (options: Options<GetCommentData>) => queryOptions<GetCommentResponse, GetCommentError, GetCommentResponse, ReturnType<typeof getCommentQueryKey>>({
+export const listProjectConversationsOptions = (options: Options<ListProjectConversationsData>) => queryOptions<ListProjectConversationsResponse, ListProjectConversationsError, ListProjectConversationsResponse, ReturnType<typeof listProjectConversationsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await getComment({
+        const { data } = await listProjectConversations({
             ...options,
             ...queryKey[0],
             signal,
@@ -1196,8 +1383,229 @@ export const getCommentOptions = (options: Options<GetCommentData>) => queryOpti
         });
         return data;
     },
-    queryKey: getCommentQueryKey(options)
+    queryKey: listProjectConversationsQueryKey(options)
 });
+
+/**
+ * Delete a conversation
+ *
+ * Stops its agents, and deletes its messages. Tasks that came out of it stay.
+ */
+export const deleteConversationMutation = (options?: Partial<Options<DeleteConversationData>>): UseMutationOptions<DeleteConversationResponse, DeleteConversationError, Options<DeleteConversationData>> => {
+    const mutationOptions: UseMutationOptions<DeleteConversationResponse, DeleteConversationError, Options<DeleteConversationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteConversation({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getConversationQueryKey = (options: Options<GetConversationData>) => createQueryKey('getConversation', options);
+
+/**
+ * Read a conversation
+ */
+export const getConversationOptions = (options: Options<GetConversationData>) => queryOptions<GetConversationResponse, GetConversationError, GetConversationResponse, ReturnType<typeof getConversationQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getConversation({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getConversationQueryKey(options)
+});
+
+/**
+ * Change a conversation
+ *
+ * `agentIds` and `tags` replace what was there.
+ */
+export const updateConversationMutation = (options?: Partial<Options<UpdateConversationData>>): UseMutationOptions<UpdateConversationResponse, UpdateConversationError, Options<UpdateConversationData>> => {
+    const mutationOptions: UseMutationOptions<UpdateConversationResponse, UpdateConversationError, Options<UpdateConversationData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateConversation({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listConversationMessagesQueryKey = (options: Options<ListConversationMessagesData>) => createQueryKey('listConversationMessages', options);
+
+/**
+ * List a conversation's messages
+ */
+export const listConversationMessagesOptions = (options: Options<ListConversationMessagesData>) => queryOptions<ListConversationMessagesResponse, ListConversationMessagesError, ListConversationMessagesResponse, ReturnType<typeof listConversationMessagesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationMessages({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationMessagesQueryKey(options)
+});
+
+/**
+ * Send a message
+ *
+ * **Who answers.** The agents it mentions. If it mentions none, the first agent in the conversation. Only the user's messages are answered, so agents can't set each other off without end. If Claude is off for the conversation's task, nobody answers.
+ *
+ * The author comes from who is calling, never from the request.
+ */
+export const createMessageMutation = (options?: Partial<Options<CreateMessageData>>): UseMutationOptions<CreateMessageResponse, CreateMessageError, Options<CreateMessageData>> => {
+    const mutationOptions: UseMutationOptions<CreateMessageResponse, CreateMessageError, Options<CreateMessageData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createMessage({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete a message
+ */
+export const deleteMessageMutation = (options?: Partial<Options<DeleteMessageData>>): UseMutationOptions<DeleteMessageResponse, DeleteMessageError, Options<DeleteMessageData>> => {
+    const mutationOptions: UseMutationOptions<DeleteMessageResponse, DeleteMessageError, Options<DeleteMessageData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteMessage({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getMessageQueryKey = (options: Options<GetMessageData>) => createQueryKey('getMessage', options);
+
+/**
+ * Read a message
+ */
+export const getMessageOptions = (options: Options<GetMessageData>) => queryOptions<GetMessageResponse, GetMessageError, GetMessageResponse, ReturnType<typeof getMessageQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMessage({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMessageQueryKey(options)
+});
+
+export const listAgentsQueryKey = (options?: Options<ListAgentsData>) => createQueryKey('listAgents', options);
+
+/**
+ * List agents
+ */
+export const listAgentsOptions = (options?: Options<ListAgentsData>) => queryOptions<ListAgentsResponse, DefaultError, ListAgentsResponse, ReturnType<typeof listAgentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listAgents({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listAgentsQueryKey(options)
+});
+
+/**
+ * Add an agent
+ *
+ * 409 if the handle is taken.
+ */
+export const createAgentMutation = (options?: Partial<Options<CreateAgentData>>): UseMutationOptions<CreateAgentResponse, CreateAgentError, Options<CreateAgentData>> => {
+    const mutationOptions: UseMutationOptions<CreateAgentResponse, CreateAgentError, Options<CreateAgentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createAgent({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Delete an agent
+ *
+ * 409 for Claude, or for one that has written messages: turn those off instead.
+ */
+export const deleteAgentMutation = (options?: Partial<Options<DeleteAgentData>>): UseMutationOptions<DeleteAgentResponse, DeleteAgentError, Options<DeleteAgentData>> => {
+    const mutationOptions: UseMutationOptions<DeleteAgentResponse, DeleteAgentError, Options<DeleteAgentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteAgent({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getAgentQueryKey = (options: Options<GetAgentData>) => createQueryKey('getAgent', options);
+
+/**
+ * Read an agent
+ */
+export const getAgentOptions = (options: Options<GetAgentData>) => queryOptions<GetAgentResponse, GetAgentError, GetAgentResponse, ReturnType<typeof getAgentQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getAgent({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getAgentQueryKey(options)
+});
+
+/**
+ * Change an agent
+ */
+export const updateAgentMutation = (options?: Partial<Options<UpdateAgentData>>): UseMutationOptions<UpdateAgentResponse, UpdateAgentError, Options<UpdateAgentData>> => {
+    const mutationOptions: UseMutationOptions<UpdateAgentResponse, UpdateAgentError, Options<UpdateAgentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updateAgent({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const listDocumentsQueryKey = (options?: Options<ListDocumentsData>) => createQueryKey('listDocuments', options);
 
@@ -1217,15 +1625,109 @@ export const listDocumentsOptions = (options?: Options<ListDocumentsData>) => qu
     queryKey: listDocumentsQueryKey(options)
 });
 
+export const listTaskDocumentsQueryKey = (options: Options<ListTaskDocumentsData>) => createQueryKey('listTaskDocuments', options);
+
 /**
- * Add a document
+ * List a task's documents
+ */
+export const listTaskDocumentsOptions = (options: Options<ListTaskDocumentsData>) => queryOptions<ListTaskDocumentsResponse, ListTaskDocumentsError, ListTaskDocumentsResponse, ReturnType<typeof listTaskDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskDocumentsQueryKey(options)
+});
+
+/**
+ * Add a document to a task
+ *
+ * 409 if there's one by that name.
+ */
+export const createTaskDocumentMutation = (options?: Partial<Options<CreateTaskDocumentData>>): UseMutationOptions<CreateTaskDocumentResponse, CreateTaskDocumentError, Options<CreateTaskDocumentData>> => {
+    const mutationOptions: UseMutationOptions<CreateTaskDocumentResponse, CreateTaskDocumentError, Options<CreateTaskDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createTaskDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMeetingDocumentsQueryKey = (options: Options<ListMeetingDocumentsData>) => createQueryKey('listMeetingDocuments', options);
+
+/**
+ * List a meeting's documents
+ */
+export const listMeetingDocumentsOptions = (options: Options<ListMeetingDocumentsData>) => queryOptions<ListMeetingDocumentsResponse, ListMeetingDocumentsError, ListMeetingDocumentsResponse, ReturnType<typeof listMeetingDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingDocumentsQueryKey(options)
+});
+
+/**
+ * Add a document to a meeting
  *
  * 409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then start a `summary` run.
  */
-export const createDocumentMutation = (options?: Partial<Options<CreateDocumentData>>): UseMutationOptions<CreateDocumentResponse, CreateDocumentError, Options<CreateDocumentData>> => {
-    const mutationOptions: UseMutationOptions<CreateDocumentResponse, CreateDocumentError, Options<CreateDocumentData>> = {
+export const createMeetingDocumentMutation = (options?: Partial<Options<CreateMeetingDocumentData>>): UseMutationOptions<CreateMeetingDocumentResponse, CreateMeetingDocumentError, Options<CreateMeetingDocumentData>> => {
+    const mutationOptions: UseMutationOptions<CreateMeetingDocumentResponse, CreateMeetingDocumentError, Options<CreateMeetingDocumentData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await createDocument({
+            const { data } = await createMeetingDocument({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listConversationDocumentsQueryKey = (options: Options<ListConversationDocumentsData>) => createQueryKey('listConversationDocuments', options);
+
+/**
+ * List a conversation's documents
+ *
+ * Only those that belong to the conversation itself.
+ */
+export const listConversationDocumentsOptions = (options: Options<ListConversationDocumentsData>) => queryOptions<ListConversationDocumentsResponse, ListConversationDocumentsError, ListConversationDocumentsResponse, ReturnType<typeof listConversationDocumentsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationDocuments({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationDocumentsQueryKey(options)
+});
+
+/**
+ * Add a document to a conversation
+ *
+ * 409 if there's one by that name.
+ */
+export const createConversationDocumentMutation = (options?: Partial<Options<CreateConversationDocumentData>>): UseMutationOptions<CreateConversationDocumentResponse, CreateConversationDocumentError, Options<CreateConversationDocumentData>> => {
+    const mutationOptions: UseMutationOptions<CreateConversationDocumentResponse, CreateConversationDocumentError, Options<CreateConversationDocumentData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createConversationDocument({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1310,16 +1812,16 @@ export const getDocumentContentOptions = (options: Options<GetDocumentContentDat
     queryKey: getDocumentContentQueryKey(options)
 });
 
-export const listWebLinksQueryKey = (options?: Options<ListWebLinksData>) => createQueryKey('listWebLinks', options);
+export const listTaskWebLinksQueryKey = (options: Options<ListTaskWebLinksData>) => createQueryKey('listTaskWebLinks', options);
 
 /**
- * List the web links in a task or meeting
+ * List the web links in a task
  *
- * From its description, comments and text documents. Give one of the two.
+ * From its description, messages and text documents.
  */
-export const listWebLinksOptions = (options?: Options<ListWebLinksData>) => queryOptions<ListWebLinksResponse, ListWebLinksError, ListWebLinksResponse, ReturnType<typeof listWebLinksQueryKey>>({
+export const listTaskWebLinksOptions = (options: Options<ListTaskWebLinksData>) => queryOptions<ListTaskWebLinksResponse, ListTaskWebLinksError, ListTaskWebLinksResponse, ReturnType<typeof listTaskWebLinksQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
-        const { data } = await listWebLinks({
+        const { data } = await listTaskWebLinks({
             ...options,
             ...queryKey[0],
             signal,
@@ -1327,7 +1829,47 @@ export const listWebLinksOptions = (options?: Options<ListWebLinksData>) => quer
         });
         return data;
     },
-    queryKey: listWebLinksQueryKey(options)
+    queryKey: listTaskWebLinksQueryKey(options)
+});
+
+export const listMeetingWebLinksQueryKey = (options: Options<ListMeetingWebLinksData>) => createQueryKey('listMeetingWebLinks', options);
+
+/**
+ * List the web links in a meeting
+ *
+ * From its messages and text documents.
+ */
+export const listMeetingWebLinksOptions = (options: Options<ListMeetingWebLinksData>) => queryOptions<ListMeetingWebLinksResponse, ListMeetingWebLinksError, ListMeetingWebLinksResponse, ReturnType<typeof listMeetingWebLinksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingWebLinks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingWebLinksQueryKey(options)
+});
+
+export const listConversationWebLinksQueryKey = (options: Options<ListConversationWebLinksData>) => createQueryKey('listConversationWebLinks', options);
+
+/**
+ * List the web links in a conversation
+ *
+ * From its messages and text documents.
+ */
+export const listConversationWebLinksOptions = (options: Options<ListConversationWebLinksData>) => queryOptions<ListConversationWebLinksResponse, ListConversationWebLinksError, ListConversationWebLinksResponse, ReturnType<typeof listConversationWebLinksQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationWebLinks({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationWebLinksQueryKey(options)
 });
 
 export const listRunsQueryKey = (options?: Options<ListRunsData>) => createQueryKey('listRuns', options);
@@ -1348,15 +1890,140 @@ export const listRunsOptions = (options?: Options<ListRunsData>) => queryOptions
     queryKey: listRunsQueryKey(options)
 });
 
+export const listTaskRunsQueryKey = (options: Options<ListTaskRunsData>) => createQueryKey('listTaskRuns', options);
+
 /**
- * Start a run
- *
- * If Claude is busy with that task or meeting, the run waits its turn. Give a `scheduleId` alone to run a schedule now. Adding a task or a `message` starts a run by itself.
+ * List a task's runs
  */
-export const createRunMutation = (options?: Partial<Options<CreateRunData>>): UseMutationOptions<CreateRunResponse, CreateRunError, Options<CreateRunData>> => {
-    const mutationOptions: UseMutationOptions<CreateRunResponse, CreateRunError, Options<CreateRunData>> = {
+export const listTaskRunsOptions = (options: Options<ListTaskRunsData>) => queryOptions<ListTaskRunsResponse, ListTaskRunsError, ListTaskRunsResponse, ReturnType<typeof listTaskRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskRunsQueryKey(options)
+});
+
+/**
+ * Start a run on a task
+ *
+ * If an agent is busy with the task, the run waits its turn. Adding a task or a `message` starts a run by itself.
+ */
+export const createTaskRunMutation = (options?: Partial<Options<CreateTaskRunData>>): UseMutationOptions<CreateTaskRunResponse, CreateTaskRunError, Options<CreateTaskRunData>> => {
+    const mutationOptions: UseMutationOptions<CreateTaskRunResponse, CreateTaskRunError, Options<CreateTaskRunData>> = {
         mutationFn: async (fnOptions) => {
-            const { data } = await createRun({
+            const { data } = await createTaskRun({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMeetingRunsQueryKey = (options: Options<ListMeetingRunsData>) => createQueryKey('listMeetingRuns', options);
+
+/**
+ * List a meeting's runs
+ */
+export const listMeetingRunsOptions = (options: Options<ListMeetingRunsData>) => queryOptions<ListMeetingRunsResponse, ListMeetingRunsError, ListMeetingRunsResponse, ReturnType<typeof listMeetingRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingRunsQueryKey(options)
+});
+
+/**
+ * Start a run on a meeting
+ */
+export const createMeetingRunMutation = (options?: Partial<Options<CreateMeetingRunData>>): UseMutationOptions<CreateMeetingRunResponse, CreateMeetingRunError, Options<CreateMeetingRunData>> => {
+    const mutationOptions: UseMutationOptions<CreateMeetingRunResponse, CreateMeetingRunError, Options<CreateMeetingRunData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createMeetingRun({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listConversationRunsQueryKey = (options: Options<ListConversationRunsData>) => createQueryKey('listConversationRuns', options);
+
+/**
+ * List a conversation's runs
+ */
+export const listConversationRunsOptions = (options: Options<ListConversationRunsData>) => queryOptions<ListConversationRunsResponse, ListConversationRunsError, ListConversationRunsResponse, ReturnType<typeof listConversationRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationRunsQueryKey(options)
+});
+
+/**
+ * Tidy up a standalone conversation's session
+ *
+ * To get an answer, send a message instead. For a conversation that belongs to a task, start the run on the task.
+ */
+export const createConversationRunMutation = (options?: Partial<Options<CreateConversationRunData>>): UseMutationOptions<CreateConversationRunResponse, CreateConversationRunError, Options<CreateConversationRunData>> => {
+    const mutationOptions: UseMutationOptions<CreateConversationRunResponse, CreateConversationRunError, Options<CreateConversationRunData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createConversationRun({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listScheduleRunsQueryKey = (options: Options<ListScheduleRunsData>) => createQueryKey('listScheduleRuns', options);
+
+/**
+ * List a schedule's runs
+ */
+export const listScheduleRunsOptions = (options: Options<ListScheduleRunsData>) => queryOptions<ListScheduleRunsResponse, ListScheduleRunsError, ListScheduleRunsResponse, ReturnType<typeof listScheduleRunsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listScheduleRuns({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listScheduleRunsQueryKey(options)
+});
+
+/**
+ * Run a schedule now
+ */
+export const createScheduleRunMutation = (options?: Partial<Options<CreateScheduleRunData>>): UseMutationOptions<CreateScheduleRunResponse, CreateScheduleRunError, Options<CreateScheduleRunData>> => {
+    const mutationOptions: UseMutationOptions<CreateScheduleRunResponse, CreateScheduleRunError, Options<CreateScheduleRunData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createScheduleRun({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -1438,6 +2105,78 @@ export const listApprovalsOptions = (options?: Options<ListApprovalsData>) => qu
         return data;
     },
     queryKey: listApprovalsQueryKey(options)
+});
+
+export const listTaskApprovalsQueryKey = (options: Options<ListTaskApprovalsData>) => createQueryKey('listTaskApprovals', options);
+
+/**
+ * List a task's approvals
+ */
+export const listTaskApprovalsOptions = (options: Options<ListTaskApprovalsData>) => queryOptions<ListTaskApprovalsResponse, ListTaskApprovalsError, ListTaskApprovalsResponse, ReturnType<typeof listTaskApprovalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listTaskApprovals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listTaskApprovalsQueryKey(options)
+});
+
+export const listMeetingApprovalsQueryKey = (options: Options<ListMeetingApprovalsData>) => createQueryKey('listMeetingApprovals', options);
+
+/**
+ * List a meeting's approvals
+ */
+export const listMeetingApprovalsOptions = (options: Options<ListMeetingApprovalsData>) => queryOptions<ListMeetingApprovalsResponse, ListMeetingApprovalsError, ListMeetingApprovalsResponse, ReturnType<typeof listMeetingApprovalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingApprovals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingApprovalsQueryKey(options)
+});
+
+export const listConversationApprovalsQueryKey = (options: Options<ListConversationApprovalsData>) => createQueryKey('listConversationApprovals', options);
+
+/**
+ * List a conversation's approvals
+ */
+export const listConversationApprovalsOptions = (options: Options<ListConversationApprovalsData>) => queryOptions<ListConversationApprovalsResponse, ListConversationApprovalsError, ListConversationApprovalsResponse, ReturnType<typeof listConversationApprovalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConversationApprovals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConversationApprovalsQueryKey(options)
+});
+
+export const listRunApprovalsQueryKey = (options: Options<ListRunApprovalsData>) => createQueryKey('listRunApprovals', options);
+
+/**
+ * List a run's approvals
+ */
+export const listRunApprovalsOptions = (options: Options<ListRunApprovalsData>) => queryOptions<ListRunApprovalsResponse, ListRunApprovalsError, ListRunApprovalsResponse, ReturnType<typeof listRunApprovalsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listRunApprovals({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listRunApprovalsQueryKey(options)
 });
 
 export const getApprovalQueryKey = (options: Options<GetApprovalData>) => createQueryKey('getApproval', options);
@@ -1732,6 +2471,24 @@ export const createMemoryMutation = (options?: Partial<Options<CreateMemoryData>
     };
     return mutationOptions;
 };
+
+export const listProjectMemoriesQueryKey = (options: Options<ListProjectMemoriesData>) => createQueryKey('listProjectMemories', options);
+
+/**
+ * List a project's memories
+ */
+export const listProjectMemoriesOptions = (options: Options<ListProjectMemoriesData>) => queryOptions<ListProjectMemoriesResponse, ListProjectMemoriesError, ListProjectMemoriesResponse, ReturnType<typeof listProjectMemoriesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listProjectMemories({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listProjectMemoriesQueryKey(options)
+});
 
 /**
  * Delete a memory

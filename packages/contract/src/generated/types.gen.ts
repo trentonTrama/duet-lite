@@ -93,7 +93,7 @@ export type SettingsUpdate = {
 export type ChangedEvent = {
     type: 'changed';
     change: 'created' | 'updated' | 'deleted';
-    resource: 'task' | 'task-link' | 'thread' | 'comment' | 'document' | 'plan-step' | 'question' | 'project' | 'meeting' | 'meeting-series' | 'agenda' | 'agenda-item' | 'action-item' | 'calendar-sync' | 'run' | 'approval' | 'schedule' | 'prompt' | 'memory' | 'settings';
+    resource: 'task' | 'task-link' | 'conversation' | 'message' | 'agent' | 'document' | 'plan-step' | 'question' | 'project' | 'meeting' | 'meeting-series' | 'agenda' | 'agenda-item' | 'action-item' | 'calendar-sync' | 'run' | 'approval' | 'schedule' | 'prompt' | 'memory' | 'settings';
     /**
      * Null if it could be several.
      */
@@ -106,6 +106,10 @@ export type ChangedEvent = {
      * The meeting it belongs to, if any.
      */
     meetingId: number | null;
+    /**
+     * The conversation it belongs to, if any.
+     */
+    conversationId: number | null;
 };
 
 /**
@@ -245,8 +249,8 @@ export type TaskStatus = 'open' | 'in-progress' | 'blocked' | 'done' | 'dismisse
  * How much there is in a task.
  */
 export type TaskCounts = {
-    comments: number;
-    unreadComments: number;
+    conversations: number;
+    unreadConversations: number;
     documents: number;
     planSteps: number;
     planStepsDone: number;
@@ -282,6 +286,10 @@ export type Task = {
     parentId: number | null;
     projectId: number | null;
     /**
+     * The conversation it came out of.
+     */
+    conversationId: number | null;
+    /**
      * Claude is still naming it.
      */
     isTitlePending: boolean;
@@ -294,7 +302,7 @@ export type Task = {
      */
     promptId: number | null;
     /**
-     * Claude has said something the user hasn't seen.
+     * One of its conversations has something new.
      */
     isUnread: boolean;
     /**
@@ -339,6 +347,10 @@ export type TaskCreate = {
     parentId?: number | null;
     projectId?: number | null;
     /**
+     * The conversation it came out of.
+     */
+    conversationId?: number | null;
+    /**
      * A saved prompt to start from. Its text goes before the description.
      */
     promptId?: number | null;
@@ -367,6 +379,10 @@ export type TaskUpdate = {
      */
     parentId?: number | null;
     projectId?: number | null;
+    /**
+     * The conversation it came out of.
+     */
+    conversationId?: number | null;
     isUnread?: boolean;
 };
 
@@ -384,7 +400,6 @@ export type TaskLink = {
  * A task link to add.
  */
 export type TaskLinkCreate = {
-    taskId: number;
     relatedTaskId: number;
 };
 
@@ -414,9 +429,9 @@ export type PlanStep = {
      */
     waitingOn: string | null;
     /**
-     * The thread it's discussed in.
+     * The conversation it's discussed in.
      */
-    threadId: number | null;
+    conversationId: number | null;
     readonly createdAt: string;
     readonly updatedAt: string;
 };
@@ -425,7 +440,6 @@ export type PlanStep = {
  * A plan step to add.
  */
 export type PlanStepCreate = {
-    taskId: number;
     title: string;
     /**
      * Markdown.
@@ -442,9 +456,9 @@ export type PlanStepCreate = {
      */
     waitingOn?: string | null;
     /**
-     * The thread it's discussed in.
+     * The conversation it's discussed in.
      */
-    threadId?: number | null;
+    conversationId?: number | null;
 };
 
 /**
@@ -467,9 +481,9 @@ export type PlanStepUpdate = {
      */
     waitingOn?: string | null;
     /**
-     * The thread it's discussed in.
+     * The conversation it's discussed in.
      */
-    threadId?: number | null;
+    conversationId?: number | null;
 };
 
 /**
@@ -493,7 +507,6 @@ export type Question = {
  * A question to add.
  */
 export type QuestionCreate = {
-    taskId: number;
     text: string;
     options?: Array<string>;
 };
@@ -700,7 +713,6 @@ export type Agenda = {
  * An agenda to add.
  */
 export type AgendaCreate = {
-    meetingId: number;
     goal?: string | null;
 };
 
@@ -742,7 +754,6 @@ export type AgendaItem = {
  * An agenda item to add.
  */
 export type AgendaItemCreate = {
-    agendaId: number;
     title: string;
     /**
      * Markdown.
@@ -816,7 +827,6 @@ export type ActionItem = {
  * An action item to add.
  */
 export type ActionItemCreate = {
-    agendaId: number;
     title: string;
     /**
      * Who agreed to do it.
@@ -856,97 +866,148 @@ export type ActionItemUpdate = {
 };
 
 /**
- * `message` is for Claude to answer, or its answer. `note` and `wrap-up` (closing notes) aren't answered. `status` and `error` are posted by duet-lite.
+ * Agents answer a `message`. They don't answer a `note` or a `wrap-up` (closing notes). `status` and `error` are posted by duet-lite.
  */
-export type CommentKind = 'message' | 'note' | 'wrap-up' | 'status' | 'error';
+export type MessageKind = 'message' | 'note' | 'wrap-up' | 'status' | 'error';
 
-export type Author = 'user' | 'claude' | 'system';
+export type Author = 'user' | 'agent' | 'system';
+
+export type TaggedResource = 'project' | 'task' | 'meeting' | 'agenda' | 'agenda-item' | 'action-item' | 'document';
 
 /**
- * A conversation about a task or a meeting, or a place in one.
+ * Something a conversation is about. Its agents can read it.
  */
-export type Thread = {
-    readonly id: number;
+export type ConversationTag = {
+    resource: TaggedResource;
+    resourceId: number;
     /**
-     * Set this or `meetingId`, never both.
-     */
-    taskId: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
-    meetingId: number | null;
-    /**
-     * The agenda item it's about.
-     */
-    agendaItemId: number | null;
-    /**
-     * The document it's about.
-     */
-    documentId: number | null;
-    /**
-     * The heading in the document.
+     * The heading, for a place in a document.
      */
     section: string | null;
     /**
-     * The passage in the document.
+     * The passage, for a place in a document.
      */
     quote: string | null;
-    /**
-     * If Claude gave it one.
-     */
-    title: string | null;
-    readonly createdAt: string;
-    readonly updatedAt: string;
 };
 
 /**
- * A thread to start, with its first comment. Needs a `taskId` or a `meetingId`.
+ * Something to tag.
  */
-export type ThreadCreate = {
+export type ConversationTagInput = {
+    resource: TaggedResource;
+    resourceId: number;
     /**
-     * Set this or `meetingId`, never both.
-     */
-    taskId?: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
-    meetingId?: number | null;
-    /**
-     * The agenda item it's about.
-     */
-    agendaItemId?: number | null;
-    /**
-     * The document it's about.
-     */
-    documentId?: number | null;
-    /**
-     * The heading in the document.
+     * The heading, for a place in a document.
      */
     section?: string | null;
     /**
-     * The passage in the document.
+     * The passage, for a place in a document.
      */
     quote?: string | null;
+};
+
+/**
+ * A chat between the user and one or more AI agents.
+ */
+export type Conversation = {
+    readonly id: number;
+    projectId: number | null;
+    /**
+     * The task it belongs to, if any. Never with `meetingId`.
+     */
+    taskId: number | null;
+    /**
+     * The meeting it belongs to, if any. Never with `taskId`.
+     */
+    meetingId: number | null;
+    /**
+     * Null until it has one.
+     */
+    title: string | null;
+    /**
+     * The AI agents in it. The user is always in it.
+     */
+    agentIds: Array<number>;
+    tags: Array<ConversationTag>;
+    /**
+     * It has a message the user hasn't seen.
+     */
+    isUnread: boolean;
+    /**
+     * Hidden from the main list.
+     */
+    isArchived: boolean;
+    /**
+     * The start of the latest message.
+     */
+    snippet: string | null;
+    /**
+     * The run answering now.
+     */
+    activeRunId: number | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+    readonly lastMessageAt: string;
+};
+
+/**
+ * A conversation to start.
+ */
+export type ConversationCreate = {
+    /**
+     * If left out, Claude names it.
+     */
     title?: string | null;
     /**
-     * The first comment. Markdown.
+     * Its agents get the project's brief.
      */
-    body: string;
+    projectId?: number | null;
+    /**
+     * The AI agents in it. Claude alone, if left out.
+     */
+    agentIds?: Array<number>;
+    tags?: Array<ConversationTagInput>;
+    /**
+     * The first message. Markdown.
+     */
+    body?: string;
     kind?: 'message' | 'note' | 'wrap-up';
 };
 
 /**
- * One message in a thread.
+ * Only what's sent is changed.
  */
-export type Comment = {
-    readonly id: number;
-    threadId: number;
+export type ConversationUpdate = {
+    title?: string | null;
     /**
-     * The run that wrote it, if Claude did.
+     * Its agents get the project's brief.
+     */
+    projectId?: number | null;
+    /**
+     * The AI agents in it. The user is always in it.
+     */
+    agentIds?: Array<number>;
+    tags?: Array<ConversationTagInput>;
+    isUnread?: boolean;
+    isArchived?: boolean;
+};
+
+/**
+ * One message in a conversation.
+ */
+export type Message = {
+    readonly id: number;
+    conversationId: number;
+    author: Author;
+    /**
+     * The agent that wrote it, if one did.
+     */
+    agentId: number | null;
+    /**
+     * The run that wrote it, if one did.
      */
     runId: number | null;
-    author: Author;
-    kind: CommentKind;
+    kind: MessageKind;
     /**
      * Markdown.
      */
@@ -955,15 +1016,86 @@ export type Comment = {
 };
 
 /**
- * A comment to add.
+ * A message to add.
  */
-export type CommentCreate = {
-    threadId: number;
+export type MessageCreate = {
     /**
-     * Markdown. Can't be blank.
+     * Markdown. Can't be blank. Mention an agent by its handle, such as `@researcher`.
      */
     body: string;
     kind?: 'message' | 'note' | 'wrap-up';
+};
+
+/**
+ * An AI the user can talk to. Each is Claude, with its own instructions.
+ */
+export type Agent = {
+    readonly id: number;
+    /**
+     * What to mention it by, without the `@`. Unique.
+     */
+    handle: string;
+    name: string;
+    /**
+     * What it's good at.
+     */
+    description: string;
+    /**
+     * How it should work. Added to duet-lite's own rules, and can't loosen them.
+     */
+    instructions: string;
+    /**
+     * Whether it answers.
+     */
+    isEnabled: boolean;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * An agent to add.
+ */
+export type AgentCreate = {
+    /**
+     * What to mention it by, without the `@`. Unique.
+     */
+    handle: string;
+    name: string;
+    /**
+     * What it's good at.
+     */
+    description?: string;
+    /**
+     * How it should work. Added to duet-lite's own rules, and can't loosen them.
+     */
+    instructions?: string;
+    /**
+     * Whether it answers.
+     */
+    isEnabled?: boolean;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type AgentUpdate = {
+    /**
+     * What to mention it by, without the `@`. Unique.
+     */
+    handle?: string;
+    name?: string;
+    /**
+     * What it's good at.
+     */
+    description?: string;
+    /**
+     * How it should work. Added to duet-lite's own rules, and can't loosen them.
+     */
+    instructions?: string;
+    /**
+     * Whether it answers.
+     */
+    isEnabled?: boolean;
 };
 
 /**
@@ -972,21 +1104,16 @@ export type CommentCreate = {
 export type DocumentKind = 'artifact' | 'lessons' | 'prep' | 'summary' | 'transcript';
 
 /**
- * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ * A file that belongs to a task, a meeting or a standalone conversation: exactly one of the three ids is set. Claude edits these on disk; duet-lite keeps track of them.
  */
 export type Document = {
     readonly id: number;
-    /**
-     * Set this or `meetingId`, never both.
-     */
     taskId: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
     meetingId: number | null;
+    conversationId: number | null;
     kind: DocumentKind;
     /**
-     * Unique in its task or meeting. May include a subfolder.
+     * Unique where it belongs. May include a subfolder.
      */
     name: string;
     mediaType: string;
@@ -1003,17 +1130,9 @@ export type Document = {
 };
 
 /**
- * A text file to add. Needs a `taskId` or a `meetingId`.
+ * A text file to add.
  */
 export type DocumentCreate = {
-    /**
-     * Set this or `meetingId`, never both.
-     */
-    taskId?: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
-    meetingId?: number | null;
     kind?: DocumentKind;
     name: string;
     content: string;
@@ -1031,7 +1150,7 @@ export type DocumentUpdate = {
 };
 
 /**
- * A web address mentioned in a task or meeting. Found in its text, not stored.
+ * A web address. Found in text, not stored.
  */
 export type WebLink = {
     url: string;
@@ -1040,9 +1159,9 @@ export type WebLink = {
      */
     text: string | null;
     /**
-     * The comment it was in.
+     * The message it was in.
      */
-    commentId: number | null;
+    messageId: number | null;
     /**
      * The document it was in.
      */
@@ -1062,7 +1181,7 @@ export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'stopped' | '
 /**
  * What started it. `catch-up` is a schedule missed while duet-lite was closed.
  */
-export type RunTrigger = 'user' | 'claude' | 'schedule' | 'catch-up' | 'system';
+export type RunTrigger = 'user' | 'agent' | 'schedule' | 'catch-up' | 'system';
 
 /**
  * What a run had to work with.
@@ -1079,22 +1198,59 @@ export type RunEnvironment = {
 };
 
 /**
- * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
+ * What to have Claude do.
+ */
+export type TaskRunCreate = {
+    kind: 'plan' | 'compact' | 'fresh' | 'lessons' | 'prompt';
+    /**
+     * Needed for `prompt`.
+     */
+    promptId?: number | null;
+    /**
+     * Anything to add, such as "Keep it to 25 minutes".
+     */
+    instructions?: string | null;
+};
+
+/**
+ * What to have Claude do.
+ */
+export type MeetingRunCreate = {
+    kind: 'agenda' | 'prep' | 'summary' | 'compact' | 'fresh';
+    /**
+     * Anything to add, such as "Keep it to 25 minutes".
+     */
+    instructions?: string | null;
+};
+
+/**
+ * What to have Claude do.
+ */
+export type ConversationRunCreate = {
+    kind: 'compact' | 'fresh';
+};
+
+/**
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
  */
 export type Run = {
     readonly id: number;
     /**
-     * Set this or `meetingId`, never both.
+     * The agent.
+     */
+    agentId: number;
+    /**
+     * The task it works on, if any.
      */
     taskId: number | null;
     /**
-     * Set this or `taskId`, never both.
+     * The meeting it works on, if any.
      */
     meetingId: number | null;
     /**
-     * Where it posts.
+     * The conversation it answers in, if any.
      */
-    threadId: number | null;
+    conversationId: number | null;
     /**
      * The schedule that started it.
      */
@@ -1139,30 +1295,6 @@ export type Run = {
 };
 
 /**
- * What to have Claude do. Needs a `taskId`, a `meetingId` or a `scheduleId`.
- */
-export type RunCreate = {
-    /**
-     * Set this or `meetingId`, never both.
-     */
-    taskId?: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
-    meetingId?: number | null;
-    scheduleId?: number | null;
-    /**
-     * Needed for `prompt`.
-     */
-    promptId?: number | null;
-    kind: 'plan' | 'compact' | 'fresh' | 'lessons' | 'prompt' | 'schedule' | 'agenda' | 'prep' | 'summary';
-    /**
-     * Anything to add, such as "Keep it to 25 minutes".
-     */
-    instructions?: string | null;
-};
-
-/**
  * Stops a run.
  */
 export type RunUpdate = {
@@ -1194,14 +1326,9 @@ export type Approval = {
      * The run that asked.
      */
     runId: number;
-    /**
-     * Set this or `meetingId`, never both.
-     */
     taskId: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
     meetingId: number | null;
+    conversationId: number | null;
     /**
      * The run started to send it.
      */
@@ -1264,7 +1391,7 @@ export type ToolVerdict = {
 };
 
 /**
- * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
+ * A prompt that runs on its own. Its history is its runs: `GET /api/schedules/{scheduleId}/runs`.
  */
 export type Schedule = {
     readonly id: number;
@@ -1280,7 +1407,7 @@ export type Schedule = {
     /**
      * Where it posts. Null makes a new task each time.
      */
-    taskId: number | null;
+    conversationId: number | null;
     cwd: string;
     isEnabled: boolean;
     /**
@@ -1313,7 +1440,7 @@ export type ScheduleCreate = {
     /**
      * Where it posts. Null makes a new task each time.
      */
-    taskId?: number | null;
+    conversationId?: number | null;
     cwd?: string;
     isEnabled?: boolean;
 };
@@ -1334,7 +1461,7 @@ export type ScheduleUpdate = {
     /**
      * Where it posts. Null makes a new task each time.
      */
-    taskId?: number | null;
+    conversationId?: number | null;
     cwd?: string;
     isEnabled?: boolean;
 };
@@ -1451,7 +1578,7 @@ export type Memory = {
      */
     taskId: number | null;
     status: MemoryStatus;
-    author: Author;
+    author: 'user' | 'claude';
     /**
      * False when Claude saved or changed it and the user hasn't looked.
      */
@@ -1586,6 +1713,10 @@ export type TaskWritable = {
     parentId: number | null;
     projectId: number | null;
     /**
+     * The conversation it came out of.
+     */
+    conversationId: number | null;
+    /**
      * Claude is still naming it.
      */
     isTitlePending: boolean;
@@ -1598,7 +1729,7 @@ export type TaskWritable = {
      */
     promptId: number | null;
     /**
-     * Claude has said something the user hasn't seen.
+     * One of its conversations has something new.
      */
     isUnread: boolean;
     /**
@@ -1642,9 +1773,9 @@ export type PlanStepWritable = {
      */
     waitingOn: string | null;
     /**
-     * The thread it's discussed in.
+     * The conversation it's discussed in.
      */
-    threadId: number | null;
+    conversationId: number | null;
 };
 
 /**
@@ -1788,50 +1919,60 @@ export type ActionItemWritable = {
 };
 
 /**
- * A conversation about a task or a meeting, or a place in one.
+ * A chat between the user and one or more AI agents.
  */
-export type ThreadWritable = {
+export type ConversationWritable = {
+    projectId: number | null;
     /**
-     * Set this or `meetingId`, never both.
+     * The task it belongs to, if any. Never with `meetingId`.
      */
     taskId: number | null;
     /**
-     * Set this or `taskId`, never both.
+     * The meeting it belongs to, if any. Never with `taskId`.
      */
     meetingId: number | null;
     /**
-     * The agenda item it's about.
-     */
-    agendaItemId: number | null;
-    /**
-     * The document it's about.
-     */
-    documentId: number | null;
-    /**
-     * The heading in the document.
-     */
-    section: string | null;
-    /**
-     * The passage in the document.
-     */
-    quote: string | null;
-    /**
-     * If Claude gave it one.
+     * Null until it has one.
      */
     title: string | null;
+    /**
+     * The AI agents in it. The user is always in it.
+     */
+    agentIds: Array<number>;
+    tags: Array<ConversationTag>;
+    /**
+     * It has a message the user hasn't seen.
+     */
+    isUnread: boolean;
+    /**
+     * Hidden from the main list.
+     */
+    isArchived: boolean;
+    /**
+     * The start of the latest message.
+     */
+    snippet: string | null;
+    /**
+     * The run answering now.
+     */
+    activeRunId: number | null;
 };
 
 /**
- * One message in a thread.
+ * One message in a conversation.
  */
-export type CommentWritable = {
-    threadId: number;
+export type MessageWritable = {
+    conversationId: number;
+    author: Author;
     /**
-     * The run that wrote it, if Claude did.
+     * The agent that wrote it, if one did.
+     */
+    agentId: number | null;
+    /**
+     * The run that wrote it, if one did.
      */
     runId: number | null;
-    author: Author;
-    kind: CommentKind;
+    kind: MessageKind;
     /**
      * Markdown.
      */
@@ -1839,20 +1980,38 @@ export type CommentWritable = {
 };
 
 /**
- * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ * An AI the user can talk to. Each is Claude, with its own instructions.
+ */
+export type AgentWritable = {
+    /**
+     * What to mention it by, without the `@`. Unique.
+     */
+    handle: string;
+    name: string;
+    /**
+     * What it's good at.
+     */
+    description: string;
+    /**
+     * How it should work. Added to duet-lite's own rules, and can't loosen them.
+     */
+    instructions: string;
+    /**
+     * Whether it answers.
+     */
+    isEnabled: boolean;
+};
+
+/**
+ * A file that belongs to a task, a meeting or a standalone conversation: exactly one of the three ids is set. Claude edits these on disk; duet-lite keeps track of them.
  */
 export type DocumentWritable = {
-    /**
-     * Set this or `meetingId`, never both.
-     */
     taskId: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
     meetingId: number | null;
+    conversationId: number | null;
     kind: DocumentKind;
     /**
-     * Unique in its task or meeting. May include a subfolder.
+     * Unique where it belongs. May include a subfolder.
      */
     name: string;
     mediaType: string;
@@ -1867,21 +2026,25 @@ export type DocumentWritable = {
 };
 
 /**
- * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
  */
 export type RunWritable = {
     /**
-     * Set this or `meetingId`, never both.
+     * The agent.
+     */
+    agentId: number;
+    /**
+     * The task it works on, if any.
      */
     taskId: number | null;
     /**
-     * Set this or `taskId`, never both.
+     * The meeting it works on, if any.
      */
     meetingId: number | null;
     /**
-     * Where it posts.
+     * The conversation it answers in, if any.
      */
-    threadId: number | null;
+    conversationId: number | null;
     /**
      * The schedule that started it.
      */
@@ -1932,14 +2095,9 @@ export type ApprovalWritable = {
      * The run that asked.
      */
     runId: number;
-    /**
-     * Set this or `meetingId`, never both.
-     */
     taskId: number | null;
-    /**
-     * Set this or `taskId`, never both.
-     */
     meetingId: number | null;
+    conversationId: number | null;
     /**
      * The run started to send it.
      */
@@ -1965,7 +2123,7 @@ export type ApprovalWritable = {
 };
 
 /**
- * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
+ * A prompt that runs on its own. Its history is its runs: `GET /api/schedules/{scheduleId}/runs`.
  */
 export type ScheduleWritable = {
     title: string;
@@ -1980,7 +2138,7 @@ export type ScheduleWritable = {
     /**
      * Where it posts. Null makes a new task each time.
      */
-    taskId: number | null;
+    conversationId: number | null;
     cwd: string;
     isEnabled: boolean;
     /**
@@ -2036,7 +2194,7 @@ export type MemoryWritable = {
      */
     taskId: number | null;
     status: MemoryStatus;
-    author: Author;
+    author: 'user' | 'claude';
     /**
      * False when Claude saved or changed it and the user hasn't looked.
      */
@@ -2045,40 +2203,42 @@ export type MemoryWritable = {
 
 export type ProjectId = number;
 
-/**
- * Encode it, slashes included: `notes%2Fday-1.md`.
- */
-export type ContextPath = string;
-
 export type TaskId = number;
-
-export type PlanStepId = number;
-
-export type QuestionId = number;
 
 export type MeetingId = number;
 
 export type MeetingSeriesId = number;
 
-export type CalendarSyncId = number;
-
 export type AgendaId = number;
 
 export type AgendaItemId = number;
 
-export type ActionItemId = number;
+export type ConversationId = number;
 
-export type ThreadId = number;
-
-export type CommentId = number;
-
-export type DocumentId = number;
+export type ScheduleId = number;
 
 export type RunId = number;
 
-export type ApprovalId = number;
+/**
+ * Encode it, slashes included: `notes%2Fday-1.md`.
+ */
+export type ContextPath = string;
 
-export type ScheduleId = number;
+export type PlanStepId = number;
+
+export type QuestionId = number;
+
+export type CalendarSyncId = number;
+
+export type ActionItemId = number;
+
+export type MessageId = number;
+
+export type AgentId = number;
+
+export type DocumentId = number;
+
+export type ApprovalId = number;
 
 export type PromptId = number;
 
@@ -2385,9 +2545,6 @@ export type ListTasksData = {
     body?: never;
     path?: never;
     query?: {
-        projectId?: number;
-        parentId?: number;
-        scheduleId?: number;
         status?: TaskStatus;
     };
     url: '/api/tasks';
@@ -2430,6 +2587,114 @@ export type CreateTaskResponses = {
 };
 
 export type CreateTaskResponse = CreateTaskResponses[keyof CreateTaskResponses];
+
+export type ListProjectTasksData = {
+    body?: never;
+    path: {
+        projectId: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/tasks';
+};
+
+export type ListProjectTasksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListProjectTasksError = ListProjectTasksErrors[keyof ListProjectTasksErrors];
+
+export type ListProjectTasksResponses = {
+    /**
+     * The tasks
+     */
+    200: Array<Task>;
+};
+
+export type ListProjectTasksResponse = ListProjectTasksResponses[keyof ListProjectTasksResponses];
+
+export type ListSubtasksData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/subtasks';
+};
+
+export type ListSubtasksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListSubtasksError = ListSubtasksErrors[keyof ListSubtasksErrors];
+
+export type ListSubtasksResponses = {
+    /**
+     * The tasks
+     */
+    200: Array<Task>;
+};
+
+export type ListSubtasksResponse = ListSubtasksResponses[keyof ListSubtasksResponses];
+
+export type ListConversationTasksData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/tasks';
+};
+
+export type ListConversationTasksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationTasksError = ListConversationTasksErrors[keyof ListConversationTasksErrors];
+
+export type ListConversationTasksResponses = {
+    /**
+     * The tasks
+     */
+    200: Array<Task>;
+};
+
+export type ListConversationTasksResponse = ListConversationTasksResponses[keyof ListConversationTasksResponses];
+
+export type ListScheduleTasksData = {
+    body?: never;
+    path: {
+        scheduleId: number;
+    };
+    query?: never;
+    url: '/api/schedules/{scheduleId}/tasks';
+};
+
+export type ListScheduleTasksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListScheduleTasksError = ListScheduleTasksErrors[keyof ListScheduleTasksErrors];
+
+export type ListScheduleTasksResponses = {
+    /**
+     * The tasks
+     */
+    200: Array<Task>;
+};
+
+export type ListScheduleTasksResponse = ListScheduleTasksResponses[keyof ListScheduleTasksResponses];
 
 export type DeleteTaskData = {
     body?: never;
@@ -2524,32 +2789,40 @@ export type UpdateTaskResponses = {
 
 export type UpdateTaskResponse = UpdateTaskResponses[keyof UpdateTaskResponses];
 
-export type ListTaskLinksData = {
+export type ListTaskTaskLinksData = {
     body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Either side of the link.
-         */
-        taskId?: number;
+    path: {
+        taskId: number;
     };
-    url: '/api/task-links';
+    query?: never;
+    url: '/api/tasks/{taskId}/task-links';
 };
 
-export type ListTaskLinksResponses = {
+export type ListTaskTaskLinksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskTaskLinksError = ListTaskTaskLinksErrors[keyof ListTaskTaskLinksErrors];
+
+export type ListTaskTaskLinksResponses = {
     /**
      * The task links
      */
     200: Array<TaskLink>;
 };
 
-export type ListTaskLinksResponse = ListTaskLinksResponses[keyof ListTaskLinksResponses];
+export type ListTaskTaskLinksResponse = ListTaskTaskLinksResponses[keyof ListTaskTaskLinksResponses];
 
 export type CreateTaskLinkData = {
     body: TaskLinkCreate;
-    path?: never;
+    path: {
+        taskId: number;
+    };
     query?: never;
-    url: '/api/task-links';
+    url: '/api/tasks/{taskId}/task-links';
 };
 
 export type CreateTaskLinkErrors = {
@@ -2561,6 +2834,10 @@ export type CreateTaskLinkErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
     /**
      * It changed, or was already dealt with
      */
@@ -2609,29 +2886,40 @@ export type DeleteTaskLinkResponses = {
 
 export type DeleteTaskLinkResponse = DeleteTaskLinkResponses[keyof DeleteTaskLinkResponses];
 
-export type ListPlanStepsData = {
+export type ListTaskPlanStepsData = {
     body?: never;
-    path?: never;
-    query?: {
-        taskId?: number;
+    path: {
+        taskId: number;
     };
-    url: '/api/plan-steps';
+    query?: never;
+    url: '/api/tasks/{taskId}/plan-steps';
 };
 
-export type ListPlanStepsResponses = {
+export type ListTaskPlanStepsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskPlanStepsError = ListTaskPlanStepsErrors[keyof ListTaskPlanStepsErrors];
+
+export type ListTaskPlanStepsResponses = {
     /**
      * The plan steps, in order
      */
     200: Array<PlanStep>;
 };
 
-export type ListPlanStepsResponse = ListPlanStepsResponses[keyof ListPlanStepsResponses];
+export type ListTaskPlanStepsResponse = ListTaskPlanStepsResponses[keyof ListTaskPlanStepsResponses];
 
 export type CreatePlanStepData = {
     body: PlanStepCreate;
-    path?: never;
+    path: {
+        taskId: number;
+    };
     query?: never;
-    url: '/api/plan-steps';
+    url: '/api/tasks/{taskId}/plan-steps';
 };
 
 export type CreatePlanStepErrors = {
@@ -2643,6 +2931,10 @@ export type CreatePlanStepErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
 };
 
 export type CreatePlanStepError = CreatePlanStepErrors[keyof CreatePlanStepErrors];
@@ -2753,10 +3045,9 @@ export type ListQuestionsData = {
     body?: never;
     path?: never;
     query?: {
-        taskId?: number;
         status?: QuestionStatus;
     };
-    url: '/api/plan';
+    url: '/api/questions';
 };
 
 export type ListQuestionsResponses = {
@@ -2768,11 +3059,40 @@ export type ListQuestionsResponses = {
 
 export type ListQuestionsResponse = ListQuestionsResponses[keyof ListQuestionsResponses];
 
+export type ListTaskQuestionsData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/questions';
+};
+
+export type ListTaskQuestionsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskQuestionsError = ListTaskQuestionsErrors[keyof ListTaskQuestionsErrors];
+
+export type ListTaskQuestionsResponses = {
+    /**
+     * The questions
+     */
+    200: Array<Question>;
+};
+
+export type ListTaskQuestionsResponse = ListTaskQuestionsResponses[keyof ListTaskQuestionsResponses];
+
 export type CreateQuestionData = {
     body: QuestionCreate;
-    path?: never;
+    path: {
+        taskId: number;
+    };
     query?: never;
-    url: '/api/plan';
+    url: '/api/tasks/{taskId}/questions';
 };
 
 export type CreateQuestionErrors = {
@@ -2784,6 +3104,10 @@ export type CreateQuestionErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
 };
 
 export type CreateQuestionError = CreateQuestionErrors[keyof CreateQuestionErrors];
@@ -2803,7 +3127,7 @@ export type DeleteQuestionData = {
         questionId: number;
     };
     query?: never;
-    url: '/api/plan/{questionId}';
+    url: '/api/questions/{questionId}';
 };
 
 export type DeleteQuestionErrors = {
@@ -2834,7 +3158,7 @@ export type GetQuestionData = {
         questionId: number;
     };
     query?: never;
-    url: '/api/plan/{questionId}';
+    url: '/api/questions/{questionId}';
 };
 
 export type GetQuestionErrors = {
@@ -2861,7 +3185,7 @@ export type UpdateQuestionData = {
         questionId: number;
     };
     query?: never;
-    url: '/api/plan/{questionId}';
+    url: '/api/questions/{questionId}';
 };
 
 export type UpdateQuestionErrors = {
@@ -2902,8 +3226,6 @@ export type ListMeetingsData = {
          * Starting before.
          */
         to?: string;
-        projectId?: number;
-        seriesId?: number;
     };
     url: '/api/meetings';
 };
@@ -2945,6 +3267,60 @@ export type CreateMeetingResponses = {
 };
 
 export type CreateMeetingResponse = CreateMeetingResponses[keyof CreateMeetingResponses];
+
+export type ListMeetingSeriesMeetingsData = {
+    body?: never;
+    path: {
+        meetingSeriesId: number;
+    };
+    query?: never;
+    url: '/api/meeting-series/{meetingSeriesId}/meetings';
+};
+
+export type ListMeetingSeriesMeetingsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingSeriesMeetingsError = ListMeetingSeriesMeetingsErrors[keyof ListMeetingSeriesMeetingsErrors];
+
+export type ListMeetingSeriesMeetingsResponses = {
+    /**
+     * The meetings, earliest first
+     */
+    200: Array<Meeting>;
+};
+
+export type ListMeetingSeriesMeetingsResponse = ListMeetingSeriesMeetingsResponses[keyof ListMeetingSeriesMeetingsResponses];
+
+export type ListProjectMeetingsData = {
+    body?: never;
+    path: {
+        projectId: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/meetings';
+};
+
+export type ListProjectMeetingsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListProjectMeetingsError = ListProjectMeetingsErrors[keyof ListProjectMeetingsErrors];
+
+export type ListProjectMeetingsResponses = {
+    /**
+     * The meetings, earliest first
+     */
+    200: Array<Meeting>;
+};
+
+export type ListProjectMeetingsResponse = ListProjectMeetingsResponses[keyof ListProjectMeetingsResponses];
 
 export type DeleteMeetingData = {
     body?: never;
@@ -3240,29 +3616,40 @@ export type UpdateCalendarSyncResponses = {
 
 export type UpdateCalendarSyncResponse = UpdateCalendarSyncResponses[keyof UpdateCalendarSyncResponses];
 
-export type ListAgendasData = {
+export type ListMeetingAgendasData = {
     body?: never;
-    path?: never;
-    query?: {
-        meetingId?: number;
+    path: {
+        meetingId: number;
     };
-    url: '/api/agendas';
+    query?: never;
+    url: '/api/meetings/{meetingId}/agendas';
 };
 
-export type ListAgendasResponses = {
+export type ListMeetingAgendasErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingAgendasError = ListMeetingAgendasErrors[keyof ListMeetingAgendasErrors];
+
+export type ListMeetingAgendasResponses = {
     /**
      * The agendas
      */
     200: Array<Agenda>;
 };
 
-export type ListAgendasResponse = ListAgendasResponses[keyof ListAgendasResponses];
+export type ListMeetingAgendasResponse = ListMeetingAgendasResponses[keyof ListMeetingAgendasResponses];
 
 export type CreateAgendaData = {
     body: AgendaCreate;
-    path?: never;
+    path: {
+        meetingId: number;
+    };
     query?: never;
-    url: '/api/agendas';
+    url: '/api/meetings/{meetingId}/agendas';
 };
 
 export type CreateAgendaErrors = {
@@ -3274,6 +3661,10 @@ export type CreateAgendaErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
     /**
      * It changed, or was already dealt with
      */
@@ -3388,29 +3779,40 @@ export type UpdateAgendaResponses = {
 
 export type UpdateAgendaResponse = UpdateAgendaResponses[keyof UpdateAgendaResponses];
 
-export type ListAgendaItemsData = {
+export type ListAgendaAgendaItemsData = {
     body?: never;
-    path?: never;
-    query?: {
-        agendaId?: number;
+    path: {
+        agendaId: number;
     };
-    url: '/api/agenda-items';
+    query?: never;
+    url: '/api/agendas/{agendaId}/agenda-items';
 };
 
-export type ListAgendaItemsResponses = {
+export type ListAgendaAgendaItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListAgendaAgendaItemsError = ListAgendaAgendaItemsErrors[keyof ListAgendaAgendaItemsErrors];
+
+export type ListAgendaAgendaItemsResponses = {
     /**
      * The agenda items, in order
      */
     200: Array<AgendaItem>;
 };
 
-export type ListAgendaItemsResponse = ListAgendaItemsResponses[keyof ListAgendaItemsResponses];
+export type ListAgendaAgendaItemsResponse = ListAgendaAgendaItemsResponses[keyof ListAgendaAgendaItemsResponses];
 
 export type CreateAgendaItemData = {
     body: AgendaItemCreate;
-    path?: never;
+    path: {
+        agendaId: number;
+    };
     query?: never;
-    url: '/api/agenda-items';
+    url: '/api/agendas/{agendaId}/agenda-items';
 };
 
 export type CreateAgendaItemErrors = {
@@ -3422,6 +3824,10 @@ export type CreateAgendaItemErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
 };
 
 export type CreateAgendaItemError = CreateAgendaItemErrors[keyof CreateAgendaItemErrors];
@@ -3532,13 +3938,6 @@ export type ListActionItemsData = {
     body?: never;
     path?: never;
     query?: {
-        agendaId?: number;
-        agendaItemId?: number;
-        taskId?: number;
-        /**
-         * Through its agenda.
-         */
-        meetingId?: number;
         status?: ActionItemStatus;
     };
     url: '/api/action-items';
@@ -3553,11 +3952,40 @@ export type ListActionItemsResponses = {
 
 export type ListActionItemsResponse = ListActionItemsResponses[keyof ListActionItemsResponses];
 
+export type ListAgendaActionItemsData = {
+    body?: never;
+    path: {
+        agendaId: number;
+    };
+    query?: never;
+    url: '/api/agendas/{agendaId}/action-items';
+};
+
+export type ListAgendaActionItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListAgendaActionItemsError = ListAgendaActionItemsErrors[keyof ListAgendaActionItemsErrors];
+
+export type ListAgendaActionItemsResponses = {
+    /**
+     * The action items
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListAgendaActionItemsResponse = ListAgendaActionItemsResponses[keyof ListAgendaActionItemsResponses];
+
 export type CreateActionItemData = {
     body: ActionItemCreate;
-    path?: never;
+    path: {
+        agendaId: number;
+    };
     query?: never;
-    url: '/api/action-items';
+    url: '/api/agendas/{agendaId}/action-items';
 };
 
 export type CreateActionItemErrors = {
@@ -3569,6 +3997,10 @@ export type CreateActionItemErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
 };
 
 export type CreateActionItemError = CreateActionItemErrors[keyof CreateActionItemErrors];
@@ -3581,6 +4013,87 @@ export type CreateActionItemResponses = {
 };
 
 export type CreateActionItemResponse = CreateActionItemResponses[keyof CreateActionItemResponses];
+
+export type ListAgendaItemActionItemsData = {
+    body?: never;
+    path: {
+        agendaItemId: number;
+    };
+    query?: never;
+    url: '/api/agenda-items/{agendaItemId}/action-items';
+};
+
+export type ListAgendaItemActionItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListAgendaItemActionItemsError = ListAgendaItemActionItemsErrors[keyof ListAgendaItemActionItemsErrors];
+
+export type ListAgendaItemActionItemsResponses = {
+    /**
+     * The action items
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListAgendaItemActionItemsResponse = ListAgendaItemActionItemsResponses[keyof ListAgendaItemActionItemsResponses];
+
+export type ListMeetingActionItemsData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/action-items';
+};
+
+export type ListMeetingActionItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingActionItemsError = ListMeetingActionItemsErrors[keyof ListMeetingActionItemsErrors];
+
+export type ListMeetingActionItemsResponses = {
+    /**
+     * The action items
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListMeetingActionItemsResponse = ListMeetingActionItemsResponses[keyof ListMeetingActionItemsResponses];
+
+export type ListTaskActionItemsData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/action-items';
+};
+
+export type ListTaskActionItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskActionItemsError = ListTaskActionItemsErrors[keyof ListTaskActionItemsErrors];
+
+export type ListTaskActionItemsResponses = {
+    /**
+     * The action items
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListTaskActionItemsResponse = ListTaskActionItemsResponses[keyof ListTaskActionItemsResponses];
 
 export type DeleteActionItemData = {
     body?: never;
@@ -3675,35 +4188,32 @@ export type UpdateActionItemResponses = {
 
 export type UpdateActionItemResponse = UpdateActionItemResponses[keyof UpdateActionItemResponses];
 
-export type ListThreadsData = {
+export type ListConversationsData = {
     body?: never;
     path?: never;
     query?: {
-        taskId?: number;
-        meetingId?: number;
-        documentId?: number;
-        agendaItemId?: number;
+        isArchived?: boolean;
     };
-    url: '/api/threads';
+    url: '/api/conversations';
 };
 
-export type ListThreadsResponses = {
+export type ListConversationsResponses = {
     /**
-     * The threads, newest first
+     * The conversations, latest message first
      */
-    200: Array<Thread>;
+    200: Array<Conversation>;
 };
 
-export type ListThreadsResponse = ListThreadsResponses[keyof ListThreadsResponses];
+export type ListConversationsResponse = ListConversationsResponses[keyof ListConversationsResponses];
 
-export type CreateThreadData = {
-    body: ThreadCreate;
+export type CreateConversationData = {
+    body: ConversationCreate;
     path?: never;
     query?: never;
-    url: '/api/threads';
+    url: '/api/conversations';
 };
 
-export type CreateThreadErrors = {
+export type CreateConversationErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3714,103 +4224,54 @@ export type CreateThreadErrors = {
     403: Error;
 };
 
-export type CreateThreadError = CreateThreadErrors[keyof CreateThreadErrors];
+export type CreateConversationError = CreateConversationErrors[keyof CreateConversationErrors];
 
-export type CreateThreadResponses = {
+export type CreateConversationResponses = {
     /**
-     * The thread
+     * The conversation
      */
-    201: Thread;
+    201: Conversation;
 };
 
-export type CreateThreadResponse = CreateThreadResponses[keyof CreateThreadResponses];
+export type CreateConversationResponse = CreateConversationResponses[keyof CreateConversationResponses];
 
-export type DeleteThreadData = {
+export type ListTaskConversationsData = {
     body?: never;
     path: {
-        threadId: number;
+        taskId: number;
     };
     query?: never;
-    url: '/api/threads/{threadId}';
+    url: '/api/tasks/{taskId}/conversations';
 };
 
-export type DeleteThreadErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
+export type ListTaskConversationsErrors = {
     /**
      * There is no such thing
      */
     404: Error;
 };
 
-export type DeleteThreadError = DeleteThreadErrors[keyof DeleteThreadErrors];
+export type ListTaskConversationsError = ListTaskConversationsErrors[keyof ListTaskConversationsErrors];
 
-export type DeleteThreadResponses = {
+export type ListTaskConversationsResponses = {
     /**
-     * Deleted
+     * The conversations, latest message first
      */
-    204: void;
+    200: Array<Conversation>;
 };
 
-export type DeleteThreadResponse = DeleteThreadResponses[keyof DeleteThreadResponses];
+export type ListTaskConversationsResponse = ListTaskConversationsResponses[keyof ListTaskConversationsResponses];
 
-export type GetThreadData = {
-    body?: never;
+export type CreateTaskConversationData = {
+    body: ConversationCreate;
     path: {
-        threadId: number;
+        taskId: number;
     };
     query?: never;
-    url: '/api/threads/{threadId}';
+    url: '/api/tasks/{taskId}/conversations';
 };
 
-export type GetThreadErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type GetThreadError = GetThreadErrors[keyof GetThreadErrors];
-
-export type GetThreadResponses = {
-    /**
-     * The thread
-     */
-    200: Thread;
-};
-
-export type GetThreadResponse = GetThreadResponses[keyof GetThreadResponses];
-
-export type ListCommentsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        threadId?: number;
-        taskId?: number;
-        meetingId?: number;
-    };
-    url: '/api/comments';
-};
-
-export type ListCommentsResponses = {
-    /**
-     * The comments, oldest first
-     */
-    200: Array<Comment>;
-};
-
-export type ListCommentsResponse = ListCommentsResponses[keyof ListCommentsResponses];
-
-export type CreateCommentData = {
-    body: CommentCreate;
-    path?: never;
-    query?: never;
-    url: '/api/comments';
-};
-
-export type CreateCommentErrors = {
+export type CreateTaskConversationErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3819,29 +4280,64 @@ export type CreateCommentErrors = {
      * The caller may not do this
      */
     403: Error;
-};
-
-export type CreateCommentError = CreateCommentErrors[keyof CreateCommentErrors];
-
-export type CreateCommentResponses = {
     /**
-     * The comment
+     * There is no such thing
      */
-    201: Comment;
+    404: Error;
 };
 
-export type CreateCommentResponse = CreateCommentResponses[keyof CreateCommentResponses];
+export type CreateTaskConversationError = CreateTaskConversationErrors[keyof CreateTaskConversationErrors];
 
-export type DeleteCommentData = {
+export type CreateTaskConversationResponses = {
+    /**
+     * The conversation
+     */
+    201: Conversation;
+};
+
+export type CreateTaskConversationResponse = CreateTaskConversationResponses[keyof CreateTaskConversationResponses];
+
+export type ListMeetingConversationsData = {
     body?: never;
     path: {
-        commentId: number;
+        meetingId: number;
     };
     query?: never;
-    url: '/api/comments/{commentId}';
+    url: '/api/meetings/{meetingId}/conversations';
 };
 
-export type DeleteCommentErrors = {
+export type ListMeetingConversationsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingConversationsError = ListMeetingConversationsErrors[keyof ListMeetingConversationsErrors];
+
+export type ListMeetingConversationsResponses = {
+    /**
+     * The conversations, latest message first
+     */
+    200: Array<Conversation>;
+};
+
+export type ListMeetingConversationsResponse = ListMeetingConversationsResponses[keyof ListMeetingConversationsResponses];
+
+export type CreateMeetingConversationData = {
+    body: ConversationCreate;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/conversations';
+};
+
+export type CreateMeetingConversationErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
     /**
      * The caller may not do this
      */
@@ -3852,72 +4348,281 @@ export type DeleteCommentErrors = {
     404: Error;
 };
 
-export type DeleteCommentError = DeleteCommentErrors[keyof DeleteCommentErrors];
+export type CreateMeetingConversationError = CreateMeetingConversationErrors[keyof CreateMeetingConversationErrors];
 
-export type DeleteCommentResponses = {
+export type CreateMeetingConversationResponses = {
     /**
-     * Deleted
+     * The conversation
      */
-    204: void;
+    201: Conversation;
 };
 
-export type DeleteCommentResponse = DeleteCommentResponses[keyof DeleteCommentResponses];
+export type CreateMeetingConversationResponse = CreateMeetingConversationResponses[keyof CreateMeetingConversationResponses];
 
-export type GetCommentData = {
+export type ListProjectConversationsData = {
     body?: never;
     path: {
-        commentId: number;
+        projectId: number;
     };
     query?: never;
-    url: '/api/comments/{commentId}';
+    url: '/api/projects/{projectId}/conversations';
 };
 
-export type GetCommentErrors = {
+export type ListProjectConversationsErrors = {
     /**
      * There is no such thing
      */
     404: Error;
 };
 
-export type GetCommentError = GetCommentErrors[keyof GetCommentErrors];
+export type ListProjectConversationsError = ListProjectConversationsErrors[keyof ListProjectConversationsErrors];
 
-export type GetCommentResponses = {
+export type ListProjectConversationsResponses = {
     /**
-     * The comment
+     * The conversations, latest message first
      */
-    200: Comment;
+    200: Array<Conversation>;
 };
 
-export type GetCommentResponse = GetCommentResponses[keyof GetCommentResponses];
+export type ListProjectConversationsResponse = ListProjectConversationsResponses[keyof ListProjectConversationsResponses];
 
-export type ListDocumentsData = {
+export type DeleteConversationData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}';
+};
+
+export type DeleteConversationErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteConversationError = DeleteConversationErrors[keyof DeleteConversationErrors];
+
+export type DeleteConversationResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteConversationResponse = DeleteConversationResponses[keyof DeleteConversationResponses];
+
+export type GetConversationData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}';
+};
+
+export type GetConversationErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetConversationError = GetConversationErrors[keyof GetConversationErrors];
+
+export type GetConversationResponses = {
+    /**
+     * The conversation
+     */
+    200: Conversation;
+};
+
+export type GetConversationResponse = GetConversationResponses[keyof GetConversationResponses];
+
+export type UpdateConversationData = {
+    body: ConversationUpdate;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}';
+};
+
+export type UpdateConversationErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type UpdateConversationError = UpdateConversationErrors[keyof UpdateConversationErrors];
+
+export type UpdateConversationResponses = {
+    /**
+     * The conversation
+     */
+    200: Conversation;
+};
+
+export type UpdateConversationResponse = UpdateConversationResponses[keyof UpdateConversationResponses];
+
+export type ListConversationMessagesData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/messages';
+};
+
+export type ListConversationMessagesErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationMessagesError = ListConversationMessagesErrors[keyof ListConversationMessagesErrors];
+
+export type ListConversationMessagesResponses = {
+    /**
+     * The messages, oldest first
+     */
+    200: Array<Message>;
+};
+
+export type ListConversationMessagesResponse = ListConversationMessagesResponses[keyof ListConversationMessagesResponses];
+
+export type CreateMessageData = {
+    body: MessageCreate;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/messages';
+};
+
+export type CreateMessageErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type CreateMessageError = CreateMessageErrors[keyof CreateMessageErrors];
+
+export type CreateMessageResponses = {
+    /**
+     * The message
+     */
+    201: Message;
+};
+
+export type CreateMessageResponse = CreateMessageResponses[keyof CreateMessageResponses];
+
+export type DeleteMessageData = {
+    body?: never;
+    path: {
+        messageId: number;
+    };
+    query?: never;
+    url: '/api/messages/{messageId}';
+};
+
+export type DeleteMessageErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteMessageError = DeleteMessageErrors[keyof DeleteMessageErrors];
+
+export type DeleteMessageResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteMessageResponse = DeleteMessageResponses[keyof DeleteMessageResponses];
+
+export type GetMessageData = {
+    body?: never;
+    path: {
+        messageId: number;
+    };
+    query?: never;
+    url: '/api/messages/{messageId}';
+};
+
+export type GetMessageErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetMessageError = GetMessageErrors[keyof GetMessageErrors];
+
+export type GetMessageResponses = {
+    /**
+     * The message
+     */
+    200: Message;
+};
+
+export type GetMessageResponse = GetMessageResponses[keyof GetMessageResponses];
+
+export type ListAgentsData = {
     body?: never;
     path?: never;
-    query?: {
-        taskId?: number;
-        meetingId?: number;
-        kind?: DocumentKind;
-    };
-    url: '/api/documents';
+    query?: never;
+    url: '/api/agents';
 };
 
-export type ListDocumentsResponses = {
+export type ListAgentsResponses = {
     /**
-     * The documents, newest first
+     * The agents
      */
-    200: Array<Document>;
+    200: Array<Agent>;
 };
 
-export type ListDocumentsResponse = ListDocumentsResponses[keyof ListDocumentsResponses];
+export type ListAgentsResponse = ListAgentsResponses[keyof ListAgentsResponses];
 
-export type CreateDocumentData = {
-    body: DocumentCreate;
+export type CreateAgentData = {
+    body: AgentCreate;
     path?: never;
     query?: never;
-    url: '/api/documents';
+    url: '/api/agents';
 };
 
-export type CreateDocumentErrors = {
+export type CreateAgentErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3932,16 +4637,333 @@ export type CreateDocumentErrors = {
     409: Error;
 };
 
-export type CreateDocumentError = CreateDocumentErrors[keyof CreateDocumentErrors];
+export type CreateAgentError = CreateAgentErrors[keyof CreateAgentErrors];
 
-export type CreateDocumentResponses = {
+export type CreateAgentResponses = {
+    /**
+     * The agent
+     */
+    201: Agent;
+};
+
+export type CreateAgentResponse = CreateAgentResponses[keyof CreateAgentResponses];
+
+export type DeleteAgentData = {
+    body?: never;
+    path: {
+        agentId: number;
+    };
+    query?: never;
+    url: '/api/agents/{agentId}';
+};
+
+export type DeleteAgentErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type DeleteAgentError = DeleteAgentErrors[keyof DeleteAgentErrors];
+
+export type DeleteAgentResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteAgentResponse = DeleteAgentResponses[keyof DeleteAgentResponses];
+
+export type GetAgentData = {
+    body?: never;
+    path: {
+        agentId: number;
+    };
+    query?: never;
+    url: '/api/agents/{agentId}';
+};
+
+export type GetAgentErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetAgentError = GetAgentErrors[keyof GetAgentErrors];
+
+export type GetAgentResponses = {
+    /**
+     * The agent
+     */
+    200: Agent;
+};
+
+export type GetAgentResponse = GetAgentResponses[keyof GetAgentResponses];
+
+export type UpdateAgentData = {
+    body: AgentUpdate;
+    path: {
+        agentId: number;
+    };
+    query?: never;
+    url: '/api/agents/{agentId}';
+};
+
+export type UpdateAgentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdateAgentError = UpdateAgentErrors[keyof UpdateAgentErrors];
+
+export type UpdateAgentResponses = {
+    /**
+     * The agent
+     */
+    200: Agent;
+};
+
+export type UpdateAgentResponse = UpdateAgentResponses[keyof UpdateAgentResponses];
+
+export type ListDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        kind?: DocumentKind;
+    };
+    url: '/api/documents';
+};
+
+export type ListDocumentsResponses = {
+    /**
+     * The documents, newest first
+     */
+    200: Array<Document>;
+};
+
+export type ListDocumentsResponse = ListDocumentsResponses[keyof ListDocumentsResponses];
+
+export type ListTaskDocumentsData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/documents';
+};
+
+export type ListTaskDocumentsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskDocumentsError = ListTaskDocumentsErrors[keyof ListTaskDocumentsErrors];
+
+export type ListTaskDocumentsResponses = {
+    /**
+     * The documents, newest first
+     */
+    200: Array<Document>;
+};
+
+export type ListTaskDocumentsResponse = ListTaskDocumentsResponses[keyof ListTaskDocumentsResponses];
+
+export type CreateTaskDocumentData = {
+    body: DocumentCreate;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/documents';
+};
+
+export type CreateTaskDocumentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateTaskDocumentError = CreateTaskDocumentErrors[keyof CreateTaskDocumentErrors];
+
+export type CreateTaskDocumentResponses = {
     /**
      * The document
      */
     201: Document;
 };
 
-export type CreateDocumentResponse = CreateDocumentResponses[keyof CreateDocumentResponses];
+export type CreateTaskDocumentResponse = CreateTaskDocumentResponses[keyof CreateTaskDocumentResponses];
+
+export type ListMeetingDocumentsData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/documents';
+};
+
+export type ListMeetingDocumentsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingDocumentsError = ListMeetingDocumentsErrors[keyof ListMeetingDocumentsErrors];
+
+export type ListMeetingDocumentsResponses = {
+    /**
+     * The documents, newest first
+     */
+    200: Array<Document>;
+};
+
+export type ListMeetingDocumentsResponse = ListMeetingDocumentsResponses[keyof ListMeetingDocumentsResponses];
+
+export type CreateMeetingDocumentData = {
+    body: DocumentCreate;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/documents';
+};
+
+export type CreateMeetingDocumentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateMeetingDocumentError = CreateMeetingDocumentErrors[keyof CreateMeetingDocumentErrors];
+
+export type CreateMeetingDocumentResponses = {
+    /**
+     * The document
+     */
+    201: Document;
+};
+
+export type CreateMeetingDocumentResponse = CreateMeetingDocumentResponses[keyof CreateMeetingDocumentResponses];
+
+export type ListConversationDocumentsData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/documents';
+};
+
+export type ListConversationDocumentsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationDocumentsError = ListConversationDocumentsErrors[keyof ListConversationDocumentsErrors];
+
+export type ListConversationDocumentsResponses = {
+    /**
+     * The documents, newest first
+     */
+    200: Array<Document>;
+};
+
+export type ListConversationDocumentsResponse = ListConversationDocumentsResponses[keyof ListConversationDocumentsResponses];
+
+export type CreateConversationDocumentData = {
+    body: DocumentCreate;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/documents';
+};
+
+export type CreateConversationDocumentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateConversationDocumentError = CreateConversationDocumentErrors[keyof CreateConversationDocumentErrors];
+
+export type CreateConversationDocumentResponses = {
+    /**
+     * The document
+     */
+    201: Document;
+};
+
+export type CreateConversationDocumentResponse = CreateConversationDocumentResponses[keyof CreateConversationDocumentResponses];
 
 export type DeleteDocumentData = {
     body?: never;
@@ -4067,41 +5089,91 @@ export type GetDocumentContentResponses = {
 
 export type GetDocumentContentResponse = GetDocumentContentResponses[keyof GetDocumentContentResponses];
 
-export type ListWebLinksData = {
+export type ListTaskWebLinksData = {
     body?: never;
-    path?: never;
-    query?: {
-        taskId?: number;
-        meetingId?: number;
+    path: {
+        taskId: number;
     };
-    url: '/api/web-links';
+    query?: never;
+    url: '/api/tasks/{taskId}/web-links';
 };
 
-export type ListWebLinksErrors = {
+export type ListTaskWebLinksErrors = {
     /**
-     * Something in the request is wrong
+     * There is no such thing
      */
-    400: Error;
+    404: Error;
 };
 
-export type ListWebLinksError = ListWebLinksErrors[keyof ListWebLinksErrors];
+export type ListTaskWebLinksError = ListTaskWebLinksErrors[keyof ListTaskWebLinksErrors];
 
-export type ListWebLinksResponses = {
+export type ListTaskWebLinksResponses = {
     /**
      * The links, newest first
      */
     200: Array<WebLink>;
 };
 
-export type ListWebLinksResponse = ListWebLinksResponses[keyof ListWebLinksResponses];
+export type ListTaskWebLinksResponse = ListTaskWebLinksResponses[keyof ListTaskWebLinksResponses];
+
+export type ListMeetingWebLinksData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/web-links';
+};
+
+export type ListMeetingWebLinksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingWebLinksError = ListMeetingWebLinksErrors[keyof ListMeetingWebLinksErrors];
+
+export type ListMeetingWebLinksResponses = {
+    /**
+     * The links, newest first
+     */
+    200: Array<WebLink>;
+};
+
+export type ListMeetingWebLinksResponse = ListMeetingWebLinksResponses[keyof ListMeetingWebLinksResponses];
+
+export type ListConversationWebLinksData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/web-links';
+};
+
+export type ListConversationWebLinksErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationWebLinksError = ListConversationWebLinksErrors[keyof ListConversationWebLinksErrors];
+
+export type ListConversationWebLinksResponses = {
+    /**
+     * The links, newest first
+     */
+    200: Array<WebLink>;
+};
+
+export type ListConversationWebLinksResponse = ListConversationWebLinksResponses[keyof ListConversationWebLinksResponses];
 
 export type ListRunsData = {
     body?: never;
     path?: never;
     query?: {
-        taskId?: number;
-        meetingId?: number;
-        scheduleId?: number;
         status?: RunStatus;
     };
     url: '/api/runs';
@@ -4116,14 +5188,43 @@ export type ListRunsResponses = {
 
 export type ListRunsResponse = ListRunsResponses[keyof ListRunsResponses];
 
-export type CreateRunData = {
-    body: RunCreate;
-    path?: never;
+export type ListTaskRunsData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
     query?: never;
-    url: '/api/runs';
+    url: '/api/tasks/{taskId}/runs';
 };
 
-export type CreateRunErrors = {
+export type ListTaskRunsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskRunsError = ListTaskRunsErrors[keyof ListTaskRunsErrors];
+
+export type ListTaskRunsResponses = {
+    /**
+     * The runs, newest first
+     */
+    200: Array<Run>;
+};
+
+export type ListTaskRunsResponse = ListTaskRunsResponses[keyof ListTaskRunsResponses];
+
+export type CreateTaskRunData = {
+    body: TaskRunCreate;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/runs';
+};
+
+export type CreateTaskRunErrors = {
     /**
      * Something in the request is wrong
      */
@@ -4132,18 +5233,204 @@ export type CreateRunErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
 };
 
-export type CreateRunError = CreateRunErrors[keyof CreateRunErrors];
+export type CreateTaskRunError = CreateTaskRunErrors[keyof CreateTaskRunErrors];
 
-export type CreateRunResponses = {
+export type CreateTaskRunResponses = {
     /**
      * The run
      */
     201: Run;
 };
 
-export type CreateRunResponse = CreateRunResponses[keyof CreateRunResponses];
+export type CreateTaskRunResponse = CreateTaskRunResponses[keyof CreateTaskRunResponses];
+
+export type ListMeetingRunsData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/runs';
+};
+
+export type ListMeetingRunsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingRunsError = ListMeetingRunsErrors[keyof ListMeetingRunsErrors];
+
+export type ListMeetingRunsResponses = {
+    /**
+     * The runs, newest first
+     */
+    200: Array<Run>;
+};
+
+export type ListMeetingRunsResponse = ListMeetingRunsResponses[keyof ListMeetingRunsResponses];
+
+export type CreateMeetingRunData = {
+    body: MeetingRunCreate;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/runs';
+};
+
+export type CreateMeetingRunErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type CreateMeetingRunError = CreateMeetingRunErrors[keyof CreateMeetingRunErrors];
+
+export type CreateMeetingRunResponses = {
+    /**
+     * The run
+     */
+    201: Run;
+};
+
+export type CreateMeetingRunResponse = CreateMeetingRunResponses[keyof CreateMeetingRunResponses];
+
+export type ListConversationRunsData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/runs';
+};
+
+export type ListConversationRunsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationRunsError = ListConversationRunsErrors[keyof ListConversationRunsErrors];
+
+export type ListConversationRunsResponses = {
+    /**
+     * The runs, newest first
+     */
+    200: Array<Run>;
+};
+
+export type ListConversationRunsResponse = ListConversationRunsResponses[keyof ListConversationRunsResponses];
+
+export type CreateConversationRunData = {
+    body: ConversationRunCreate;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/runs';
+};
+
+export type CreateConversationRunErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type CreateConversationRunError = CreateConversationRunErrors[keyof CreateConversationRunErrors];
+
+export type CreateConversationRunResponses = {
+    /**
+     * The run
+     */
+    201: Run;
+};
+
+export type CreateConversationRunResponse = CreateConversationRunResponses[keyof CreateConversationRunResponses];
+
+export type ListScheduleRunsData = {
+    body?: never;
+    path: {
+        scheduleId: number;
+    };
+    query?: never;
+    url: '/api/schedules/{scheduleId}/runs';
+};
+
+export type ListScheduleRunsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListScheduleRunsError = ListScheduleRunsErrors[keyof ListScheduleRunsErrors];
+
+export type ListScheduleRunsResponses = {
+    /**
+     * The runs, newest first
+     */
+    200: Array<Run>;
+};
+
+export type ListScheduleRunsResponse = ListScheduleRunsResponses[keyof ListScheduleRunsResponses];
+
+export type CreateScheduleRunData = {
+    body?: never;
+    path: {
+        scheduleId: number;
+    };
+    query?: never;
+    url: '/api/schedules/{scheduleId}/runs';
+};
+
+export type CreateScheduleRunErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type CreateScheduleRunError = CreateScheduleRunErrors[keyof CreateScheduleRunErrors];
+
+export type CreateScheduleRunResponses = {
+    /**
+     * The run
+     */
+    201: Run;
+};
+
+export type CreateScheduleRunResponse = CreateScheduleRunResponses[keyof CreateScheduleRunResponses];
 
 export type GetRunData = {
     body?: never;
@@ -4242,8 +5529,6 @@ export type ListApprovalsData = {
     body?: never;
     path?: never;
     query?: {
-        taskId?: number;
-        meetingId?: number;
         status?: ApprovalStatus;
     };
     url: '/api/approvals';
@@ -4257,6 +5542,114 @@ export type ListApprovalsResponses = {
 };
 
 export type ListApprovalsResponse = ListApprovalsResponses[keyof ListApprovalsResponses];
+
+export type ListTaskApprovalsData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}/approvals';
+};
+
+export type ListTaskApprovalsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListTaskApprovalsError = ListTaskApprovalsErrors[keyof ListTaskApprovalsErrors];
+
+export type ListTaskApprovalsResponses = {
+    /**
+     * The approvals
+     */
+    200: Array<Approval>;
+};
+
+export type ListTaskApprovalsResponse = ListTaskApprovalsResponses[keyof ListTaskApprovalsResponses];
+
+export type ListMeetingApprovalsData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/approvals';
+};
+
+export type ListMeetingApprovalsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingApprovalsError = ListMeetingApprovalsErrors[keyof ListMeetingApprovalsErrors];
+
+export type ListMeetingApprovalsResponses = {
+    /**
+     * The approvals
+     */
+    200: Array<Approval>;
+};
+
+export type ListMeetingApprovalsResponse = ListMeetingApprovalsResponses[keyof ListMeetingApprovalsResponses];
+
+export type ListConversationApprovalsData = {
+    body?: never;
+    path: {
+        conversationId: number;
+    };
+    query?: never;
+    url: '/api/conversations/{conversationId}/approvals';
+};
+
+export type ListConversationApprovalsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListConversationApprovalsError = ListConversationApprovalsErrors[keyof ListConversationApprovalsErrors];
+
+export type ListConversationApprovalsResponses = {
+    /**
+     * The approvals
+     */
+    200: Array<Approval>;
+};
+
+export type ListConversationApprovalsResponse = ListConversationApprovalsResponses[keyof ListConversationApprovalsResponses];
+
+export type ListRunApprovalsData = {
+    body?: never;
+    path: {
+        runId: number;
+    };
+    query?: never;
+    url: '/api/runs/{runId}/approvals';
+};
+
+export type ListRunApprovalsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListRunApprovalsError = ListRunApprovalsErrors[keyof ListRunApprovalsErrors];
+
+export type ListRunApprovalsResponses = {
+    /**
+     * The approvals
+     */
+    200: Array<Approval>;
+};
+
+export type ListRunApprovalsResponse = ListRunApprovalsResponses[keyof ListRunApprovalsResponses];
 
 export type GetApprovalData = {
     body?: never;
@@ -4658,7 +6051,6 @@ export type ListMemoriesData = {
          * Words that must all appear.
          */
         search?: string;
-        projectId?: number;
     };
     url: '/api/memories';
 };
@@ -4704,6 +6096,33 @@ export type CreateMemoryResponses = {
 };
 
 export type CreateMemoryResponse = CreateMemoryResponses[keyof CreateMemoryResponses];
+
+export type ListProjectMemoriesData = {
+    body?: never;
+    path: {
+        projectId: number;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/memories';
+};
+
+export type ListProjectMemoriesErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListProjectMemoriesError = ListProjectMemoriesErrors[keyof ListProjectMemoriesErrors];
+
+export type ListProjectMemoriesResponses = {
+    /**
+     * The memories
+     */
+    200: Array<Memory>;
+};
+
+export type ListProjectMemoriesResponse = ListProjectMemoriesResponses[keyof ListProjectMemoriesResponses];
 
 export type DeleteMemoryData = {
     body?: never;

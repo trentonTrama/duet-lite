@@ -1,6 +1,6 @@
 $kind: http-request
 description: List questions
-url: "{{baseUrl}}/api/plan"
+url: "{{baseUrl}}/api/questions"
 method: GET
 headers: {}
 scripts:

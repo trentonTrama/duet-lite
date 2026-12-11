@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Add an agent
+
+  409 if the handle is taken.
+url: "{{baseUrl}}/api/agents"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "handle": "planner",
+      "name": "Planner",
+      "instructions": "Break big ideas into small tasks."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Agent","definitions":{"Agent":{"type":"object","required":["id","handle","name","description","instructions","isEnabled","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"handle":{"type":"string"},"name":{"type":"string"},"description":{"type":"string"},"instructions":{"type":"string"},"isEnabled":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/createAgent.resources/examples
+order: 14000

@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/projects/:projectId/memories"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 22,
+          "projectId": 3,
+          "taskId": 12,
+          "title": "Priya Shah (operations)",
+          "body": "Approves travel spending. Back on March 10.",
+          "kind": "person",
+          "status": "active",
+          "author": "claude",
+          "isPinned": false,
+          "isReviewed": false,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

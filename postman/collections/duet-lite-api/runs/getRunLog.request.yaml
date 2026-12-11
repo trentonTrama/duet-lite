@@ -17,4 +17,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/RunLog","definitions":{"RunLog":{"type":"object","required":["text","isTruncated"],"properties":{"text":{"type":"string"},"isTruncated":{"type":"boolean"}}}}});
       });
 examples: ./.resources/getRunLog.resources/examples
-order: 5000
+order: 12000

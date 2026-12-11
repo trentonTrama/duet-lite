@@ -27,4 +27,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/ToolVerdict","definitions":{"ToolVerdict":{"type":"object","required":["decision","message","approvalId"],"properties":{"decision":{"type":"string","enum":["allow","block"]},"message":{"type":"string"},"approvalId":{"type":["integer","null"]}}}}});
       });
 examples: ./.resources/checkToolCall.resources/examples
-order: 4000
+order: 8000

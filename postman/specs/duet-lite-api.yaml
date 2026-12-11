@@ -10,9 +10,9 @@ info:
     **Every resource works the same way.** Each has a number for an `id` and one address.
 
 
-    - `GET /api/things` lists them. Filter by what they belong to, such as `?taskId=12`.
+    - `GET /api/things` lists them all, and `GET /api/parents/{id}/things` lists one parent's.
 
-    - `POST /api/things` adds one, and returns it.
+    - `POST` to the same place adds one, and returns it. What can't exist without a parent is added under it.
 
     - `GET /api/things/{id}` reads one.
 
@@ -24,8 +24,8 @@ info:
     To start something, create it: a run, a calendar sync. To stop it, change its `status`.
 
 
-    **Links between resources are ids**, such as `projectId`. A resource never contains another one: read it
-    by its id, or list it with a filter.
+    **Links between resources are ids**, such as `projectId`. Addresses nest one level:
+    `/api/agendas/{id}/action-items`, then `/api/action-items/{id}`.
 
 
     **Who may call what.** `x-duet-caller` on each operation says:
@@ -35,8 +35,9 @@ info:
 
     - `ui`: the app, with `X-Duet-Token`.
 
-    - `run`: the app, or one of Claude's runs with its own token. A run can only change the task or meeting
-    it's working on, and what belongs to it. It can also add tasks, and save memories.
+    - `run`: the app, or one of Claude's runs with its own token. A run can only change the task, meeting or
+    conversation it's working on, and what belongs to it. A tag lets it read something, not change it. It can
+    also add tasks, and save memories.
 
     - `hook`: the drafts-only hook, with the token of the run it's guarding.
 
@@ -63,12 +64,12 @@ tags:
   - { name: meetings, description: The calendar. }
   - name: agendas
     description: Planning a meeting, and what comes out of it.
-  - name: threads
-    description: Conversations about a task or a meeting.
+  - name: conversations
+    description: Chats between the user and one or more AI agents. Each stands alone, or belongs to a task or a meeting.
   - name: documents
-    description: Files that belong to a task or a meeting.
+    description: Files that belong to a task, a meeting or a conversation.
   - name: runs
-    description: Claude at work. One run at a time for each task or meeting; the rest wait.
+    description: Agents at work. One run at a time for each task, meeting or standalone conversation; the rest wait.
   - name: approvals
     description: Slack and Jira calls that need the user's yes, every time.
   - { name: schedules, description: Prompts that run on their own. }
@@ -364,11 +365,7 @@ paths:
       summary: List tasks
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: projectId, in: query, schema: { type: integer } }
-        - { name: parentId, in: query, schema: { type: integer } }
-        - { name: scheduleId, in: query, schema: { type: integer } }
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/TaskStatus" } }
+      parameters: [ { name: status, in: query, schema: { $ref: "#/components/schemas/TaskStatus" } } ]
       responses:
         "200":
           description: The tasks
@@ -385,6 +382,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: null
                   projectId: 3
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: true
@@ -392,8 +390,8 @@ paths:
                   activeRunId: null
                   lastRunStatus: done
                   counts:
-                    comments: 3
-                    unreadComments: 1
+                    conversations: 2
+                    unreadConversations: 1
                     documents: 1
                     planSteps: 4
                     planStepsDone: 1
@@ -411,6 +409,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: 12
                   projectId: 3
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: false
@@ -418,8 +417,8 @@ paths:
                   activeRunId: 101
                   lastRunStatus: running
                   counts:
-                    comments: 0
-                    unreadComments: 0
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 0
                     planSteps: 0
                     planStepsDone: 0
@@ -437,6 +436,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: 12
                   projectId: 3
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: false
@@ -444,8 +444,8 @@ paths:
                   activeRunId: null
                   lastRunStatus: null
                   counts:
-                    comments: 0
-                    unreadComments: 0
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 2
                     planSteps: 0
                     planStepsDone: 0
@@ -463,6 +463,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: null
                   projectId: 4
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: true
@@ -470,8 +471,35 @@ paths:
                   activeRunId: null
                   lastRunStatus: failed
                   counts:
-                    comments: 1
-                    unreadComments: 1
+                    conversations: 1
+                    unreadConversations: 1
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 16
+                  title: Find venues for a spring event
+                  isTitlePending: false
+                  description: ""
+                  status: open
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: null
+                  activeRunId: null
+                  lastRunStatus: null
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 0
                     planSteps: 0
                     planStepsDone: 0
@@ -489,6 +517,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: null
                   projectId: null
+                  conversationId: null
                   scheduleId: 2
                   promptId: null
                   isUnread: false
@@ -496,8 +525,8 @@ paths:
                   activeRunId: null
                   lastRunStatus: done
                   counts:
-                    comments: 0
-                    unreadComments: 0
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 0
                     planSteps: 0
                     planStepsDone: 0
@@ -515,6 +544,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: null
                   projectId: 3
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: false
@@ -522,8 +552,8 @@ paths:
                   activeRunId: null
                   lastRunStatus: failed
                   counts:
-                    comments: 0
-                    unreadComments: 0
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 0
                     planSteps: 0
                     planStepsDone: 0
@@ -541,6 +571,7 @@ paths:
                   cwd: /Users/sam/work
                   parentId: null
                   projectId: null
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   isUnread: false
@@ -548,8 +579,8 @@ paths:
                   activeRunId: null
                   lastRunStatus: null
                   counts:
-                    comments: 0
-                    unreadComments: 0
+                    conversations: 0
+                    unreadConversations: 0
                     documents: 0
                     planSteps: 0
                     planStepsDone: 0
@@ -563,8 +594,8 @@ paths:
       tags: [ tasks ]
       summary: Add a task
       description: "Claude starts planning it, unless `isClaudeEnabled` is false. To stop Claude adding tasks
-        without end, some that a run adds start with Claude off: past 8 in one task, past 12 from one meeting,
-        or from a task that has a parent."
+        without end, some that a run adds start with Claude off: past 8 in one task, past 12 from one meeting
+        or conversation, or from a task that has a parent."
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
       requestBody:
@@ -592,6 +623,7 @@ paths:
                 cwd: /Users/sam/work
                 parentId: null
                 projectId: 3
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 isUnread: false
@@ -599,8 +631,8 @@ paths:
                 activeRunId: null
                 lastRunStatus: null
                 counts:
-                  comments: 0
-                  unreadComments: 0
+                  conversations: 0
+                  unreadConversations: 0
                   documents: 0
                   planSteps: 0
                   planStepsDone: 0
@@ -611,6 +643,286 @@ paths:
                 lastActivityAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/projects/{projectId}/tasks:
+    get:
+      operationId: listProjectTasks
+      tags: [ tasks ]
+      summary: List a project's tasks
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The tasks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Task" } }
+              example:
+                - id: 12
+                  title: Plan the team offsite
+                  isTitlePending: false
+                  description: Two days, about 20 people, in March.
+                  status: in-progress
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: true
+                  snippet: I compared dates. Two questions for you.
+                  activeRunId: null
+                  lastRunStatus: done
+                  counts:
+                    conversations: 2
+                    unreadConversations: 1
+                    documents: 1
+                    planSteps: 4
+                    planStepsDone: 1
+                    openQuestions: 2
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 13
+                  title: Compare three venues
+                  isTitlePending: false
+                  description: ""
+                  status: in-progress
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: null
+                  activeRunId: 101
+                  lastRunStatus: running
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 14
+                  title: Draft the invitation email
+                  isTitlePending: false
+                  description: ""
+                  status: done
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: The draft is in invitation.md.
+                  activeRunId: null
+                  lastRunStatus: null
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 2
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 18
+                  title: Share the venue shortlist with the team
+                  isTitlePending: false
+                  description: ""
+                  status: blocked
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: The Slack message is waiting for your approval.
+                  activeRunId: null
+                  lastRunStatus: failed
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 1
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/subtasks:
+    get:
+      operationId: listSubtasks
+      tags: [ tasks ]
+      summary: List the tasks inside a task
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The tasks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Task" } }
+              example:
+                - id: 13
+                  title: Compare three venues
+                  isTitlePending: false
+                  description: ""
+                  status: in-progress
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: null
+                  activeRunId: 101
+                  lastRunStatus: running
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 14
+                  title: Draft the invitation email
+                  isTitlePending: false
+                  description: ""
+                  status: done
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: The draft is in invitation.md.
+                  activeRunId: null
+                  lastRunStatus: null
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 2
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/conversations/{conversationId}/tasks:
+    get:
+      operationId: listConversationTasks
+      tags: [ tasks ]
+      summary: List the tasks that came out of a conversation
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The tasks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Task" } }
+              example:
+                - id: 16
+                  title: Find venues for a spring event
+                  isTitlePending: false
+                  description: ""
+                  status: open
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  isUnread: false
+                  snippet: null
+                  activeRunId: null
+                  lastRunStatus: null
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules/{scheduleId}/tasks:
+    get:
+      operationId: listScheduleTasks
+      tags: [ tasks ]
+      summary: List the tasks a schedule made
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The tasks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Task" } }
+              example:
+                - id: 17
+                  title: Weekly digest · Dec 7, 9:00 AM
+                  isTitlePending: false
+                  description: ""
+                  status: open
+                  isClaudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: null
+                  conversationId: null
+                  scheduleId: 2
+                  promptId: null
+                  isUnread: false
+                  snippet: Three things changed this week.
+                  activeRunId: null
+                  lastRunStatus: done
+                  counts:
+                    conversations: 0
+                    unreadConversations: 0
+                    documents: 0
+                    planSteps: 0
+                    planStepsDone: 0
+                    openQuestions: 0
+                    pendingApprovals: 0
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/tasks/{taskId}:
     get:
       operationId: getTask
@@ -635,6 +947,7 @@ paths:
                 cwd: /Users/sam/work
                 parentId: null
                 projectId: 3
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 isUnread: true
@@ -642,8 +955,8 @@ paths:
                 activeRunId: null
                 lastRunStatus: done
                 counts:
-                  comments: 3
-                  unreadComments: 1
+                  conversations: 2
+                  unreadConversations: 1
                   documents: 1
                   planSteps: 4
                   planStepsDone: 1
@@ -658,7 +971,7 @@ paths:
       tags: [ tasks ]
       summary: Change a task
       description: Closing a task that has a parent tells the parent. To keep closing notes, add a `wrap-up`
-        comment. For lessons, start a `lessons` run.
+        message. For lessons, start a `lessons` run.
       x-duet-caller: ui
       security: [ { appToken: [] } ]
       parameters:
@@ -683,6 +996,7 @@ paths:
                 cwd: /Users/sam/work
                 parentId: null
                 projectId: 3
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 isUnread: true
@@ -690,8 +1004,8 @@ paths:
                 activeRunId: null
                 lastRunStatus: done
                 counts:
-                  comments: 3
-                  unreadComments: 1
+                  conversations: 2
+                  unreadConversations: 1
                   documents: 1
                   planSteps: 4
                   planStepsDone: 1
@@ -717,18 +1031,15 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/task-links:
+  /api/tasks/{taskId}/task-links:
     get:
-      operationId: listTaskLinks
+      operationId: listTaskTaskLinks
       tags: [ tasks ]
-      summary: List task links
+      summary: List a task's task links
+      description: Whichever side of the link it's on.
       x-duet-caller: any
       security: []
-      parameters:
-        - name: taskId
-          in: query
-          description: Either side of the link.
-          schema: { type: integer }
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       responses:
         "200":
           description: The task links
@@ -736,28 +1047,31 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/TaskLink" } }
               example: [ { id: 1, taskId: 12, relatedTaskId: 18, createdAt: "2026-12-10T14:00:00Z" } ]
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createTaskLink
       tags: [ tasks ]
-      summary: Add a task link
+      summary: Add a task link to a task
       description: 400 if it's the same task. 409 if they're already linked.
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/TaskLinkCreate" }
-            example: { taskId: 15, relatedTaskId: 17 }
+            example: { relatedTaskId: 17 }
       responses:
         "201":
           description: The task link
           content:
             application/json:
               schema: { $ref: "#/components/schemas/TaskLink" }
-              example: { id: 2, taskId: 15, relatedTaskId: 17, createdAt: "2026-12-11T10:00:00Z" }
+              example: { id: 2, taskId: 12, relatedTaskId: 17, createdAt: "2026-12-11T10:00:00Z" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
   /api/task-links/{taskLinkId}:
     delete:
@@ -776,14 +1090,14 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/plan-steps:
+  /api/tasks/{taskId}/plan-steps:
     get:
-      operationId: listPlanSteps
+      operationId: listTaskPlanSteps
       tags: [ plan ]
-      summary: List plan steps
+      summary: List a task's plan steps
       x-duet-caller: any
       security: []
-      parameters: [ { name: taskId, in: query, schema: { type: integer } } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       responses:
         "200":
           description: The plan steps, in order
@@ -793,7 +1107,7 @@ paths:
               example:
                 - id: 1
                   taskId: 12
-                  threadId: null
+                  conversationId: null
                   position: 1
                   title: Compare dates
                   notes: ""
@@ -804,7 +1118,7 @@ paths:
                   updatedAt: "2026-12-10T15:00:00Z"
                 - id: 2
                   taskId: 12
-                  threadId: 1
+                  conversationId: 1
                   position: 2
                   title: Pick the dates
                   notes: March 9–10 or March 10–11.
@@ -815,7 +1129,7 @@ paths:
                   updatedAt: "2026-12-10T15:00:00Z"
                 - id: 3
                   taskId: 12
-                  threadId: null
+                  conversationId: null
                   position: 3
                   title: Draft the invitation
                   notes: ""
@@ -826,7 +1140,7 @@ paths:
                   updatedAt: "2026-12-10T15:00:00Z"
                 - id: 4
                   taskId: 12
-                  threadId: null
+                  conversationId: null
                   position: 4
                   title: Book the venue
                   notes: ""
@@ -835,18 +1149,20 @@ paths:
                   waitingOn: budget approved
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createPlanStep
       tags: [ plan ]
-      summary: Add a plan step
+      summary: Add a plan step to a task
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/PlanStepCreate" }
-            example: { taskId: 12, title: Arrange the bus }
+            example: { title: Arrange the bus }
       responses:
         "201":
           description: The plan step
@@ -856,7 +1172,7 @@ paths:
               example:
                 id: 5
                 taskId: 12
-                threadId: null
+                conversationId: null
                 position: 5
                 title: Arrange the bus
                 notes: ""
@@ -867,6 +1183,7 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/plan-steps/{planStepId}:
     get:
       operationId: getPlanStep
@@ -884,7 +1201,7 @@ paths:
               example:
                 id: 1
                 taskId: 12
-                threadId: null
+                conversationId: null
                 position: 1
                 title: Compare dates
                 notes: ""
@@ -898,7 +1215,7 @@ paths:
       operationId: updatePlanStep
       tags: [ plan ]
       summary: Change a plan step
-      description: This only records it. To have Claude do a step, or carry on after one, start a thread about it.
+      description: This only records it. To have Claude do a step, or carry on after one, start a conversation about it.
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
       parameters:
@@ -920,7 +1237,7 @@ paths:
               example:
                 id: 2
                 taskId: 12
-                threadId: 1
+                conversationId: 1
                 position: 2
                 title: Pick the dates
                 notes: March 9–10 or March 10–11.
@@ -948,7 +1265,7 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/plan:
+  /api/questions:
     get:
       operationId: listQuestions
       tags: [ plan ]
@@ -956,7 +1273,6 @@ paths:
       x-duet-caller: any
       security: []
       parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
         - { name: status, in: query, schema: { $ref: "#/components/schemas/QuestionStatus" } }
       responses:
         "200":
@@ -981,18 +1297,51 @@ paths:
                   answer: null
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
+  /api/tasks/{taskId}/questions:
+    get:
+      operationId: listTaskQuestions
+      tags: [ plan ]
+      summary: List a task's questions
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The questions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Question" } }
+              example:
+                - id: 1
+                  taskId: 12
+                  text: What is the budget per person?
+                  options: [ $500, $800 ]
+                  status: open
+                  answer: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                - id: 2
+                  taskId: 12
+                  text: Should partners be invited?
+                  options: []
+                  status: open
+                  answer: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createQuestion
       tags: [ plan ]
-      summary: Add a question
+      summary: Add a question to a task
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/QuestionCreate" }
-            example: { taskId: 12, text: Is Friday all right?, options: [ Yes, No ] }
+            example: { text: Is Friday all right?, options: [ Yes, No ] }
       responses:
         "201":
           description: The question
@@ -1010,7 +1359,8 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/plan/{questionId}:
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/questions/{questionId}:
     get:
       operationId: getQuestion
       tags: [ plan ]
@@ -1106,8 +1456,6 @@ paths:
           description: Starting before.
           schema: { type: string, format: date-time }
           example: "2026-12-21T00:00:00Z"
-        - { name: projectId, in: query, schema: { type: integer } }
-        - { name: seriesId, in: query, schema: { type: integer } }
       responses:
         "200":
           description: The meetings, earliest first
@@ -1228,6 +1576,130 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meeting-series/{meetingSeriesId}/meetings:
+    get:
+      operationId: listMeetingSeriesMeetings
+      tags: [ meetings ]
+      summary: List a meeting series's meetings
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingSeriesId" } ]
+      responses:
+        "200":
+          description: The meetings, earliest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meeting" } }
+              example:
+                - id: 1
+                  seriesId: 1
+                  projectId: 3
+                  suggestedProjectId: null
+                  title: Offsite planning
+                  description: Pick dates and a shortlist of venues.
+                  startsAt: "2026-12-08T15:00:00Z"
+                  endsAt: "2026-12-08T15:30:00Z"
+                  isAllDay: false
+                  isCancelled: false
+                  source: calendar
+                  calendarEventId: evt-planning-1
+                  organizer: Sam Rivera
+                  location: null
+                  joinUrl: https://example.com/join/1
+                  attendees:
+                    - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                    - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                  recording: { source: zoom, hasTranscript: true, url: https://example.com/recordings/1 }
+                  isUnread: false
+                  activeRunId: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+                - id: 2
+                  seriesId: 1
+                  projectId: 3
+                  suggestedProjectId: null
+                  title: Offsite planning
+                  description: null
+                  startsAt: "2026-12-15T15:00:00Z"
+                  endsAt: "2026-12-15T15:30:00Z"
+                  isAllDay: false
+                  isCancelled: false
+                  source: calendar
+                  calendarEventId: evt-planning-2
+                  organizer: Sam Rivera
+                  location: null
+                  joinUrl: https://example.com/join/1
+                  attendees:
+                    - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                    - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                  recording: null
+                  isUnread: false
+                  activeRunId: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects/{projectId}/meetings:
+    get:
+      operationId: listProjectMeetings
+      tags: [ meetings ]
+      summary: List a project's meetings
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The meetings, earliest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meeting" } }
+              example:
+                - id: 1
+                  seriesId: 1
+                  projectId: 3
+                  suggestedProjectId: null
+                  title: Offsite planning
+                  description: Pick dates and a shortlist of venues.
+                  startsAt: "2026-12-08T15:00:00Z"
+                  endsAt: "2026-12-08T15:30:00Z"
+                  isAllDay: false
+                  isCancelled: false
+                  source: calendar
+                  calendarEventId: evt-planning-1
+                  organizer: Sam Rivera
+                  location: null
+                  joinUrl: https://example.com/join/1
+                  attendees:
+                    - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                    - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                  recording: { source: zoom, hasTranscript: true, url: https://example.com/recordings/1 }
+                  isUnread: false
+                  activeRunId: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+                - id: 2
+                  seriesId: 1
+                  projectId: 3
+                  suggestedProjectId: null
+                  title: Offsite planning
+                  description: null
+                  startsAt: "2026-12-15T15:00:00Z"
+                  endsAt: "2026-12-15T15:30:00Z"
+                  isAllDay: false
+                  isCancelled: false
+                  source: calendar
+                  calendarEventId: evt-planning-2
+                  organizer: Sam Rivera
+                  location: null
+                  joinUrl: https://example.com/join/1
+                  attendees:
+                    - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                    - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                  recording: null
+                  isUnread: false
+                  activeRunId: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/meetings/{meetingId}:
     get:
       operationId: getMeeting
@@ -1322,7 +1794,8 @@ paths:
       operationId: deleteMeeting
       tags: [ meetings ]
       summary: Delete a meeting
-      description: Only one added by hand (409 for the rest). Deletes its agenda, threads and documents too. Tasks stay.
+      description: Only one added by hand (409 for the rest). Deletes its agenda, conversations and documents too.
+        Tasks stay.
       x-duet-caller: ui
       security: [ { appToken: [] } ]
       parameters:
@@ -1528,14 +2001,15 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /api/agendas:
+  /api/meetings/{meetingId}/agendas:
     get:
-      operationId: listAgendas
+      operationId: listMeetingAgendas
       tags: [ agendas ]
-      summary: List agendas
+      summary: Find a meeting's agenda
+      description: A list of one, or none.
       x-duet-caller: any
       security: []
-      parameters: [ { name: meetingId, in: query, schema: { type: integer } } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
       responses:
         "200":
           description: The agendas
@@ -1548,24 +2022,24 @@ paths:
                   goal: Leave with dates and two venues.
                   createdAt: "2026-12-07T09:00:00Z"
                   updatedAt: "2026-12-07T09:00:00Z"
-                - id: 2
-                  meetingId: 2
-                  goal: Choose the venue.
-                  createdAt: "2026-12-07T09:00:00Z"
-                  updatedAt: "2026-12-07T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createAgenda
       tags: [ agendas ]
-      summary: Add an agenda
+      summary: Add an agenda to a meeting
       description: 409 if the meeting has one. To have Claude draft it, start an `agenda` run.
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 3
       requestBody:
         required: true
         content:
-          application/json:
-            schema: { $ref: "#/components/schemas/AgendaCreate" }
-            example: { meetingId: 3, goal: Catch up. }
+          application/json: { schema: { $ref: "#/components/schemas/AgendaCreate" }, example: { goal: Catch up. } }
       responses:
         "201":
           description: The agenda
@@ -1580,6 +2054,7 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
   /api/agendas/{agendaId}:
     get:
@@ -1639,20 +2114,20 @@ paths:
       x-duet-caller: ui
       security: [ { appToken: [] } ]
       parameters:
-        - { name: agendaId, in: path, required: true, schema: { type: integer }, example: 2 }
+        - { name: agendaId, in: path, required: true, schema: { type: integer }, example: 1 }
       responses:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-  /api/agenda-items:
+  /api/agendas/{agendaId}/agenda-items:
     get:
-      operationId: listAgendaItems
+      operationId: listAgendaAgendaItems
       tags: [ agendas ]
-      summary: List agenda items
+      summary: List an agenda's agenda items
       x-duet-caller: any
       security: []
-      parameters: [ { name: agendaId, in: query, schema: { type: integer } } ]
+      parameters: [ { $ref: "#/components/parameters/AgendaId" } ]
       responses:
         "200":
           description: The agenda items, in order
@@ -1678,27 +2153,20 @@ paths:
                   isDone: true
                   createdAt: "2026-12-07T09:00:00Z"
                   updatedAt: "2026-12-07T09:00:00Z"
-                - id: 3
-                  agendaId: 2
-                  position: 1
-                  title: Choose a venue
-                  notes: ""
-                  minutes: 20
-                  isDone: false
-                  createdAt: "2026-12-07T09:00:00Z"
-                  updatedAt: "2026-12-07T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createAgendaItem
       tags: [ agendas ]
-      summary: Add an agenda item
+      summary: Add an agenda item to an agenda
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/AgendaId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/AgendaItemCreate" }
-            example: { agendaId: 2, title: Budget, minutes: 10 }
+            example: { title: Budget, minutes: 10 }
       responses:
         "201":
           description: The agenda item
@@ -1707,8 +2175,8 @@ paths:
               schema: { $ref: "#/components/schemas/AgendaItem" }
               example:
                 id: 4
-                agendaId: 2
-                position: 2
+                agendaId: 1
+                position: 3
                 title: Budget
                 notes: ""
                 minutes: 10
@@ -1717,6 +2185,7 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/agenda-items/{agendaItemId}:
     get:
       operationId: getAgendaItem
@@ -1753,7 +2222,7 @@ paths:
           in: path
           required: true
           schema: { type: integer }
-          example: 3
+          example: 2
       requestBody:
         required: true
         content:
@@ -1765,13 +2234,13 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AgendaItem" }
               example:
-                id: 3
-                agendaId: 2
-                position: 1
-                title: Choose a venue
+                id: 2
+                agendaId: 1
+                position: 2
+                title: Venues
                 notes: ""
                 minutes: 15
-                isDone: false
+                isDone: true
                 createdAt: "2026-12-07T09:00:00Z"
                 updatedAt: "2026-12-07T09:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1789,7 +2258,7 @@ paths:
           in: path
           required: true
           schema: { type: integer }
-          example: 3
+          example: 2
       responses:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -1802,13 +2271,6 @@ paths:
       x-duet-caller: any
       security: []
       parameters:
-        - { name: agendaId, in: query, schema: { type: integer } }
-        - { name: agendaItemId, in: query, schema: { type: integer } }
-        - { name: taskId, in: query, schema: { type: integer } }
-        - name: meetingId
-          in: query
-          description: Through its agenda.
-          schema: { type: integer }
         - name: status
           in: query
           schema: { $ref: "#/components/schemas/ActionItemStatus" }
@@ -1849,18 +2311,65 @@ paths:
                   status: done
                   createdAt: "2026-12-08T15:35:00Z"
                   updatedAt: "2026-12-08T15:35:00Z"
+  /api/agendas/{agendaId}/action-items:
+    get:
+      operationId: listAgendaActionItems
+      tags: [ agendas ]
+      summary: List an agenda's action items
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/AgendaId" } ]
+      responses:
+        "200":
+          description: The action items
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ActionItem" } }
+              example:
+                - id: 1
+                  agendaId: 1
+                  agendaItemId: 1
+                  taskId: 12
+                  title: Plan the offsite for March
+                  owner: Sam
+                  dueOn: null
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+                - id: 2
+                  agendaId: 1
+                  agendaItemId: 2
+                  taskId: null
+                  title: Ask the lake house for a quote
+                  owner: Priya
+                  dueOn: "2026-12-14"
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+                - id: 3
+                  agendaId: 1
+                  agendaItemId: 2
+                  taskId: 14
+                  title: Write the invitation
+                  owner: Sam
+                  dueOn: null
+                  status: done
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createActionItem
       tags: [ agendas ]
-      summary: Add an action item
+      summary: Add an action item to an agenda
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/AgendaId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/ActionItemCreate" }
-            example: { agendaId: 1, title: Check the bus times, owner: Priya }
+            example: { title: Check the bus times, owner: Priya }
       responses:
         "201":
           description: The action item
@@ -1880,6 +2389,106 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/agenda-items/{agendaItemId}/action-items:
+    get:
+      operationId: listAgendaItemActionItems
+      tags: [ agendas ]
+      summary: List an agenda item's action items
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/AgendaItemId" } ]
+      responses:
+        "200":
+          description: The action items
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ActionItem" } }
+              example:
+                - id: 1
+                  agendaId: 1
+                  agendaItemId: 1
+                  taskId: 12
+                  title: Plan the offsite for March
+                  owner: Sam
+                  dueOn: null
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/action-items:
+    get:
+      operationId: listMeetingActionItems
+      tags: [ agendas ]
+      summary: List a meeting's action items
+      description: The ones from its agenda.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The action items
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ActionItem" } }
+              example:
+                - id: 1
+                  agendaId: 1
+                  agendaItemId: 1
+                  taskId: 12
+                  title: Plan the offsite for March
+                  owner: Sam
+                  dueOn: null
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+                - id: 2
+                  agendaId: 1
+                  agendaItemId: 2
+                  taskId: null
+                  title: Ask the lake house for a quote
+                  owner: Priya
+                  dueOn: "2026-12-14"
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+                - id: 3
+                  agendaId: 1
+                  agendaItemId: 2
+                  taskId: 14
+                  title: Write the invitation
+                  owner: Sam
+                  dueOn: null
+                  status: done
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/action-items:
+    get:
+      operationId: listTaskActionItems
+      tags: [ agendas ]
+      summary: List the action items a task will get done
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The action items
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ActionItem" } }
+              example:
+                - id: 1
+                  agendaId: 1
+                  agendaItemId: 1
+                  taskId: 12
+                  title: Plan the offsite for March
+                  owner: Sam
+                  dueOn: null
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/action-items/{actionItemId}:
     get:
       operationId: getActionItem
@@ -1961,250 +2570,562 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/threads:
+  /api/conversations:
     get:
-      operationId: listThreads
-      tags: [ threads ]
-      summary: List threads
+      operationId: listConversations
+      tags: [ conversations ]
+      summary: List conversations
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
-        - { name: documentId, in: query, schema: { type: integer } }
-        - { name: agendaItemId, in: query, schema: { type: integer } }
+      parameters: [ { name: isArchived, in: query, schema: { type: boolean } } ]
       responses:
         "200":
-          description: The threads, newest first
+          description: The conversations, latest message first
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/Thread" } }
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
               example:
-                - id: 1
-                  taskId: 12
-                  meetingId: null
-                  agendaItemId: null
-                  documentId: null
-                  section: null
-                  quote: null
-                  title: Dates
-                  createdAt: "2026-12-10T15:00:00Z"
-                  updatedAt: "2026-12-10T15:20:00Z"
-                - id: 2
-                  taskId: 12
-                  meetingId: null
-                  agendaItemId: null
-                  documentId: 1
-                  section: Getting there
-                  quote: A bus leaves at 8:00
-                  title: null
-                  createdAt: "2026-12-10T16:20:00Z"
-                  updatedAt: "2026-12-10T16:20:00Z"
-                - id: 3
-                  taskId: 15
-                  meetingId: null
-                  agendaItemId: null
-                  documentId: null
-                  section: null
-                  quote: null
-                  title: Survey summary
-                  createdAt: "2026-12-10T15:00:00Z"
-                  updatedAt: "2026-12-10T15:00:00Z"
-                - id: 4
+                - id: 5
+                  projectId: null
                   taskId: null
-                  meetingId: 2
-                  agendaItemId: 3
-                  documentId: null
-                  section: null
-                  quote: null
+                  meetingId: null
+                  title: Ideas for a spring event
+                  agentIds: [ 1, 2 ]
+                  tags:
+                    - { resource: meeting, resourceId: 3, section: null, quote: null }
+                    - { resource: task, resourceId: 13, section: null, quote: null }
+                  isUnread: true
+                  isArchived: false
+                  snippet: I added a task to find venues.
+                  activeRunId: null
+                  createdAt: "2026-12-11T09:04:00Z"
+                  updatedAt: "2026-12-11T09:04:00Z"
+                  lastMessageAt: "2026-12-11T09:04:00Z"
+                - id: 4
+                  projectId: 3
+                  taskId: null
+                  meetingId: 1
                   title: null
+                  agentIds: [ 1 ]
+                  tags: [ { resource: agenda-item, resourceId: 2, section: null, quote: null } ]
+                  isUnread: false
+                  isArchived: false
+                  snippet: Bring the quotes to the next one.
+                  activeRunId: null
                   createdAt: "2026-12-10T17:00:00Z"
                   updatedAt: "2026-12-10T17:00:00Z"
+                  lastMessageAt: "2026-12-10T17:00:00Z"
+                - id: 2
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: null
+                  agentIds: [ 1 ]
+                  tags:
+                    - resource: document
+                      resourceId: 1
+                      section: Getting there
+                      quote: A bus leaves at 8:00
+                  isUnread: false
+                  isArchived: false
+                  snippet: Check this with the driver.
+                  activeRunId: null
+                  createdAt: "2026-12-10T16:20:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastMessageAt: "2026-12-10T16:20:00Z"
+                - id: 1
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: Dates
+                  agentIds: [ 1 ]
+                  tags: []
+                  isUnread: true
+                  isArchived: false
+                  snippet: I compared dates. Two questions for you.
+                  activeRunId: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                  lastMessageAt: "2026-12-10T15:00:00Z"
+                - id: 3
+                  projectId: 4
+                  taskId: 15
+                  meetingId: null
+                  title: Survey summary
+                  agentIds: [ 1 ]
+                  tags: []
+                  isUnread: true
+                  isArchived: false
+                  snippet: Claude stopped before it finished.
+                  activeRunId: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                  lastMessageAt: "2026-12-10T15:00:00Z"
     post:
-      operationId: createThread
-      tags: [ threads ]
-      summary: Start a thread
-      description: Claude answers a `message`, unless it's off for the task.
-      x-duet-caller: run
-      security: [ { appToken: [] }, { runToken: [] } ]
+      operationId: createConversation
+      tags: [ conversations ]
+      summary: Start a conversation
+      description: It stands alone. To have a conversation about something without belonging to it, tag it. With a
+        `body`, it starts with that message, and the agents answer.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/ThreadCreate" }
-            example: { taskId: 12, body: Can we keep it under an hour from the office? }
+            schema: { $ref: "#/components/schemas/ConversationCreate" }
+            example:
+              title: Plan the spring event
+              agentIds: [ 1, 2 ]
+              tags: [ { resource: project, resourceId: 3, section: null, quote: null } ]
+              body: What should we do first?
       responses:
         "201":
-          description: The thread
+          description: The conversation
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Thread" }
+              schema: { $ref: "#/components/schemas/Conversation" }
               example:
-                id: 5
-                taskId: 12
+                id: 6
+                projectId: null
+                taskId: null
                 meetingId: null
-                agendaItemId: null
-                documentId: null
-                section: null
-                quote: null
-                title: null
+                title: Plan the spring event
+                agentIds: [ 1, 2 ]
+                tags: [ { resource: project, resourceId: 3, section: null, quote: null } ]
+                isUnread: false
+                isArchived: false
+                snippet: What should we do first?
+                activeRunId: null
                 createdAt: "2026-12-11T10:00:00Z"
                 updatedAt: "2026-12-11T10:00:00Z"
+                lastMessageAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/threads/{threadId}:
+  /api/tasks/{taskId}/conversations:
     get:
-      operationId: getThread
-      tags: [ threads ]
-      summary: Read a thread
+      operationId: listTaskConversations
+      tags: [ conversations ]
+      summary: List a task's conversations
       x-duet-caller: any
       security: []
-      parameters: [ { $ref: "#/components/parameters/ThreadId" } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       responses:
         "200":
-          description: The thread
+          description: The conversations, latest message first
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Thread" }
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
               example:
-                id: 1
+                - id: 2
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: null
+                  agentIds: [ 1 ]
+                  tags:
+                    - resource: document
+                      resourceId: 1
+                      section: Getting there
+                      quote: A bus leaves at 8:00
+                  isUnread: false
+                  isArchived: false
+                  snippet: Check this with the driver.
+                  activeRunId: null
+                  createdAt: "2026-12-10T16:20:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastMessageAt: "2026-12-10T16:20:00Z"
+                - id: 1
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: Dates
+                  agentIds: [ 1 ]
+                  tags: []
+                  isUnread: true
+                  isArchived: false
+                  snippet: I compared dates. Two questions for you.
+                  activeRunId: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                  lastMessageAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createTaskConversation
+      tags: [ conversations ]
+      summary: Start a conversation about a task
+      description: It belongs to the task, and shares its Claude session. With a `body`, it starts with that
+        message, and the agents answer.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationCreate" }
+            example: { body: Can we keep it under an hour from the office? }
+      responses:
+        "201":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+              example:
+                id: 7
+                projectId: 3
                 taskId: 12
                 meetingId: null
-                agendaItemId: null
-                documentId: null
-                section: null
-                quote: null
-                title: Dates
-                createdAt: "2026-12-10T15:00:00Z"
-                updatedAt: "2026-12-10T15:20:00Z"
+                title: null
+                agentIds: [ 1 ]
+                tags: []
+                isUnread: false
+                isArchived: false
+                snippet: Can we keep it under an hour from the office?
+                activeRunId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+                lastMessageAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-    delete:
-      operationId: deleteThread
-      tags: [ threads ]
-      summary: Delete a thread
-      description: Deletes its comments.
+  /api/meetings/{meetingId}/conversations:
+    get:
+      operationId: listMeetingConversations
+      tags: [ conversations ]
+      summary: List a meeting's conversations
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The conversations, latest message first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
+              example:
+                - id: 4
+                  projectId: 3
+                  taskId: null
+                  meetingId: 1
+                  title: null
+                  agentIds: [ 1 ]
+                  tags: [ { resource: agenda-item, resourceId: 2, section: null, quote: null } ]
+                  isUnread: false
+                  isArchived: false
+                  snippet: Bring the quotes to the next one.
+                  activeRunId: null
+                  createdAt: "2026-12-10T17:00:00Z"
+                  updatedAt: "2026-12-10T17:00:00Z"
+                  lastMessageAt: "2026-12-10T17:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createMeetingConversation
+      tags: [ conversations ]
+      summary: Start a conversation about a meeting
+      description: It belongs to the meeting, and shares its Claude session. With a `body`, it starts with that
+        message, and the agents answer.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationCreate" }
+            example: { body: What did I commit to? }
+      responses:
+        "201":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+              example:
+                id: 8
+                projectId: 3
+                taskId: null
+                meetingId: 1
+                title: null
+                agentIds: [ 1 ]
+                tags: []
+                isUnread: false
+                isArchived: false
+                snippet: What did I commit to?
+                activeRunId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+                lastMessageAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects/{projectId}/conversations:
+    get:
+      operationId: listProjectConversations
+      tags: [ conversations ]
+      summary: List a project's conversations
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The conversations, latest message first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
+              example:
+                - id: 4
+                  projectId: 3
+                  taskId: null
+                  meetingId: 1
+                  title: null
+                  agentIds: [ 1 ]
+                  tags: [ { resource: agenda-item, resourceId: 2, section: null, quote: null } ]
+                  isUnread: false
+                  isArchived: false
+                  snippet: Bring the quotes to the next one.
+                  activeRunId: null
+                  createdAt: "2026-12-10T17:00:00Z"
+                  updatedAt: "2026-12-10T17:00:00Z"
+                  lastMessageAt: "2026-12-10T17:00:00Z"
+                - id: 2
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: null
+                  agentIds: [ 1 ]
+                  tags:
+                    - resource: document
+                      resourceId: 1
+                      section: Getting there
+                      quote: A bus leaves at 8:00
+                  isUnread: false
+                  isArchived: false
+                  snippet: Check this with the driver.
+                  activeRunId: null
+                  createdAt: "2026-12-10T16:20:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastMessageAt: "2026-12-10T16:20:00Z"
+                - id: 1
+                  projectId: 3
+                  taskId: 12
+                  meetingId: null
+                  title: Dates
+                  agentIds: [ 1 ]
+                  tags: []
+                  isUnread: true
+                  isArchived: false
+                  snippet: I compared dates. Two questions for you.
+                  activeRunId: null
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                  lastMessageAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/conversations/{conversationId}:
+    get:
+      operationId: getConversation
+      tags: [ conversations ]
+      summary: Read a conversation
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+              example:
+                id: 5
+                projectId: null
+                taskId: null
+                meetingId: null
+                title: Ideas for a spring event
+                agentIds: [ 1, 2 ]
+                tags:
+                  - { resource: meeting, resourceId: 3, section: null, quote: null }
+                  - { resource: task, resourceId: 13, section: null, quote: null }
+                isUnread: true
+                isArchived: false
+                snippet: I added a task to find venues.
+                activeRunId: null
+                createdAt: "2026-12-11T09:04:00Z"
+                updatedAt: "2026-12-11T09:04:00Z"
+                lastMessageAt: "2026-12-11T09:04:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateConversation
+      tags: [ conversations ]
+      summary: Change a conversation
+      description: "`agentIds` and `tags` replace what was there."
       x-duet-caller: ui
       security: [ { appToken: [] } ]
       parameters:
-        - { name: threadId, in: path, required: true, schema: { type: integer }, example: 3 }
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 5
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationUpdate" }
+            example: { isUnread: false }
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Conversation" }
+              example:
+                id: 5
+                projectId: null
+                taskId: null
+                meetingId: null
+                title: Ideas for a spring event
+                agentIds: [ 1, 2 ]
+                tags:
+                  - { resource: meeting, resourceId: 3, section: null, quote: null }
+                  - { resource: task, resourceId: 13, section: null, quote: null }
+                isUnread: false
+                isArchived: false
+                snippet: I added a task to find venues.
+                activeRunId: null
+                createdAt: "2026-12-11T09:04:00Z"
+                updatedAt: "2026-12-11T09:04:00Z"
+                lastMessageAt: "2026-12-11T09:04:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteConversation
+      tags: [ conversations ]
+      summary: Delete a conversation
+      description: Stops its agents, and deletes its messages. Tasks that came out of it stay.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 3
       responses:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/comments:
+  /api/conversations/{conversationId}/messages:
     get:
-      operationId: listComments
-      tags: [ threads ]
-      summary: List comments
+      operationId: listConversationMessages
+      tags: [ conversations ]
+      summary: List a conversation's messages
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: threadId, in: query, schema: { type: integer } }
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
       responses:
         "200":
-          description: The comments, oldest first
+          description: The messages, oldest first
           content:
             application/json:
-              schema: { type: array, items: { $ref: "#/components/schemas/Comment" } }
+              schema: { type: array, items: { $ref: "#/components/schemas/Message" } }
               example:
                 - id: 101
-                  threadId: 1
-                  runId: 98
-                  author: claude
+                  conversationId: 5
+                  author: user
+                  agentId: null
+                  runId: null
                   kind: message
-                  body: March 9–10 works for everyone but Priya, who is back on the 10th.
-                  createdAt: "2026-12-10T15:00:00Z"
+                  body: We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it
+                    into tasks.
+                  createdAt: "2026-12-11T09:00:00Z"
                 - id: 102
-                  threadId: 1
-                  runId: null
-                  author: user
+                  conversationId: 5
+                  author: agent
+                  agentId: 2
+                  runId: 104
                   kind: message
-                  body: Could we do March 10–11 instead?
-                  createdAt: "2026-12-10T15:20:00Z"
+                  body: Morning workshops drew the most people. Small venues filled up fastest.
+                  createdAt: "2026-12-11T09:02:00Z"
                 - id: 103
-                  threadId: 2
-                  runId: null
-                  author: user
-                  kind: note
-                  body: Check this with the driver.
-                  createdAt: "2026-12-10T16:20:00Z"
-                - id: 104
-                  threadId: 3
-                  runId: 90
-                  author: system
-                  kind: error
-                  body: Claude stopped before it finished.
-                  createdAt: "2026-12-10T15:00:00Z"
-                - id: 105
-                  threadId: 4
-                  runId: null
-                  author: user
-                  kind: note
-                  body: Bring the quotes to this one.
-                  createdAt: "2026-12-10T17:00:00Z"
+                  conversationId: 5
+                  author: agent
+                  agentId: 1
+                  runId: 105
+                  kind: message
+                  body: I added a task to find venues.
+                  createdAt: "2026-12-11T09:04:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
     post:
-      operationId: createComment
-      tags: [ threads ]
-      summary: Reply in a thread
-      description: Claude answers a `message`, unless it's off for the task. The author comes from who is calling,
-        never from the request.
+      operationId: createMessage
+      tags: [ conversations ]
+      summary: Send a message
+      description: >-
+        **Who answers.** The agents it mentions. If it mentions none, the first agent in the conversation.
+        Only the user's messages are answered, so agents can't set each other off without end. If Claude is
+        off for the conversation's task, nobody answers.
+
+
+        The author comes from who is calling, never from the request.
       x-duet-caller: run
       security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/CommentCreate" }
-            example: { threadId: 1, body: Could we do March 10–11 instead? }
+            schema: { $ref: "#/components/schemas/MessageCreate" }
+            example: { body: "@researcher, how much do small venues cost?" }
       responses:
         "201":
-          description: The comment
+          description: The message
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Comment" }
+              schema: { $ref: "#/components/schemas/Message" }
               example:
-                id: 106
-                threadId: 1
-                runId: null
+                id: 104
+                conversationId: 5
                 author: user
+                agentId: null
+                runId: null
                 kind: message
-                body: Could we do March 10–11 instead?
+                body: "@researcher, how much do small venues cost?"
                 createdAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
-  /api/comments/{commentId}:
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/messages/{messageId}:
     get:
-      operationId: getComment
-      tags: [ threads ]
-      summary: Read a comment
+      operationId: getMessage
+      tags: [ conversations ]
+      summary: Read a message
       x-duet-caller: any
       security: []
-      parameters: [ { $ref: "#/components/parameters/CommentId" } ]
+      parameters: [ { $ref: "#/components/parameters/MessageId" } ]
       responses:
         "200":
-          description: The comment
+          description: The message
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Comment" }
+              schema: { $ref: "#/components/schemas/Message" }
               example:
                 id: 101
-                threadId: 1
-                runId: 98
-                author: claude
+                conversationId: 5
+                author: user
+                agentId: null
+                runId: null
                 kind: message
-                body: March 9–10 works for everyone but Priya, who is back on the 10th.
-                createdAt: "2026-12-10T15:00:00Z"
+                body: We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it
+                  into tasks.
+                createdAt: "2026-12-11T09:00:00Z"
         "404": { $ref: "#/components/responses/NotFound" }
     delete:
-      operationId: deleteComment
-      tags: [ threads ]
-      summary: Delete a comment
+      operationId: deleteMessage
+      tags: [ conversations ]
+      summary: Delete a message
       x-duet-caller: ui
       security: [ { appToken: [] } ]
       parameters:
-        - name: commentId
+        - name: messageId
           in: path
           required: true
           schema: { type: integer }
@@ -2213,6 +3134,149 @@ paths:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/agents:
+    get:
+      operationId: listAgents
+      tags: [ conversations ]
+      summary: List agents
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The agents
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Agent" } }
+              example:
+                - id: 1
+                  handle: claude
+                  name: Claude
+                  description: Does the work on tasks and meetings.
+                  instructions: ""
+                  isEnabled: true
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                - id: 2
+                  handle: researcher
+                  name: Researcher
+                  description: Finds things out.
+                  instructions: Look things up before answering. Say where each fact came from.
+                  isEnabled: true
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                - id: 3
+                  handle: editor
+                  name: Editor
+                  description: Makes writing shorter.
+                  instructions: Cut whatever doesn't help the reader.
+                  isEnabled: false
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+    post:
+      operationId: createAgent
+      tags: [ conversations ]
+      summary: Add an agent
+      description: 409 if the handle is taken.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentCreate" }
+            example:
+              handle: planner
+              name: Planner
+              instructions: Break big ideas into small tasks.
+      responses:
+        "201":
+          description: The agent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Agent" }
+              example:
+                id: 4
+                handle: planner
+                name: Planner
+                description: ""
+                instructions: Break big ideas into small tasks.
+                isEnabled: true
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/agents/{agentId}:
+    get:
+      operationId: getAgent
+      tags: [ conversations ]
+      summary: Read an agent
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/AgentId" } ]
+      responses:
+        "200":
+          description: The agent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Agent" }
+              example:
+                id: 1
+                handle: claude
+                name: Claude
+                description: Does the work on tasks and meetings.
+                instructions: ""
+                isEnabled: true
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateAgent
+      tags: [ conversations ]
+      summary: Change an agent
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { name: agentId, in: path, required: true, schema: { type: integer }, example: 2 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentUpdate" }
+            example: { description: "Finds things out, with sources." }
+      responses:
+        "200":
+          description: The agent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Agent" }
+              example:
+                id: 2
+                handle: researcher
+                name: Researcher
+                description: Finds things out, with sources.
+                instructions: Look things up before answering. Say where each fact came from.
+                isEnabled: true
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteAgent
+      tags: [ conversations ]
+      summary: Delete an agent
+      description: "409 for Claude, or for one that has written messages: turn those off instead."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { name: agentId, in: path, required: true, schema: { type: integer }, example: 3 }
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /api/documents:
     get:
       operationId: listDocuments
@@ -2220,10 +3284,7 @@ paths:
       summary: List documents
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
-        - { name: kind, in: query, schema: { $ref: "#/components/schemas/DocumentKind" } }
+      parameters: [ { name: kind, in: query, schema: { $ref: "#/components/schemas/DocumentKind" } } ]
       responses:
         "200":
           description: The documents, newest first
@@ -2234,6 +3295,7 @@ paths:
                 - id: 1
                   taskId: 12
                   meetingId: null
+                  conversationId: null
                   kind: artifact
                   name: travel.md
                   mediaType: text/markdown
@@ -2244,6 +3306,7 @@ paths:
                 - id: 2
                   taskId: 14
                   meetingId: null
+                  conversationId: null
                   kind: artifact
                   name: invitation.md
                   mediaType: text/markdown
@@ -2254,6 +3317,7 @@ paths:
                 - id: 3
                   taskId: 14
                   meetingId: null
+                  conversationId: null
                   kind: lessons
                   name: lessons-learned.md
                   mediaType: text/markdown
@@ -2264,6 +3328,7 @@ paths:
                 - id: 4
                   taskId: null
                   meetingId: 1
+                  conversationId: null
                   kind: summary
                   name: summary.md
                   mediaType: text/markdown
@@ -2274,6 +3339,7 @@ paths:
                 - id: 5
                   taskId: null
                   meetingId: 1
+                  conversationId: null
                   kind: transcript
                   name: transcript.md
                   mediaType: text/markdown
@@ -2284,6 +3350,7 @@ paths:
                 - id: 6
                   taskId: null
                   meetingId: 2
+                  conversationId: null
                   kind: prep
                   name: prep.md
                   mediaType: text/markdown
@@ -2291,21 +3358,58 @@ paths:
                   isText: true
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
-    post:
-      operationId: createDocument
+                - id: 10
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  kind: artifact
+                  name: event-ideas.md
+                  mediaType: text/markdown
+                  size: 480
+                  isText: true
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+  /api/tasks/{taskId}/documents:
+    get:
+      operationId: listTaskDocuments
       tags: [ documents ]
-      summary: Add a document
-      description: 409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then
-        start a `summary` run.
+      summary: List a task's documents
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The documents, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Document" } }
+              example:
+                - id: 1
+                  taskId: 12
+                  meetingId: null
+                  conversationId: null
+                  kind: artifact
+                  name: travel.md
+                  mediaType: text/markdown
+                  size: 1280
+                  isText: true
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createTaskDocument
+      tags: [ documents ]
+      summary: Add a document to a task
+      description: 409 if there's one by that name.
       x-duet-caller: ui
       security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/DocumentCreate" }
             example:
-              taskId: 12
               name: packing.md
               content: |
                 # Packing
@@ -2319,6 +3423,7 @@ paths:
                 id: 7
                 taskId: 12
                 meetingId: null
+                conversationId: null
                 kind: artifact
                 name: packing.md
                 mediaType: text/markdown
@@ -2328,6 +3433,153 @@ paths:
                 updatedAt: "2026-12-11T10:00:00Z"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/meetings/{meetingId}/documents:
+    get:
+      operationId: listMeetingDocuments
+      tags: [ documents ]
+      summary: List a meeting's documents
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The documents, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Document" } }
+              example:
+                - id: 4
+                  taskId: null
+                  meetingId: 1
+                  conversationId: null
+                  kind: summary
+                  name: summary.md
+                  mediaType: text/markdown
+                  size: 900
+                  isText: true
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                - id: 5
+                  taskId: null
+                  meetingId: 1
+                  conversationId: null
+                  kind: transcript
+                  name: transcript.md
+                  mediaType: text/markdown
+                  size: 18400
+                  isText: true
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createMeetingDocument
+      tags: [ documents ]
+      summary: Add a document to a meeting
+      description: 409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then
+        start a `summary` run.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentCreate" }
+            example:
+              kind: transcript
+              name: notes.md
+              content: |
+                # Notes
+      responses:
+        "201":
+          description: The document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+              example:
+                id: 8
+                taskId: null
+                meetingId: 1
+                conversationId: null
+                kind: transcript
+                name: notes.md
+                mediaType: text/markdown
+                size: 8
+                isText: true
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/conversations/{conversationId}/documents:
+    get:
+      operationId: listConversationDocuments
+      tags: [ documents ]
+      summary: List a conversation's documents
+      description: Only those that belong to the conversation itself.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The documents, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Document" } }
+              example:
+                - id: 10
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  kind: artifact
+                  name: event-ideas.md
+                  mediaType: text/markdown
+                  size: 480
+                  isText: true
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createConversationDocument
+      tags: [ documents ]
+      summary: Add a document to a conversation
+      description: 409 if there's one by that name.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentCreate" }
+            example:
+              name: packing.md
+              content: |
+                # Packing
+      responses:
+        "201":
+          description: The document
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Document" }
+              example:
+                id: 9
+                taskId: null
+                meetingId: null
+                conversationId: 5
+                kind: artifact
+                name: packing.md
+                mediaType: text/markdown
+                size: 10
+                isText: true
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
   /api/documents/{documentId}:
     get:
@@ -2347,6 +3599,7 @@ paths:
                 id: 1
                 taskId: 12
                 meetingId: null
+                conversationId: null
                 kind: artifact
                 name: travel.md
                 mediaType: text/markdown
@@ -2387,6 +3640,7 @@ paths:
                 id: 1
                 taskId: 12
                 meetingId: null
+                conversationId: null
                 kind: artifact
                 name: travel.md
                 mediaType: text/markdown
@@ -2436,25 +3690,57 @@ paths:
 
                 A bus leaves at 8:00.
         "404": { $ref: "#/components/responses/NotFound" }
-  /api/web-links:
+  /api/tasks/{taskId}/web-links:
     get:
-      operationId: listWebLinks
+      operationId: listTaskWebLinks
       tags: [ documents ]
-      summary: List the web links in a task or meeting
-      description: From its description, comments and text documents. Give one of the two.
+      summary: List the web links in a task
+      description: From its description, messages and text documents.
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       responses:
         "200":
           description: The links, newest first
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/WebLink" } }
-              example: [ { url: https://example.com/venues, text: null, commentId: 101, documentId: null } ]
-        "400": { $ref: "#/components/responses/BadRequest" }
+              example: [ { url: https://example.com/venues, text: null, messageId: null, documentId: 1 } ]
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/web-links:
+    get:
+      operationId: listMeetingWebLinks
+      tags: [ documents ]
+      summary: List the web links in a meeting
+      description: From its messages and text documents.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The links, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WebLink" } }
+              example: [ { url: https://example.com/venues, text: null, messageId: null, documentId: 4 } ]
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/conversations/{conversationId}/web-links:
+    get:
+      operationId: listConversationWebLinks
+      tags: [ documents ]
+      summary: List the web links in a conversation
+      description: From its messages and text documents.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The links, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/WebLink" } }
+              example: [ { url: https://example.com/venues, text: null, messageId: null, documentId: 10 } ]
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/runs:
     get:
       operationId: listRuns
@@ -2462,11 +3748,7 @@ paths:
       summary: List runs
       x-duet-caller: any
       security: []
-      parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
-        - { name: scheduleId, in: query, schema: { type: integer } }
-        - { name: status, in: query, schema: { $ref: "#/components/schemas/RunStatus" } }
+      parameters: [ { name: status, in: query, schema: { $ref: "#/components/schemas/RunStatus" } } ]
       responses:
         "200":
           description: The runs, newest first
@@ -2475,9 +3757,10 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
               example:
                 - id: 101
+                  agentId: 1
                   taskId: 13
                   meetingId: null
-                  threadId: null
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   approvalId: null
@@ -2500,10 +3783,65 @@ paths:
                   createdAt: "2026-12-11T09:29:58Z"
                   startedAt: "2026-12-11T09:30:00Z"
                   finishedAt: null
+                - id: 105
+                  agentId: 1
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: reply
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: sess-c5
+                  contextTokens: null
+                  costUsd: 0.03
+                  error: null
+                  changedDocumentIds: []
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-11T09:02:01Z"
+                  startedAt: "2026-12-11T09:02:02Z"
+                  finishedAt: "2026-12-11T09:04:00Z"
+                - id: 104
+                  agentId: 2
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: reply
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: sess-c5r
+                  contextTokens: null
+                  costUsd: 0.05
+                  error: null
+                  changedDocumentIds: []
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-11T09:00:01Z"
+                  startedAt: "2026-12-11T09:00:02Z"
+                  finishedAt: "2026-12-11T09:02:00Z"
                 - id: 98
+                  agentId: 1
                   taskId: 12
                   meetingId: null
-                  threadId: 1
+                  conversationId: 1
                   scheduleId: null
                   promptId: null
                   approvalId: null
@@ -2527,9 +3865,10 @@ paths:
                   startedAt: "2026-12-10T14:55:01Z"
                   finishedAt: "2026-12-10T15:00:00Z"
                 - id: 97
+                  agentId: 1
                   taskId: 18
                   meetingId: null
-                  threadId: null
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   approvalId: 2
@@ -2548,9 +3887,10 @@ paths:
                   startedAt: "2026-12-10T14:55:01Z"
                   finishedAt: "2026-12-10T15:00:00Z"
                 - id: 95
+                  agentId: 1
                   taskId: 18
                   meetingId: null
-                  threadId: null
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   approvalId: null
@@ -2574,9 +3914,10 @@ paths:
                   startedAt: "2026-12-10T13:50:01Z"
                   finishedAt: "2026-12-10T14:00:05Z"
                 - id: 90
+                  agentId: 1
                   taskId: 15
                   meetingId: null
-                  threadId: 3
+                  conversationId: 3
                   scheduleId: null
                   promptId: null
                   approvalId: null
@@ -2595,9 +3936,10 @@ paths:
                   startedAt: "2026-12-10T14:55:01Z"
                   finishedAt: "2026-12-10T15:00:00Z"
                 - id: 85
+                  agentId: 1
                   taskId: null
                   meetingId: 1
-                  threadId: null
+                  conversationId: null
                   scheduleId: null
                   promptId: null
                   approvalId: null
@@ -2616,9 +3958,10 @@ paths:
                   startedAt: "2026-12-10T14:55:01Z"
                   finishedAt: "2026-12-10T15:00:00Z"
                 - id: 80
+                  agentId: 1
                   taskId: 17
                   meetingId: null
-                  threadId: null
+                  conversationId: null
                   scheduleId: 2
                   promptId: null
                   approvalId: null
@@ -2637,9 +3980,10 @@ paths:
                   startedAt: "2026-12-07T14:00:01Z"
                   finishedAt: "2026-12-07T14:02:00Z"
                 - id: 79
+                  agentId: 1
                   taskId: null
                   meetingId: null
-                  threadId: null
+                  conversationId: null
                   scheduleId: 2
                   promptId: null
                   approvalId: null
@@ -2657,20 +4001,64 @@ paths:
                   createdAt: "2026-11-30T14:00:00Z"
                   startedAt: null
                   finishedAt: "2026-11-30T14:00:00Z"
-    post:
-      operationId: createRun
+  /api/tasks/{taskId}/runs:
+    get:
+      operationId: listTaskRuns
       tags: [ runs ]
-      summary: Start a run
-      description: If Claude is busy with that task or meeting, the run waits its turn. Give a `scheduleId` alone to
-        run a schedule now. Adding a task or a `message` starts a run by itself.
+      summary: List a task's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: 98
+                  agentId: 1
+                  taskId: 12
+                  meetingId: null
+                  conversationId: 1
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: plan
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: sess-12
+                  contextTokens: 48200
+                  costUsd: 0.12
+                  error: null
+                  changedDocumentIds: [ 1 ]
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-10T14:55:00Z"
+                  startedAt: "2026-12-10T14:55:01Z"
+                  finishedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createTaskRun
+      tags: [ runs ]
+      summary: Start a run on a task
+      description: If an agent is busy with the task, the run waits its turn. Adding a task or a `message` starts a
+        run by itself.
       x-duet-caller: ui
       security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/RunCreate" }
-            example: { meetingId: 2, kind: agenda, instructions: Keep it to 25 minutes. }
+            schema: { $ref: "#/components/schemas/TaskRunCreate" }
+            example: { kind: plan, instructions: Keep it under $800 each. }
       responses:
         "201":
           description: The run
@@ -2678,10 +4066,99 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Run" }
               example:
-                id: 102
+                id: 110
+                agentId: 1
+                taskId: 12
+                meetingId: null
+                conversationId: null
+                scheduleId: null
+                promptId: null
+                approvalId: null
+                kind: plan
+                status: queued
+                trigger: user
+                instructions: Keep it under $800 each.
+                activity: null
+                sessionId: null
+                contextTokens: null
+                costUsd: null
+                error: null
+                changedDocumentIds: []
+                environment: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/runs:
+    get:
+      operationId: listMeetingRuns
+      tags: [ runs ]
+      summary: List a meeting's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: 85
+                  agentId: 1
+                  taskId: null
+                  meetingId: 1
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: summary
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: null
+                  contextTokens: null
+                  costUsd: 0.2
+                  error: null
+                  changedDocumentIds: [ 4, 5 ]
+                  environment: null
+                  createdAt: "2026-12-10T14:55:00Z"
+                  startedAt: "2026-12-10T14:55:01Z"
+                  finishedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createMeetingRun
+      tags: [ runs ]
+      summary: Start a run on a meeting
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingRunCreate" }
+            example: { kind: agenda, instructions: Keep it to 25 minutes. }
+      responses:
+        "201":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: 111
+                agentId: 1
                 taskId: null
                 meetingId: 2
-                threadId: null
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 approvalId: null
@@ -2701,6 +4178,222 @@ paths:
                 finishedAt: null
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/conversations/{conversationId}/runs:
+    get:
+      operationId: listConversationRuns
+      tags: [ runs ]
+      summary: List a conversation's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: 105
+                  agentId: 1
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: reply
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: sess-c5
+                  contextTokens: null
+                  costUsd: 0.03
+                  error: null
+                  changedDocumentIds: []
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-11T09:02:01Z"
+                  startedAt: "2026-12-11T09:02:02Z"
+                  finishedAt: "2026-12-11T09:04:00Z"
+                - id: 104
+                  agentId: 2
+                  taskId: null
+                  meetingId: null
+                  conversationId: 5
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: reply
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: sess-c5r
+                  contextTokens: null
+                  costUsd: 0.05
+                  error: null
+                  changedDocumentIds: []
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-11T09:00:01Z"
+                  startedAt: "2026-12-11T09:00:02Z"
+                  finishedAt: "2026-12-11T09:02:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createConversationRun
+      tags: [ runs ]
+      summary: Tidy up a standalone conversation's session
+      description: To get an answer, send a message instead. For a conversation that belongs to a task, start the
+        run on the task.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationRunCreate" }
+            example: { kind: compact }
+      responses:
+        "201":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: 112
+                agentId: 1
+                taskId: null
+                meetingId: null
+                conversationId: 5
+                scheduleId: null
+                promptId: null
+                approvalId: null
+                kind: compact
+                status: queued
+                trigger: user
+                instructions: null
+                activity: null
+                sessionId: null
+                contextTokens: null
+                costUsd: null
+                error: null
+                changedDocumentIds: []
+                environment: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules/{scheduleId}/runs:
+    get:
+      operationId: listScheduleRuns
+      tags: [ runs ]
+      summary: List a schedule's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: 80
+                  agentId: 1
+                  taskId: 17
+                  meetingId: null
+                  conversationId: null
+                  scheduleId: 2
+                  promptId: null
+                  approvalId: null
+                  kind: schedule
+                  status: done
+                  trigger: schedule
+                  instructions: null
+                  activity: null
+                  sessionId: null
+                  contextTokens: null
+                  costUsd: 0.05
+                  error: null
+                  changedDocumentIds: []
+                  environment: null
+                  createdAt: "2026-12-07T14:00:00Z"
+                  startedAt: "2026-12-07T14:00:01Z"
+                  finishedAt: "2026-12-07T14:02:00Z"
+                - id: 79
+                  agentId: 1
+                  taskId: null
+                  meetingId: null
+                  conversationId: null
+                  scheduleId: 2
+                  promptId: null
+                  approvalId: null
+                  kind: schedule
+                  status: failed
+                  trigger: catch-up
+                  instructions: null
+                  activity: null
+                  sessionId: null
+                  contextTokens: null
+                  costUsd: null
+                  error: The working folder does not exist.
+                  changedDocumentIds: []
+                  environment: null
+                  createdAt: "2026-11-30T14:00:00Z"
+                  startedAt: null
+                  finishedAt: "2026-11-30T14:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createScheduleRun
+      tags: [ runs ]
+      summary: Run a schedule now
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "201":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: 113
+                agentId: 1
+                taskId: 17
+                meetingId: null
+                conversationId: null
+                scheduleId: 2
+                promptId: null
+                approvalId: null
+                kind: schedule
+                status: queued
+                trigger: user
+                instructions: null
+                activity: null
+                sessionId: null
+                contextTokens: null
+                costUsd: null
+                error: null
+                changedDocumentIds: []
+                environment: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/runs/{runId}:
     get:
       operationId: getRun
@@ -2717,9 +4410,10 @@ paths:
               schema: { $ref: "#/components/schemas/Run" }
               example:
                 id: 101
+                agentId: 1
                 taskId: 13
                 meetingId: null
-                threadId: null
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 approvalId: null
@@ -2764,9 +4458,10 @@ paths:
               schema: { $ref: "#/components/schemas/Run" }
               example:
                 id: 101
+                agentId: 1
                 taskId: 13
                 meetingId: null
-                threadId: null
+                conversationId: null
                 scheduleId: null
                 promptId: null
                 approvalId: null
@@ -2820,8 +4515,6 @@ paths:
       x-duet-caller: any
       security: []
       parameters:
-        - { name: taskId, in: query, schema: { type: integer } }
-        - { name: meetingId, in: query, schema: { type: integer } }
         - { name: status, in: query, schema: { $ref: "#/components/schemas/ApprovalStatus" } }
       responses:
         "200":
@@ -2834,6 +4527,7 @@ paths:
                   runId: 95
                   taskId: 18
                   meetingId: null
+                  conversationId: null
                   sentByRunId: null
                   tool: mcp__slack__send_message
                   input: { channel: "#team-offsite", text: Here are the three venues we liked. }
@@ -2847,6 +4541,7 @@ paths:
                   runId: 95
                   taskId: 18
                   meetingId: null
+                  conversationId: null
                   sentByRunId: 97
                   tool: mcp__slack__send_message
                   input: { channel: "#team-offsite", text: Venue vote closes Friday. }
@@ -2856,6 +4551,127 @@ paths:
                   createdAt: "2026-12-10T14:00:00Z"
                   decidedAt: "2026-12-10T14:54:00Z"
                   sentAt: null
+  /api/tasks/{taskId}/approvals:
+    get:
+      operationId: listTaskApprovals
+      tags: [ approvals ]
+      summary: List a task's approvals
+      x-duet-caller: any
+      security: []
+      parameters:
+        - { name: taskId, in: path, required: true, schema: { type: integer }, example: 18 }
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example:
+                - id: 1
+                  runId: 95
+                  taskId: 18
+                  meetingId: null
+                  conversationId: null
+                  sentByRunId: null
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                  reason: sends a message
+                  status: pending
+                  note: null
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: null
+                  sentAt: null
+                - id: 2
+                  runId: 95
+                  taskId: 18
+                  meetingId: null
+                  conversationId: null
+                  sentByRunId: 97
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                  reason: sends a message
+                  status: failed
+                  note: null
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: "2026-12-10T14:54:00Z"
+                  sentAt: null
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/approvals:
+    get:
+      operationId: listMeetingApprovals
+      tags: [ approvals ]
+      summary: List a meeting's approvals
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example: []
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/conversations/{conversationId}/approvals:
+    get:
+      operationId: listConversationApprovals
+      tags: [ approvals ]
+      summary: List a conversation's approvals
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ConversationId" } ]
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example: []
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/runs/{runId}/approvals:
+    get:
+      operationId: listRunApprovals
+      tags: [ approvals ]
+      summary: List a run's approvals
+      x-duet-caller: any
+      security: []
+      parameters: [ { name: runId, in: path, required: true, schema: { type: integer }, example: 95 } ]
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example:
+                - id: 1
+                  runId: 95
+                  taskId: 18
+                  meetingId: null
+                  conversationId: null
+                  sentByRunId: null
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                  reason: sends a message
+                  status: pending
+                  note: null
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: null
+                  sentAt: null
+                - id: 2
+                  runId: 95
+                  taskId: 18
+                  meetingId: null
+                  conversationId: null
+                  sentByRunId: 97
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                  reason: sends a message
+                  status: failed
+                  note: null
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: "2026-12-10T14:54:00Z"
+                  sentAt: null
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/approvals/{approvalId}:
     get:
       operationId: getApproval
@@ -2875,6 +4691,7 @@ paths:
                 runId: 95
                 taskId: 18
                 meetingId: null
+                conversationId: null
                 sentByRunId: null
                 tool: mcp__slack__send_message
                 input: { channel: "#team-offsite", text: Here are the three venues we liked. }
@@ -2917,7 +4734,8 @@ paths:
                 runId: 95
                 taskId: 18
                 meetingId: null
-                sentByRunId: 102
+                conversationId: null
+                sentByRunId: 110
                 tool: mcp__slack__send_message
                 input: { channel: "#team-offsite", text: Here are the three venues we liked. }
                 reason: sends a message
@@ -2977,7 +4795,7 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/Schedule" } }
               example:
                 - id: 2
-                  taskId: null
+                  conversationId: null
                   title: Weekly digest
                   cron: 0 9 * * 1
                   cronDescription: Every Monday at 9:00 AM
@@ -2990,7 +4808,7 @@ paths:
                   createdAt: "2026-11-01T09:00:00Z"
                   updatedAt: "2026-11-01T09:00:00Z"
                 - id: 5
-                  taskId: 12
+                  conversationId: 1
                   title: Daily check-in
                   cron: 30 8 * * 1-5
                   cronDescription: Every weekday at 8:30 AM
@@ -3025,7 +4843,7 @@ paths:
               schema: { $ref: "#/components/schemas/Schedule" }
               example:
                 id: 6
-                taskId: null
+                conversationId: null
                 title: Friday review
                 cron: 0 16 * * 5
                 cronDescription: Every Friday at 4:00 PM
@@ -3055,7 +4873,7 @@ paths:
               schema: { $ref: "#/components/schemas/Schedule" }
               example:
                 id: 2
-                taskId: null
+                conversationId: null
                 title: Weekly digest
                 cron: 0 9 * * 1
                 cronDescription: Every Monday at 9:00 AM
@@ -3093,7 +4911,7 @@ paths:
               schema: { $ref: "#/components/schemas/Schedule" }
               example:
                 id: 2
-                taskId: null
+                conversationId: null
                 title: Weekly digest
                 cron: 0 9 * * 1
                 cronDescription: Every Monday at 9:00 AM
@@ -3303,7 +5121,6 @@ paths:
           in: query
           description: Words that must all appear.
           schema: { type: string }
-        - { name: projectId, in: query, schema: { type: integer } }
       responses:
         "200":
           description: The memories
@@ -3384,6 +5201,34 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /api/projects/{projectId}/memories:
+    get:
+      operationId: listProjectMemories
+      tags: [ memories ]
+      summary: List a project's memories
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The memories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Memory" } }
+              example:
+                - id: 22
+                  projectId: 3
+                  taskId: 12
+                  title: Priya Shah (operations)
+                  body: Approves travel spending. Back on March 10.
+                  kind: person
+                  status: active
+                  author: claude
+                  isPinned: false
+                  isReviewed: false
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
   /api/memories/{memoryId}:
     get:
       operationId: getMemory
@@ -3523,26 +5368,7 @@ components:
       required: true
       schema: { type: integer }
       example: 3
-    ContextPath:
-      name: path
-      in: path
-      required: true
-      description: "Encode it, slashes included: `notes%2Fday-1.md`."
-      schema: { type: string }
-      example: last-year%2Frecap.md
     TaskId: { name: taskId, in: path, required: true, schema: { type: integer }, example: 12 }
-    PlanStepId:
-      name: planStepId
-      in: path
-      required: true
-      schema: { type: integer }
-      example: 1
-    QuestionId:
-      name: questionId
-      in: path
-      required: true
-      schema: { type: integer }
-      example: 1
     MeetingId:
       name: meetingId
       in: path
@@ -3555,15 +5381,47 @@ components:
       required: true
       schema: { type: integer }
       example: 1
-    CalendarSyncId:
-      name: calendarSyncId
+    AgendaId: { name: agendaId, in: path, required: true, schema: { type: integer }, example: 1 }
+    AgendaItemId:
+      name: agendaItemId
       in: path
       required: true
       schema: { type: integer }
       example: 1
-    AgendaId: { name: agendaId, in: path, required: true, schema: { type: integer }, example: 1 }
-    AgendaItemId:
-      name: agendaItemId
+    ConversationId:
+      name: conversationId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 5
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 2
+    RunId: { name: runId, in: path, required: true, schema: { type: integer }, example: 101 }
+    ContextPath:
+      name: path
+      in: path
+      required: true
+      description: "Encode it, slashes included: `notes%2Fday-1.md`."
+      schema: { type: string }
+      example: last-year%2Frecap.md
+    PlanStepId:
+      name: planStepId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 1
+    QuestionId:
+      name: questionId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 1
+    CalendarSyncId:
+      name: calendarSyncId
       in: path
       required: true
       schema: { type: integer }
@@ -3574,32 +5432,25 @@ components:
       required: true
       schema: { type: integer }
       example: 1
-    ThreadId: { name: threadId, in: path, required: true, schema: { type: integer }, example: 1 }
-    CommentId:
-      name: commentId
+    MessageId:
+      name: messageId
       in: path
       required: true
       schema: { type: integer }
       example: 101
+    AgentId: { name: agentId, in: path, required: true, schema: { type: integer }, example: 1 }
     DocumentId:
       name: documentId
       in: path
       required: true
       schema: { type: integer }
       example: 1
-    RunId: { name: runId, in: path, required: true, schema: { type: integer }, example: 101 }
     ApprovalId:
       name: approvalId
       in: path
       required: true
       schema: { type: integer }
       example: 1
-    ScheduleId:
-      name: scheduleId
-      in: path
-      required: true
-      schema: { type: integer }
-      example: 2
     PromptId: { name: promptId, in: path, required: true, schema: { type: integer }, example: 1 }
     MemoryId:
       name: memoryId
@@ -3705,7 +5556,7 @@ components:
     ChangedEvent:
       type: object
       description: Something was saved or deleted. Read it again.
-      required: [ type, change, resource, id, taskId, meetingId ]
+      required: [ type, change, resource, id, taskId, meetingId, conversationId ]
       properties:
         type: { type: string, const: changed }
         change: { type: string, enum: [ created, updated, deleted ] }
@@ -3715,8 +5566,9 @@ components:
             [
               task,
               task-link,
-              thread,
-              comment,
+              conversation,
+              message,
+              agent,
               document,
               plan-step,
               question,
@@ -3737,6 +5589,7 @@ components:
         id: { type: [ integer, "null" ], description: Null if it could be several. }
         taskId: { type: [ integer, "null" ], description: "The task it belongs to, if any." }
         meetingId: { type: [ integer, "null" ], description: "The meeting it belongs to, if any." }
+        conversationId: { type: [ integer, "null" ], description: "The conversation it belongs to, if any." }
     RunEvent:
       type: object
       description: A run started, moved on or ended. Comes often, so it carries the run.
@@ -3791,17 +5644,15 @@ components:
           type: string
           description: Short badge, such as ACME. Unique. Made from the title if left out.
           pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
-        title: { type: string, default: "" }
+        title: { type: string }
         status: { $ref: "#/components/schemas/ProjectStatus" }
         brief:
           type: string
           description: Markdown. Claude gets it on every task in the project.
-          default: ""
-        cwd: { type: [ string, "null" ], description: The folder Claude works in., default: null }
+        cwd: { type: [ string, "null" ], description: The folder Claude works in. }
         contextFolder:
           type: [ string, "null" ]
           description: A folder of reference material Claude can read.
-          default: null
     ProjectUpdate:
       type: object
       description: Only what's sent is changed.
@@ -3810,17 +5661,15 @@ components:
           type: string
           description: Short badge, such as ACME. Unique. Made from the title if left out.
           pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
-        title: { type: string, default: "" }
+        title: { type: string }
         status: { $ref: "#/components/schemas/ProjectStatus" }
         brief:
           type: string
           description: Markdown. Claude gets it on every task in the project.
-          default: ""
-        cwd: { type: [ string, "null" ], description: The folder Claude works in., default: null }
+        cwd: { type: [ string, "null" ], description: The folder Claude works in. }
         contextFolder:
           type: [ string, "null" ]
           description: A folder of reference material Claude can read.
-          default: null
     ContextFile:
       type: object
       description: A file in a project's context folder. Read from disk, not stored.
@@ -3845,10 +5694,19 @@ components:
     TaskCounts:
       type: object
       description: How much there is in a task.
-      required: [ comments, unreadComments, documents, planSteps, planStepsDone, openQuestions, pendingApprovals ]
+      required:
+        [
+          conversations,
+          unreadConversations,
+          documents,
+          planSteps,
+          planStepsDone,
+          openQuestions,
+          pendingApprovals
+        ]
       properties:
-        comments: { type: integer }
-        unreadComments: { type: integer }
+        conversations: { type: integer }
+        unreadConversations: { type: integer }
         documents: { type: integer }
         planSteps: { type: integer }
         planStepsDone: { type: integer }
@@ -3867,6 +5725,7 @@ components:
           cwd,
           parentId,
           projectId,
+          conversationId,
           isTitlePending,
           scheduleId,
           promptId,
@@ -3894,6 +5753,10 @@ components:
           description: The task this is part of. One level deep.
           default: null
         projectId: { type: [ integer, "null" ], default: null }
+        conversationId:
+          type: [ integer, "null" ]
+          description: The conversation it came out of.
+          default: null
         isTitlePending: { type: boolean, description: Claude is still naming it., default: false }
         scheduleId: { type: [ integer, "null" ], description: The schedule that made it., default: null }
         promptId:
@@ -3902,7 +5765,7 @@ components:
           default: null
         isUnread:
           type: boolean
-          description: Claude has said something the user hasn't seen.
+          description: One of its conversations has something new.
           default: false
         snippet:
           type: [ string, "null" ]
@@ -3913,8 +5776,8 @@ components:
         counts:
           $ref: "#/components/schemas/TaskCounts"
           default:
-            comments: 0
-            unreadComments: 0
+            conversations: 0
+            unreadConversations: 0
             documents: 0
             planSteps: 0
             planStepsDone: 0
@@ -3930,7 +5793,7 @@ components:
         title:
           type: string
           description: If left out, Claude names it from the description.
-        description: { type: string, description: Markdown., default: "" }
+        description: { type: string, description: Markdown. }
         status: { $ref: "#/components/schemas/TaskStatus" }
         isClaudeEnabled: { type: boolean, description: Whether Claude works on it. }
         cwd:
@@ -3939,8 +5802,8 @@ components:
         parentId:
           type: [ integer, "null" ]
           description: The task this is part of. One level deep.
-          default: null
-        projectId: { type: [ integer, "null" ], default: null }
+        projectId: { type: [ integer, "null" ] }
+        conversationId: { type: [ integer, "null" ], description: The conversation it came out of. }
         promptId:
           type: [ integer, "null" ]
           description: A saved prompt to start from. Its text goes before the description.
@@ -3948,8 +5811,8 @@ components:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
-        description: { type: string, description: Markdown., default: "" }
+        title: { type: string }
+        description: { type: string, description: Markdown. }
         status: { $ref: "#/components/schemas/TaskStatus" }
         isClaudeEnabled: { type: boolean, description: Whether Claude works on it. }
         cwd:
@@ -3958,8 +5821,8 @@ components:
         parentId:
           type: [ integer, "null" ]
           description: The task this is part of. One level deep.
-          default: null
-        projectId: { type: [ integer, "null" ], default: null }
+        projectId: { type: [ integer, "null" ] }
+        conversationId: { type: [ integer, "null" ], description: The conversation it came out of. }
         isUnread: { type: boolean }
     TaskLink:
       type: object
@@ -3973,14 +5836,27 @@ components:
     TaskLinkCreate:
       type: object
       description: A task link to add.
-      required: [ taskId, relatedTaskId ]
-      properties: { taskId: { type: integer }, relatedTaskId: { type: integer } }
+      required: [ relatedTaskId ]
+      properties: { relatedTaskId: { type: integer } }
     Assignee: { type: string, enum: [ user, claude ] }
     QuestionStatus: { type: string, enum: [ open, answered, dismissed ] }
     PlanStep:
       type: object
       description: One step of a task's plan.
-      required: [ id, taskId, title, notes, assignee, position, isDone, waitingOn, threadId, createdAt, updatedAt ]
+      required:
+        [
+          id,
+          taskId,
+          title,
+          notes,
+          assignee,
+          position,
+          isDone,
+          waitingOn,
+          conversationId,
+          createdAt,
+          updatedAt
+        ]
       properties:
         id: { type: integer, readOnly: true }
         taskId: { type: integer, default: 0 }
@@ -3993,48 +5869,39 @@ components:
           default: 0
         isDone: { type: boolean, default: false }
         waitingOn: { type: [ string, "null" ], description: What has to happen first., default: null }
-        threadId:
+        conversationId:
           type: [ integer, "null" ]
-          description: The thread it's discussed in.
+          description: The conversation it's discussed in.
           default: null
         createdAt: { type: string, format: date-time, readOnly: true }
         updatedAt: { type: string, format: date-time, readOnly: true }
     PlanStepCreate:
       type: object
       description: A plan step to add.
-      required: [ taskId, title ]
+      required: [ title ]
       properties:
-        taskId: { type: integer }
-        title: { type: string, default: "" }
-        notes: { type: string, description: Markdown., default: "" }
+        title: { type: string }
+        notes: { type: string, description: Markdown. }
         assignee: { $ref: "#/components/schemas/Assignee" }
         position:
           type: integer
           description: Its place in the list, from 1. At the end if left out.
-          default: 0
-        isDone: { type: boolean, default: false }
-        waitingOn: { type: [ string, "null" ], description: What has to happen first., default: null }
-        threadId:
-          type: [ integer, "null" ]
-          description: The thread it's discussed in.
-          default: null
+        isDone: { type: boolean }
+        waitingOn: { type: [ string, "null" ], description: What has to happen first. }
+        conversationId: { type: [ integer, "null" ], description: The conversation it's discussed in. }
     PlanStepUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
-        notes: { type: string, description: Markdown., default: "" }
+        title: { type: string }
+        notes: { type: string, description: Markdown. }
         assignee: { $ref: "#/components/schemas/Assignee" }
         position:
           type: integer
           description: Its place in the list, from 1. At the end if left out.
-          default: 0
-        isDone: { type: boolean, default: false }
-        waitingOn: { type: [ string, "null" ], description: What has to happen first., default: null }
-        threadId:
-          type: [ integer, "null" ]
-          description: The thread it's discussed in.
-          default: null
+        isDone: { type: boolean }
+        waitingOn: { type: [ string, "null" ], description: What has to happen first. }
+        conversationId: { type: [ integer, "null" ], description: The conversation it's discussed in. }
     Question:
       type: object
       description: Something Claude needs to know to do a task.
@@ -4055,11 +5922,8 @@ components:
     QuestionCreate:
       type: object
       description: A question to add.
-      required: [ taskId, text ]
-      properties:
-        taskId: { type: integer }
-        text: { type: string }
-        options: { type: array, items: { type: string } }
+      required: [ text ]
+      properties: { text: { type: string }, options: { type: array, items: { type: string } } }
     QuestionUpdate:
       type: object
       description: Only what's sent is changed.
@@ -4153,7 +6017,7 @@ components:
       description: A meeting that isn't on a calendar.
       required: [ title, startsAt ]
       properties:
-        title: { type: string, default: "" }
+        title: { type: string }
         startsAt: { type: string, format: date-time }
         endsAt:
           type: string
@@ -4162,24 +6026,22 @@ components:
         projectId:
           type: [ integer, "null" ]
           description: Its own project, or else its series' project.
-          default: null
-        description: { type: [ string, "null" ], description: The invite., default: null }
-        location: { type: [ string, "null" ], default: null }
-        joinUrl: { type: [ string, "null" ], default: null }
+        description: { type: [ string, "null" ], description: The invite. }
+        location: { type: [ string, "null" ] }
+        joinUrl: { type: [ string, "null" ] }
     MeetingUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
+        title: { type: string }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         projectId:
           type: [ integer, "null" ]
           description: Its own project, or else its series' project.
-          default: null
-        description: { type: [ string, "null" ], description: The invite., default: null }
-        location: { type: [ string, "null" ], default: null }
-        joinUrl: { type: [ string, "null" ], default: null }
+        description: { type: [ string, "null" ], description: The invite. }
+        location: { type: [ string, "null" ] }
+        joinUrl: { type: [ string, "null" ] }
         isUnread: { type: boolean }
     MeetingSeries:
       type: object
@@ -4239,8 +6101,7 @@ components:
     AgendaCreate:
       type: object
       description: An agenda to add.
-      required: [ meetingId ]
-      properties: { meetingId: { type: integer }, goal: { type: [ string, "null" ] } }
+      properties: { goal: { type: [ string, "null" ] } }
     AgendaUpdate:
       type: object
       description: Only what's sent is changed.
@@ -4265,29 +6126,26 @@ components:
     AgendaItemCreate:
       type: object
       description: An agenda item to add.
-      required: [ agendaId, title ]
+      required: [ title ]
       properties:
-        agendaId: { type: integer }
-        title: { type: string, default: "" }
-        notes: { type: string, description: Markdown., default: "" }
-        minutes: { type: [ integer, "null" ], description: How long to spend on it., default: null }
+        title: { type: string }
+        notes: { type: string, description: Markdown. }
+        minutes: { type: [ integer, "null" ], description: How long to spend on it. }
         position:
           type: integer
           description: Its place in the agenda, from 1. At the end if left out.
-          default: 0
-        isDone: { type: boolean, description: It was covered., default: false }
+        isDone: { type: boolean, description: It was covered. }
     AgendaItemUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
-        notes: { type: string, description: Markdown., default: "" }
-        minutes: { type: [ integer, "null" ], description: How long to spend on it., default: null }
+        title: { type: string }
+        notes: { type: string, description: Markdown. }
+        minutes: { type: [ integer, "null" ], description: How long to spend on it. }
         position:
           type: integer
           description: Its place in the agenda, from 1. At the end if left out.
-          default: 0
-        isDone: { type: boolean, description: It was covered., default: false }
+        isDone: { type: boolean, description: It was covered. }
     ActionItemStatus: { type: string, enum: [ open, done, dismissed ] }
     ActionItem:
       type: object
@@ -4314,125 +6172,232 @@ components:
     ActionItemCreate:
       type: object
       description: An action item to add.
-      required: [ agendaId, title ]
+      required: [ title ]
       properties:
-        agendaId: { type: integer }
-        title: { type: string, default: "" }
-        owner: { type: [ string, "null" ], description: Who agreed to do it., default: null }
-        dueOn: { type: [ string, "null" ], format: date, default: null }
+        title: { type: string }
+        owner: { type: [ string, "null" ], description: Who agreed to do it. }
+        dueOn: { type: [ string, "null" ], format: date }
         status: { $ref: "#/components/schemas/ActionItemStatus" }
         agendaItemId:
           type: [ integer, "null" ]
           description: The item it came up under. From the same agenda.
-          default: null
         taskId:
           type: [ integer, "null" ]
           description: The task that will get it done. Several action items may share one, such as when a later meeting
             brings it up again.
-          default: null
     ActionItemUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
-        owner: { type: [ string, "null" ], description: Who agreed to do it., default: null }
-        dueOn: { type: [ string, "null" ], format: date, default: null }
+        title: { type: string }
+        owner: { type: [ string, "null" ], description: Who agreed to do it. }
+        dueOn: { type: [ string, "null" ], format: date }
         status: { $ref: "#/components/schemas/ActionItemStatus" }
         agendaItemId:
           type: [ integer, "null" ]
           description: The item it came up under. From the same agenda.
-          default: null
         taskId:
           type: [ integer, "null" ]
           description: The task that will get it done. Several action items may share one, such as when a later meeting
             brings it up again.
-          default: null
-    CommentKind:
+    MessageKind:
       type: string
-      description: "`message` is for Claude to answer, or its answer. `note` and `wrap-up` (closing notes) aren't
-        answered. `status` and `error` are posted by duet-lite."
+      description: Agents answer a `message`. They don't answer a `note` or a `wrap-up` (closing notes). `status`
+        and `error` are posted by duet-lite.
       enum: [ message, note, wrap-up, status, error ]
-    Author: { type: string, enum: [ user, claude, system ] }
-    Thread:
+    Author: { type: string, enum: [ user, agent, system ] }
+    TaggedResource:
+      type: string
+      enum: [ project, task, meeting, agenda, agenda-item, action-item, document ]
+    ConversationTag:
       type: object
-      description: A conversation about a task or a meeting, or a place in one.
-      required: [ id, taskId, meetingId, agendaItemId, documentId, section, quote, title, createdAt, updatedAt ]
+      description: Something a conversation is about. Its agents can read it.
+      required: [ resource, resourceId, section, quote ]
+      properties:
+        resource: { $ref: "#/components/schemas/TaggedResource" }
+        resourceId: { type: integer }
+        section: { type: [ string, "null" ], description: "The heading, for a place in a document." }
+        quote: { type: [ string, "null" ], description: "The passage, for a place in a document." }
+    ConversationTagInput:
+      type: object
+      description: Something to tag.
+      required: [ resource, resourceId ]
+      properties:
+        resource: { $ref: "#/components/schemas/TaggedResource" }
+        resourceId: { type: integer }
+        section: { type: [ string, "null" ], description: "The heading, for a place in a document." }
+        quote: { type: [ string, "null" ], description: "The passage, for a place in a document." }
+    Conversation:
+      type: object
+      description: A chat between the user and one or more AI agents.
+      required:
+        [
+          id,
+          projectId,
+          taskId,
+          meetingId,
+          title,
+          agentIds,
+          tags,
+          isUnread,
+          isArchived,
+          snippet,
+          activeRunId,
+          createdAt,
+          updatedAt,
+          lastMessageAt
+        ]
       properties:
         id: { type: integer, readOnly: true }
+        projectId: { type: [ integer, "null" ], default: null }
         taskId:
           type: [ integer, "null" ]
-          description: Set this or `meetingId`, never both.
+          description: The task it belongs to, if any. Never with `meetingId`.
           default: null
         meetingId:
           type: [ integer, "null" ]
-          description: Set this or `taskId`, never both.
+          description: The meeting it belongs to, if any. Never with `taskId`.
           default: null
-        agendaItemId: { type: [ integer, "null" ], description: The agenda item it's about., default: null }
-        documentId: { type: [ integer, "null" ], description: The document it's about., default: null }
-        section: { type: [ string, "null" ], description: The heading in the document., default: null }
-        quote: { type: [ string, "null" ], description: The passage in the document., default: null }
-        title: { type: [ string, "null" ], description: If Claude gave it one., default: null }
+        title: { type: [ string, "null" ], description: Null until it has one., default: null }
+        agentIds:
+          type: array
+          description: The AI agents in it. The user is always in it.
+          items: { type: integer }
+          default: []
+        tags: { type: array, items: { $ref: "#/components/schemas/ConversationTag" }, default: [] }
+        isUnread:
+          type: boolean
+          description: It has a message the user hasn't seen.
+          default: false
+        isArchived: { type: boolean, description: Hidden from the main list., default: false }
+        snippet:
+          type: [ string, "null" ]
+          description: The start of the latest message.
+          default: null
+        activeRunId: { type: [ integer, "null" ], description: The run answering now., default: null }
         createdAt: { type: string, format: date-time, readOnly: true }
         updatedAt: { type: string, format: date-time, readOnly: true }
-    ThreadCreate:
+        lastMessageAt: { type: string, format: date-time, readOnly: true }
+    ConversationCreate:
       type: object
-      description: A thread to start, with its first comment. Needs a `taskId` or a `meetingId`.
-      required: [ body ]
+      description: A conversation to start.
       properties:
-        taskId: { type: [ integer, "null" ], description: "Set this or `meetingId`, never both." }
-        meetingId: { type: [ integer, "null" ], description: "Set this or `taskId`, never both." }
-        agendaItemId: { type: [ integer, "null" ], description: The agenda item it's about., default: null }
-        documentId: { type: [ integer, "null" ], description: The document it's about., default: null }
-        section: { type: [ string, "null" ], description: The heading in the document., default: null }
-        quote: { type: [ string, "null" ], description: The passage in the document., default: null }
-        title: { type: [ string, "null" ] }
-        body: { type: string, description: The first comment. Markdown. }
+        title: { type: [ string, "null" ], description: "If left out, Claude names it." }
+        projectId: { type: [ integer, "null" ], description: Its agents get the project's brief. }
+        agentIds:
+          type: array
+          description: The AI agents in it. Claude alone, if left out.
+          items: { type: integer }
+        tags: { type: array, items: { $ref: "#/components/schemas/ConversationTagInput" } }
+        body: { type: string, description: The first message. Markdown. }
         kind: { type: string, enum: [ message, note, wrap-up ], default: message }
-    Comment:
+    ConversationUpdate:
       type: object
-      description: One message in a thread.
-      required: [ id, threadId, runId, author, kind, body, createdAt ]
+      description: Only what's sent is changed.
+      properties:
+        title: { type: [ string, "null" ] }
+        projectId: { type: [ integer, "null" ], description: Its agents get the project's brief. }
+        agentIds:
+          type: array
+          description: The AI agents in it. The user is always in it.
+          items: { type: integer }
+        tags: { type: array, items: { $ref: "#/components/schemas/ConversationTagInput" } }
+        isUnread: { type: boolean }
+        isArchived: { type: boolean }
+    Message:
+      type: object
+      description: One message in a conversation.
+      required: [ id, conversationId, author, agentId, runId, kind, body, createdAt ]
       properties:
         id: { type: integer, readOnly: true }
-        threadId: { type: integer, default: 0 }
+        conversationId: { type: integer, default: 0 }
+        author: { $ref: "#/components/schemas/Author", default: user }
+        agentId:
+          type: [ integer, "null" ]
+          description: The agent that wrote it, if one did.
+          default: null
         runId:
           type: [ integer, "null" ]
-          description: The run that wrote it, if Claude did.
+          description: The run that wrote it, if one did.
           default: null
-        author: { $ref: "#/components/schemas/Author", default: user }
-        kind: { $ref: "#/components/schemas/CommentKind", default: message }
+        kind: { $ref: "#/components/schemas/MessageKind", default: message }
         body: { type: string, description: Markdown., default: "" }
         createdAt: { type: string, format: date-time, readOnly: true }
-    CommentCreate:
+    MessageCreate:
       type: object
-      description: A comment to add.
-      required: [ threadId, body ]
+      description: A message to add.
+      required: [ body ]
       properties:
-        threadId: { type: integer }
-        body: { type: string, description: Markdown. Can't be blank. }
+        body:
+          type: string
+          description: Markdown. Can't be blank. Mention an agent by its handle, such as `@researcher`.
         kind: { type: string, enum: [ message, note, wrap-up ], default: message }
+    Agent:
+      type: object
+      description: An AI the user can talk to. Each is Claude, with its own instructions.
+      required: [ id, handle, name, description, instructions, isEnabled, createdAt, updatedAt ]
+      properties:
+        id: { type: integer, readOnly: true }
+        handle:
+          type: string
+          description: What to mention it by, without the `@`. Unique.
+          default: agent
+        name: { type: string, default: "" }
+        description: { type: string, description: What it's good at., default: "" }
+        instructions:
+          type: string
+          description: How it should work. Added to duet-lite's own rules, and can't loosen them.
+          default: ""
+        isEnabled: { type: boolean, description: Whether it answers., default: true }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    AgentCreate:
+      type: object
+      description: An agent to add.
+      required: [ handle, name ]
+      properties:
+        handle:
+          type: string
+          description: What to mention it by, without the `@`. Unique.
+          pattern: ^[a-z][a-z0-9-]{1,29}$
+        name: { type: string }
+        description: { type: string, description: What it's good at. }
+        instructions:
+          type: string
+          description: How it should work. Added to duet-lite's own rules, and can't loosen them.
+        isEnabled: { type: boolean, description: Whether it answers. }
+    AgentUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        handle:
+          type: string
+          description: What to mention it by, without the `@`. Unique.
+          pattern: ^[a-z][a-z0-9-]{1,29}$
+        name: { type: string }
+        description: { type: string, description: What it's good at. }
+        instructions:
+          type: string
+          description: How it should work. Added to duet-lite's own rules, and can't loosen them.
+        isEnabled: { type: boolean, description: Whether it answers. }
     DocumentKind:
       type: string
       description: A task has `artifact`s and `lessons`. A meeting also has `prep`, a `summary` and a `transcript`.
       enum: [ artifact, lessons, prep, summary, transcript ]
     Document:
       type: object
-      description: A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
-      required: [ id, taskId, meetingId, kind, name, mediaType, size, isText, createdAt, updatedAt ]
+      description: "A file that belongs to a task, a meeting or a standalone conversation: exactly one of the three
+        ids is set. Claude edits these on disk; duet-lite keeps track of them."
+      required: [ id, taskId, meetingId, conversationId, kind, name, mediaType, size, isText, createdAt, updatedAt ]
       properties:
         id: { type: integer, readOnly: true }
-        taskId:
-          type: [ integer, "null" ]
-          description: Set this or `meetingId`, never both.
-          default: null
-        meetingId:
-          type: [ integer, "null" ]
-          description: Set this or `taskId`, never both.
-          default: null
+        taskId: { type: [ integer, "null" ], default: null }
+        meetingId: { type: [ integer, "null" ], default: null }
+        conversationId: { type: [ integer, "null" ], default: null }
         kind: { $ref: "#/components/schemas/DocumentKind", default: artifact }
         name:
           type: string
-          description: Unique in its task or meeting. May include a subfolder.
+          description: Unique where it belongs. May include a subfolder.
           default: ""
         mediaType: { type: string, default: text/markdown }
         size: { type: integer, description: In bytes., default: 0 }
@@ -4441,11 +6406,9 @@ components:
         updatedAt: { type: string, format: date-time, readOnly: true }
     DocumentCreate:
       type: object
-      description: A text file to add. Needs a `taskId` or a `meetingId`.
+      description: A text file to add.
       required: [ name, content ]
       properties:
-        taskId: { type: [ integer, "null" ], description: "Set this or `meetingId`, never both." }
-        meetingId: { type: [ integer, "null" ], description: "Set this or `taskId`, never both." }
         kind: { $ref: "#/components/schemas/DocumentKind" }
         name: { type: string }
         content: { type: string }
@@ -4462,12 +6425,12 @@ components:
           format: date-time
     WebLink:
       type: object
-      description: A web address mentioned in a task or meeting. Found in its text, not stored.
-      required: [ url, text, commentId, documentId ]
+      description: A web address. Found in text, not stored.
+      required: [ url, text, messageId, documentId ]
       properties:
         url: { type: string }
         text: { type: [ string, "null" ], description: What it was called. }
-        commentId: { type: [ integer, "null" ], description: The comment it was in. }
+        messageId: { type: [ integer, "null" ], description: The message it was in. }
         documentId: { type: [ integer, "null" ], description: The document it was in. }
     RunKind:
       type: string
@@ -4495,7 +6458,7 @@ components:
     RunTrigger:
       type: string
       description: What started it. `catch-up` is a schedule missed while duet-lite was closed.
-      enum: [ user, claude, schedule, catch-up, system ]
+      enum: [ user, agent, schedule, catch-up, system ]
     RunEnvironment:
       type: object
       description: What a run had to work with.
@@ -4512,16 +6475,41 @@ components:
         skillCount: { type: integer }
         plugins: { type: array, items: { type: string } }
         permissionMode: { type: string }
+    TaskRunCreate:
+      type: object
+      description: What to have Claude do.
+      required: [ kind ]
+      properties:
+        kind: { type: string, enum: [ plan, compact, fresh, lessons, prompt ] }
+        promptId: { type: [ integer, "null" ], description: Needed for `prompt`. }
+        instructions:
+          type: [ string, "null" ]
+          description: Anything to add, such as "Keep it to 25 minutes".
+    MeetingRunCreate:
+      type: object
+      description: What to have Claude do.
+      required: [ kind ]
+      properties:
+        kind: { type: string, enum: [ agenda, prep, summary, compact, fresh ] }
+        instructions:
+          type: [ string, "null" ]
+          description: Anything to add, such as "Keep it to 25 minutes".
+    ConversationRunCreate:
+      type: object
+      description: What to have Claude do.
+      required: [ kind ]
+      properties: { kind: { type: string, enum: [ compact, fresh ] } }
     Run:
       type: object
-      description: "One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with
-        neither failed before it could make its task."
+      description: "One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in
+        a standalone conversation. A schedule's run with none of these failed before it could make its task."
       required:
         [
           id,
+          agentId,
           taskId,
           meetingId,
-          threadId,
+          conversationId,
           scheduleId,
           promptId,
           approvalId,
@@ -4542,15 +6530,19 @@ components:
         ]
       properties:
         id: { type: integer, readOnly: true }
+        agentId: { type: integer, description: The agent., default: 0 }
         taskId:
           type: [ integer, "null" ]
-          description: Set this or `meetingId`, never both.
+          description: The task it works on, if any.
           default: null
         meetingId:
           type: [ integer, "null" ]
-          description: Set this or `taskId`, never both.
+          description: The meeting it works on, if any.
           default: null
-        threadId: { type: [ integer, "null" ], description: Where it posts., default: null }
+        conversationId:
+          type: [ integer, "null" ]
+          description: The conversation it answers in, if any.
+          default: null
         scheduleId:
           type: [ integer, "null" ]
           description: The schedule that started it.
@@ -4586,21 +6578,6 @@ components:
         createdAt: { type: string, format: date-time, readOnly: true }
         startedAt: { type: [ string, "null" ], format: date-time, default: null }
         finishedAt: { type: [ string, "null" ], format: date-time, default: null }
-    RunCreate:
-      type: object
-      description: What to have Claude do. Needs a `taskId`, a `meetingId` or a `scheduleId`.
-      required: [ kind ]
-      properties:
-        taskId: { type: [ integer, "null" ], description: "Set this or `meetingId`, never both." }
-        meetingId: { type: [ integer, "null" ], description: "Set this or `taskId`, never both." }
-        scheduleId: { type: [ integer, "null" ] }
-        promptId: { type: [ integer, "null" ], description: Needed for `prompt`. }
-        kind:
-          type: string
-          enum: [ plan, compact, fresh, lessons, prompt, schedule, agenda, prep, summary ]
-        instructions:
-          type: [ string, "null" ]
-          description: Anything to add, such as "Keep it to 25 minutes".
     RunUpdate:
       type: object
       description: Stops a run.
@@ -4629,6 +6606,7 @@ components:
           runId,
           taskId,
           meetingId,
+          conversationId,
           sentByRunId,
           tool,
           input,
@@ -4642,14 +6620,9 @@ components:
       properties:
         id: { type: integer, readOnly: true }
         runId: { type: integer, description: The run that asked., default: 0 }
-        taskId:
-          type: [ integer, "null" ]
-          description: Set this or `meetingId`, never both.
-          default: null
-        meetingId:
-          type: [ integer, "null" ]
-          description: Set this or `taskId`, never both.
-          default: null
+        taskId: { type: [ integer, "null" ], default: null }
+        meetingId: { type: [ integer, "null" ], default: null }
+        conversationId: { type: [ integer, "null" ], default: null }
         sentByRunId: { type: [ integer, "null" ], description: The run started to send it., default: null }
         tool: { type: string, default: "" }
         input:
@@ -4689,14 +6662,14 @@ components:
           description: The approval it is waiting on, if it can be approved.
     Schedule:
       type: object
-      description: "A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`."
+      description: "A prompt that runs on its own. Its history is its runs: `GET /api/schedules/{scheduleId}/runs`."
       required:
         [
           id,
           title,
           cron,
           instructions,
-          taskId,
+          conversationId,
           cwd,
           isEnabled,
           cronDescription,
@@ -4711,7 +6684,7 @@ components:
         title: { type: string, default: "" }
         cron: { type: string, description: "Five fields, local time.", default: "" }
         instructions: { type: string, description: What to have Claude do., default: "" }
-        taskId:
+        conversationId:
           type: [ integer, "null" ]
           description: Where it posts. Null makes a new task each time.
           default: null
@@ -4728,26 +6701,24 @@ components:
       description: A schedule to add.
       required: [ title, cron, instructions ]
       properties:
-        title: { type: string, default: "" }
-        cron: { type: string, description: "Five fields, local time.", default: "" }
-        instructions: { type: string, description: What to have Claude do., default: "" }
-        taskId:
+        title: { type: string }
+        cron: { type: string, description: "Five fields, local time." }
+        instructions: { type: string, description: What to have Claude do. }
+        conversationId:
           type: [ integer, "null" ]
           description: Where it posts. Null makes a new task each time.
-          default: null
         cwd: { type: string }
         isEnabled: { type: boolean }
     ScheduleUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
-        cron: { type: string, description: "Five fields, local time.", default: "" }
-        instructions: { type: string, description: What to have Claude do., default: "" }
-        taskId:
+        title: { type: string }
+        cron: { type: string, description: "Five fields, local time." }
+        instructions: { type: string, description: What to have Claude do. }
+        conversationId:
           type: [ integer, "null" ]
           description: Where it posts. Null makes a new task each time.
-          default: null
         cwd: { type: string }
         isEnabled: { type: boolean }
     CronPreview:
@@ -4785,22 +6756,22 @@ components:
       description: A saved prompt to add.
       required: [ title, instructions ]
       properties:
-        title: { type: string, default: "" }
+        title: { type: string }
         icon: { type: string, description: An emoji. }
         place: { $ref: "#/components/schemas/PromptPlace" }
-        question: { type: [ string, "null" ], description: Asked before it runs., default: null }
-        instructions: { type: string, description: What to have Claude do., default: "" }
-        cwd: { type: [ string, "null" ], default: null }
+        question: { type: [ string, "null" ], description: Asked before it runs. }
+        instructions: { type: string, description: What to have Claude do. }
+        cwd: { type: [ string, "null" ] }
     PromptUpdate:
       type: object
       description: Only what's sent is changed.
       properties:
-        title: { type: string, default: "" }
+        title: { type: string }
         icon: { type: string, description: An emoji. }
         place: { $ref: "#/components/schemas/PromptPlace" }
-        question: { type: [ string, "null" ], description: Asked before it runs., default: null }
-        instructions: { type: string, description: What to have Claude do., default: "" }
-        cwd: { type: [ string, "null" ], default: null }
+        question: { type: [ string, "null" ], description: Asked before it runs. }
+        instructions: { type: string, description: What to have Claude do. }
+        cwd: { type: [ string, "null" ] }
     MemoryKind: { type: string, enum: [ person, preference, fact, process, lesson ] }
     MemoryStatus:
       type: string
@@ -4839,7 +6810,7 @@ components:
           description: The task Claude learned it from.
           default: null
         status: { $ref: "#/components/schemas/MemoryStatus", default: active }
-        author: { $ref: "#/components/schemas/Author", default: user }
+        author: { type: string, enum: [ user, claude ], default: user }
         isReviewed:
           type: boolean
           description: False when Claude saved or changed it and the user hasn't looked.
@@ -4857,8 +6828,7 @@ components:
         projectId:
           type: [ integer, "null" ]
           description: If set, only that project's tasks get it.
-          default: null
-        isPinned: { type: boolean, description: Sent even when memory is full., default: false }
+        isPinned: { type: boolean, description: Sent even when memory is full. }
         taskId: { type: [ integer, "null" ] }
     MemoryUpdate:
       type: object
@@ -4870,8 +6840,7 @@ components:
         projectId:
           type: [ integer, "null" ]
           description: If set, only that project's tasks get it.
-          default: null
-        isPinned: { type: boolean, description: Sent even when memory is full., default: false }
+        isPinned: { type: boolean, description: Sent even when memory is full. }
         status: { $ref: "#/components/schemas/MemoryStatus" }
         isReviewed: { type: boolean }
     MemoryPreview:

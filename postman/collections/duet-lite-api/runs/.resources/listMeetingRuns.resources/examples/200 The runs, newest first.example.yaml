@@ -1,0 +1,48 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId/runs"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: meetingId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 85,
+          "agentId": 1,
+          "taskId": null,
+          "meetingId": 1,
+          "conversationId": null,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "summary",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": null,
+          "contextTokens": null,
+          "costUsd": 0.2,
+          "error": null,
+          "changedDocumentIds": [
+            4,
+            5
+          ],
+          "environment": null,
+          "createdAt": "2026-12-10T14:55:00Z",
+          "startedAt": "2026-12-10T14:55:01Z",
+          "finishedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

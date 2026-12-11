@@ -1,0 +1,51 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId/tasks"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 16,
+          "title": "Find venues for a spring event",
+          "isTitlePending": false,
+          "description": "",
+          "status": "open",
+          "isClaudeEnabled": true,
+          "cwd": "/Users/sam/work",
+          "parentId": null,
+          "projectId": null,
+          "conversationId": 5,
+          "scheduleId": null,
+          "promptId": null,
+          "isUnread": false,
+          "snippet": null,
+          "activeRunId": null,
+          "lastRunStatus": null,
+          "counts": {
+            "conversations": 0,
+            "unreadConversations": 0,
+            "documents": 0,
+            "planSteps": 0,
+            "planStepsDone": 0,
+            "openQuestions": 0,
+            "pendingApprovals": 0
+          },
+          "createdAt": "2026-12-07T09:00:00Z",
+          "updatedAt": "2026-12-10T16:20:00Z",
+          "lastActivityAt": "2026-12-10T16:20:00Z"
+        }
+      ]
+order: 1000

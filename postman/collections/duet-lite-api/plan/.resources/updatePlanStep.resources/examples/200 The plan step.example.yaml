@@ -27,7 +27,7 @@ response:
       {
         "id": 2,
         "taskId": 12,
-        "threadId": 1,
+        "conversationId": 1,
         "position": 2,
         "title": "Pick the dates",
         "notes": "March 9–10 or March 10–11.",

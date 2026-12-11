@@ -17,4 +17,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/CalendarSync","definitions":{"CalendarSync":{"type":"object","required":["id","from","to","status","activity","summary","error","createdAt","finishedAt"],"properties":{"id":{"type":"integer"},"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"},"status":{"$ref":"#/definitions/SyncStatus"},"activity":{"type":["string","null"]},"summary":{"type":["string","null"]},"error":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"}}},"SyncStatus":{"type":"string","enum":["running","done","failed","stopped"]}}});
       });
 examples: ./.resources/getCalendarSync.resources/examples
-order: 10000
+order: 12000

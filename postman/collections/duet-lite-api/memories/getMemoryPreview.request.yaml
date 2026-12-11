@@ -20,4 +20,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/MemoryPreview","definitions":{"MemoryPreview":{"type":"object","required":["text","memoryIds","length","maxLength","availableCount"],"properties":{"text":{"type":"string"},"memoryIds":{"type":"array","items":{"type":"integer"}},"length":{"type":"integer"},"maxLength":{"type":"integer"},"availableCount":{"type":"integer"}}}}});
       });
 examples: ./.resources/getMemoryPreview.resources/examples
-order: 5000
+order: 6000

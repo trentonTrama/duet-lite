@@ -1,6 +1,6 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/plan/:questionId"
+  url: "{{baseUrl}}/api/questions/:questionId"
   method: GET
   headers: {}
   pathVariables:

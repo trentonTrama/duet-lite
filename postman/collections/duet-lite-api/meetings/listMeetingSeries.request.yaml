@@ -12,4 +12,4 @@ scripts:
         pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/MeetingSeries"},"definitions":{"MeetingSeries":{"type":"object","required":["id","title","projectId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"projectId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
       });
 examples: ./.resources/listMeetingSeries.resources/examples
-order: 5000
+order: 7000

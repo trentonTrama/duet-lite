@@ -1,15 +1,19 @@
 $kind: http-request
-description: Add a question
-url: "{{baseUrl}}/api/plan"
+description: Add a question to a task
+url: "{{baseUrl}}/api/tasks/:taskId/questions"
 method: POST
 headers:
   Content-Type: application/json
   X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
 body:
   type: json
   content: |-
     {
-      "taskId": 12,
       "text": "Is Friday all right?",
       "options": [
         "Yes",
@@ -25,4 +29,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/Question","definitions":{"Question":{"type":"object","required":["id","taskId","text","options","status","answer","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"status":{"$ref":"#/definitions/QuestionStatus"},"answer":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"QuestionStatus":{"type":"string","enum":["open","answered","dismissed"]}}});
       });
 examples: ./.resources/createQuestion.resources/examples
-order: 6000
+order: 7000

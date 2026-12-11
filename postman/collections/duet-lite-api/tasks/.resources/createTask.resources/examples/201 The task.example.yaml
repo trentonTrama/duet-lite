@@ -31,6 +31,7 @@ response:
         "cwd": "/Users/sam/work",
         "parentId": null,
         "projectId": 3,
+        "conversationId": null,
         "scheduleId": null,
         "promptId": null,
         "isUnread": false,
@@ -38,8 +39,8 @@ response:
         "activeRunId": null,
         "lastRunStatus": null,
         "counts": {
-          "comments": 0,
-          "unreadComments": 0,
+          "conversations": 0,
+          "unreadConversations": 0,
           "documents": 0,
           "planSteps": 0,
           "planStepsDone": 0,

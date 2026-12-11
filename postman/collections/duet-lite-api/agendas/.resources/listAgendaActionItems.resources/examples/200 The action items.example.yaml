@@ -1,0 +1,57 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agendas/:agendaId/action-items"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: agendaId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "agendaId": 1,
+          "agendaItemId": 1,
+          "taskId": 12,
+          "title": "Plan the offsite for March",
+          "owner": "Sam",
+          "dueOn": null,
+          "status": "open",
+          "createdAt": "2026-12-08T15:35:00Z",
+          "updatedAt": "2026-12-08T15:35:00Z"
+        },
+        {
+          "id": 2,
+          "agendaId": 1,
+          "agendaItemId": 2,
+          "taskId": null,
+          "title": "Ask the lake house for a quote",
+          "owner": "Priya",
+          "dueOn": "2026-12-14",
+          "status": "open",
+          "createdAt": "2026-12-08T15:35:00Z",
+          "updatedAt": "2026-12-08T15:35:00Z"
+        },
+        {
+          "id": 3,
+          "agendaId": 1,
+          "agendaItemId": 2,
+          "taskId": 14,
+          "title": "Write the invitation",
+          "owner": "Sam",
+          "dueOn": null,
+          "status": "done",
+          "createdAt": "2026-12-08T15:35:00Z",
+          "updatedAt": "2026-12-08T15:35:00Z"
+        }
+      ]
+order: 1000

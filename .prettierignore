@@ -8,3 +8,4 @@
 !/vitest.config.js
 **/dist
 **/generated
+packages/contract/mock-spec.yaml

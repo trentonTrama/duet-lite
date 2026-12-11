@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  List a conversation's documents
+
+  Only those that belong to the conversation itself.
+url: "{{baseUrl}}/api/conversations/:conversationId/documents"
+method: GET
+headers: {}
+pathVariables:
+  - key: conversationId
+    value: "5"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Document"},"definitions":{"Document":{"type":"object","required":["id","taskId","meetingId","conversationId","kind","name","mediaType","size","isText","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"conversationId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/DocumentKind"},"name":{"type":"string"},"mediaType":{"type":"string"},"size":{"type":"integer"},"isText":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"DocumentKind":{"type":"string","enum":["artifact","lessons","prep","summary","transcript"]}}});
+      });
+examples: ./.resources/listConversationDocuments.resources/examples
+order: 6000

@@ -1,0 +1,37 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agents/:agentId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agentId
+      value: "2"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "description": "Finds things out, with sources."
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 2,
+        "handle": "researcher",
+        "name": "Researcher",
+        "description": "Finds things out, with sources.",
+        "instructions": "Look things up before answering. Say where each fact came from.",
+        "isEnabled": true,
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z"
+      }
+order: 1000

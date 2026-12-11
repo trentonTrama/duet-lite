@@ -21,20 +21,28 @@ erDiagram
   Task ||--o{ PlanStep : "is planned by"
   Task ||--o{ Question : raises
 
-  Task |o--o{ Thread : discusses
-  Meeting |o--o{ Thread : discusses
-  Thread ||--o{ Comment : contains
+  Conversation ||--o{ Message : contains
+  Conversation }o--o{ Agent : includes
+  Conversation |o--o{ Task : "comes up with"
+  Task |o--o{ Conversation : "is discussed in"
+  Meeting |o--o{ Conversation : "is discussed in"
+  Project |o--o{ Conversation : groups
+
   Task |o--o{ Document : keeps
   Meeting |o--o{ Document : keeps
+  Conversation |o--o{ Document : keeps
   Task |o--o{ Run : "is worked on by"
   Meeting |o--o{ Run : "is worked on by"
+  Conversation |o--o{ Run : "is answered by"
+  Agent ||--o{ Run : does
   Run ||--o{ Approval : "asks for"
 
   Schedule |o--o{ Run : starts
   Prompt |o--o{ Run : starts
 ```
 
-`CalendarSync` and the settings stand alone.
+A conversation can also be tagged with any of these, which the diagram leaves out. `CalendarSync` and the settings
+stand alone.
 
 ## What each one is
 
@@ -45,11 +53,12 @@ erDiagram
 | **Meeting** | Something on the calendar |
 | **Agenda**, **agenda item** | The plan for a meeting. A meeting has at most one agenda |
 | **Action item** | Something people in a meeting agreed to do. It comes from the agenda, and may have a task |
-| **Thread**, **comment** | A conversation about a task or a meeting |
-| **Document** | A file that belongs to a task or a meeting, such as a draft or a summary |
-| **Run** | One time Claude worked on a task or a meeting |
+| **Conversation**, **message** | A chat between the user and one or more agents. It can stand alone |
+| **Agent** | An AI the user can talk to. Each is Claude, with its own name and instructions |
+| **Document** | A file that belongs to a task, a meeting or a conversation, such as a draft or a summary |
+| **Run** | One time an agent worked on a task or a meeting, or answered in a conversation |
 | **Approval** | One exact Slack or Jira call that Claude wants to make |
-| **Project** | A larger piece of work, which tasks and meetings belong to |
+| **Project** | A larger piece of work, which tasks, meetings and conversations belong to |
 | **Schedule** | A prompt that runs on its own |
 | **Prompt** | A prompt the user saved, to run with one click |
 | **Memory** | Something Claude knows about the user |
@@ -65,14 +74,52 @@ erDiagram
 
 Finishing the task doesn't finish the action item. They're often different people's to close.
 
+## Conversations
+
+Think of Slack, where the other people are mostly AI agents.
+
+- **A conversation stands alone by default.** Or it belongs to a task or a meeting, which can each have any number of them.
+- **It includes one or more agents.** The user is always in it. Change who's in it at any time.
+- **Tag anything it's about:** a project, task, meeting, agenda, agenda item, action item, or a passage in a document. The
+  agents can read what's tagged. A tag doesn't move the conversation or let agents change anything.
+- **Mention an agent** by its handle, such as `@researcher`, and it answers. If nobody is mentioned, the first agent does.
+- **Agents answer the user, not each other.** Otherwise two agents could keep each other going, at a cost, without end.
+- **Tasks can come out of it.** Those have its `conversationId`, and are listed at `/api/conversations/{conversationId}/tasks`.
+
+| | Stands alone | Belongs to a task or meeting |
+|---|---|---|
+| Start it | `POST /api/conversations` | `POST /api/tasks/{taskId}/conversations` |
+| Claude session | Its own, one per agent | The task's or meeting's, one per agent |
+| Deleted with the task or meeting | No | Yes |
+
+Every agent follows the same safety rules. An agent's instructions can't loosen them.
+
 ## Rules
 
-- **Every resource has a number for an `id`, and one address:** `/api/things/{thingId}`.
-- **Links are ids.** A resource never contains another one. To get a task's questions, list `/api/questions?taskId=12`.
+- **Every resource has a number for an `id`, and one address:** `/api/things/{thingId}`. Task links are the exception: they
+  can only be listed, added and deleted.
+- **Lists nest one level:** `/api/agendas/1/action-items`, then `/api/action-items/2`. Never deeper.
+- **What can't exist without a parent is added under it,** such as an action item under its agenda. The rest is added at
+  the top, such as a task.
+- **Links are ids.** A response holds ids, not whole resources.
 - **Starting something is adding it.** To run Claude, add a run. To stop it, change the run's `status`.
-- **A thread, document, run or approval belongs to a task or a meeting, never both.** It has a `taskId` and a
-  `meetingId`, and one is null. A schedule's run that failed before it could make its task has neither.
-- **Counts are worked out, not stored.** So are `isUnread`, `activeRunId` and `lastRunStatus`.
+- **Nothing belongs to both a task and a meeting.** A document belongs to exactly one task, meeting or conversation. A run
+  has a task or a meeting, a conversation, or both. A schedule's run that failed before it could make its task has none.
+- **Counts are worked out, not stored.** So are `isUnread` on a task or a meeting, `activeRunId` and `lastRunStatus`.
+
+## What's under what
+
+| Under | Lists |
+|---|---|
+| Project | Tasks, meetings, conversations, memories, context files |
+| Task | Subtasks, plan steps, questions, conversations, documents, runs, approvals, action items, task links, web links |
+| Meeting series | Meetings |
+| Meeting | Agendas (one at most), action items, conversations, documents, runs, approvals, web links |
+| Agenda | Agenda items, action items |
+| Agenda item | Action items |
+| Conversation | Messages, tasks, documents, runs, approvals, web links |
+| Schedule | Runs, tasks |
+| Run | Approvals |
 
 Not stored, so without an `id`: context files, web links, and the two previews. `POST /api/tool-checks` is the one call
 that isn't about a resource: it answers the drafts-only hook.
@@ -81,22 +128,26 @@ that isn't about a resource: it answers the drafts-only hook.
 
 | Delete | Goes with it | Stays |
 |---|---|---|
-| Task | Its plan steps, questions, links, threads, documents, runs and approvals | Tasks inside it, and action items |
-| Meeting | Its agenda, agenda items, action items, threads, documents, runs and approvals | Tasks |
+| Task | Its plan steps, questions, links, conversations, documents, runs and approvals | Tasks inside it, and action items |
+| Meeting | Its agenda, agenda items, action items, conversations, documents, runs and approvals | Tasks |
 | Agenda | Its items. Refused if it has action items | |
-| Project | | Its tasks, meetings and memories, with no project |
-| Thread | Its comments | |
+| Project | | Its tasks, meetings, conversations and memories, with no project |
+| Conversation | Its messages, and any documents, runs and approvals that are only its own | Tasks that came out of it |
+| Agent | Refused for Claude, or once it has written a message: turn it off instead | |
+| Anything tagged | The tag | The conversation |
 | Schedule, prompt | | What they made |
 
 ## What changed from the old app
 
 | Old app | Now |
 |---|---|
-| A meeting's conversation is a hidden task | Threads belong to the meeting |
+| Every conversation is about a task | Conversations can stand alone |
+| Only Claude answers | Any number of agents |
+| A meeting's conversation is a hidden task | A meeting has any number of conversations |
 | A meeting's agenda, prep and summary are files on that task | The agenda is a resource. The rest are the meeting's documents |
 | A meeting's action items become tasks straight away | They're action items, and may have a task |
 | The plan and questions are lines in `action-plan.md` | Plan steps and questions are resources. Claude changes them through the API |
 | "Actions" are one-click prompts | Prompts, so they aren't mistaken for action items |
 | "Artifacts" | Documents |
 | A schedule keeps its own history | Its history is its runs |
-| Wrapping up is one call | Set the status, add a `wrap-up` comment, start a `lessons` run |
+| Wrapping up is one call | Set the status, add a `wrap-up` message, start a `lessons` run |

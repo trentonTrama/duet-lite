@@ -14,7 +14,7 @@ response:
       [
         {
           "id": 2,
-          "taskId": null,
+          "conversationId": null,
           "title": "Weekly digest",
           "cron": "0 9 * * 1",
           "cronDescription": "Every Monday at 9:00 AM",
@@ -29,7 +29,7 @@ response:
         },
         {
           "id": 5,
-          "taskId": 12,
+          "conversationId": 1,
           "title": "Daily check-in",
           "cron": "30 8 * * 1-5",
           "cronDescription": "Every weekday at 8:30 AM",

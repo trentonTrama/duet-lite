@@ -1,0 +1,34 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agents/:agentId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agentId
+      value: "2"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "description": "Finds things out, with sources."
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "not_found",
+          "message": "That no longer exists.",
+          "details": {}
+        }
+      }
+order: 4000

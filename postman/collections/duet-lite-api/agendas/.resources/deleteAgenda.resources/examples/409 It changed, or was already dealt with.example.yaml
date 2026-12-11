@@ -6,7 +6,7 @@ request:
     X-Duet-Token: "{{appToken}}"
   pathVariables:
     - key: agendaId
-      value: "2"
+      value: "1"
       disabled: false
       description: ""
 response:

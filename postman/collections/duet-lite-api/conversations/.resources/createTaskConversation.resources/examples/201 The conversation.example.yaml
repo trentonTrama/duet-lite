@@ -1,0 +1,45 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/conversations"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "body": "Can we keep it under an hour from the office?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 7,
+        "projectId": 3,
+        "taskId": 12,
+        "meetingId": null,
+        "title": null,
+        "agentIds": [
+          1
+        ],
+        "tags": [],
+        "isUnread": false,
+        "isArchived": false,
+        "snippet": "Can we keep it under an hour from the office?",
+        "activeRunId": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z",
+        "lastMessageAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

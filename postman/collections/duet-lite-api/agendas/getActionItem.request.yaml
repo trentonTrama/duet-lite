@@ -17,4 +17,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/ActionItem","definitions":{"ActionItem":{"type":"object","required":["id","agendaId","title","owner","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"owner":{"type":["string","null"]},"dueOn":{"type":["string","null"],"format":"date"},"status":{"$ref":"#/definitions/ActionItemStatus"},"agendaItemId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"ActionItemStatus":{"type":"string","enum":["open","done","dismissed"]}}});
       });
 examples: ./.resources/getActionItem.resources/examples
-order: 11000
+order: 15000

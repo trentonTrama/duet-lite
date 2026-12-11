@@ -18,13 +18,14 @@ test("Claude's runs may call these and nothing else", () => {
     'createActionItem',
     'createAgenda',
     'createAgendaItem',
-    'createComment',
+    'createMeetingConversation',
     'createMemory',
+    'createMessage',
     'createPlanStep',
     'createQuestion',
     'createTask',
+    'createTaskConversation',
     'createTaskLink',
-    'createThread',
     'updateAgendaItem',
     'updateMemory',
     'updatePlanStep',
@@ -106,6 +107,18 @@ test('the API is consistent', () => {
   expect(problems).toEqual([]);
 });
 
+// Two levels deep is as far as it goes, so a thing has one address however it was found.
+test('what is listed under a parent can be read by itself', () => {
+  const paths = new Set(operations.map((o) => `${o.method} ${o.path}`));
+  const problems = operations
+    .filter((o) => /^list/.test(o.operationId) && o.path.includes('}/'))
+    // read from disk or found in text; links have nothing more to read; subtasks are tasks
+    .map((o) => o.path.split('/').at(-1) ?? '')
+    .filter((last) => !['context-files', 'web-links', 'task-links', 'subtasks'].includes(last))
+    .filter((last) => ![...paths].some((p) => new RegExp(`^GET /api/${last}/\\{\\w+\\}$`).test(p)));
+  expect(problems).toEqual([]);
+});
+
 test('every id is a number', () => {
   const problems: string[] = [];
   for (const [name, schema] of Object.entries(spec.components.schemas))
@@ -125,12 +138,21 @@ test('everything that is stored can be read by itself', () => {
   const paths = new Set(operations.map((o) => `${o.method} ${o.path}`));
   const problems = Object.entries(spec.components.schemas)
     .filter(([, schema]) => Object.hasOwn(schema.properties ?? {}, 'id'))
-    // a link has nothing to read but its two ids
+    // a link has nothing to read but its two ids, and these events aren't stored
     .filter(([name]) => !['TaskLink', 'ChangedEvent'].includes(name))
     .filter(([name]) => {
       const id = name.charAt(0).toLowerCase() + name.slice(1) + 'Id';
       return ![...paths].some((p) => p.startsWith('GET ') && p.endsWith(`/{${id}}`));
     })
+    .map(([name]) => name);
+  expect(problems).toEqual([]);
+});
+
+// A default would be filled in when it's left out, and overwrite what was there.
+test('changing one thing leaves the rest alone', () => {
+  const problems = Object.entries(spec.components.schemas)
+    .filter(([name]) => name.endsWith('Update'))
+    .filter(([, schema]) => JSON.stringify(schema).includes('"default"'))
     .map(([name]) => name);
   expect(problems).toEqual([]);
 });

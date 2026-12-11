@@ -1,15 +1,19 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/plan-steps"
+  url: "{{baseUrl}}/api/tasks/:taskId/plan-steps"
   method: POST
   headers:
     Content-Type: application/json
     X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
   body:
     type: json
     content: |-
       {
-        "taskId": 12,
         "title": "Arrange the bus"
       }
 response:

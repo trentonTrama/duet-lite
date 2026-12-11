@@ -1,0 +1,34 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId/documents"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 10,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": 5,
+          "kind": "artifact",
+          "name": "event-ideas.md",
+          "mediaType": "text/markdown",
+          "size": 480,
+          "isText": true,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

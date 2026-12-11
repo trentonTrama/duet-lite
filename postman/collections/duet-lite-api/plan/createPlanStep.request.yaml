@@ -1,15 +1,19 @@
 $kind: http-request
-description: Add a plan step
-url: "{{baseUrl}}/api/plan-steps"
+description: Add a plan step to a task
+url: "{{baseUrl}}/api/tasks/:taskId/plan-steps"
 method: POST
 headers:
   Content-Type: application/json
   X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
 body:
   type: json
   content: |-
     {
-      "taskId": 12,
       "title": "Arrange the bus"
     }
 scripts:
@@ -18,7 +22,7 @@ scripts:
     code: |-
       pm.test('Status is 201', () => pm.response.to.have.status(201));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/PlanStep","definitions":{"PlanStep":{"type":"object","required":["id","taskId","title","notes","assignee","position","isDone","waitingOn","threadId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"assignee":{"$ref":"#/definitions/Assignee"},"position":{"type":"integer"},"isDone":{"type":"boolean"},"waitingOn":{"type":["string","null"]},"threadId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"Assignee":{"type":"string","enum":["user","claude"]}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/PlanStep","definitions":{"PlanStep":{"type":"object","required":["id","taskId","title","notes","assignee","position","isDone","waitingOn","conversationId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"assignee":{"$ref":"#/definitions/Assignee"},"position":{"type":"integer"},"isDone":{"type":"boolean"},"waitingOn":{"type":["string","null"]},"conversationId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"Assignee":{"type":"string","enum":["user","claude"]}}});
       });
 examples: ./.resources/createPlanStep.resources/examples
 order: 2000

@@ -26,7 +26,7 @@ response:
     content: |-
       {
         "id": 2,
-        "taskId": null,
+        "conversationId": null,
         "title": "Weekly digest",
         "cron": "0 9 * * 1",
         "cronDescription": "Every Monday at 9:00 AM",

@@ -25,4 +25,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/MeetingSeries","definitions":{"MeetingSeries":{"type":"object","required":["id","title","projectId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"projectId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
       });
 examples: ./.resources/updateMeetingSeries.resources/examples
-order: 7000
+order: 9000

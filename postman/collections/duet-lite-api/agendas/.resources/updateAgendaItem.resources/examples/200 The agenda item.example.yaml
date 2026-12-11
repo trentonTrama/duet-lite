@@ -7,7 +7,7 @@ request:
     X-Duet-Token: "{{appToken}}"
   pathVariables:
     - key: agendaItemId
-      value: "3"
+      value: "2"
       disabled: false
       description: ""
   body:
@@ -25,13 +25,13 @@ response:
     type: json
     content: |-
       {
-        "id": 3,
-        "agendaId": 2,
-        "position": 1,
-        "title": "Choose a venue",
+        "id": 2,
+        "agendaId": 1,
+        "position": 2,
+        "title": "Venues",
         "notes": "",
         "minutes": 15,
-        "isDone": false,
+        "isDone": true,
         "createdAt": "2026-12-07T09:00:00Z",
         "updatedAt": "2026-12-07T09:00:00Z"
       }

@@ -1,0 +1,29 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/messages/:messageId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: messageId
+      value: "101"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 101,
+        "conversationId": 5,
+        "author": "user",
+        "agentId": null,
+        "runId": null,
+        "kind": "message",
+        "body": "We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.",
+        "createdAt": "2026-12-11T09:00:00Z"
+      }
+order: 1000

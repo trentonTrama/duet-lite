@@ -17,6 +17,7 @@ response:
           "runId": 95,
           "taskId": 18,
           "meetingId": null,
+          "conversationId": null,
           "sentByRunId": null,
           "tool": "mcp__slack__send_message",
           "input": {
@@ -35,6 +36,7 @@ response:
           "runId": 95,
           "taskId": 18,
           "meetingId": null,
+          "conversationId": null,
           "sentByRunId": 97,
           "tool": "mcp__slack__send_message",
           "input": {

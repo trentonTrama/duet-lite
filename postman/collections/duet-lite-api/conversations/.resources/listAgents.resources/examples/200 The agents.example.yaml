@@ -1,0 +1,46 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agents"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "handle": "claude",
+          "name": "Claude",
+          "description": "Does the work on tasks and meetings.",
+          "instructions": "",
+          "isEnabled": true,
+          "createdAt": "2026-11-01T09:00:00Z",
+          "updatedAt": "2026-11-01T09:00:00Z"
+        },
+        {
+          "id": 2,
+          "handle": "researcher",
+          "name": "Researcher",
+          "description": "Finds things out.",
+          "instructions": "Look things up before answering. Say where each fact came from.",
+          "isEnabled": true,
+          "createdAt": "2026-11-01T09:00:00Z",
+          "updatedAt": "2026-11-01T09:00:00Z"
+        },
+        {
+          "id": 3,
+          "handle": "editor",
+          "name": "Editor",
+          "description": "Makes writing shorter.",
+          "instructions": "Cut whatever doesn't help the reader.",
+          "isEnabled": false,
+          "createdAt": "2026-11-01T09:00:00Z",
+          "updatedAt": "2026-11-01T09:00:00Z"
+        }
+      ]
+order: 1000

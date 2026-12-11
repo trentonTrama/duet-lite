@@ -18,9 +18,10 @@ response:
     content: |-
       {
         "id": 101,
+        "agentId": 1,
         "taskId": 13,
         "meetingId": null,
-        "threadId": null,
+        "conversationId": null,
         "scheduleId": null,
         "promptId": null,
         "approvalId": null,

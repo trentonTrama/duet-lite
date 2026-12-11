@@ -1,0 +1,29 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agents/:agentId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: agentId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "handle": "claude",
+        "name": "Claude",
+        "description": "Does the work on tasks and meetings.",
+        "instructions": "",
+        "isEnabled": true,
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z"
+      }
+order: 1000

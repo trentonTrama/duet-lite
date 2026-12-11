@@ -1,18 +1,22 @@
 $kind: http-request
 description: |-
-  Add an agenda
+  Add an agenda to a meeting
 
   409 if the meeting has one. To have Claude draft it, start an `agenda` run.
-url: "{{baseUrl}}/api/agendas"
+url: "{{baseUrl}}/api/meetings/:meetingId/agendas"
 method: POST
 headers:
   Content-Type: application/json
   X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: "3"
+    disabled: false
+    description: ""
 body:
   type: json
   content: |-
     {
-      "meetingId": 3,
       "goal": "Catch up."
     }
 scripts:

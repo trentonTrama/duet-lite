@@ -1,0 +1,69 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules/:scheduleId/runs"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: scheduleId
+      value: "2"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 80,
+          "agentId": 1,
+          "taskId": 17,
+          "meetingId": null,
+          "conversationId": null,
+          "scheduleId": 2,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "schedule",
+          "status": "done",
+          "trigger": "schedule",
+          "instructions": null,
+          "activity": null,
+          "sessionId": null,
+          "contextTokens": null,
+          "costUsd": 0.05,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": null,
+          "createdAt": "2026-12-07T14:00:00Z",
+          "startedAt": "2026-12-07T14:00:01Z",
+          "finishedAt": "2026-12-07T14:02:00Z"
+        },
+        {
+          "id": 79,
+          "agentId": 1,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": null,
+          "scheduleId": 2,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "schedule",
+          "status": "failed",
+          "trigger": "catch-up",
+          "instructions": null,
+          "activity": null,
+          "sessionId": null,
+          "contextTokens": null,
+          "costUsd": null,
+          "error": "The working folder does not exist.",
+          "changedDocumentIds": [],
+          "environment": null,
+          "createdAt": "2026-11-30T14:00:00Z",
+          "startedAt": null,
+          "finishedAt": "2026-11-30T14:00:00Z"
+        }
+      ]
+order: 1000

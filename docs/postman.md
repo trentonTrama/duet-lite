@@ -32,15 +32,17 @@ npm run mock
 | `http://localhost:4010` | The API |
 | `http://localhost:4011/api/events` | Live events: a sample every 5 seconds |
 
-- **It remembers changes** until you stop it, and lists can be filtered by a field, such as `?taskId=12`.
-- **It's only a mock:** it doesn't work out counts, delete what belongs to something, or start Claude. A filter on a field
-  that isn't in the response, such as an action item's `meetingId`, does nothing.
+- **It remembers changes** until you stop it, including in nested lists such as `/api/tasks/12/conversations`.
+- **It's only a mock:** it doesn't work out counts, delete what belongs to something, or start agents. It only has
+  messages for conversation 5, and plan steps for task 12.
+- **Start it with `npm run mock`,** not from the Postman app, where nested lists don't change. Postman's mock can't start
+  with data in them, so [mock-nesting.ts](../packages/contract/scripts/mock-nesting.ts) does it.
 - **It enforces the contract:** a write needs a token (any value), and a bad request gets a 400.
 - **To get an error,** send `x-mock-response-code: 404`.
 - **To send an event:**
 
 ```bash
-curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null}'
+curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null,"conversationId":null}'
 ```
 
 The mock answers only its own address, so a web page has to reach it through a proxy, such as Vite's.
@@ -80,7 +82,7 @@ Each operation looks like this:
 
 - **`x-duet-caller` and `security` must agree.** The pairs are in `packages/contract/test/rules.test.ts`. Letting Claude's
   runs call something new changes that test, and needs a security review.
-- **Resources all work the same way:** `GET`, `POST`, `PATCH` and `DELETE` on `/api/things` and `/api/things/{thingId}`.
+- **Resources all work the same way:** `GET`, `POST`, `PATCH` and `DELETE` on `/api/things`, `/api/things/{thingId}` and `/api/parents/{parentId}/things`.
 - **One success response each.** The mock serves only the first.
 - **Every property in a response is required.** Use `null` for a missing value.
 - **In a response, `default` and `readOnly` matter.** They're what the mock fills in for something new.

@@ -1,0 +1,45 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId/conversations"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: meetingId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "body": "What did I commit to?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 8,
+        "projectId": 3,
+        "taskId": null,
+        "meetingId": 1,
+        "title": null,
+        "agentIds": [
+          1
+        ],
+        "tags": [],
+        "isUnread": false,
+        "isArchived": false,
+        "snippet": "What did I commit to?",
+        "activeRunId": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z",
+        "lastMessageAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

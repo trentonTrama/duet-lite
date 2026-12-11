@@ -19,7 +19,7 @@ response:
       {
         "id": 1,
         "taskId": 12,
-        "threadId": null,
+        "conversationId": null,
         "position": 1,
         "title": "Compare dates",
         "notes": "",

@@ -28,6 +28,7 @@ response:
         "id": 1,
         "taskId": 12,
         "meetingId": null,
+        "conversationId": null,
         "kind": "artifact",
         "name": "travel.md",
         "mediaType": "text/markdown",

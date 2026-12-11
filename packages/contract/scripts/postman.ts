@@ -1,10 +1,13 @@
 // Runs the Postman CLI, which isn't an npm dependency because of its size (about 480 MB).
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { ROOT, SPEC_FILE } from './spec.ts';
+import { startNesting } from './mock-nesting.ts';
+import { MOCK_SPEC_FILE, mockSpec } from './mock-spec.ts';
+import { ROOT } from './spec.ts';
 
 const MOCK_FOLDER = path.join(ROOT, 'postman/mocks/duet-lite-api');
 const CLI = process.env.POSTMAN_CLI ?? 'postman';
@@ -27,12 +30,13 @@ const sha256 = (file: string) =>
 // Whether the mock was made from the spec as it is now, and not edited since.
 export function isMockCurrent(): boolean {
   const config = path.join(MOCK_FOLDER, 'config.yaml');
-  if (!existsSync(config)) return false;
+  if (!existsSync(config) || !existsSync(MOCK_SPEC_FILE)) return false;
   const { generatedFrom } = parse(readFileSync(config, 'utf8')) as {
     generatedFrom: { specHash: string; handlerHash: string };
   };
   return (
-    generatedFrom.specHash === sha256(SPEC_FILE) &&
+    readFileSync(MOCK_SPEC_FILE, 'utf8') === mockSpec() &&
+    generatedFrom.specHash === sha256(MOCK_SPEC_FILE) &&
     generatedFrom.handlerHash === sha256(path.join(MOCK_FOLDER, 'default.js'))
   );
 }
@@ -40,9 +44,10 @@ export function isMockCurrent(): boolean {
 export function updateMock(): void {
   if (isMockCurrent()) return;
   requireCli();
+  writeFileSync(MOCK_SPEC_FILE, mockSpec());
   const args = existsSync(MOCK_FOLDER)
     ? ['--update', MOCK_FOLDER, '--force']
-    : [SPEC_FILE, '--stateful', '-n', 'duet-lite-api', '-o', MOCK_FOLDER, '--port', '4010'];
+    : [MOCK_SPEC_FILE, '--stateful', '-n', 'duet-lite-api', '-o', MOCK_FOLDER, '--port', '4010'];
   const { status, stdout, stderr } = spawnSync(CLI, ['mock', 'generate', ...args], {
     encoding: 'utf8',
   });
@@ -56,15 +61,20 @@ export function updateMock(): void {
 type Mock = { stop: () => void; onExit: (callback: () => void) => void };
 
 export async function startMock(port: number, showRequests: boolean): Promise<Mock> {
-  const mock = spawn(CLI, ['mock', 'run', MOCK_FOLDER, '--no-history', '--port', String(port)], {
-    stdio: ['ignore', showRequests ? 'inherit' : 'ignore', 'inherit'],
-    // The CLI starts the real mock as a child of its own, which outlives it. A group of their own
-    // lets us stop both.
-    detached: true,
-  });
+  const mockPort = port + 10_000; // Postman's own, behind ours
+  const mock = spawn(
+    CLI,
+    ['mock', 'run', MOCK_FOLDER, '--no-history', '--port', String(mockPort)],
+    {
+      stdio: ['ignore', showRequests ? 'inherit' : 'ignore', 'inherit'],
+      // The CLI starts the real mock as a child of its own, which outlives it. A group of their own
+      // lets us stop both.
+      detached: true,
+    },
+  );
   const { pid } = mock;
   if (pid === undefined) throw new Error('The Postman CLI did not start.');
-  const stop = () => {
+  const stopPostman = () => {
     try {
       process.kill(-pid);
     } catch {
@@ -72,20 +82,34 @@ export async function startMock(port: number, showRequests: boolean): Promise<Mo
     }
   };
   for (let i = 0; i < 100; i++) {
-    if (mock.exitCode !== null) throw new Error(`The mock stopped. Is port ${port} in use?`);
-    const isUp = await fetch(`http://localhost:${port}/api/health`).then(
+    if (mock.exitCode !== null) throw new Error(`The mock stopped. Is port ${mockPort} in use?`);
+    const isUp = await fetch(`http://localhost:${mockPort}/api/health`).then(
       (response) => response.ok,
       () => false,
     );
-    if (isUp) return { stop, onExit: (callback) => mock.once('exit', callback) };
+    if (isUp) {
+      const nesting = await startNesting(port, `http://localhost:${mockPort}`).catch(
+        (error: unknown) => {
+          stopPostman();
+          throw error;
+        },
+      );
+      const stop = () => {
+        stopPostman();
+        nesting.close();
+        nesting.closeAllConnections();
+      };
+      return { stop, onExit: (callback) => mock.once('exit', callback) };
+    }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  stop();
+  stopPostman();
   throw new Error('The mock did not start within 20 seconds.');
 }
 
-export function runCollection(baseUrl: string): number {
-  const { status } = spawnSync(
+// Not spawnSync: that would stop the mock, which is partly in this process, from answering.
+export async function runCollection(baseUrl: string): Promise<number> {
+  const run = spawn(
     CLI,
     [
       'collection',
@@ -101,5 +125,6 @@ export function runCollection(baseUrl: string): number {
     ],
     { stdio: 'inherit' },
   );
+  const [status] = (await once(run, 'exit')) as [number | null];
   return status ?? 1;
 }

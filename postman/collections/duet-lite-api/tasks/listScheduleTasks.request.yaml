@@ -1,0 +1,20 @@
+$kind: http-request
+description: List the tasks a schedule made
+url: "{{baseUrl}}/api/schedules/:scheduleId/tasks"
+method: GET
+headers: {}
+pathVariables:
+  - key: scheduleId
+    value: "2"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Task"},"definitions":{"Task":{"type":"object","required":["id","title","description","status","isClaudeEnabled","cwd","parentId","projectId","conversationId","isTitlePending","scheduleId","promptId","isUnread","snippet","activeRunId","lastRunStatus","counts","createdAt","updatedAt","lastActivityAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"description":{"type":"string"},"status":{"$ref":"#/definitions/TaskStatus"},"isClaudeEnabled":{"type":"boolean"},"cwd":{"type":"string"},"parentId":{"type":["integer","null"]},"projectId":{"type":["integer","null"]},"conversationId":{"type":["integer","null"]},"isTitlePending":{"type":"boolean"},"scheduleId":{"type":["integer","null"]},"promptId":{"type":["integer","null"]},"isUnread":{"type":"boolean"},"snippet":{"type":["string","null"]},"activeRunId":{"type":["integer","null"]},"lastRunStatus":{"oneOf":[{"$ref":"#/definitions/RunStatus"},{"type":"null"}]},"counts":{"$ref":"#/definitions/TaskCounts"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastActivityAt":{"type":"string","format":"date-time"}}},"TaskStatus":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"TaskCounts":{"type":"object","required":["conversations","unreadConversations","documents","planSteps","planStepsDone","openQuestions","pendingApprovals"],"properties":{"conversations":{"type":"integer"},"unreadConversations":{"type":"integer"},"documents":{"type":"integer"},"planSteps":{"type":"integer"},"planStepsDone":{"type":"integer"},"openQuestions":{"type":"integer"},"pendingApprovals":{"type":"integer"}}}}});
+      });
+examples: ./.resources/listScheduleTasks.resources/examples
+order: 6000

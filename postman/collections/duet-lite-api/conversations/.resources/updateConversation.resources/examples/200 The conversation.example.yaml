@@ -1,0 +1,59 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "isUnread": false
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 5,
+        "projectId": null,
+        "taskId": null,
+        "meetingId": null,
+        "title": "Ideas for a spring event",
+        "agentIds": [
+          1,
+          2
+        ],
+        "tags": [
+          {
+            "resource": "meeting",
+            "resourceId": 3,
+            "section": null,
+            "quote": null
+          },
+          {
+            "resource": "task",
+            "resourceId": 13,
+            "section": null,
+            "quote": null
+          }
+        ],
+        "isUnread": false,
+        "isArchived": false,
+        "snippet": "I added a task to find venues.",
+        "activeRunId": null,
+        "createdAt": "2026-12-11T09:04:00Z",
+        "updatedAt": "2026-12-11T09:04:00Z",
+        "lastMessageAt": "2026-12-11T09:04:00Z"
+      }
+order: 1000

@@ -1,0 +1,64 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/conversations"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 2,
+          "projectId": 3,
+          "taskId": 12,
+          "meetingId": null,
+          "title": null,
+          "agentIds": [
+            1
+          ],
+          "tags": [
+            {
+              "resource": "document",
+              "resourceId": 1,
+              "section": "Getting there",
+              "quote": "A bus leaves at 8:00"
+            }
+          ],
+          "isUnread": false,
+          "isArchived": false,
+          "snippet": "Check this with the driver.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T16:20:00Z",
+          "updatedAt": "2026-12-10T16:20:00Z",
+          "lastMessageAt": "2026-12-10T16:20:00Z"
+        },
+        {
+          "id": 1,
+          "projectId": 3,
+          "taskId": 12,
+          "meetingId": null,
+          "title": "Dates",
+          "agentIds": [
+            1
+          ],
+          "tags": [],
+          "isUnread": true,
+          "isArchived": false,
+          "snippet": "I compared dates. Two questions for you.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z",
+          "lastMessageAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

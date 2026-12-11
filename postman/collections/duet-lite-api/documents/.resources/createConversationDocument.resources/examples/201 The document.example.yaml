@@ -1,0 +1,41 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId/documents"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "name": "packing.md",
+        "content": "# Packing\n"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 9,
+        "taskId": null,
+        "meetingId": null,
+        "conversationId": 5,
+        "kind": "artifact",
+        "name": "packing.md",
+        "mediaType": "text/markdown",
+        "size": 10,
+        "isText": true,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

@@ -72,8 +72,9 @@ export const zChangedEvent = z.object({
     resource: z.enum([
         'task',
         'task-link',
-        'thread',
-        'comment',
+        'conversation',
+        'message',
+        'agent',
         'document',
         'plan-step',
         'question',
@@ -93,7 +94,8 @@ export const zChangedEvent = z.object({
     ]),
     id: z.int().nullable(),
     taskId: z.int().nullable(),
-    meetingId: z.int().nullable()
+    meetingId: z.int().nullable(),
+    conversationId: z.int().nullable()
 });
 
 export const zProjectStatus = z.enum([
@@ -140,11 +142,11 @@ export const zProject = z.object({
  */
 export const zProjectCreate = z.object({
     key: z.string().regex(/^[A-Za-z][A-Za-z0-9]{1,9}$/).optional(),
-    title: z.string().default(''),
+    title: z.string(),
     status: zProjectStatus.optional(),
-    brief: z.string().optional().default(''),
-    cwd: z.string().nullish().default(null),
-    contextFolder: z.string().nullish().default(null)
+    brief: z.string().optional(),
+    cwd: z.string().nullish(),
+    contextFolder: z.string().nullish()
 });
 
 /**
@@ -152,11 +154,11 @@ export const zProjectCreate = z.object({
  */
 export const zProjectUpdate = z.object({
     key: z.string().regex(/^[A-Za-z][A-Za-z0-9]{1,9}$/).optional(),
-    title: z.string().optional().default(''),
+    title: z.string().optional(),
     status: zProjectStatus.optional(),
-    brief: z.string().optional().default(''),
-    cwd: z.string().nullish().default(null),
-    contextFolder: z.string().nullish().default(null)
+    brief: z.string().optional(),
+    cwd: z.string().nullish(),
+    contextFolder: z.string().nullish()
 });
 
 /**
@@ -193,8 +195,8 @@ export const zTaskStatus = z.enum([
  * How much there is in a task.
  */
 export const zTaskCounts = z.object({
-    comments: z.int(),
-    unreadComments: z.int(),
+    conversations: z.int(),
+    unreadConversations: z.int(),
     documents: z.int(),
     planSteps: z.int(),
     planStepsDone: z.int(),
@@ -207,12 +209,13 @@ export const zTaskCounts = z.object({
  */
 export const zTaskCreate = z.object({
     title: z.string().optional(),
-    description: z.string().optional().default(''),
+    description: z.string().optional(),
     status: zTaskStatus.optional(),
     isClaudeEnabled: z.boolean().optional(),
     cwd: z.string().optional(),
-    parentId: z.int().nullish().default(null),
-    projectId: z.int().nullish().default(null),
+    parentId: z.int().nullish(),
+    projectId: z.int().nullish(),
+    conversationId: z.int().nullish(),
     promptId: z.int().nullish()
 });
 
@@ -220,13 +223,14 @@ export const zTaskCreate = z.object({
  * Only what's sent is changed.
  */
 export const zTaskUpdate = z.object({
-    title: z.string().optional().default(''),
-    description: z.string().optional().default(''),
+    title: z.string().optional(),
+    description: z.string().optional(),
     status: zTaskStatus.optional(),
     isClaudeEnabled: z.boolean().optional(),
     cwd: z.string().optional(),
-    parentId: z.int().nullish().default(null),
-    projectId: z.int().nullish().default(null),
+    parentId: z.int().nullish(),
+    projectId: z.int().nullish(),
+    conversationId: z.int().nullish(),
     isUnread: z.boolean().optional()
 });
 
@@ -244,7 +248,6 @@ export const zTaskLink = z.object({
  * A task link to add.
  */
 export const zTaskLinkCreate = z.object({
-    taskId: z.int(),
     relatedTaskId: z.int()
 });
 
@@ -268,7 +271,7 @@ export const zPlanStep = z.object({
     position: z.int().default(0),
     isDone: z.boolean().default(false),
     waitingOn: z.string().nullable().default(null),
-    threadId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     createdAt: z.iso.datetime().readonly(),
     updatedAt: z.iso.datetime().readonly()
 });
@@ -277,27 +280,26 @@ export const zPlanStep = z.object({
  * A plan step to add.
  */
 export const zPlanStepCreate = z.object({
-    taskId: z.int(),
-    title: z.string().default(''),
-    notes: z.string().optional().default(''),
+    title: z.string(),
+    notes: z.string().optional(),
     assignee: zAssignee.optional(),
-    position: z.int().optional().default(0),
-    isDone: z.boolean().optional().default(false),
-    waitingOn: z.string().nullish().default(null),
-    threadId: z.int().nullish().default(null)
+    position: z.int().optional(),
+    isDone: z.boolean().optional(),
+    waitingOn: z.string().nullish(),
+    conversationId: z.int().nullish()
 });
 
 /**
  * Only what's sent is changed.
  */
 export const zPlanStepUpdate = z.object({
-    title: z.string().optional().default(''),
-    notes: z.string().optional().default(''),
+    title: z.string().optional(),
+    notes: z.string().optional(),
     assignee: zAssignee.optional(),
-    position: z.int().optional().default(0),
-    isDone: z.boolean().optional().default(false),
-    waitingOn: z.string().nullish().default(null),
-    threadId: z.int().nullish().default(null)
+    position: z.int().optional(),
+    isDone: z.boolean().optional(),
+    waitingOn: z.string().nullish(),
+    conversationId: z.int().nullish()
 });
 
 /**
@@ -318,7 +320,6 @@ export const zQuestion = z.object({
  * A question to add.
  */
 export const zQuestionCreate = z.object({
-    taskId: z.int(),
     text: z.string(),
     options: z.array(z.string()).optional()
 });
@@ -390,26 +391,26 @@ export const zMeeting = z.object({
  * A meeting that isn't on a calendar.
  */
 export const zMeetingCreate = z.object({
-    title: z.string().default(''),
+    title: z.string(),
     startsAt: z.iso.datetime(),
     endsAt: z.iso.datetime().optional(),
-    projectId: z.int().nullish().default(null),
-    description: z.string().nullish().default(null),
-    location: z.string().nullish().default(null),
-    joinUrl: z.string().nullish().default(null)
+    projectId: z.int().nullish(),
+    description: z.string().nullish(),
+    location: z.string().nullish(),
+    joinUrl: z.string().nullish()
 });
 
 /**
  * Only what's sent is changed.
  */
 export const zMeetingUpdate = z.object({
-    title: z.string().optional().default(''),
+    title: z.string().optional(),
     startsAt: z.iso.datetime().optional(),
     endsAt: z.iso.datetime().optional(),
-    projectId: z.int().nullish().default(null),
-    description: z.string().nullish().default(null),
-    location: z.string().nullish().default(null),
-    joinUrl: z.string().nullish().default(null),
+    projectId: z.int().nullish(),
+    description: z.string().nullish(),
+    location: z.string().nullish(),
+    joinUrl: z.string().nullish(),
     isUnread: z.boolean().optional()
 });
 
@@ -483,7 +484,6 @@ export const zAgenda = z.object({
  * An agenda to add.
  */
 export const zAgendaCreate = z.object({
-    meetingId: z.int(),
     goal: z.string().nullish()
 });
 
@@ -513,23 +513,22 @@ export const zAgendaItem = z.object({
  * An agenda item to add.
  */
 export const zAgendaItemCreate = z.object({
-    agendaId: z.int(),
-    title: z.string().default(''),
-    notes: z.string().optional().default(''),
-    minutes: z.int().nullish().default(null),
-    position: z.int().optional().default(0),
-    isDone: z.boolean().optional().default(false)
+    title: z.string(),
+    notes: z.string().optional(),
+    minutes: z.int().nullish(),
+    position: z.int().optional(),
+    isDone: z.boolean().optional()
 });
 
 /**
  * Only what's sent is changed.
  */
 export const zAgendaItemUpdate = z.object({
-    title: z.string().optional().default(''),
-    notes: z.string().optional().default(''),
-    minutes: z.int().nullish().default(null),
-    position: z.int().optional().default(0),
-    isDone: z.boolean().optional().default(false)
+    title: z.string().optional(),
+    notes: z.string().optional(),
+    minutes: z.int().nullish(),
+    position: z.int().optional(),
+    isDone: z.boolean().optional()
 });
 
 export const zActionItemStatus = z.enum([
@@ -558,31 +557,30 @@ export const zActionItem = z.object({
  * An action item to add.
  */
 export const zActionItemCreate = z.object({
-    agendaId: z.int(),
-    title: z.string().default(''),
-    owner: z.string().nullish().default(null),
-    dueOn: z.iso.date().nullish().default(null),
+    title: z.string(),
+    owner: z.string().nullish(),
+    dueOn: z.iso.date().nullish(),
     status: zActionItemStatus.optional(),
-    agendaItemId: z.int().nullish().default(null),
-    taskId: z.int().nullish().default(null)
+    agendaItemId: z.int().nullish(),
+    taskId: z.int().nullish()
 });
 
 /**
  * Only what's sent is changed.
  */
 export const zActionItemUpdate = z.object({
-    title: z.string().optional().default(''),
-    owner: z.string().nullish().default(null),
-    dueOn: z.iso.date().nullish().default(null),
+    title: z.string().optional(),
+    owner: z.string().nullish(),
+    dueOn: z.iso.date().nullish(),
     status: zActionItemStatus.optional(),
-    agendaItemId: z.int().nullish().default(null),
-    taskId: z.int().nullish().default(null)
+    agendaItemId: z.int().nullish(),
+    taskId: z.int().nullish()
 });
 
 /**
- * `message` is for Claude to answer, or its answer. `note` and `wrap-up` (closing notes) aren't answered. `status` and `error` are posted by duet-lite.
+ * Agents answer a `message`. They don't answer a `note` or a `wrap-up` (closing notes). `status` and `error` are posted by duet-lite.
  */
-export const zCommentKind = z.enum([
+export const zMessageKind = z.enum([
     'message',
     'note',
     'wrap-up',
@@ -592,38 +590,69 @@ export const zCommentKind = z.enum([
 
 export const zAuthor = z.enum([
     'user',
-    'claude',
+    'agent',
     'system'
 ]);
 
+export const zTaggedResource = z.enum([
+    'project',
+    'task',
+    'meeting',
+    'agenda',
+    'agenda-item',
+    'action-item',
+    'document'
+]);
+
 /**
- * A conversation about a task or a meeting, or a place in one.
+ * Something a conversation is about. Its agents can read it.
  */
-export const zThread = z.object({
-    id: z.int().readonly(),
-    taskId: z.int().nullable().default(null),
-    meetingId: z.int().nullable().default(null),
-    agendaItemId: z.int().nullable().default(null),
-    documentId: z.int().nullable().default(null),
-    section: z.string().nullable().default(null),
-    quote: z.string().nullable().default(null),
-    title: z.string().nullable().default(null),
-    createdAt: z.iso.datetime().readonly(),
-    updatedAt: z.iso.datetime().readonly()
+export const zConversationTag = z.object({
+    resource: zTaggedResource,
+    resourceId: z.int(),
+    section: z.string().nullable(),
+    quote: z.string().nullable()
 });
 
 /**
- * A thread to start, with its first comment. Needs a `taskId` or a `meetingId`.
+ * Something to tag.
  */
-export const zThreadCreate = z.object({
-    taskId: z.int().nullish(),
-    meetingId: z.int().nullish(),
-    agendaItemId: z.int().nullish().default(null),
-    documentId: z.int().nullish().default(null),
-    section: z.string().nullish().default(null),
-    quote: z.string().nullish().default(null),
+export const zConversationTagInput = z.object({
+    resource: zTaggedResource,
+    resourceId: z.int(),
+    section: z.string().nullish(),
+    quote: z.string().nullish()
+});
+
+/**
+ * A chat between the user and one or more AI agents.
+ */
+export const zConversation = z.object({
+    id: z.int().readonly(),
+    projectId: z.int().nullable().default(null),
+    taskId: z.int().nullable().default(null),
+    meetingId: z.int().nullable().default(null),
+    title: z.string().nullable().default(null),
+    agentIds: z.array(z.int()).default([]),
+    tags: z.array(zConversationTag).default([]),
+    isUnread: z.boolean().default(false),
+    isArchived: z.boolean().default(false),
+    snippet: z.string().nullable().default(null),
+    activeRunId: z.int().nullable().default(null),
+    createdAt: z.iso.datetime().readonly(),
+    updatedAt: z.iso.datetime().readonly(),
+    lastMessageAt: z.iso.datetime().readonly()
+});
+
+/**
+ * A conversation to start.
+ */
+export const zConversationCreate = z.object({
     title: z.string().nullish(),
-    body: z.string(),
+    projectId: z.int().nullish(),
+    agentIds: z.array(z.int()).optional(),
+    tags: z.array(zConversationTagInput).optional(),
+    body: z.string().optional(),
     kind: z.enum([
         'message',
         'note',
@@ -632,29 +661,77 @@ export const zThreadCreate = z.object({
 });
 
 /**
- * One message in a thread.
+ * Only what's sent is changed.
  */
-export const zComment = z.object({
+export const zConversationUpdate = z.object({
+    title: z.string().nullish(),
+    projectId: z.int().nullish(),
+    agentIds: z.array(z.int()).optional(),
+    tags: z.array(zConversationTagInput).optional(),
+    isUnread: z.boolean().optional(),
+    isArchived: z.boolean().optional()
+});
+
+/**
+ * One message in a conversation.
+ */
+export const zMessage = z.object({
     id: z.int().readonly(),
-    threadId: z.int().default(0),
-    runId: z.int().nullable().default(null),
+    conversationId: z.int().default(0),
     author: zAuthor.default('user'),
-    kind: zCommentKind.default('message'),
+    agentId: z.int().nullable().default(null),
+    runId: z.int().nullable().default(null),
+    kind: zMessageKind.default('message'),
     body: z.string().default(''),
     createdAt: z.iso.datetime().readonly()
 });
 
 /**
- * A comment to add.
+ * A message to add.
  */
-export const zCommentCreate = z.object({
-    threadId: z.int(),
+export const zMessageCreate = z.object({
     body: z.string(),
     kind: z.enum([
         'message',
         'note',
         'wrap-up'
     ]).optional().default('message')
+});
+
+/**
+ * An AI the user can talk to. Each is Claude, with its own instructions.
+ */
+export const zAgent = z.object({
+    id: z.int().readonly(),
+    handle: z.string().default('agent'),
+    name: z.string().default(''),
+    description: z.string().default(''),
+    instructions: z.string().default(''),
+    isEnabled: z.boolean().default(true),
+    createdAt: z.iso.datetime().readonly(),
+    updatedAt: z.iso.datetime().readonly()
+});
+
+/**
+ * An agent to add.
+ */
+export const zAgentCreate = z.object({
+    handle: z.string().regex(/^[a-z][a-z0-9-]{1,29}$/),
+    name: z.string(),
+    description: z.string().optional(),
+    instructions: z.string().optional(),
+    isEnabled: z.boolean().optional()
+});
+
+/**
+ * Only what's sent is changed.
+ */
+export const zAgentUpdate = z.object({
+    handle: z.string().regex(/^[a-z][a-z0-9-]{1,29}$/).optional(),
+    name: z.string().optional(),
+    description: z.string().optional(),
+    instructions: z.string().optional(),
+    isEnabled: z.boolean().optional()
 });
 
 /**
@@ -669,12 +746,13 @@ export const zDocumentKind = z.enum([
 ]);
 
 /**
- * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ * A file that belongs to a task, a meeting or a standalone conversation: exactly one of the three ids is set. Claude edits these on disk; duet-lite keeps track of them.
  */
 export const zDocument = z.object({
     id: z.int().readonly(),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     kind: zDocumentKind.default('artifact'),
     name: z.string().default(''),
     mediaType: z.string().default('text/markdown'),
@@ -685,11 +763,9 @@ export const zDocument = z.object({
 });
 
 /**
- * A text file to add. Needs a `taskId` or a `meetingId`.
+ * A text file to add.
  */
 export const zDocumentCreate = z.object({
-    taskId: z.int().nullish(),
-    meetingId: z.int().nullish(),
     kind: zDocumentKind.optional(),
     name: z.string(),
     content: z.string()
@@ -704,12 +780,12 @@ export const zDocumentUpdate = z.object({
 });
 
 /**
- * A web address mentioned in a task or meeting. Found in its text, not stored.
+ * A web address. Found in text, not stored.
  */
 export const zWebLink = z.object({
     url: z.string(),
     text: z.string().nullable(),
-    commentId: z.int().nullable(),
+    messageId: z.int().nullable(),
     documentId: z.int().nullable()
 });
 
@@ -755,6 +831,7 @@ export const zTask = z.object({
     cwd: z.string().default('/Users/sam/work'),
     parentId: z.int().nullable().default(null),
     projectId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     isTitlePending: z.boolean().default(false),
     scheduleId: z.int().nullable().default(null),
     promptId: z.int().nullable().default(null),
@@ -763,8 +840,8 @@ export const zTask = z.object({
     activeRunId: z.int().nullable().default(null),
     lastRunStatus: zRunStatus.nullable().default(null),
     counts: zTaskCounts.default({
-        comments: 0,
-        unreadComments: 0,
+        conversations: 0,
+        unreadConversations: 0,
         documents: 0,
         planSteps: 0,
         planStepsDone: 0,
@@ -781,7 +858,7 @@ export const zTask = z.object({
  */
 export const zRunTrigger = z.enum([
     'user',
-    'claude',
+    'agent',
     'schedule',
     'catch-up',
     'system'
@@ -802,13 +879,50 @@ export const zRunEnvironment = z.object({
 });
 
 /**
- * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
+ * What to have Claude do.
+ */
+export const zTaskRunCreate = z.object({
+    kind: z.enum([
+        'plan',
+        'compact',
+        'fresh',
+        'lessons',
+        'prompt'
+    ]),
+    promptId: z.int().nullish(),
+    instructions: z.string().nullish()
+});
+
+/**
+ * What to have Claude do.
+ */
+export const zMeetingRunCreate = z.object({
+    kind: z.enum([
+        'agenda',
+        'prep',
+        'summary',
+        'compact',
+        'fresh'
+    ]),
+    instructions: z.string().nullish()
+});
+
+/**
+ * What to have Claude do.
+ */
+export const zConversationRunCreate = z.object({
+    kind: z.enum(['compact', 'fresh'])
+});
+
+/**
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
  */
 export const zRun = z.object({
     id: z.int().readonly(),
+    agentId: z.int().default(0),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
-    threadId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     scheduleId: z.int().nullable().default(null),
     promptId: z.int().nullable().default(null),
     approvalId: z.int().nullable().default(null),
@@ -845,28 +959,6 @@ export const zServerEvent = z.discriminatedUnion('type', [
 ]);
 
 /**
- * What to have Claude do. Needs a `taskId`, a `meetingId` or a `scheduleId`.
- */
-export const zRunCreate = z.object({
-    taskId: z.int().nullish(),
-    meetingId: z.int().nullish(),
-    scheduleId: z.int().nullish(),
-    promptId: z.int().nullish(),
-    kind: z.enum([
-        'plan',
-        'compact',
-        'fresh',
-        'lessons',
-        'prompt',
-        'schedule',
-        'agenda',
-        'prep',
-        'summary'
-    ]),
-    instructions: z.string().nullish()
-});
-
-/**
  * Stops a run.
  */
 export const zRunUpdate = z.object({
@@ -900,6 +992,7 @@ export const zApproval = z.object({
     runId: z.int().default(0),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     sentByRunId: z.int().nullable().default(null),
     tool: z.string().default(''),
     input: z.record(z.string(), z.unknown()),
@@ -937,14 +1030,14 @@ export const zToolVerdict = z.object({
 });
 
 /**
- * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
+ * A prompt that runs on its own. Its history is its runs: `GET /api/schedules/{scheduleId}/runs`.
  */
 export const zSchedule = z.object({
     id: z.int().readonly(),
     title: z.string().default(''),
     cron: z.string().default(''),
     instructions: z.string().default(''),
-    taskId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     cwd: z.string().default('/Users/sam/work'),
     isEnabled: z.boolean().default(true),
     cronDescription: z.string().default(''),
@@ -959,10 +1052,10 @@ export const zSchedule = z.object({
  * A schedule to add.
  */
 export const zScheduleCreate = z.object({
-    title: z.string().default(''),
-    cron: z.string().default(''),
-    instructions: z.string().default(''),
-    taskId: z.int().nullish().default(null),
+    title: z.string(),
+    cron: z.string(),
+    instructions: z.string(),
+    conversationId: z.int().nullish(),
     cwd: z.string().optional(),
     isEnabled: z.boolean().optional()
 });
@@ -971,10 +1064,10 @@ export const zScheduleCreate = z.object({
  * Only what's sent is changed.
  */
 export const zScheduleUpdate = z.object({
-    title: z.string().optional().default(''),
-    cron: z.string().optional().default(''),
-    instructions: z.string().optional().default(''),
-    taskId: z.int().nullish().default(null),
+    title: z.string().optional(),
+    cron: z.string().optional(),
+    instructions: z.string().optional(),
+    conversationId: z.int().nullish(),
     cwd: z.string().optional(),
     isEnabled: z.boolean().optional()
 });
@@ -1013,24 +1106,24 @@ export const zPrompt = z.object({
  * A saved prompt to add.
  */
 export const zPromptCreate = z.object({
-    title: z.string().default(''),
+    title: z.string(),
     icon: z.string().optional(),
     place: zPromptPlace.optional(),
-    question: z.string().nullish().default(null),
-    instructions: z.string().default(''),
-    cwd: z.string().nullish().default(null)
+    question: z.string().nullish(),
+    instructions: z.string(),
+    cwd: z.string().nullish()
 });
 
 /**
  * Only what's sent is changed.
  */
 export const zPromptUpdate = z.object({
-    title: z.string().optional().default(''),
+    title: z.string().optional(),
     icon: z.string().optional(),
     place: zPromptPlace.optional(),
-    question: z.string().nullish().default(null),
-    instructions: z.string().optional().default(''),
-    cwd: z.string().nullish().default(null)
+    question: z.string().nullish(),
+    instructions: z.string().optional(),
+    cwd: z.string().nullish()
 });
 
 export const zMemoryKind = z.enum([
@@ -1058,7 +1151,7 @@ export const zMemory = z.object({
     isPinned: z.boolean().default(false),
     taskId: z.int().nullable().default(null),
     status: zMemoryStatus.default('active'),
-    author: zAuthor.default('user'),
+    author: z.enum(['user', 'claude']).default('user'),
     isReviewed: z.boolean().default(true),
     createdAt: z.iso.datetime().readonly(),
     updatedAt: z.iso.datetime().readonly()
@@ -1071,8 +1164,8 @@ export const zMemoryCreate = z.object({
     title: z.string().max(120),
     body: z.string().max(4000).optional(),
     kind: zMemoryKind.optional(),
-    projectId: z.int().nullish().default(null),
-    isPinned: z.boolean().optional().default(false),
+    projectId: z.int().nullish(),
+    isPinned: z.boolean().optional(),
     taskId: z.int().nullish()
 });
 
@@ -1083,8 +1176,8 @@ export const zMemoryUpdate = z.object({
     title: z.string().max(120).optional(),
     body: z.string().max(4000).optional(),
     kind: zMemoryKind.optional(),
-    projectId: z.int().nullish().default(null),
-    isPinned: z.boolean().optional().default(false),
+    projectId: z.int().nullish(),
+    isPinned: z.boolean().optional(),
     status: zMemoryStatus.optional(),
     isReviewed: z.boolean().optional()
 });
@@ -1130,6 +1223,7 @@ export const zTaskWritable = z.object({
     cwd: z.string().default('/Users/sam/work'),
     parentId: z.int().nullable().default(null),
     projectId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     isTitlePending: z.boolean().default(false),
     scheduleId: z.int().nullable().default(null),
     promptId: z.int().nullable().default(null),
@@ -1138,8 +1232,8 @@ export const zTaskWritable = z.object({
     activeRunId: z.int().nullable().default(null),
     lastRunStatus: zRunStatus.nullable().default(null),
     counts: zTaskCounts.default({
-        comments: 0,
-        unreadComments: 0,
+        conversations: 0,
+        unreadConversations: 0,
         documents: 0,
         planSteps: 0,
         planStepsDone: 0,
@@ -1167,7 +1261,7 @@ export const zPlanStepWritable = z.object({
     position: z.int().default(0),
     isDone: z.boolean().default(false),
     waitingOn: z.string().nullable().default(null),
-    threadId: z.int().nullable().default(null)
+    conversationId: z.int().nullable().default(null)
 });
 
 /**
@@ -1260,35 +1354,51 @@ export const zActionItemWritable = z.object({
 });
 
 /**
- * A conversation about a task or a meeting, or a place in one.
+ * A chat between the user and one or more AI agents.
  */
-export const zThreadWritable = z.object({
+export const zConversationWritable = z.object({
+    projectId: z.int().nullable().default(null),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
-    agendaItemId: z.int().nullable().default(null),
-    documentId: z.int().nullable().default(null),
-    section: z.string().nullable().default(null),
-    quote: z.string().nullable().default(null),
-    title: z.string().nullable().default(null)
+    title: z.string().nullable().default(null),
+    agentIds: z.array(z.int()).default([]),
+    tags: z.array(zConversationTag).default([]),
+    isUnread: z.boolean().default(false),
+    isArchived: z.boolean().default(false),
+    snippet: z.string().nullable().default(null),
+    activeRunId: z.int().nullable().default(null)
 });
 
 /**
- * One message in a thread.
+ * One message in a conversation.
  */
-export const zCommentWritable = z.object({
-    threadId: z.int().default(0),
-    runId: z.int().nullable().default(null),
+export const zMessageWritable = z.object({
+    conversationId: z.int().default(0),
     author: zAuthor.default('user'),
-    kind: zCommentKind.default('message'),
+    agentId: z.int().nullable().default(null),
+    runId: z.int().nullable().default(null),
+    kind: zMessageKind.default('message'),
     body: z.string().default('')
 });
 
 /**
- * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ * An AI the user can talk to. Each is Claude, with its own instructions.
+ */
+export const zAgentWritable = z.object({
+    handle: z.string().default('agent'),
+    name: z.string().default(''),
+    description: z.string().default(''),
+    instructions: z.string().default(''),
+    isEnabled: z.boolean().default(true)
+});
+
+/**
+ * A file that belongs to a task, a meeting or a standalone conversation: exactly one of the three ids is set. Claude edits these on disk; duet-lite keeps track of them.
  */
 export const zDocumentWritable = z.object({
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     kind: zDocumentKind.default('artifact'),
     name: z.string().default(''),
     mediaType: z.string().default('text/markdown'),
@@ -1297,12 +1407,13 @@ export const zDocumentWritable = z.object({
 });
 
 /**
- * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
  */
 export const zRunWritable = z.object({
+    agentId: z.int().default(0),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
-    threadId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     scheduleId: z.int().nullable().default(null),
     promptId: z.int().nullable().default(null),
     approvalId: z.int().nullable().default(null),
@@ -1344,6 +1455,7 @@ export const zApprovalWritable = z.object({
     runId: z.int().default(0),
     taskId: z.int().nullable().default(null),
     meetingId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     sentByRunId: z.int().nullable().default(null),
     tool: z.string().default(''),
     input: z.record(z.string(), z.unknown()),
@@ -1355,13 +1467,13 @@ export const zApprovalWritable = z.object({
 });
 
 /**
- * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
+ * A prompt that runs on its own. Its history is its runs: `GET /api/schedules/{scheduleId}/runs`.
  */
 export const zScheduleWritable = z.object({
     title: z.string().default(''),
     cron: z.string().default(''),
     instructions: z.string().default(''),
-    taskId: z.int().nullable().default(null),
+    conversationId: z.int().nullable().default(null),
     cwd: z.string().default('/Users/sam/work'),
     isEnabled: z.boolean().default(true),
     cronDescription: z.string().default(''),
@@ -1393,46 +1505,48 @@ export const zMemoryWritable = z.object({
     isPinned: z.boolean().default(false),
     taskId: z.int().nullable().default(null),
     status: zMemoryStatus.default('active'),
-    author: zAuthor.default('user'),
+    author: z.enum(['user', 'claude']).default('user'),
     isReviewed: z.boolean().default(true)
 });
 
 export const zProjectId = z.int();
+
+export const zTaskId = z.int();
+
+export const zMeetingId = z.int();
+
+export const zMeetingSeriesId = z.int();
+
+export const zAgendaId = z.int();
+
+export const zAgendaItemId = z.int();
+
+export const zConversationId = z.int();
+
+export const zScheduleId = z.int();
+
+export const zRunId = z.int();
 
 /**
  * Encode it, slashes included: `notes%2Fday-1.md`.
  */
 export const zContextPath = z.string();
 
-export const zTaskId = z.int();
-
 export const zPlanStepId = z.int();
 
 export const zQuestionId = z.int();
 
-export const zMeetingId = z.int();
-
-export const zMeetingSeriesId = z.int();
-
 export const zCalendarSyncId = z.int();
-
-export const zAgendaId = z.int();
-
-export const zAgendaItemId = z.int();
 
 export const zActionItemId = z.int();
 
-export const zThreadId = z.int();
+export const zMessageId = z.int();
 
-export const zCommentId = z.int();
+export const zAgentId = z.int();
 
 export const zDocumentId = z.int();
 
-export const zRunId = z.int();
-
 export const zApprovalId = z.int();
-
-export const zScheduleId = z.int();
 
 export const zPromptId = z.int();
 
@@ -1526,9 +1640,6 @@ export const zGetContextFilePath = z.object({
 export const zGetContextFileResponse = zContextFileContent;
 
 export const zListTasksQuery = z.object({
-    projectId: z.int().optional(),
-    parentId: z.int().optional(),
-    scheduleId: z.int().optional(),
     status: zTaskStatus.optional()
 });
 
@@ -1543,6 +1654,42 @@ export const zCreateTaskBody = zTaskCreate;
  * The task
  */
 export const zCreateTaskResponse = zTask;
+
+export const zListProjectTasksPath = z.object({
+    projectId: z.int()
+});
+
+/**
+ * The tasks
+ */
+export const zListProjectTasksResponse = z.array(zTask);
+
+export const zListSubtasksPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The tasks
+ */
+export const zListSubtasksResponse = z.array(zTask);
+
+export const zListConversationTasksPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The tasks
+ */
+export const zListConversationTasksResponse = z.array(zTask);
+
+export const zListScheduleTasksPath = z.object({
+    scheduleId: z.int()
+});
+
+/**
+ * The tasks
+ */
+export const zListScheduleTasksResponse = z.array(zTask);
 
 export const zDeleteTaskPath = z.object({
     taskId: z.int()
@@ -1573,16 +1720,20 @@ export const zUpdateTaskPath = z.object({
  */
 export const zUpdateTaskResponse = zTask;
 
-export const zListTaskLinksQuery = z.object({
-    taskId: z.int().optional()
+export const zListTaskTaskLinksPath = z.object({
+    taskId: z.int()
 });
 
 /**
  * The task links
  */
-export const zListTaskLinksResponse = z.array(zTaskLink);
+export const zListTaskTaskLinksResponse = z.array(zTaskLink);
 
 export const zCreateTaskLinkBody = zTaskLinkCreate;
+
+export const zCreateTaskLinkPath = z.object({
+    taskId: z.int()
+});
 
 /**
  * The task link
@@ -1598,16 +1749,20 @@ export const zDeleteTaskLinkPath = z.object({
  */
 export const zDeleteTaskLinkResponse = z.void();
 
-export const zListPlanStepsQuery = z.object({
-    taskId: z.int().optional()
+export const zListTaskPlanStepsPath = z.object({
+    taskId: z.int()
 });
 
 /**
  * The plan steps, in order
  */
-export const zListPlanStepsResponse = z.array(zPlanStep);
+export const zListTaskPlanStepsResponse = z.array(zPlanStep);
 
 export const zCreatePlanStepBody = zPlanStepCreate;
+
+export const zCreatePlanStepPath = z.object({
+    taskId: z.int()
+});
 
 /**
  * The plan step
@@ -1644,7 +1799,6 @@ export const zUpdatePlanStepPath = z.object({
 export const zUpdatePlanStepResponse = zPlanStep;
 
 export const zListQuestionsQuery = z.object({
-    taskId: z.int().optional(),
     status: zQuestionStatus.optional()
 });
 
@@ -1653,7 +1807,20 @@ export const zListQuestionsQuery = z.object({
  */
 export const zListQuestionsResponse = z.array(zQuestion);
 
+export const zListTaskQuestionsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The questions
+ */
+export const zListTaskQuestionsResponse = z.array(zQuestion);
+
 export const zCreateQuestionBody = zQuestionCreate;
+
+export const zCreateQuestionPath = z.object({
+    taskId: z.int()
+});
 
 /**
  * The question
@@ -1691,9 +1858,7 @@ export const zUpdateQuestionResponse = zQuestion;
 
 export const zListMeetingsQuery = z.object({
     from: z.iso.datetime().optional(),
-    to: z.iso.datetime().optional(),
-    projectId: z.int().optional(),
-    seriesId: z.int().optional()
+    to: z.iso.datetime().optional()
 });
 
 /**
@@ -1707,6 +1872,24 @@ export const zCreateMeetingBody = zMeetingCreate;
  * The meeting
  */
 export const zCreateMeetingResponse = zMeeting;
+
+export const zListMeetingSeriesMeetingsPath = z.object({
+    meetingSeriesId: z.int()
+});
+
+/**
+ * The meetings, earliest first
+ */
+export const zListMeetingSeriesMeetingsResponse = z.array(zMeeting);
+
+export const zListProjectMeetingsPath = z.object({
+    projectId: z.int()
+});
+
+/**
+ * The meetings, earliest first
+ */
+export const zListProjectMeetingsResponse = z.array(zMeeting);
 
 export const zDeleteMeetingPath = z.object({
     meetingId: z.int()
@@ -1794,16 +1977,20 @@ export const zUpdateCalendarSyncPath = z.object({
  */
 export const zUpdateCalendarSyncResponse = zCalendarSync;
 
-export const zListAgendasQuery = z.object({
-    meetingId: z.int().optional()
+export const zListMeetingAgendasPath = z.object({
+    meetingId: z.int()
 });
 
 /**
  * The agendas
  */
-export const zListAgendasResponse = z.array(zAgenda);
+export const zListMeetingAgendasResponse = z.array(zAgenda);
 
 export const zCreateAgendaBody = zAgendaCreate;
+
+export const zCreateAgendaPath = z.object({
+    meetingId: z.int()
+});
 
 /**
  * The agenda
@@ -1839,16 +2026,20 @@ export const zUpdateAgendaPath = z.object({
  */
 export const zUpdateAgendaResponse = zAgenda;
 
-export const zListAgendaItemsQuery = z.object({
-    agendaId: z.int().optional()
+export const zListAgendaAgendaItemsPath = z.object({
+    agendaId: z.int()
 });
 
 /**
  * The agenda items, in order
  */
-export const zListAgendaItemsResponse = z.array(zAgendaItem);
+export const zListAgendaAgendaItemsResponse = z.array(zAgendaItem);
 
 export const zCreateAgendaItemBody = zAgendaItemCreate;
+
+export const zCreateAgendaItemPath = z.object({
+    agendaId: z.int()
+});
 
 /**
  * The agenda item
@@ -1885,10 +2076,6 @@ export const zUpdateAgendaItemPath = z.object({
 export const zUpdateAgendaItemResponse = zAgendaItem;
 
 export const zListActionItemsQuery = z.object({
-    agendaId: z.int().optional(),
-    agendaItemId: z.int().optional(),
-    taskId: z.int().optional(),
-    meetingId: z.int().optional(),
     status: zActionItemStatus.optional()
 });
 
@@ -1897,12 +2084,52 @@ export const zListActionItemsQuery = z.object({
  */
 export const zListActionItemsResponse = z.array(zActionItem);
 
+export const zListAgendaActionItemsPath = z.object({
+    agendaId: z.int()
+});
+
+/**
+ * The action items
+ */
+export const zListAgendaActionItemsResponse = z.array(zActionItem);
+
 export const zCreateActionItemBody = zActionItemCreate;
+
+export const zCreateActionItemPath = z.object({
+    agendaId: z.int()
+});
 
 /**
  * The action item
  */
 export const zCreateActionItemResponse = zActionItem;
+
+export const zListAgendaItemActionItemsPath = z.object({
+    agendaItemId: z.int()
+});
+
+/**
+ * The action items
+ */
+export const zListAgendaItemActionItemsResponse = z.array(zActionItem);
+
+export const zListMeetingActionItemsPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The action items
+ */
+export const zListMeetingActionItemsResponse = z.array(zActionItem);
+
+export const zListTaskActionItemsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The action items
+ */
+export const zListTaskActionItemsResponse = z.array(zActionItem);
 
 export const zDeleteActionItemPath = z.object({
     actionItemId: z.int()
@@ -1933,82 +2160,180 @@ export const zUpdateActionItemPath = z.object({
  */
 export const zUpdateActionItemResponse = zActionItem;
 
-export const zListThreadsQuery = z.object({
-    taskId: z.int().optional(),
-    meetingId: z.int().optional(),
-    documentId: z.int().optional(),
-    agendaItemId: z.int().optional()
+export const zListConversationsQuery = z.object({
+    isArchived: z.boolean().optional()
 });
 
 /**
- * The threads, newest first
+ * The conversations, latest message first
  */
-export const zListThreadsResponse = z.array(zThread);
+export const zListConversationsResponse = z.array(zConversation);
 
-export const zCreateThreadBody = zThreadCreate;
+export const zCreateConversationBody = zConversationCreate;
 
 /**
- * The thread
+ * The conversation
  */
-export const zCreateThreadResponse = zThread;
+export const zCreateConversationResponse = zConversation;
 
-export const zDeleteThreadPath = z.object({
-    threadId: z.int()
+export const zListTaskConversationsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The conversations, latest message first
+ */
+export const zListTaskConversationsResponse = z.array(zConversation);
+
+export const zCreateTaskConversationBody = zConversationCreate;
+
+export const zCreateTaskConversationPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The conversation
+ */
+export const zCreateTaskConversationResponse = zConversation;
+
+export const zListMeetingConversationsPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The conversations, latest message first
+ */
+export const zListMeetingConversationsResponse = z.array(zConversation);
+
+export const zCreateMeetingConversationBody = zConversationCreate;
+
+export const zCreateMeetingConversationPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The conversation
+ */
+export const zCreateMeetingConversationResponse = zConversation;
+
+export const zListProjectConversationsPath = z.object({
+    projectId: z.int()
+});
+
+/**
+ * The conversations, latest message first
+ */
+export const zListProjectConversationsResponse = z.array(zConversation);
+
+export const zDeleteConversationPath = z.object({
+    conversationId: z.int()
 });
 
 /**
  * Deleted
  */
-export const zDeleteThreadResponse = z.void();
+export const zDeleteConversationResponse = z.void();
 
-export const zGetThreadPath = z.object({
-    threadId: z.int()
+export const zGetConversationPath = z.object({
+    conversationId: z.int()
 });
 
 /**
- * The thread
+ * The conversation
  */
-export const zGetThreadResponse = zThread;
+export const zGetConversationResponse = zConversation;
 
-export const zListCommentsQuery = z.object({
-    threadId: z.int().optional(),
-    taskId: z.int().optional(),
-    meetingId: z.int().optional()
+export const zUpdateConversationBody = zConversationUpdate;
+
+export const zUpdateConversationPath = z.object({
+    conversationId: z.int()
 });
 
 /**
- * The comments, oldest first
+ * The conversation
  */
-export const zListCommentsResponse = z.array(zComment);
+export const zUpdateConversationResponse = zConversation;
 
-export const zCreateCommentBody = zCommentCreate;
+export const zListConversationMessagesPath = z.object({
+    conversationId: z.int()
+});
 
 /**
- * The comment
+ * The messages, oldest first
  */
-export const zCreateCommentResponse = zComment;
+export const zListConversationMessagesResponse = z.array(zMessage);
 
-export const zDeleteCommentPath = z.object({
-    commentId: z.int()
+export const zCreateMessageBody = zMessageCreate;
+
+export const zCreateMessagePath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The message
+ */
+export const zCreateMessageResponse = zMessage;
+
+export const zDeleteMessagePath = z.object({
+    messageId: z.int()
 });
 
 /**
  * Deleted
  */
-export const zDeleteCommentResponse = z.void();
+export const zDeleteMessageResponse = z.void();
 
-export const zGetCommentPath = z.object({
-    commentId: z.int()
+export const zGetMessagePath = z.object({
+    messageId: z.int()
 });
 
 /**
- * The comment
+ * The message
  */
-export const zGetCommentResponse = zComment;
+export const zGetMessageResponse = zMessage;
+
+/**
+ * The agents
+ */
+export const zListAgentsResponse = z.array(zAgent);
+
+export const zCreateAgentBody = zAgentCreate;
+
+/**
+ * The agent
+ */
+export const zCreateAgentResponse = zAgent;
+
+export const zDeleteAgentPath = z.object({
+    agentId: z.int()
+});
+
+/**
+ * Deleted
+ */
+export const zDeleteAgentResponse = z.void();
+
+export const zGetAgentPath = z.object({
+    agentId: z.int()
+});
+
+/**
+ * The agent
+ */
+export const zGetAgentResponse = zAgent;
+
+export const zUpdateAgentBody = zAgentUpdate;
+
+export const zUpdateAgentPath = z.object({
+    agentId: z.int()
+});
+
+/**
+ * The agent
+ */
+export const zUpdateAgentResponse = zAgent;
 
 export const zListDocumentsQuery = z.object({
-    taskId: z.int().optional(),
-    meetingId: z.int().optional(),
     kind: zDocumentKind.optional()
 });
 
@@ -2017,12 +2342,65 @@ export const zListDocumentsQuery = z.object({
  */
 export const zListDocumentsResponse = z.array(zDocument);
 
-export const zCreateDocumentBody = zDocumentCreate;
+export const zListTaskDocumentsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The documents, newest first
+ */
+export const zListTaskDocumentsResponse = z.array(zDocument);
+
+export const zCreateTaskDocumentBody = zDocumentCreate;
+
+export const zCreateTaskDocumentPath = z.object({
+    taskId: z.int()
+});
 
 /**
  * The document
  */
-export const zCreateDocumentResponse = zDocument;
+export const zCreateTaskDocumentResponse = zDocument;
+
+export const zListMeetingDocumentsPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The documents, newest first
+ */
+export const zListMeetingDocumentsResponse = z.array(zDocument);
+
+export const zCreateMeetingDocumentBody = zDocumentCreate;
+
+export const zCreateMeetingDocumentPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The document
+ */
+export const zCreateMeetingDocumentResponse = zDocument;
+
+export const zListConversationDocumentsPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The documents, newest first
+ */
+export const zListConversationDocumentsResponse = z.array(zDocument);
+
+export const zCreateConversationDocumentBody = zDocumentCreate;
+
+export const zCreateConversationDocumentPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The document
+ */
+export const zCreateConversationDocumentResponse = zDocument;
 
 export const zDeleteDocumentPath = z.object({
     documentId: z.int()
@@ -2062,20 +2440,34 @@ export const zGetDocumentContentPath = z.object({
  */
 export const zGetDocumentContentResponse = z.string();
 
-export const zListWebLinksQuery = z.object({
-    taskId: z.int().optional(),
-    meetingId: z.int().optional()
+export const zListTaskWebLinksPath = z.object({
+    taskId: z.int()
 });
 
 /**
  * The links, newest first
  */
-export const zListWebLinksResponse = z.array(zWebLink);
+export const zListTaskWebLinksResponse = z.array(zWebLink);
+
+export const zListMeetingWebLinksPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The links, newest first
+ */
+export const zListMeetingWebLinksResponse = z.array(zWebLink);
+
+export const zListConversationWebLinksPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The links, newest first
+ */
+export const zListConversationWebLinksResponse = z.array(zWebLink);
 
 export const zListRunsQuery = z.object({
-    taskId: z.int().optional(),
-    meetingId: z.int().optional(),
-    scheduleId: z.int().optional(),
     status: zRunStatus.optional()
 });
 
@@ -2084,12 +2476,83 @@ export const zListRunsQuery = z.object({
  */
 export const zListRunsResponse = z.array(zRun);
 
-export const zCreateRunBody = zRunCreate;
+export const zListTaskRunsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The runs, newest first
+ */
+export const zListTaskRunsResponse = z.array(zRun);
+
+export const zCreateTaskRunBody = zTaskRunCreate;
+
+export const zCreateTaskRunPath = z.object({
+    taskId: z.int()
+});
 
 /**
  * The run
  */
-export const zCreateRunResponse = zRun;
+export const zCreateTaskRunResponse = zRun;
+
+export const zListMeetingRunsPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The runs, newest first
+ */
+export const zListMeetingRunsResponse = z.array(zRun);
+
+export const zCreateMeetingRunBody = zMeetingRunCreate;
+
+export const zCreateMeetingRunPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The run
+ */
+export const zCreateMeetingRunResponse = zRun;
+
+export const zListConversationRunsPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The runs, newest first
+ */
+export const zListConversationRunsResponse = z.array(zRun);
+
+export const zCreateConversationRunBody = zConversationRunCreate;
+
+export const zCreateConversationRunPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The run
+ */
+export const zCreateConversationRunResponse = zRun;
+
+export const zListScheduleRunsPath = z.object({
+    scheduleId: z.int()
+});
+
+/**
+ * The runs, newest first
+ */
+export const zListScheduleRunsResponse = z.array(zRun);
+
+export const zCreateScheduleRunPath = z.object({
+    scheduleId: z.int()
+});
+
+/**
+ * The run
+ */
+export const zCreateScheduleRunResponse = zRun;
 
 export const zGetRunPath = z.object({
     runId: z.int()
@@ -2121,8 +2584,6 @@ export const zGetRunLogPath = z.object({
 export const zGetRunLogResponse = zRunLog;
 
 export const zListApprovalsQuery = z.object({
-    taskId: z.int().optional(),
-    meetingId: z.int().optional(),
     status: zApprovalStatus.optional()
 });
 
@@ -2130,6 +2591,42 @@ export const zListApprovalsQuery = z.object({
  * The approvals
  */
 export const zListApprovalsResponse = z.array(zApproval);
+
+export const zListTaskApprovalsPath = z.object({
+    taskId: z.int()
+});
+
+/**
+ * The approvals
+ */
+export const zListTaskApprovalsResponse = z.array(zApproval);
+
+export const zListMeetingApprovalsPath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The approvals
+ */
+export const zListMeetingApprovalsResponse = z.array(zApproval);
+
+export const zListConversationApprovalsPath = z.object({
+    conversationId: z.int()
+});
+
+/**
+ * The approvals
+ */
+export const zListConversationApprovalsResponse = z.array(zApproval);
+
+export const zListRunApprovalsPath = z.object({
+    runId: z.int()
+});
+
+/**
+ * The approvals
+ */
+export const zListRunApprovalsResponse = z.array(zApproval);
 
 export const zGetApprovalPath = z.object({
     approvalId: z.int()
@@ -2250,8 +2747,7 @@ export const zUpdatePromptPath = z.object({
 export const zUpdatePromptResponse = zPrompt;
 
 export const zListMemoriesQuery = z.object({
-    search: z.string().optional(),
-    projectId: z.int().optional()
+    search: z.string().optional()
 });
 
 /**
@@ -2265,6 +2761,15 @@ export const zCreateMemoryBody = zMemoryCreate;
  * The memory
  */
 export const zCreateMemoryResponse = zMemory;
+
+export const zListProjectMemoriesPath = z.object({
+    projectId: z.int()
+});
+
+/**
+ * The memories
+ */
+export const zListProjectMemoriesResponse = z.array(zMemory);
 
 export const zDeleteMemoryPath = z.object({
     memoryId: z.int()

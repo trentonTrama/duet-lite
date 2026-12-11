@@ -3,7 +3,7 @@ description: |-
   Answer or dismiss a question
 
   Claude gets the answers when it next runs. To have it carry on now, start a `plan` run. Only the user can answer.
-url: "{{baseUrl}}/api/plan/:questionId"
+url: "{{baseUrl}}/api/questions/:questionId"
 method: PATCH
 headers:
   Content-Type: application/json
@@ -29,4 +29,4 @@ scripts:
         pm.response.to.have.jsonSchema({"$ref":"#/definitions/Question","definitions":{"Question":{"type":"object","required":["id","taskId","text","options","status","answer","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"status":{"$ref":"#/definitions/QuestionStatus"},"answer":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"QuestionStatus":{"type":"string","enum":["open","answered","dismissed"]}}});
       });
 examples: ./.resources/updateQuestion.resources/examples
-order: 8000
+order: 9000

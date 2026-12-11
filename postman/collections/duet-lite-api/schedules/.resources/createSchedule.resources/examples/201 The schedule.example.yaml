@@ -23,7 +23,7 @@ response:
     content: |-
       {
         "id": 6,
-        "taskId": null,
+        "conversationId": null,
         "title": "Friday review",
         "cron": "0 16 * * 5",
         "cronDescription": "Every Friday at 4:00 PM",
