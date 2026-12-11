@@ -9,7 +9,9 @@ A local task tracker where each TODO is a Claude Code CLI session. **It is being
 2. [Backend](https://github.com/trentonTrama/duet-lite/issues/13) (`ws:backend`). Fastify, Prisma, SQLite. Split into
    workstreams, its sub-issues [#34](https://github.com/trentonTrama/duet-lite/issues/34) to
    [#40](https://github.com/trentonTrama/duet-lite/issues/40). Work from those; #34 goes first.
-3. [Frontend](https://github.com/trentonTrama/duet-lite/issues/14) (`ws:frontend`). React, wrapped in Electron.
+3. [Frontend](https://github.com/trentonTrama/duet-lite/issues/14) (`ws:frontend`). React, wrapped in Electron. Split into
+   workstreams, its sub-issues [#42](https://github.com/trentonTrama/duet-lite/issues/42) to
+   [#49](https://github.com/trentonTrama/duet-lite/issues/49). Work from those; #42 goes first.
 
 The **old app** still runs from the repo root and is what the user uses every day. [README.md](README.md) describes it,
 and doubles as the feature list for the new one.
