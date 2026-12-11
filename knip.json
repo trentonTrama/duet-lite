@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "server.js",
+        "electron/*.{js,cjs}",
+        "hooks/*.js",
+        "test/**/*.{js,mjs}",
+        ".claude/skills/**/*.mjs"
+      ],
+      "project": ["*.js"]
+    },
+    "apps/*": {},
+    "packages/*": {}
+  }
+}

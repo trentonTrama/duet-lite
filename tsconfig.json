@@ -13,5 +13,5 @@
     "skipLibCheck": true
   },
   "include": ["**/*.js", "**/*.cjs", "**/*.mjs", ".claude/skills/**/*.mjs"],
-  "exclude": ["node_modules", "dist", "data", "public"]
+  "exclude": ["node_modules", "dist", "data", "public", "apps", "packages", "postman", "*.config.js", ".dependency-cruiser.cjs"]
 }
