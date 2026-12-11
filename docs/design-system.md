@@ -67,6 +67,9 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
   pair there.
 - `text-faint` (`ink-400`) is 3:1, so it's for disabled text and decoration only. Placeholders and hints use
   `text-muted`.
+- The edge of a field has to be seen too, 3:1 (WCAG 1.4.11), and `border-default` (1.5:1) and `border-strong` (2.2:1)
+  aren't enough. A field's border is `ink-400`, 3:1 on `paper-0` and `paper-1`, so it's darker than the source design
+  system's.
 
 | Text | On |
 |---|---|
@@ -107,9 +110,11 @@ variants follow the design system's own:
 | Button | `primary` (vermilion, one per view), `secondary` (paper and border), `ghost`, `danger`, `link`. Sizes 32, 40, 48px |
 | IconButton | `ghost`, `outline`, `solid`. Always has a label |
 | Badge | Tones `neutral`, `success`, `warning`, `danger`, `info`, with an optional dot. Uppercase mono |
-| Tag | Pill chip for filters, conversation tags and answer options. `selected` uses the accent wash |
+| Tag, ToggleTag | Pill chip. `Tag` is only shown, such as a conversation's tags; `ToggleTag` turns on and off, such as a filter, and `selected` uses the accent wash |
 | Card | `default` (hairline and shadow), `sunk` (inset well), `outlined`, `flat` |
-| Input, Textarea, Select, Checkbox, Radio, Switch | Letterpress inset, mono hint and error text |
+| Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. `required` adds a vermilion star |
+| Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
+| Checkbox, Radio, Switch | Letterpress inset, mono description |
 | Dialog, Toast, Tooltip, Tabs | Dialog over an ink scrim; Tabs `underline` or `pills` |
 
 ## Patterns from the mockups

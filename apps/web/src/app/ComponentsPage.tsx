@@ -1,16 +1,9 @@
 import { runStatusLook } from '@duet-lite/design-system';
 import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Badge, Button, Card, IconButton, Tag, ToggleTag } from '../components/ui/index.ts';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="font-mono text-2xs font-normal tracking-caps text-muted uppercase">{title}</h2>
-      <div className="mt-3 flex flex-wrap items-center gap-3">{children}</div>
-    </section>
-  );
-}
+import { GallerySection as Section } from './GallerySection.tsx';
+import { InputsGallery } from './InputsGallery.tsx';
 
 // Every shared component in each of its variants, to check the look in one place. Until the
 // layout lands it's reached at `#/ui`.
@@ -88,6 +81,7 @@ export function ComponentsPage() {
           </Card>
         ))}
       </Section>
+      <InputsGallery />
     </main>
   );
 }
