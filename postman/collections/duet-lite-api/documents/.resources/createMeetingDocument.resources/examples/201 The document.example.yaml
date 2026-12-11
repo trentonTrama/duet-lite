@@ -1,0 +1,42 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId/documents"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: meetingId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "kind": "transcript",
+        "name": "notes.md",
+        "content": "# Notes\n"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 8,
+        "taskId": null,
+        "meetingId": 1,
+        "conversationId": null,
+        "kind": "transcript",
+        "name": "notes.md",
+        "mediaType": "text/markdown",
+        "size": 8,
+        "isText": true,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

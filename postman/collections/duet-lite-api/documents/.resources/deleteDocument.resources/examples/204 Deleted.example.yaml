@@ -1,0 +1,19 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/documents/:documentId"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: documentId
+      value: "2"
+      disabled: false
+      description: ""
+response:
+  statusCode: 204
+  statusText: No Content
+  headers: {}
+  body:
+    type: text
+    content: ""
+order: 1000

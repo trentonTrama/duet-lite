@@ -1,0 +1,42 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Plan the spring event",
+        "agentIds": [
+          1,
+          2
+        ],
+        "tags": [
+          {
+            "resource": "project",
+            "resourceId": 3,
+            "section": null,
+            "quote": null
+          }
+        ],
+        "body": "What should we do first?"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the task a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

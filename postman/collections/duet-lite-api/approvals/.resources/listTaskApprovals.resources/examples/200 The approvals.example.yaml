@@ -1,0 +1,59 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/approvals"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "18"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "runId": 95,
+          "taskId": 18,
+          "meetingId": null,
+          "conversationId": null,
+          "sentByRunId": null,
+          "tool": "mcp__slack__send_message",
+          "input": {
+            "channel": "#team-offsite",
+            "text": "Here are the three venues we liked."
+          },
+          "reason": "sends a message",
+          "status": "pending",
+          "note": null,
+          "createdAt": "2026-12-10T14:00:00Z",
+          "decidedAt": null,
+          "sentAt": null
+        },
+        {
+          "id": 2,
+          "runId": 95,
+          "taskId": 18,
+          "meetingId": null,
+          "conversationId": null,
+          "sentByRunId": 97,
+          "tool": "mcp__slack__send_message",
+          "input": {
+            "channel": "#team-offsite",
+            "text": "Venue vote closes Friday."
+          },
+          "reason": "sends a message",
+          "status": "failed",
+          "note": null,
+          "createdAt": "2026-12-10T14:00:00Z",
+          "decidedAt": "2026-12-10T14:54:00Z",
+          "sentAt": null
+        }
+      ]
+order: 1000

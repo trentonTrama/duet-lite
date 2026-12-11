@@ -1,0 +1,29 @@
+$kind: http-request
+description: Add an agenda item to an agenda
+url: "{{baseUrl}}/api/agendas/:agendaId/agenda-items"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: agendaId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "title": "Budget",
+      "minutes": 10
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/AgendaItem","definitions":{"AgendaItem":{"type":"object","required":["id","agendaId","title","notes","minutes","position","isDone","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"minutes":{"type":["integer","null"]},"position":{"type":"integer"},"isDone":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/createAgendaItem.resources/examples
+order: 6000

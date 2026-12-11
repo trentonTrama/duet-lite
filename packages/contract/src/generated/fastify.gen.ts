@@ -2,7 +2,7 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { AnswerQuestionData, AnswerQuestionErrors, AnswerQuestionResponses, ApproveCallData, ApproveCallErrors, ApproveCallResponses, AskAboutMeetingData, AskAboutMeetingErrors, AskAboutMeetingResponses, CheckToolCallData, CheckToolCallErrors, CheckToolCallResponses, CreateActionData, CreateActionErrors, CreateActionResponses, CreateCommentData, CreateCommentErrors, CreateCommentResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateMemoryData, CreateMemoryErrors, CreateMemoryResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateTaskData, CreateTaskErrors, CreateTaskResponses, DeleteActionData, DeleteActionErrors, DeleteActionResponses, DeleteArtifactData, DeleteArtifactErrors, DeleteArtifactResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskResponses, DraftAgendaData, DraftAgendaErrors, DraftAgendaResponses, GetAboutMeResponses, GetAppInfoResponses, GetHealthResponses, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeetingSyncResponses, GetMemoryData, GetMemoryErrors, GetMemoryResponses, GetMemorySettingsResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetRunData, GetRunErrors, GetRunLogData, GetRunLogErrors, GetRunLogResponses, GetRunResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, GetTaskData, GetTaskErrors, GetTaskResponses, LinkTasksData, LinkTasksErrors, LinkTasksResponses, ListActionsResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListArtifactsData, ListArtifactsErrors, ListArtifactsResponses, ListLinksData, ListLinksErrors, ListLinksResponses, ListMeetingsData, ListMeetingsResponses, ListMemoriesData, ListMemoriesResponses, ListOpenQuestionsData, ListOpenQuestionsResponses, ListProjectsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSchedulesResponses, ListTasksResponses, OpenMeetingConversationData, OpenMeetingConversationErrors, OpenMeetingConversationResponses, PrepareMeetingData, PrepareMeetingErrors, PrepareMeetingResponses, PreviewCronData, PreviewCronResponses, PreviewMemoryData, PreviewMemoryResponses, ReadArtifactData, ReadArtifactErrors, ReadArtifactResponses, ReadContextFileData, ReadContextFileErrors, ReadContextFileResponses, RejectCallData, RejectCallErrors, RejectCallResponses, RetryCallData, RetryCallErrors, RetryCallResponses, RunActionData, RunActionErrors, RunActionResponses, RunScheduleData, RunScheduleErrors, RunScheduleResponses, SaveAboutMeData, SaveAboutMeErrors, SaveAboutMeResponses, SaveArtifactData, SaveArtifactErrors, SaveArtifactResponses, SetMeetingProjectData, SetMeetingProjectErrors, SetMeetingProjectResponses, SetTaskReadData, SetTaskReadErrors, SetTaskReadResponses, StartMeetingSyncData, StartMeetingSyncErrors, StartMeetingSyncResponses, StartRunData, StartRunErrors, StartRunResponses, StopMeetingSyncErrors, StopMeetingSyncResponses, StopRunsData, StopRunsErrors, StopRunsResponses, StreamEventsResponses, SummarizeMeetingData, SummarizeMeetingErrors, SummarizeMeetingResponses, UnlinkTasksData, UnlinkTasksErrors, UnlinkTasksResponses, UpdateActionData, UpdateActionErrors, UpdateActionResponses, UpdateMemoryData, UpdateMemoryErrors, UpdateMemoryResponses, UpdateMemorySettingsData, UpdateMemorySettingsErrors, UpdateMemorySettingsResponses, UpdatePlanStepData, UpdatePlanStepErrors, UpdatePlanStepResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses, WrapUpTaskData, WrapUpTaskErrors, WrapUpTaskResponses } from './types.gen.ts';
+import type { CheckToolCallData, CheckToolCallErrors, CheckToolCallResponses, CreateActionItemData, CreateActionItemErrors, CreateActionItemResponses, CreateAgendaData, CreateAgendaErrors, CreateAgendaItemData, CreateAgendaItemErrors, CreateAgendaItemResponses, CreateAgendaResponses, CreateAgentData, CreateAgentErrors, CreateAgentResponses, CreateCalendarSyncData, CreateCalendarSyncErrors, CreateCalendarSyncResponses, CreateConversationData, CreateConversationDocumentData, CreateConversationDocumentErrors, CreateConversationDocumentResponses, CreateConversationErrors, CreateConversationResponses, CreateConversationRunData, CreateConversationRunErrors, CreateConversationRunResponses, CreateMeetingConversationData, CreateMeetingConversationErrors, CreateMeetingConversationResponses, CreateMeetingData, CreateMeetingDocumentData, CreateMeetingDocumentErrors, CreateMeetingDocumentResponses, CreateMeetingErrors, CreateMeetingResponses, CreateMeetingRunData, CreateMeetingRunErrors, CreateMeetingRunResponses, CreateMemoryData, CreateMemoryErrors, CreateMemoryResponses, CreateMessageData, CreateMessageErrors, CreateMessageResponses, CreatePlanStepData, CreatePlanStepErrors, CreatePlanStepResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePromptData, CreatePromptErrors, CreatePromptResponses, CreateQuestionData, CreateQuestionErrors, CreateQuestionResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateScheduleRunData, CreateScheduleRunErrors, CreateScheduleRunResponses, CreateTaskConversationData, CreateTaskConversationErrors, CreateTaskConversationResponses, CreateTaskData, CreateTaskDocumentData, CreateTaskDocumentErrors, CreateTaskDocumentResponses, CreateTaskErrors, CreateTaskLinkData, CreateTaskLinkErrors, CreateTaskLinkResponses, CreateTaskResponses, CreateTaskRunData, CreateTaskRunErrors, CreateTaskRunResponses, DeleteActionItemData, DeleteActionItemErrors, DeleteActionItemResponses, DeleteAgendaData, DeleteAgendaErrors, DeleteAgendaItemData, DeleteAgendaItemErrors, DeleteAgendaItemResponses, DeleteAgendaResponses, DeleteAgentData, DeleteAgentErrors, DeleteAgentResponses, DeleteConversationData, DeleteConversationErrors, DeleteConversationResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DeleteMessageData, DeleteMessageErrors, DeleteMessageResponses, DeletePlanStepData, DeletePlanStepErrors, DeletePlanStepResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeletePromptData, DeletePromptErrors, DeletePromptResponses, DeleteQuestionData, DeleteQuestionErrors, DeleteQuestionResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskLinkData, DeleteTaskLinkErrors, DeleteTaskLinkResponses, DeleteTaskResponses, GetActionItemData, GetActionItemErrors, GetActionItemResponses, GetAgendaData, GetAgendaErrors, GetAgendaItemData, GetAgendaItemErrors, GetAgendaItemResponses, GetAgendaResponses, GetAgentData, GetAgentErrors, GetAgentResponses, GetAppInfoResponses, GetApprovalData, GetApprovalErrors, GetApprovalResponses, GetCalendarSyncData, GetCalendarSyncErrors, GetCalendarSyncResponses, GetContextFileData, GetContextFileErrors, GetContextFileResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetCronPreviewData, GetCronPreviewResponses, GetDocumentContentData, GetDocumentContentErrors, GetDocumentContentResponses, GetDocumentData, GetDocumentErrors, GetDocumentResponses, GetHealthResponses, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeetingSeriesData, GetMeetingSeriesErrors, GetMeetingSeriesResponses, GetMemoryData, GetMemoryErrors, GetMemoryPreviewData, GetMemoryPreviewResponses, GetMemoryResponses, GetMessageData, GetMessageErrors, GetMessageResponses, GetPlanStepData, GetPlanStepErrors, GetPlanStepResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetPromptData, GetPromptErrors, GetPromptResponses, GetQuestionData, GetQuestionErrors, GetQuestionResponses, GetRunData, GetRunErrors, GetRunLogData, GetRunLogErrors, GetRunLogResponses, GetRunResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, GetSettingsResponses, GetTaskData, GetTaskErrors, GetTaskResponses, ListActionItemsData, ListActionItemsResponses, ListAgendaActionItemsData, ListAgendaActionItemsErrors, ListAgendaActionItemsResponses, ListAgendaAgendaItemsData, ListAgendaAgendaItemsErrors, ListAgendaAgendaItemsResponses, ListAgendaItemActionItemsData, ListAgendaItemActionItemsErrors, ListAgendaItemActionItemsResponses, ListAgentsResponses, ListApprovalsData, ListApprovalsResponses, ListCalendarSyncsResponses, ListContextFilesData, ListContextFilesErrors, ListContextFilesResponses, ListConversationApprovalsData, ListConversationApprovalsErrors, ListConversationApprovalsResponses, ListConversationDocumentsData, ListConversationDocumentsErrors, ListConversationDocumentsResponses, ListConversationMessagesData, ListConversationMessagesErrors, ListConversationMessagesResponses, ListConversationRunsData, ListConversationRunsErrors, ListConversationRunsResponses, ListConversationsData, ListConversationsResponses, ListConversationTasksData, ListConversationTasksErrors, ListConversationTasksResponses, ListConversationWebLinksData, ListConversationWebLinksErrors, ListConversationWebLinksResponses, ListDocumentsData, ListDocumentsResponses, ListMeetingActionItemsData, ListMeetingActionItemsErrors, ListMeetingActionItemsResponses, ListMeetingAgendasData, ListMeetingAgendasErrors, ListMeetingAgendasResponses, ListMeetingApprovalsData, ListMeetingApprovalsErrors, ListMeetingApprovalsResponses, ListMeetingConversationsData, ListMeetingConversationsErrors, ListMeetingConversationsResponses, ListMeetingDocumentsData, ListMeetingDocumentsErrors, ListMeetingDocumentsResponses, ListMeetingRunsData, ListMeetingRunsErrors, ListMeetingRunsResponses, ListMeetingsData, ListMeetingSeriesMeetingsData, ListMeetingSeriesMeetingsErrors, ListMeetingSeriesMeetingsResponses, ListMeetingSeriesResponses, ListMeetingsResponses, ListMeetingWebLinksData, ListMeetingWebLinksErrors, ListMeetingWebLinksResponses, ListMemoriesData, ListMemoriesResponses, ListProjectConversationsData, ListProjectConversationsErrors, ListProjectConversationsResponses, ListProjectMeetingsData, ListProjectMeetingsErrors, ListProjectMeetingsResponses, ListProjectMemoriesData, ListProjectMemoriesErrors, ListProjectMemoriesResponses, ListProjectsResponses, ListProjectTasksData, ListProjectTasksErrors, ListProjectTasksResponses, ListPromptsResponses, ListQuestionsData, ListQuestionsResponses, ListRunApprovalsData, ListRunApprovalsErrors, ListRunApprovalsResponses, ListRunsData, ListRunsResponses, ListScheduleRunsData, ListScheduleRunsErrors, ListScheduleRunsResponses, ListSchedulesResponses, ListScheduleTasksData, ListScheduleTasksErrors, ListScheduleTasksResponses, ListSubtasksData, ListSubtasksErrors, ListSubtasksResponses, ListTaskActionItemsData, ListTaskActionItemsErrors, ListTaskActionItemsResponses, ListTaskApprovalsData, ListTaskApprovalsErrors, ListTaskApprovalsResponses, ListTaskConversationsData, ListTaskConversationsErrors, ListTaskConversationsResponses, ListTaskDocumentsData, ListTaskDocumentsErrors, ListTaskDocumentsResponses, ListTaskPlanStepsData, ListTaskPlanStepsErrors, ListTaskPlanStepsResponses, ListTaskQuestionsData, ListTaskQuestionsErrors, ListTaskQuestionsResponses, ListTaskRunsData, ListTaskRunsErrors, ListTaskRunsResponses, ListTasksData, ListTasksResponses, ListTaskTaskLinksData, ListTaskTaskLinksErrors, ListTaskTaskLinksResponses, ListTaskWebLinksData, ListTaskWebLinksErrors, ListTaskWebLinksResponses, StreamEventsResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateAgendaData, UpdateAgendaErrors, UpdateAgendaItemData, UpdateAgendaItemErrors, UpdateAgendaItemResponses, UpdateAgendaResponses, UpdateAgentData, UpdateAgentErrors, UpdateAgentResponses, UpdateApprovalData, UpdateApprovalErrors, UpdateApprovalResponses, UpdateCalendarSyncData, UpdateCalendarSyncErrors, UpdateCalendarSyncResponses, UpdateConversationData, UpdateConversationErrors, UpdateConversationResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses, UpdateMeetingSeriesData, UpdateMeetingSeriesErrors, UpdateMeetingSeriesResponses, UpdateMemoryData, UpdateMemoryErrors, UpdateMemoryResponses, UpdatePlanStepData, UpdatePlanStepErrors, UpdatePlanStepResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdatePromptData, UpdatePromptErrors, UpdatePromptResponses, UpdateQuestionData, UpdateQuestionErrors, UpdateQuestionResponses, UpdateRunData, UpdateRunErrors, UpdateRunResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
     getHealth: RouteHandler<{
@@ -11,129 +11,15 @@ export type RouteHandlers = {
     getAppInfo: RouteHandler<{
         Reply: GetAppInfoResponses;
     }>;
+    getSettings: RouteHandler<{
+        Reply: GetSettingsResponses;
+    }>;
+    updateSettings: RouteHandler<{
+        Body: UpdateSettingsData['body'];
+        Reply: UpdateSettingsErrors & UpdateSettingsResponses;
+    }>;
     streamEvents: RouteHandler<{
         Reply: StreamEventsResponses;
-    }>;
-    listTasks: RouteHandler<{
-        Reply: ListTasksResponses;
-    }>;
-    createTask: RouteHandler<{
-        Body: CreateTaskData['body'];
-        Reply: CreateTaskErrors & CreateTaskResponses;
-    }>;
-    deleteTask: RouteHandler<{
-        Params: DeleteTaskData['path'];
-        Reply: DeleteTaskErrors & DeleteTaskResponses;
-    }>;
-    getTask: RouteHandler<{
-        Params: GetTaskData['path'];
-        Reply: GetTaskErrors & GetTaskResponses;
-    }>;
-    updateTask: RouteHandler<{
-        Body: UpdateTaskData['body'];
-        Params: UpdateTaskData['path'];
-        Reply: UpdateTaskErrors & UpdateTaskResponses;
-    }>;
-    setTaskRead: RouteHandler<{
-        Body: SetTaskReadData['body'];
-        Params: SetTaskReadData['path'];
-        Reply: SetTaskReadErrors & SetTaskReadResponses;
-    }>;
-    unlinkTasks: RouteHandler<{
-        Params: UnlinkTasksData['path'];
-        Reply: UnlinkTasksErrors & UnlinkTasksResponses;
-    }>;
-    linkTasks: RouteHandler<{
-        Params: LinkTasksData['path'];
-        Reply: LinkTasksErrors & LinkTasksResponses;
-    }>;
-    createComment: RouteHandler<{
-        Body: CreateCommentData['body'];
-        Params: CreateCommentData['path'];
-        Reply: CreateCommentErrors & CreateCommentResponses;
-    }>;
-    updatePlanStep: RouteHandler<{
-        Body: UpdatePlanStepData['body'];
-        Params: UpdatePlanStepData['path'];
-        Reply: UpdatePlanStepErrors & UpdatePlanStepResponses;
-    }>;
-    answerQuestion: RouteHandler<{
-        Body: AnswerQuestionData['body'];
-        Params: AnswerQuestionData['path'];
-        Reply: AnswerQuestionErrors & AnswerQuestionResponses;
-    }>;
-    listOpenQuestions: RouteHandler<{
-        Querystring?: ListOpenQuestionsData['query'];
-        Reply: ListOpenQuestionsResponses;
-    }>;
-    listRuns: RouteHandler<{
-        Params: ListRunsData['path'];
-        Reply: ListRunsErrors & ListRunsResponses;
-    }>;
-    startRun: RouteHandler<{
-        Body: StartRunData['body'];
-        Params: StartRunData['path'];
-        Reply: StartRunErrors & StartRunResponses;
-    }>;
-    stopRuns: RouteHandler<{
-        Params: StopRunsData['path'];
-        Reply: StopRunsErrors & StopRunsResponses;
-    }>;
-    getRun: RouteHandler<{
-        Params: GetRunData['path'];
-        Reply: GetRunErrors & GetRunResponses;
-    }>;
-    getRunLog: RouteHandler<{
-        Params: GetRunLogData['path'];
-        Reply: GetRunLogErrors & GetRunLogResponses;
-    }>;
-    wrapUpTask: RouteHandler<{
-        Body: WrapUpTaskData['body'];
-        Params: WrapUpTaskData['path'];
-        Reply: WrapUpTaskErrors & WrapUpTaskResponses;
-    }>;
-    listArtifacts: RouteHandler<{
-        Params: ListArtifactsData['path'];
-        Reply: ListArtifactsErrors & ListArtifactsResponses;
-    }>;
-    deleteArtifact: RouteHandler<{
-        Params: DeleteArtifactData['path'];
-        Reply: DeleteArtifactErrors & DeleteArtifactResponses;
-    }>;
-    readArtifact: RouteHandler<{
-        Params: ReadArtifactData['path'];
-        Reply: ReadArtifactErrors & ReadArtifactResponses;
-    }>;
-    saveArtifact: RouteHandler<{
-        Body: SaveArtifactData['body'];
-        Params: SaveArtifactData['path'];
-        Reply: SaveArtifactErrors & SaveArtifactResponses;
-    }>;
-    listLinks: RouteHandler<{
-        Params: ListLinksData['path'];
-        Reply: ListLinksErrors & ListLinksResponses;
-    }>;
-    listApprovals: RouteHandler<{
-        Params: ListApprovalsData['path'];
-        Reply: ListApprovalsErrors & ListApprovalsResponses;
-    }>;
-    approveCall: RouteHandler<{
-        Params: ApproveCallData['path'];
-        Reply: ApproveCallErrors & ApproveCallResponses;
-    }>;
-    rejectCall: RouteHandler<{
-        Body: RejectCallData['body'];
-        Params: RejectCallData['path'];
-        Reply: RejectCallErrors & RejectCallResponses;
-    }>;
-    retryCall: RouteHandler<{
-        Params: RetryCallData['path'];
-        Reply: RetryCallErrors & RetryCallResponses;
-    }>;
-    checkToolCall: RouteHandler<{
-        Body: CheckToolCallData['body'];
-        Params: CheckToolCallData['path'];
-        Reply: CheckToolCallErrors & CheckToolCallResponses;
     }>;
     listProjects: RouteHandler<{
         Reply: ListProjectsResponses;
@@ -155,10 +41,111 @@ export type RouteHandlers = {
         Params: UpdateProjectData['path'];
         Reply: UpdateProjectErrors & UpdateProjectResponses;
     }>;
-    readContextFile: RouteHandler<{
-        Params: ReadContextFileData['path'];
-        Querystring: ReadContextFileData['query'];
-        Reply: ReadContextFileErrors & ReadContextFileResponses;
+    listContextFiles: RouteHandler<{
+        Params: ListContextFilesData['path'];
+        Reply: ListContextFilesErrors & ListContextFilesResponses;
+    }>;
+    getContextFile: RouteHandler<{
+        Params: GetContextFileData['path'];
+        Reply: GetContextFileErrors & GetContextFileResponses;
+    }>;
+    listTasks: RouteHandler<{
+        Querystring?: ListTasksData['query'];
+        Reply: ListTasksResponses;
+    }>;
+    createTask: RouteHandler<{
+        Body: CreateTaskData['body'];
+        Reply: CreateTaskErrors & CreateTaskResponses;
+    }>;
+    listProjectTasks: RouteHandler<{
+        Params: ListProjectTasksData['path'];
+        Reply: ListProjectTasksErrors & ListProjectTasksResponses;
+    }>;
+    listSubtasks: RouteHandler<{
+        Params: ListSubtasksData['path'];
+        Reply: ListSubtasksErrors & ListSubtasksResponses;
+    }>;
+    listConversationTasks: RouteHandler<{
+        Params: ListConversationTasksData['path'];
+        Reply: ListConversationTasksErrors & ListConversationTasksResponses;
+    }>;
+    listScheduleTasks: RouteHandler<{
+        Params: ListScheduleTasksData['path'];
+        Reply: ListScheduleTasksErrors & ListScheduleTasksResponses;
+    }>;
+    deleteTask: RouteHandler<{
+        Params: DeleteTaskData['path'];
+        Reply: DeleteTaskErrors & DeleteTaskResponses;
+    }>;
+    getTask: RouteHandler<{
+        Params: GetTaskData['path'];
+        Reply: GetTaskErrors & GetTaskResponses;
+    }>;
+    updateTask: RouteHandler<{
+        Body: UpdateTaskData['body'];
+        Params: UpdateTaskData['path'];
+        Reply: UpdateTaskErrors & UpdateTaskResponses;
+    }>;
+    listTaskTaskLinks: RouteHandler<{
+        Params: ListTaskTaskLinksData['path'];
+        Reply: ListTaskTaskLinksErrors & ListTaskTaskLinksResponses;
+    }>;
+    createTaskLink: RouteHandler<{
+        Body: CreateTaskLinkData['body'];
+        Params: CreateTaskLinkData['path'];
+        Reply: CreateTaskLinkErrors & CreateTaskLinkResponses;
+    }>;
+    deleteTaskLink: RouteHandler<{
+        Params: DeleteTaskLinkData['path'];
+        Reply: DeleteTaskLinkErrors & DeleteTaskLinkResponses;
+    }>;
+    listTaskPlanSteps: RouteHandler<{
+        Params: ListTaskPlanStepsData['path'];
+        Reply: ListTaskPlanStepsErrors & ListTaskPlanStepsResponses;
+    }>;
+    createPlanStep: RouteHandler<{
+        Body: CreatePlanStepData['body'];
+        Params: CreatePlanStepData['path'];
+        Reply: CreatePlanStepErrors & CreatePlanStepResponses;
+    }>;
+    deletePlanStep: RouteHandler<{
+        Params: DeletePlanStepData['path'];
+        Reply: DeletePlanStepErrors & DeletePlanStepResponses;
+    }>;
+    getPlanStep: RouteHandler<{
+        Params: GetPlanStepData['path'];
+        Reply: GetPlanStepErrors & GetPlanStepResponses;
+    }>;
+    updatePlanStep: RouteHandler<{
+        Body: UpdatePlanStepData['body'];
+        Params: UpdatePlanStepData['path'];
+        Reply: UpdatePlanStepErrors & UpdatePlanStepResponses;
+    }>;
+    listQuestions: RouteHandler<{
+        Querystring?: ListQuestionsData['query'];
+        Reply: ListQuestionsResponses;
+    }>;
+    listTaskQuestions: RouteHandler<{
+        Params: ListTaskQuestionsData['path'];
+        Reply: ListTaskQuestionsErrors & ListTaskQuestionsResponses;
+    }>;
+    createQuestion: RouteHandler<{
+        Body: CreateQuestionData['body'];
+        Params: CreateQuestionData['path'];
+        Reply: CreateQuestionErrors & CreateQuestionResponses;
+    }>;
+    deleteQuestion: RouteHandler<{
+        Params: DeleteQuestionData['path'];
+        Reply: DeleteQuestionErrors & DeleteQuestionResponses;
+    }>;
+    getQuestion: RouteHandler<{
+        Params: GetQuestionData['path'];
+        Reply: GetQuestionErrors & GetQuestionResponses;
+    }>;
+    updateQuestion: RouteHandler<{
+        Body: UpdateQuestionData['body'];
+        Params: UpdateQuestionData['path'];
+        Reply: UpdateQuestionErrors & UpdateQuestionResponses;
     }>;
     listMeetings: RouteHandler<{
         Querystring?: ListMeetingsData['query'];
@@ -168,15 +155,13 @@ export type RouteHandlers = {
         Body: CreateMeetingData['body'];
         Reply: CreateMeetingErrors & CreateMeetingResponses;
     }>;
-    getMeetingSync: RouteHandler<{
-        Reply: GetMeetingSyncResponses;
+    listMeetingSeriesMeetings: RouteHandler<{
+        Params: ListMeetingSeriesMeetingsData['path'];
+        Reply: ListMeetingSeriesMeetingsErrors & ListMeetingSeriesMeetingsResponses;
     }>;
-    startMeetingSync: RouteHandler<{
-        Body: StartMeetingSyncData['body'];
-        Reply: StartMeetingSyncErrors & StartMeetingSyncResponses;
-    }>;
-    stopMeetingSync: RouteHandler<{
-        Reply: StopMeetingSyncErrors & StopMeetingSyncResponses;
+    listProjectMeetings: RouteHandler<{
+        Params: ListProjectMeetingsData['path'];
+        Reply: ListProjectMeetingsErrors & ListProjectMeetingsResponses;
     }>;
     deleteMeeting: RouteHandler<{
         Params: DeleteMeetingData['path'];
@@ -186,34 +171,345 @@ export type RouteHandlers = {
         Params: GetMeetingData['path'];
         Reply: GetMeetingErrors & GetMeetingResponses;
     }>;
-    setMeetingProject: RouteHandler<{
-        Body: SetMeetingProjectData['body'];
-        Params: SetMeetingProjectData['path'];
-        Reply: SetMeetingProjectErrors & SetMeetingProjectResponses;
+    updateMeeting: RouteHandler<{
+        Body: UpdateMeetingData['body'];
+        Params: UpdateMeetingData['path'];
+        Reply: UpdateMeetingErrors & UpdateMeetingResponses;
     }>;
-    openMeetingConversation: RouteHandler<{
-        Params: OpenMeetingConversationData['path'];
-        Reply: OpenMeetingConversationErrors & OpenMeetingConversationResponses;
+    listMeetingSeries: RouteHandler<{
+        Reply: ListMeetingSeriesResponses;
     }>;
-    draftAgenda: RouteHandler<{
-        Body: DraftAgendaData['body'];
-        Params: DraftAgendaData['path'];
-        Reply: DraftAgendaErrors & DraftAgendaResponses;
+    getMeetingSeries: RouteHandler<{
+        Params: GetMeetingSeriesData['path'];
+        Reply: GetMeetingSeriesErrors & GetMeetingSeriesResponses;
     }>;
-    prepareMeeting: RouteHandler<{
-        Body: PrepareMeetingData['body'];
-        Params: PrepareMeetingData['path'];
-        Reply: PrepareMeetingErrors & PrepareMeetingResponses;
+    updateMeetingSeries: RouteHandler<{
+        Body: UpdateMeetingSeriesData['body'];
+        Params: UpdateMeetingSeriesData['path'];
+        Reply: UpdateMeetingSeriesErrors & UpdateMeetingSeriesResponses;
     }>;
-    summarizeMeeting: RouteHandler<{
-        Body: SummarizeMeetingData['body'];
-        Params: SummarizeMeetingData['path'];
-        Reply: SummarizeMeetingErrors & SummarizeMeetingResponses;
+    listCalendarSyncs: RouteHandler<{
+        Reply: ListCalendarSyncsResponses;
     }>;
-    askAboutMeeting: RouteHandler<{
-        Body: AskAboutMeetingData['body'];
-        Params: AskAboutMeetingData['path'];
-        Reply: AskAboutMeetingErrors & AskAboutMeetingResponses;
+    createCalendarSync: RouteHandler<{
+        Body: CreateCalendarSyncData['body'];
+        Reply: CreateCalendarSyncErrors & CreateCalendarSyncResponses;
+    }>;
+    getCalendarSync: RouteHandler<{
+        Params: GetCalendarSyncData['path'];
+        Reply: GetCalendarSyncErrors & GetCalendarSyncResponses;
+    }>;
+    updateCalendarSync: RouteHandler<{
+        Body: UpdateCalendarSyncData['body'];
+        Params: UpdateCalendarSyncData['path'];
+        Reply: UpdateCalendarSyncErrors & UpdateCalendarSyncResponses;
+    }>;
+    listMeetingAgendas: RouteHandler<{
+        Params: ListMeetingAgendasData['path'];
+        Reply: ListMeetingAgendasErrors & ListMeetingAgendasResponses;
+    }>;
+    createAgenda: RouteHandler<{
+        Body: CreateAgendaData['body'];
+        Params: CreateAgendaData['path'];
+        Reply: CreateAgendaErrors & CreateAgendaResponses;
+    }>;
+    deleteAgenda: RouteHandler<{
+        Params: DeleteAgendaData['path'];
+        Reply: DeleteAgendaErrors & DeleteAgendaResponses;
+    }>;
+    getAgenda: RouteHandler<{
+        Params: GetAgendaData['path'];
+        Reply: GetAgendaErrors & GetAgendaResponses;
+    }>;
+    updateAgenda: RouteHandler<{
+        Body: UpdateAgendaData['body'];
+        Params: UpdateAgendaData['path'];
+        Reply: UpdateAgendaErrors & UpdateAgendaResponses;
+    }>;
+    listAgendaAgendaItems: RouteHandler<{
+        Params: ListAgendaAgendaItemsData['path'];
+        Reply: ListAgendaAgendaItemsErrors & ListAgendaAgendaItemsResponses;
+    }>;
+    createAgendaItem: RouteHandler<{
+        Body: CreateAgendaItemData['body'];
+        Params: CreateAgendaItemData['path'];
+        Reply: CreateAgendaItemErrors & CreateAgendaItemResponses;
+    }>;
+    deleteAgendaItem: RouteHandler<{
+        Params: DeleteAgendaItemData['path'];
+        Reply: DeleteAgendaItemErrors & DeleteAgendaItemResponses;
+    }>;
+    getAgendaItem: RouteHandler<{
+        Params: GetAgendaItemData['path'];
+        Reply: GetAgendaItemErrors & GetAgendaItemResponses;
+    }>;
+    updateAgendaItem: RouteHandler<{
+        Body: UpdateAgendaItemData['body'];
+        Params: UpdateAgendaItemData['path'];
+        Reply: UpdateAgendaItemErrors & UpdateAgendaItemResponses;
+    }>;
+    listActionItems: RouteHandler<{
+        Querystring?: ListActionItemsData['query'];
+        Reply: ListActionItemsResponses;
+    }>;
+    listAgendaActionItems: RouteHandler<{
+        Params: ListAgendaActionItemsData['path'];
+        Reply: ListAgendaActionItemsErrors & ListAgendaActionItemsResponses;
+    }>;
+    createActionItem: RouteHandler<{
+        Body: CreateActionItemData['body'];
+        Params: CreateActionItemData['path'];
+        Reply: CreateActionItemErrors & CreateActionItemResponses;
+    }>;
+    listAgendaItemActionItems: RouteHandler<{
+        Params: ListAgendaItemActionItemsData['path'];
+        Reply: ListAgendaItemActionItemsErrors & ListAgendaItemActionItemsResponses;
+    }>;
+    listMeetingActionItems: RouteHandler<{
+        Params: ListMeetingActionItemsData['path'];
+        Reply: ListMeetingActionItemsErrors & ListMeetingActionItemsResponses;
+    }>;
+    listTaskActionItems: RouteHandler<{
+        Params: ListTaskActionItemsData['path'];
+        Reply: ListTaskActionItemsErrors & ListTaskActionItemsResponses;
+    }>;
+    deleteActionItem: RouteHandler<{
+        Params: DeleteActionItemData['path'];
+        Reply: DeleteActionItemErrors & DeleteActionItemResponses;
+    }>;
+    getActionItem: RouteHandler<{
+        Params: GetActionItemData['path'];
+        Reply: GetActionItemErrors & GetActionItemResponses;
+    }>;
+    updateActionItem: RouteHandler<{
+        Body: UpdateActionItemData['body'];
+        Params: UpdateActionItemData['path'];
+        Reply: UpdateActionItemErrors & UpdateActionItemResponses;
+    }>;
+    listConversations: RouteHandler<{
+        Querystring?: ListConversationsData['query'];
+        Reply: ListConversationsResponses;
+    }>;
+    createConversation: RouteHandler<{
+        Body: CreateConversationData['body'];
+        Reply: CreateConversationErrors & CreateConversationResponses;
+    }>;
+    listTaskConversations: RouteHandler<{
+        Params: ListTaskConversationsData['path'];
+        Reply: ListTaskConversationsErrors & ListTaskConversationsResponses;
+    }>;
+    createTaskConversation: RouteHandler<{
+        Body: CreateTaskConversationData['body'];
+        Params: CreateTaskConversationData['path'];
+        Reply: CreateTaskConversationErrors & CreateTaskConversationResponses;
+    }>;
+    listMeetingConversations: RouteHandler<{
+        Params: ListMeetingConversationsData['path'];
+        Reply: ListMeetingConversationsErrors & ListMeetingConversationsResponses;
+    }>;
+    createMeetingConversation: RouteHandler<{
+        Body: CreateMeetingConversationData['body'];
+        Params: CreateMeetingConversationData['path'];
+        Reply: CreateMeetingConversationErrors & CreateMeetingConversationResponses;
+    }>;
+    listProjectConversations: RouteHandler<{
+        Params: ListProjectConversationsData['path'];
+        Reply: ListProjectConversationsErrors & ListProjectConversationsResponses;
+    }>;
+    deleteConversation: RouteHandler<{
+        Params: DeleteConversationData['path'];
+        Reply: DeleteConversationErrors & DeleteConversationResponses;
+    }>;
+    getConversation: RouteHandler<{
+        Params: GetConversationData['path'];
+        Reply: GetConversationErrors & GetConversationResponses;
+    }>;
+    updateConversation: RouteHandler<{
+        Body: UpdateConversationData['body'];
+        Params: UpdateConversationData['path'];
+        Reply: UpdateConversationErrors & UpdateConversationResponses;
+    }>;
+    listConversationMessages: RouteHandler<{
+        Params: ListConversationMessagesData['path'];
+        Reply: ListConversationMessagesErrors & ListConversationMessagesResponses;
+    }>;
+    createMessage: RouteHandler<{
+        Body: CreateMessageData['body'];
+        Params: CreateMessageData['path'];
+        Reply: CreateMessageErrors & CreateMessageResponses;
+    }>;
+    deleteMessage: RouteHandler<{
+        Params: DeleteMessageData['path'];
+        Reply: DeleteMessageErrors & DeleteMessageResponses;
+    }>;
+    getMessage: RouteHandler<{
+        Params: GetMessageData['path'];
+        Reply: GetMessageErrors & GetMessageResponses;
+    }>;
+    listAgents: RouteHandler<{
+        Reply: ListAgentsResponses;
+    }>;
+    createAgent: RouteHandler<{
+        Body: CreateAgentData['body'];
+        Reply: CreateAgentErrors & CreateAgentResponses;
+    }>;
+    deleteAgent: RouteHandler<{
+        Params: DeleteAgentData['path'];
+        Reply: DeleteAgentErrors & DeleteAgentResponses;
+    }>;
+    getAgent: RouteHandler<{
+        Params: GetAgentData['path'];
+        Reply: GetAgentErrors & GetAgentResponses;
+    }>;
+    updateAgent: RouteHandler<{
+        Body: UpdateAgentData['body'];
+        Params: UpdateAgentData['path'];
+        Reply: UpdateAgentErrors & UpdateAgentResponses;
+    }>;
+    listDocuments: RouteHandler<{
+        Querystring?: ListDocumentsData['query'];
+        Reply: ListDocumentsResponses;
+    }>;
+    listTaskDocuments: RouteHandler<{
+        Params: ListTaskDocumentsData['path'];
+        Reply: ListTaskDocumentsErrors & ListTaskDocumentsResponses;
+    }>;
+    createTaskDocument: RouteHandler<{
+        Body: CreateTaskDocumentData['body'];
+        Params: CreateTaskDocumentData['path'];
+        Reply: CreateTaskDocumentErrors & CreateTaskDocumentResponses;
+    }>;
+    listMeetingDocuments: RouteHandler<{
+        Params: ListMeetingDocumentsData['path'];
+        Reply: ListMeetingDocumentsErrors & ListMeetingDocumentsResponses;
+    }>;
+    createMeetingDocument: RouteHandler<{
+        Body: CreateMeetingDocumentData['body'];
+        Params: CreateMeetingDocumentData['path'];
+        Reply: CreateMeetingDocumentErrors & CreateMeetingDocumentResponses;
+    }>;
+    listConversationDocuments: RouteHandler<{
+        Params: ListConversationDocumentsData['path'];
+        Reply: ListConversationDocumentsErrors & ListConversationDocumentsResponses;
+    }>;
+    createConversationDocument: RouteHandler<{
+        Body: CreateConversationDocumentData['body'];
+        Params: CreateConversationDocumentData['path'];
+        Reply: CreateConversationDocumentErrors & CreateConversationDocumentResponses;
+    }>;
+    deleteDocument: RouteHandler<{
+        Params: DeleteDocumentData['path'];
+        Reply: DeleteDocumentErrors & DeleteDocumentResponses;
+    }>;
+    getDocument: RouteHandler<{
+        Params: GetDocumentData['path'];
+        Reply: GetDocumentErrors & GetDocumentResponses;
+    }>;
+    updateDocument: RouteHandler<{
+        Body: UpdateDocumentData['body'];
+        Params: UpdateDocumentData['path'];
+        Reply: UpdateDocumentErrors & UpdateDocumentResponses;
+    }>;
+    getDocumentContent: RouteHandler<{
+        Params: GetDocumentContentData['path'];
+        Reply: GetDocumentContentErrors & GetDocumentContentResponses;
+    }>;
+    listTaskWebLinks: RouteHandler<{
+        Params: ListTaskWebLinksData['path'];
+        Reply: ListTaskWebLinksErrors & ListTaskWebLinksResponses;
+    }>;
+    listMeetingWebLinks: RouteHandler<{
+        Params: ListMeetingWebLinksData['path'];
+        Reply: ListMeetingWebLinksErrors & ListMeetingWebLinksResponses;
+    }>;
+    listConversationWebLinks: RouteHandler<{
+        Params: ListConversationWebLinksData['path'];
+        Reply: ListConversationWebLinksErrors & ListConversationWebLinksResponses;
+    }>;
+    listRuns: RouteHandler<{
+        Querystring?: ListRunsData['query'];
+        Reply: ListRunsResponses;
+    }>;
+    listTaskRuns: RouteHandler<{
+        Params: ListTaskRunsData['path'];
+        Reply: ListTaskRunsErrors & ListTaskRunsResponses;
+    }>;
+    createTaskRun: RouteHandler<{
+        Body: CreateTaskRunData['body'];
+        Params: CreateTaskRunData['path'];
+        Reply: CreateTaskRunErrors & CreateTaskRunResponses;
+    }>;
+    listMeetingRuns: RouteHandler<{
+        Params: ListMeetingRunsData['path'];
+        Reply: ListMeetingRunsErrors & ListMeetingRunsResponses;
+    }>;
+    createMeetingRun: RouteHandler<{
+        Body: CreateMeetingRunData['body'];
+        Params: CreateMeetingRunData['path'];
+        Reply: CreateMeetingRunErrors & CreateMeetingRunResponses;
+    }>;
+    listConversationRuns: RouteHandler<{
+        Params: ListConversationRunsData['path'];
+        Reply: ListConversationRunsErrors & ListConversationRunsResponses;
+    }>;
+    createConversationRun: RouteHandler<{
+        Body: CreateConversationRunData['body'];
+        Params: CreateConversationRunData['path'];
+        Reply: CreateConversationRunErrors & CreateConversationRunResponses;
+    }>;
+    listScheduleRuns: RouteHandler<{
+        Params: ListScheduleRunsData['path'];
+        Reply: ListScheduleRunsErrors & ListScheduleRunsResponses;
+    }>;
+    createScheduleRun: RouteHandler<{
+        Params: CreateScheduleRunData['path'];
+        Reply: CreateScheduleRunErrors & CreateScheduleRunResponses;
+    }>;
+    getRun: RouteHandler<{
+        Params: GetRunData['path'];
+        Reply: GetRunErrors & GetRunResponses;
+    }>;
+    updateRun: RouteHandler<{
+        Body: UpdateRunData['body'];
+        Params: UpdateRunData['path'];
+        Reply: UpdateRunErrors & UpdateRunResponses;
+    }>;
+    getRunLog: RouteHandler<{
+        Params: GetRunLogData['path'];
+        Reply: GetRunLogErrors & GetRunLogResponses;
+    }>;
+    listApprovals: RouteHandler<{
+        Querystring?: ListApprovalsData['query'];
+        Reply: ListApprovalsResponses;
+    }>;
+    listTaskApprovals: RouteHandler<{
+        Params: ListTaskApprovalsData['path'];
+        Reply: ListTaskApprovalsErrors & ListTaskApprovalsResponses;
+    }>;
+    listMeetingApprovals: RouteHandler<{
+        Params: ListMeetingApprovalsData['path'];
+        Reply: ListMeetingApprovalsErrors & ListMeetingApprovalsResponses;
+    }>;
+    listConversationApprovals: RouteHandler<{
+        Params: ListConversationApprovalsData['path'];
+        Reply: ListConversationApprovalsErrors & ListConversationApprovalsResponses;
+    }>;
+    listRunApprovals: RouteHandler<{
+        Params: ListRunApprovalsData['path'];
+        Reply: ListRunApprovalsErrors & ListRunApprovalsResponses;
+    }>;
+    getApproval: RouteHandler<{
+        Params: GetApprovalData['path'];
+        Reply: GetApprovalErrors & GetApprovalResponses;
+    }>;
+    updateApproval: RouteHandler<{
+        Body: UpdateApprovalData['body'];
+        Params: UpdateApprovalData['path'];
+        Reply: UpdateApprovalErrors & UpdateApprovalResponses;
+    }>;
+    checkToolCall: RouteHandler<{
+        Body: CheckToolCallData['body'];
+        Reply: CheckToolCallErrors & CheckToolCallResponses;
     }>;
     listSchedules: RouteHandler<{
         Reply: ListSchedulesResponses;
@@ -235,34 +531,29 @@ export type RouteHandlers = {
         Params: UpdateScheduleData['path'];
         Reply: UpdateScheduleErrors & UpdateScheduleResponses;
     }>;
-    runSchedule: RouteHandler<{
-        Params: RunScheduleData['path'];
-        Reply: RunScheduleErrors & RunScheduleResponses;
+    getCronPreview: RouteHandler<{
+        Querystring: GetCronPreviewData['query'];
+        Reply: GetCronPreviewResponses;
     }>;
-    previewCron: RouteHandler<{
-        Querystring: PreviewCronData['query'];
-        Reply: PreviewCronResponses;
+    listPrompts: RouteHandler<{
+        Reply: ListPromptsResponses;
     }>;
-    listActions: RouteHandler<{
-        Reply: ListActionsResponses;
+    createPrompt: RouteHandler<{
+        Body: CreatePromptData['body'];
+        Reply: CreatePromptErrors & CreatePromptResponses;
     }>;
-    createAction: RouteHandler<{
-        Body: CreateActionData['body'];
-        Reply: CreateActionErrors & CreateActionResponses;
+    deletePrompt: RouteHandler<{
+        Params: DeletePromptData['path'];
+        Reply: DeletePromptErrors & DeletePromptResponses;
     }>;
-    deleteAction: RouteHandler<{
-        Params: DeleteActionData['path'];
-        Reply: DeleteActionErrors & DeleteActionResponses;
+    getPrompt: RouteHandler<{
+        Params: GetPromptData['path'];
+        Reply: GetPromptErrors & GetPromptResponses;
     }>;
-    updateAction: RouteHandler<{
-        Body: UpdateActionData['body'];
-        Params: UpdateActionData['path'];
-        Reply: UpdateActionErrors & UpdateActionResponses;
-    }>;
-    runAction: RouteHandler<{
-        Body: RunActionData['body'];
-        Params: RunActionData['path'];
-        Reply: RunActionErrors & RunActionResponses;
+    updatePrompt: RouteHandler<{
+        Body: UpdatePromptData['body'];
+        Params: UpdatePromptData['path'];
+        Reply: UpdatePromptErrors & UpdatePromptResponses;
     }>;
     listMemories: RouteHandler<{
         Querystring?: ListMemoriesData['query'];
@@ -271,6 +562,10 @@ export type RouteHandlers = {
     createMemory: RouteHandler<{
         Body: CreateMemoryData['body'];
         Reply: CreateMemoryErrors & CreateMemoryResponses;
+    }>;
+    listProjectMemories: RouteHandler<{
+        Params: ListProjectMemoriesData['path'];
+        Reply: ListProjectMemoriesErrors & ListProjectMemoriesResponses;
     }>;
     deleteMemory: RouteHandler<{
         Params: DeleteMemoryData['path'];
@@ -285,22 +580,8 @@ export type RouteHandlers = {
         Params: UpdateMemoryData['path'];
         Reply: UpdateMemoryErrors & UpdateMemoryResponses;
     }>;
-    getMemorySettings: RouteHandler<{
-        Reply: GetMemorySettingsResponses;
-    }>;
-    updateMemorySettings: RouteHandler<{
-        Body: UpdateMemorySettingsData['body'];
-        Reply: UpdateMemorySettingsErrors & UpdateMemorySettingsResponses;
-    }>;
-    getAboutMe: RouteHandler<{
-        Reply: GetAboutMeResponses;
-    }>;
-    saveAboutMe: RouteHandler<{
-        Body: SaveAboutMeData['body'];
-        Reply: SaveAboutMeErrors & SaveAboutMeResponses;
-    }>;
-    previewMemory: RouteHandler<{
-        Querystring?: PreviewMemoryData['query'];
-        Reply: PreviewMemoryResponses;
+    getMemoryPreview: RouteHandler<{
+        Querystring?: GetMemoryPreviewData['query'];
+        Reply: GetMemoryPreviewResponses;
     }>;
 };

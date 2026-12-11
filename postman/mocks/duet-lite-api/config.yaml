@@ -12,9 +12,9 @@ scenarios:
 generatedFrom:
   type: spec
   mode: stateful
-  path: ../../specs/duet-lite-api.yaml
-  specHash: sha256:439b3ed58b50f7f9c38b5b34a0c8dc575058c969d26edb466f5879dfab72442f
-  handlerHash: sha256:2eaeee20a5a75f365a17c9ca3283851f13c3f450d1a14430e4d3794cb1e6ef19
+  path: ../../../packages/contract/mock-spec.yaml
+  specHash: sha256:482813bd36ed23a0db1d7d489762b41d145150e4376b0bddfd03b49e01f446c7
+  handlerHash: sha256:fb5f2c924b2cba88a56c90070f4c2c5d5769673fcd78747b8d4e87faaad4a219
   generator:
     engine: cli-offline
     version: 1.97.2

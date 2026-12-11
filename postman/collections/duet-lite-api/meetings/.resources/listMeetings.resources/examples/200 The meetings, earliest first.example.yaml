@@ -5,11 +5,11 @@ request:
   headers: {}
   queryParams:
     - key: from
-      value: 2026-12-07T00:00:00Z
+      value: "2026-12-07T00:00:00Z"
       disabled: false
       description: Starting at or after.
     - key: to
-      value: 2026-12-21T00:00:00Z
+      value: "2026-12-21T00:00:00Z"
       disabled: false
       description: Starting before.
 response:
@@ -22,68 +22,103 @@ response:
     content: |-
       [
         {
-          "id": "mtg-planning-1",
+          "id": 1,
+          "seriesId": 1,
+          "projectId": 3,
+          "suggestedProjectId": null,
           "title": "Offsite planning",
+          "description": "Pick dates and a shortlist of venues.",
           "startsAt": "2026-12-08T15:00:00Z",
           "endsAt": "2026-12-08T15:30:00Z",
           "isAllDay": false,
-          "source": "calendar",
           "isCancelled": false,
-          "seriesId": "series-planning",
-          "projectId": 3,
-          "projectSource": "series",
-          "suggestedProjectId": null,
-          "taskId": 16,
-          "documents": [
-            "agenda",
-            "summary",
-            "transcript",
-            "raw-transcript"
+          "source": "calendar",
+          "calendarEventId": "evt-planning-1",
+          "organizer": "Sam Rivera",
+          "location": null,
+          "joinUrl": "https://example.com/join/1",
+          "attendees": [
+            {
+              "name": "Sam Rivera",
+              "email": "sam@example.com",
+              "isSelf": true,
+              "response": "accepted"
+            },
+            {
+              "name": "Priya Shah",
+              "email": "priya@example.com",
+              "isSelf": false,
+              "response": "accepted"
+            }
           ],
-          "unreadCount": 0,
-          "activeRun": null,
           "recording": {
-            "id": "rec-1",
             "source": "zoom",
             "hasTranscript": true,
             "url": "https://example.com/recordings/1"
-          }
+          },
+          "isUnread": false,
+          "activeRunId": null,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-09T09:00:00Z"
         },
         {
-          "id": "mtg-coffee",
+          "id": 3,
+          "seriesId": null,
+          "projectId": null,
+          "suggestedProjectId": null,
           "title": "Coffee with Priya",
+          "description": null,
           "startsAt": "2026-12-10T18:00:00Z",
           "endsAt": "2026-12-10T18:30:00Z",
           "isAllDay": false,
-          "source": "manual",
           "isCancelled": false,
-          "seriesId": null,
-          "projectId": null,
-          "projectSource": null,
-          "suggestedProjectId": null,
-          "taskId": null,
-          "documents": [],
-          "unreadCount": 0,
-          "activeRun": null,
-          "recording": null
+          "source": "manual",
+          "calendarEventId": null,
+          "organizer": null,
+          "location": null,
+          "joinUrl": null,
+          "attendees": [],
+          "recording": null,
+          "isUnread": false,
+          "activeRunId": null,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-09T09:00:00Z"
         },
         {
-          "id": "mtg-planning-2",
+          "id": 2,
+          "seriesId": 1,
+          "projectId": 3,
+          "suggestedProjectId": null,
           "title": "Offsite planning",
+          "description": null,
           "startsAt": "2026-12-15T15:00:00Z",
           "endsAt": "2026-12-15T15:30:00Z",
           "isAllDay": false,
-          "source": "calendar",
           "isCancelled": false,
-          "seriesId": "series-planning",
-          "projectId": 3,
-          "projectSource": "series",
-          "suggestedProjectId": null,
-          "taskId": null,
-          "documents": [],
-          "unreadCount": 0,
-          "activeRun": null,
-          "recording": null
+          "source": "calendar",
+          "calendarEventId": "evt-planning-2",
+          "organizer": "Sam Rivera",
+          "location": null,
+          "joinUrl": "https://example.com/join/1",
+          "attendees": [
+            {
+              "name": "Sam Rivera",
+              "email": "sam@example.com",
+              "isSelf": true,
+              "response": "accepted"
+            },
+            {
+              "name": "Priya Shah",
+              "email": "priya@example.com",
+              "isSelf": false,
+              "response": "accepted"
+            }
+          ],
+          "recording": null,
+          "isUnread": false,
+          "activeRunId": null,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-09T09:00:00Z"
         }
       ]
 order: 1000

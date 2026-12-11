@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Add a task link to a task
+
+  400 if it's the same task. 409 if they're already linked.
+url: "{{baseUrl}}/api/tasks/:taskId/task-links"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "relatedTaskId": 17
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/TaskLink","definitions":{"TaskLink":{"type":"object","required":["id","taskId","relatedTaskId","createdAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"relatedTaskId":{"type":"integer"},"createdAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/createTaskLink.resources/examples
+order: 10000

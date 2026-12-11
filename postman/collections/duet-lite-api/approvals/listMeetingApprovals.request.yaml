@@ -1,0 +1,20 @@
+$kind: http-request
+description: List a meeting's approvals
+url: "{{baseUrl}}/api/meetings/:meetingId/approvals"
+method: GET
+headers: {}
+pathVariables:
+  - key: meetingId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Approval"},"definitions":{"Approval":{"type":"object","required":["id","runId","taskId","meetingId","conversationId","sentByRunId","tool","input","reason","status","note","createdAt","decidedAt","sentAt"],"properties":{"id":{"type":"integer"},"runId":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"conversationId":{"type":["integer","null"]},"sentByRunId":{"type":["integer","null"]},"tool":{"type":"string"},"input":{"type":"object","additionalProperties":true},"reason":{"type":"string"},"status":{"$ref":"#/definitions/ApprovalStatus"},"note":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":["string","null"],"format":"date-time"},"sentAt":{"type":["string","null"],"format":"date-time"}}},"ApprovalStatus":{"type":"string","enum":["pending","approved","sent","failed","rejected"]}}});
+      });
+examples: ./.resources/listMeetingApprovals.resources/examples
+order: 3000

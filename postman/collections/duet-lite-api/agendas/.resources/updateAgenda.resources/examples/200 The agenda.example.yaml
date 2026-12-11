@@ -1,0 +1,34 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agendas/:agendaId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agendaId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "goal": "Leave with dates and one venue."
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "meetingId": 1,
+        "goal": "Leave with dates and one venue.",
+        "createdAt": "2026-12-07T09:00:00Z",
+        "updatedAt": "2026-12-07T09:00:00Z"
+      }
+order: 1000

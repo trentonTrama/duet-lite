@@ -1,0 +1,29 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/memory-preview?projectId=3"
+  method: GET
+  headers: {}
+  queryParams:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: For a task in this project.
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "text": "## About the user\n\nI run the events team. Keep things short.\n\n## Memory\n\n- Prefers short emails: Three sentences at most.\n- Priya Shah (operations): Approves travel spending. Back on March 10.\n",
+        "memoryIds": [
+          21,
+          22
+        ],
+        "length": 193,
+        "maxLength": 12000,
+        "availableCount": 2
+      }
+order: 1000

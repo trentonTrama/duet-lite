@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  Add a document to a meeting
+
+  409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then start a `summary` run.
+url: "{{baseUrl}}/api/meetings/:meetingId/documents"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "kind": "transcript",
+      "name": "notes.md",
+      "content": "# Notes\n"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Document","definitions":{"Document":{"type":"object","required":["id","taskId","meetingId","conversationId","kind","name","mediaType","size","isText","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"conversationId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/DocumentKind"},"name":{"type":"string"},"mediaType":{"type":"string"},"size":{"type":"integer"},"isText":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"DocumentKind":{"type":"string","enum":["artifact","lessons","prep","summary","transcript"]}}});
+      });
+examples: ./.resources/createMeetingDocument.resources/examples
+order: 5000

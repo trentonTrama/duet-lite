@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  See what Claude gets
+
+  For a task outside any project, if neither is given.
+url: "{{baseUrl}}/api/memory-preview?projectId=3"
+method: GET
+headers: {}
+queryParams:
+  - key: projectId
+    value: "3"
+    disabled: false
+    description: For a task in this project.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/MemoryPreview","definitions":{"MemoryPreview":{"type":"object","required":["text","memoryIds","length","maxLength","availableCount"],"properties":{"text":{"type":"string"},"memoryIds":{"type":"array","items":{"type":"integer"}},"length":{"type":"integer"},"maxLength":{"type":"integer"},"availableCount":{"type":"integer"}}}}});
+      });
+examples: ./.resources/getMemoryPreview.resources/examples
+order: 6000

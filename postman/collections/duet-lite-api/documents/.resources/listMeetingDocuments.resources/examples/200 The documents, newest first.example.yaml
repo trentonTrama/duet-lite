@@ -1,0 +1,47 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId/documents"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: meetingId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 4,
+          "taskId": null,
+          "meetingId": 1,
+          "conversationId": null,
+          "kind": "summary",
+          "name": "summary.md",
+          "mediaType": "text/markdown",
+          "size": 900,
+          "isText": true,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 5,
+          "taskId": null,
+          "meetingId": 1,
+          "conversationId": null,
+          "kind": "transcript",
+          "name": "transcript.md",
+          "mediaType": "text/markdown",
+          "size": 18400,
+          "isText": true,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

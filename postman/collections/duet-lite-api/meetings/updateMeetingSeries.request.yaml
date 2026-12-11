@@ -1,0 +1,28 @@
+$kind: http-request
+description: Change a meeting series
+url: "{{baseUrl}}/api/meeting-series/:meetingSeriesId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingSeriesId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "projectId": 3
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/MeetingSeries","definitions":{"MeetingSeries":{"type":"object","required":["id","title","projectId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"projectId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/updateMeetingSeries.resources/examples
+order: 9000

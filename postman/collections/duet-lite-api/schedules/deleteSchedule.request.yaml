@@ -1,5 +1,8 @@
 $kind: http-request
-description: Delete a schedule
+description: |-
+  Delete a schedule
+
+  The tasks it made stay.
 url: "{{baseUrl}}/api/schedules/:scheduleId"
 method: DELETE
 headers:
@@ -14,4 +17,4 @@ scripts:
     language: text/javascript
     code: pm.test('Status is 204', () => pm.response.to.have.status(204));
 examples: ./.resources/deleteSchedule.resources/examples
-order: 7000
+order: 6000

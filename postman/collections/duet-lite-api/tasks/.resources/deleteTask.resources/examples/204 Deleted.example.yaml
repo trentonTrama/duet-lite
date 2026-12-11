@@ -8,7 +8,7 @@ request:
     - key: taskId
       value: "19"
       disabled: false
-      description: The TODO's number.
+      description: ""
 response:
   statusCode: 204
   statusText: No Content

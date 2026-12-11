@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  List the web links in a meeting
+
+  From its messages and text documents.
+url: "{{baseUrl}}/api/meetings/:meetingId/web-links"
+method: GET
+headers: {}
+pathVariables:
+  - key: meetingId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/WebLink"},"definitions":{"WebLink":{"type":"object","required":["url","text","messageId","documentId"],"properties":{"url":{"type":"string"},"text":{"type":["string","null"]},"messageId":{"type":["integer","null"]},"documentId":{"type":["integer","null"]}}}}});
+      });
+examples: ./.resources/listMeetingWebLinks.resources/examples
+order: 12000

@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Delete a document
+
+  The file goes to the trash.
+url: "{{baseUrl}}/api/documents/:documentId"
+method: DELETE
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: documentId
+    value: "2"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 204', () => pm.response.to.have.status(204));
+examples: ./.resources/deleteDocument.resources/examples
+order: 14000

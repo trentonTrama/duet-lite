@@ -1,0 +1,32 @@
+$kind: http-request
+description: Add a question to a task
+url: "{{baseUrl}}/api/tasks/:taskId/questions"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "text": "Is Friday all right?",
+      "options": [
+        "Yes",
+        "No"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Question","definitions":{"Question":{"type":"object","required":["id","taskId","text","options","status","answer","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"status":{"$ref":"#/definitions/QuestionStatus"},"answer":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"QuestionStatus":{"type":"string","enum":["open","answered","dismissed"]}}});
+      });
+examples: ./.resources/createQuestion.resources/examples
+order: 7000

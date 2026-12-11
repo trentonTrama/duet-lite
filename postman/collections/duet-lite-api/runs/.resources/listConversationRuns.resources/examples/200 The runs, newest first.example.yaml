@@ -1,0 +1,99 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId/runs"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 105,
+          "agentId": 1,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": 5,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "reply",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": "sess-c5",
+          "contextTokens": null,
+          "costUsd": 0.03,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-11T09:02:01Z",
+          "startedAt": "2026-12-11T09:02:02Z",
+          "finishedAt": "2026-12-11T09:04:00Z"
+        },
+        {
+          "id": 104,
+          "agentId": 2,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": 5,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "reply",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": "sess-c5r",
+          "contextTokens": null,
+          "costUsd": 0.05,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-11T09:00:01Z",
+          "startedAt": "2026-12-11T09:00:02Z",
+          "finishedAt": "2026-12-11T09:02:00Z"
+        }
+      ]
+order: 1000

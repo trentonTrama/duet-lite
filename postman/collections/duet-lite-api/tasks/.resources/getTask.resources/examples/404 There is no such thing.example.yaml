@@ -7,7 +7,7 @@ request:
     - key: taskId
       value: "12"
       disabled: false
-      description: The TODO's number.
+      description: ""
 response:
   statusCode: 404
   statusText: Not Found

@@ -21,3 +21,5 @@ This is duet-lite's API, and a mock server that acts like it.
 ## Change it
 
 Edit the spec, then run `npm run contract`. Don't edit the collection or mock: that command overwrites them.
+
+What each resource is, and how they fit together: `docs/data-model.md`.

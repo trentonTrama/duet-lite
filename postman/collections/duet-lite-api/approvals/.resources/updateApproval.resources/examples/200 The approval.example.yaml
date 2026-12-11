@@ -1,0 +1,46 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/approvals/:approvalId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: approvalId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "status": "approved"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "runId": 95,
+        "taskId": 18,
+        "meetingId": null,
+        "conversationId": null,
+        "sentByRunId": 110,
+        "tool": "mcp__slack__send_message",
+        "input": {
+          "channel": "#team-offsite",
+          "text": "Here are the three venues we liked."
+        },
+        "reason": "sends a message",
+        "status": "approved",
+        "note": null,
+        "createdAt": "2026-12-10T14:00:00Z",
+        "decidedAt": "2026-12-11T10:00:00Z",
+        "sentAt": null
+      }
+order: 1000

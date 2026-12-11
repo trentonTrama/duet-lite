@@ -4,7 +4,7 @@ import path from 'node:path';
 import { parse } from 'yaml';
 
 export const ROOT = path.resolve(import.meta.dirname, '../../..');
-export const SPEC_FILE = path.join(ROOT, 'postman/specs/duet-lite-api.yaml');
+const SPEC_FILE = path.join(ROOT, 'postman/specs/duet-lite-api.yaml');
 
 export type Schema = Record<string, unknown>;
 type Media = Record<string, { schema?: Schema; example?: unknown }>;

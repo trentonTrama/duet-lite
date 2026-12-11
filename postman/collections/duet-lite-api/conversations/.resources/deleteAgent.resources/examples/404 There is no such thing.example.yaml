@@ -1,0 +1,27 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agents/:agentId"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agentId
+      value: "3"
+      disabled: false
+      description: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "not_found",
+          "message": "That no longer exists.",
+          "details": {}
+        }
+      }
+order: 3000

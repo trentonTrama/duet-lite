@@ -1,0 +1,34 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId/agendas"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: meetingId
+      value: "3"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "goal": "Catch up."
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the duet-lite app can do this.",
+          "details": {}
+        }
+      }
+order: 3000

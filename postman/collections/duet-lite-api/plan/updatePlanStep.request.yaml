@@ -1,27 +1,23 @@
 $kind: http-request
 description: |-
-  Act on a step of the plan
+  Change a plan step
 
-  409 if the step is no longer in the plan: read it again.
-url: "{{baseUrl}}/api/tasks/:taskId/plan/steps"
-method: POST
+  This only records it. To have Claude do a step, or carry on after one, start a conversation about it.
+url: "{{baseUrl}}/api/plan-steps/:planStepId"
+method: PATCH
 headers:
   Content-Type: application/json
   X-Duet-Token: "{{appToken}}"
 pathVariables:
-  - key: taskId
-    value: "12"
+  - key: planStepId
+    value: "2"
     disabled: false
-    description: The TODO's number.
+    description: ""
 body:
   type: json
   content: |-
     {
-      "line": 3,
-      "text": "**[Me]** Pick the dates → @@ Dates",
-      "isDone": true,
-      "action": "continue",
-      "note": "March 9–10."
+      "isDone": true
     }
 scripts:
   - type: afterResponse
@@ -29,7 +25,7 @@ scripts:
     code: |-
       pm.test('Status is 200', () => pm.response.to.have.status(200));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/PlanResult","definitions":{"PlanResult":{"type":"object","required":["plan","run"],"properties":{"plan":{"$ref":"#/definitions/Plan"},"run":{"oneOf":[{"$ref":"#/definitions/RunBrief"},{"type":"null"}]}}},"Plan":{"type":"object","required":["markdown","updatedAt","lastAutoChange","steps","questions"],"properties":{"markdown":{"type":"string"},"updatedAt":{"type":"string","format":"date-time"},"lastAutoChange":{"type":["object","null"],"required":["summary","at"],"properties":{"summary":{"type":"string"},"at":{"type":"string","format":"date-time"}}},"steps":{"type":"array","items":{"$ref":"#/definitions/PlanStep"}},"questions":{"type":"array","items":{"$ref":"#/definitions/Question"}}}},"PlanStep":{"type":"object","required":["line","text","label","owner","isDone","waitingOn","threadTitle","details"],"properties":{"line":{"type":"integer"},"text":{"type":"string"},"label":{"type":"string"},"owner":{"type":["string","null"],"enum":["claude","me","waiting",null]},"isDone":{"type":"boolean"},"waitingOn":{"type":["string","null"]},"threadTitle":{"type":["string","null"]},"details":{"type":"string"}}},"Question":{"type":"object","required":["line","raw","text","options","isAnswered","isDismissed","answer"],"properties":{"line":{"type":"integer"},"raw":{"type":"string"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"isAnswered":{"type":"boolean"},"isDismissed":{"type":"boolean"},"answer":{"type":["string","null"]}}},"RunBrief":{"type":"object","required":["id","taskId","kind","status","activity","queuedCount","startedAt"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"activity":{"type":["string","null"]},"queuedCount":{"type":"integer"},"startedAt":{"type":["string","null"],"format":"date-time"}}},"RunKind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/PlanStep","definitions":{"PlanStep":{"type":"object","required":["id","taskId","title","notes","assignee","position","isDone","waitingOn","conversationId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"assignee":{"$ref":"#/definitions/Assignee"},"position":{"type":"integer"},"isDone":{"type":"boolean"},"waitingOn":{"type":["string","null"]},"conversationId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"Assignee":{"type":"string","enum":["user","claude"]}}});
       });
 examples: ./.resources/updatePlanStep.resources/examples
-order: 1000
+order: 4000

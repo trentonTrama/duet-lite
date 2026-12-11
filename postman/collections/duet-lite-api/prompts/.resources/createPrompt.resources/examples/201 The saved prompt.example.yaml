@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/prompts"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Plan my day",
+        "icon": "☀️",
+        "instructions": "What should I work on today?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 4,
+        "title": "Plan my day",
+        "icon": "☀️",
+        "place": "new-task",
+        "question": null,
+        "instructions": "What should I work on today?",
+        "cwd": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

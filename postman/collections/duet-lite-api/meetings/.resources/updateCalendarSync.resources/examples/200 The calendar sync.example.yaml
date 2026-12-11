@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/calendar-syncs/:calendarSyncId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: calendarSyncId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "status": "stopped"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "from": "2026-12-07T05:00:00Z",
+        "to": "2026-12-14T05:00:00Z",
+        "status": "stopped",
+        "activity": null,
+        "summary": "2 new, 1 updated, 1 recording",
+        "error": null,
+        "createdAt": "2026-12-11T08:00:00Z",
+        "finishedAt": "2026-12-11T08:01:10Z"
+      }
+order: 1000

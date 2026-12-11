@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations/:conversationId/documents"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: conversationId
+      value: "5"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "name": "packing.md",
+        "content": "# Packing\n"
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "not_found",
+          "message": "That no longer exists.",
+          "details": {}
+        }
+      }
+order: 4000

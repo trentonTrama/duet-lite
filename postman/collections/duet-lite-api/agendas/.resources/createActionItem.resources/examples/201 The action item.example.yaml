@@ -1,0 +1,40 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agendas/:agendaId/action-items"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agendaId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Check the bus times",
+        "owner": "Priya"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 4,
+        "agendaId": 1,
+        "agendaItemId": null,
+        "taskId": null,
+        "title": "Check the bus times",
+        "owner": "Priya",
+        "dueOn": null,
+        "status": "open",
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

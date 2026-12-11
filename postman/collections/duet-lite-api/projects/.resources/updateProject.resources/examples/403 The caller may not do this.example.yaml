@@ -14,7 +14,7 @@ request:
     type: json
     content: |-
       {
-        "brief": "Two days in March for about 20 people. Budget is $800 each."
+        "brief": "Two days in March. Budget is $800 each."
       }
 response:
   statusCode: 403

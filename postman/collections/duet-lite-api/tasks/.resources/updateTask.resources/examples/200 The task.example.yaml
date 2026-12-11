@@ -1,0 +1,57 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "status": "blocked"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 12,
+        "title": "Plan the team offsite",
+        "isTitlePending": false,
+        "description": "Two days, about 20 people, in March.",
+        "status": "blocked",
+        "isClaudeEnabled": true,
+        "cwd": "/Users/sam/work",
+        "parentId": null,
+        "projectId": 3,
+        "conversationId": null,
+        "scheduleId": null,
+        "promptId": null,
+        "isUnread": true,
+        "snippet": "I compared dates. Two questions for you.",
+        "activeRunId": null,
+        "lastRunStatus": "done",
+        "counts": {
+          "conversations": 2,
+          "unreadConversations": 1,
+          "documents": 1,
+          "planSteps": 4,
+          "planStepsDone": 1,
+          "openQuestions": 2,
+          "pendingApprovals": 0
+        },
+        "createdAt": "2026-12-07T09:00:00Z",
+        "updatedAt": "2026-12-10T16:20:00Z",
+        "lastActivityAt": "2026-12-10T16:20:00Z"
+      }
+order: 1000

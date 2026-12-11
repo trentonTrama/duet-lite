@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Find a meeting's agenda
+
+  A list of one, or none.
+url: "{{baseUrl}}/api/meetings/:meetingId/agendas"
+method: GET
+headers: {}
+pathVariables:
+  - key: meetingId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Agenda"},"definitions":{"Agenda":{"type":"object","required":["id","meetingId","goal","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"meetingId":{"type":"integer"},"goal":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/listMeetingAgendas.resources/examples
+order: 1000

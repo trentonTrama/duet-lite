@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Change a meeting
+
+  A meeting from a calendar follows it, so only its `projectId` and `isUnread` can change (409).
+url: "{{baseUrl}}/api/meetings/:meetingId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "projectId": 3
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Meeting","definitions":{"Meeting":{"type":"object","required":["id","seriesId","title","startsAt","endsAt","projectId","description","location","joinUrl","suggestedProjectId","isAllDay","isCancelled","source","calendarEventId","organizer","attendees","recording","isUnread","activeRunId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"seriesId":{"type":["integer","null"]},"title":{"type":"string"},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"projectId":{"type":["integer","null"]},"description":{"type":["string","null"]},"location":{"type":["string","null"]},"joinUrl":{"type":["string","null"]},"suggestedProjectId":{"type":["integer","null"]},"isAllDay":{"type":"boolean"},"isCancelled":{"type":"boolean"},"source":{"$ref":"#/definitions/MeetingSource"},"calendarEventId":{"type":["string","null"]},"organizer":{"type":["string","null"]},"attendees":{"type":"array","items":{"$ref":"#/definitions/Attendee"}},"recording":{"oneOf":[{"$ref":"#/definitions/Recording"},{"type":"null"}]},"isUnread":{"type":"boolean"},"activeRunId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"MeetingSource":{"type":"string","enum":["calendar","recording","manual"]},"Attendee":{"type":"object","required":["name","email","isSelf","response"],"properties":{"name":{"type":["string","null"]},"email":{"type":["string","null"]},"isSelf":{"type":"boolean"},"response":{"type":["string","null"]}}},"Recording":{"type":"object","required":["source","hasTranscript","url"],"properties":{"source":{"type":"string"},"hasTranscript":{"type":["boolean","null"]},"url":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/updateMeeting.resources/examples
+order: 6000

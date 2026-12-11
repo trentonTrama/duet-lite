@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  List a task's task links
+
+  Whichever side of the link it's on.
+url: "{{baseUrl}}/api/tasks/:taskId/task-links"
+method: GET
+headers: {}
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/TaskLink"},"definitions":{"TaskLink":{"type":"object","required":["id","taskId","relatedTaskId","createdAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"relatedTaskId":{"type":"integer"},"createdAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/listTaskTaskLinks.resources/examples
+order: 9000

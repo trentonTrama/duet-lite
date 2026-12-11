@@ -1,0 +1,19 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/settings"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "aboutMe": "I run the events team. Keep things short.",
+        "isMemoryAutoSaveOn": true,
+        "calendarSyncMinutes": 60
+      }
+order: 1000

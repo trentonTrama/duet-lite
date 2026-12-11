@@ -1,5 +1,5 @@
 $kind: http-request
-description: Read a schedule and its history
+description: Read a schedule
 url: "{{baseUrl}}/api/schedules/:scheduleId"
 method: GET
 headers: {}
@@ -14,7 +14,7 @@ scripts:
     code: |-
       pm.test('Status is 200', () => pm.response.to.have.status(200));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ScheduleDetail","definitions":{"ScheduleDetail":{"allOf":[{"$ref":"#/definitions/Schedule"},{"type":"object","required":["history"],"properties":{"history":{"type":"array","items":{"$ref":"#/definitions/ScheduleRun"}}}}]},"Schedule":{"type":"object","required":["id","title","cron","cronDescription","cronError","isEnabled","target","taskId","cwd","prompt","createdAt","updatedAt","lastRunAt","lastError","nextRunAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"cron":{"type":"string"},"cronDescription":{"type":"string"},"cronError":{"type":["string","null"]},"isEnabled":{"type":"boolean"},"target":{"$ref":"#/definitions/ScheduleTarget"},"taskId":{"type":["integer","null"]},"cwd":{"type":"string"},"prompt":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastRunAt":{"type":["string","null"],"format":"date-time"},"lastError":{"type":["string","null"]},"nextRunAt":{"type":["string","null"],"format":"date-time"}}},"ScheduleTarget":{"type":"string","enum":["new-task","thread"]},"ScheduleRun":{"type":"object","required":["id","at","trigger","taskId","taskTitle","taskStatus","commentId","isRunning","error"],"properties":{"id":{"type":"string"},"at":{"type":"string","format":"date-time"},"trigger":{"type":"string","enum":["scheduled","manual","catch-up"]},"taskId":{"type":["integer","null"]},"taskTitle":{"type":["string","null"]},"taskStatus":{"oneOf":[{"$ref":"#/definitions/TaskStatus"},{"type":"null"}]},"commentId":{"type":["string","null"]},"isRunning":{"type":"boolean"},"error":{"type":["string","null"]}}},"TaskStatus":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Schedule","definitions":{"Schedule":{"type":"object","required":["id","title","cron","instructions","conversationId","cwd","isEnabled","cronDescription","cronError","lastRunAt","nextRunAt","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"cron":{"type":"string"},"instructions":{"type":"string"},"conversationId":{"type":["integer","null"]},"cwd":{"type":"string"},"isEnabled":{"type":"boolean"},"cronDescription":{"type":"string"},"cronError":{"type":["string","null"]},"lastRunAt":{"type":["string","null"],"format":"date-time"},"nextRunAt":{"type":["string","null"],"format":"date-time"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
       });
 examples: ./.resources/getSchedule.resources/examples
 order: 3000

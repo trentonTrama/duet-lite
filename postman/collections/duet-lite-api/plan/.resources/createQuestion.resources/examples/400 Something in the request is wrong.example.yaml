@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/questions"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "text": "Is Friday all right?",
+        "options": [
+          "Yes",
+          "No"
+        ]
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the task a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

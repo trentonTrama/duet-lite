@@ -1,0 +1,62 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/runs"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 98,
+          "agentId": 1,
+          "taskId": 12,
+          "meetingId": null,
+          "conversationId": 1,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "plan",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": "sess-12",
+          "contextTokens": 48200,
+          "costUsd": 0.12,
+          "error": null,
+          "changedDocumentIds": [
+            1
+          ],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-10T14:55:00Z",
+          "startedAt": "2026-12-10T14:55:01Z",
+          "finishedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

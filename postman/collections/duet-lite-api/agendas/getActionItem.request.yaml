@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read an action item
+url: "{{baseUrl}}/api/action-items/:actionItemId"
+method: GET
+headers: {}
+pathVariables:
+  - key: actionItemId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ActionItem","definitions":{"ActionItem":{"type":"object","required":["id","agendaId","title","owner","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"owner":{"type":["string","null"]},"dueOn":{"type":["string","null"],"format":"date"},"status":{"$ref":"#/definitions/ActionItemStatus"},"agendaItemId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"ActionItemStatus":{"type":"string","enum":["open","done","dismissed"]}}});
+      });
+examples: ./.resources/getActionItem.resources/examples
+order: 15000

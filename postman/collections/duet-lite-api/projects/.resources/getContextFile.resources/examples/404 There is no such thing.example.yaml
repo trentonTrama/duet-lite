@@ -1,0 +1,30 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/projects/:projectId/context-files/:path"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: ""
+    - key: path
+      value: last-year%2Frecap.md
+      disabled: false
+      description: "Encode it, slashes included: `notes%2Fday-1.md`."
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "not_found",
+          "message": "That no longer exists.",
+          "details": {}
+        }
+      }
+order: 2000

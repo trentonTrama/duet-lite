@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Delete an agent
+
+  409 for Claude, or for one that has written messages: turn those off instead.
+url: "{{baseUrl}}/api/agents/:agentId"
+method: DELETE
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: agentId
+    value: "3"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 204', () => pm.response.to.have.status(204));
+examples: ./.resources/deleteAgent.resources/examples
+order: 19000

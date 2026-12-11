@@ -1,0 +1,17 @@
+$kind: http-request
+description: Delete a message
+url: "{{baseUrl}}/api/messages/:messageId"
+method: DELETE
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: messageId
+    value: "103"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 204', () => pm.response.to.have.status(204));
+examples: ./.resources/deleteMessage.resources/examples
+order: 18000

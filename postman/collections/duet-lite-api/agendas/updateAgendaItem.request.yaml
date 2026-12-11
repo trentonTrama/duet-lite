@@ -1,0 +1,28 @@
+$kind: http-request
+description: Change an agenda item
+url: "{{baseUrl}}/api/agenda-items/:agendaItemId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: agendaItemId
+    value: "2"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "minutes": 15
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/AgendaItem","definitions":{"AgendaItem":{"type":"object","required":["id","agendaId","title","notes","minutes","position","isDone","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"minutes":{"type":["integer","null"]},"position":{"type":"integer"},"isDone":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/updateAgendaItem.resources/examples
+order: 8000

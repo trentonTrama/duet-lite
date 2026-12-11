@@ -1,0 +1,97 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meeting-series/:meetingSeriesId/meetings"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: meetingSeriesId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "seriesId": 1,
+          "projectId": 3,
+          "suggestedProjectId": null,
+          "title": "Offsite planning",
+          "description": "Pick dates and a shortlist of venues.",
+          "startsAt": "2026-12-08T15:00:00Z",
+          "endsAt": "2026-12-08T15:30:00Z",
+          "isAllDay": false,
+          "isCancelled": false,
+          "source": "calendar",
+          "calendarEventId": "evt-planning-1",
+          "organizer": "Sam Rivera",
+          "location": null,
+          "joinUrl": "https://example.com/join/1",
+          "attendees": [
+            {
+              "name": "Sam Rivera",
+              "email": "sam@example.com",
+              "isSelf": true,
+              "response": "accepted"
+            },
+            {
+              "name": "Priya Shah",
+              "email": "priya@example.com",
+              "isSelf": false,
+              "response": "accepted"
+            }
+          ],
+          "recording": {
+            "source": "zoom",
+            "hasTranscript": true,
+            "url": "https://example.com/recordings/1"
+          },
+          "isUnread": false,
+          "activeRunId": null,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-09T09:00:00Z"
+        },
+        {
+          "id": 2,
+          "seriesId": 1,
+          "projectId": 3,
+          "suggestedProjectId": null,
+          "title": "Offsite planning",
+          "description": null,
+          "startsAt": "2026-12-15T15:00:00Z",
+          "endsAt": "2026-12-15T15:30:00Z",
+          "isAllDay": false,
+          "isCancelled": false,
+          "source": "calendar",
+          "calendarEventId": "evt-planning-2",
+          "organizer": "Sam Rivera",
+          "location": null,
+          "joinUrl": "https://example.com/join/1",
+          "attendees": [
+            {
+              "name": "Sam Rivera",
+              "email": "sam@example.com",
+              "isSelf": true,
+              "response": "accepted"
+            },
+            {
+              "name": "Priya Shah",
+              "email": "priya@example.com",
+              "isSelf": false,
+              "response": "accepted"
+            }
+          ],
+          "recording": null,
+          "isUnread": false,
+          "activeRunId": null,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-09T09:00:00Z"
+        }
+      ]
+order: 1000

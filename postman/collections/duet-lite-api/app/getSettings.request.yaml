@@ -1,0 +1,15 @@
+$kind: http-request
+description: Read the settings
+url: "{{baseUrl}}/api/settings"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Settings","definitions":{"Settings":{"type":"object","required":["aboutMe","isMemoryAutoSaveOn","calendarSyncMinutes"],"properties":{"aboutMe":{"type":"string","maxLength":20000},"isMemoryAutoSaveOn":{"type":"boolean"},"calendarSyncMinutes":{"type":"integer","minimum":0}}}}});
+      });
+examples: ./.resources/getSettings.resources/examples
+order: 3000

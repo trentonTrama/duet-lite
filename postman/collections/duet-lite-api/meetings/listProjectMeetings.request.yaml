@@ -1,0 +1,20 @@
+$kind: http-request
+description: List a project's meetings
+url: "{{baseUrl}}/api/projects/:projectId/meetings"
+method: GET
+headers: {}
+pathVariables:
+  - key: projectId
+    value: "3"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Meeting"},"definitions":{"Meeting":{"type":"object","required":["id","seriesId","title","startsAt","endsAt","projectId","description","location","joinUrl","suggestedProjectId","isAllDay","isCancelled","source","calendarEventId","organizer","attendees","recording","isUnread","activeRunId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"seriesId":{"type":["integer","null"]},"title":{"type":"string"},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"projectId":{"type":["integer","null"]},"description":{"type":["string","null"]},"location":{"type":["string","null"]},"joinUrl":{"type":["string","null"]},"suggestedProjectId":{"type":["integer","null"]},"isAllDay":{"type":"boolean"},"isCancelled":{"type":"boolean"},"source":{"$ref":"#/definitions/MeetingSource"},"calendarEventId":{"type":["string","null"]},"organizer":{"type":["string","null"]},"attendees":{"type":"array","items":{"$ref":"#/definitions/Attendee"}},"recording":{"oneOf":[{"$ref":"#/definitions/Recording"},{"type":"null"}]},"isUnread":{"type":"boolean"},"activeRunId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"MeetingSource":{"type":"string","enum":["calendar","recording","manual"]},"Attendee":{"type":"object","required":["name","email","isSelf","response"],"properties":{"name":{"type":["string","null"]},"email":{"type":["string","null"]},"isSelf":{"type":"boolean"},"response":{"type":["string","null"]}}},"Recording":{"type":"object","required":["source","hasTranscript","url"],"properties":{"source":{"type":"string"},"hasTranscript":{"type":["boolean","null"]},"url":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/listProjectMeetings.resources/examples
+order: 4000

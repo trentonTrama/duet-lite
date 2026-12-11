@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  Send a message
+
+  **Who answers.** The agents it mentions. If it mentions none, the first agent in the conversation. Only the user's messages are answered, so agents can't set each other off without end. If Claude is off for the conversation's task, nobody answers.
+
+  The author comes from who is calling, never from the request.
+url: "{{baseUrl}}/api/conversations/:conversationId/messages"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: conversationId
+    value: "5"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "body": "@researcher, how much do small venues cost?"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Message","definitions":{"Message":{"type":"object","required":["id","conversationId","author","agentId","runId","kind","body","createdAt"],"properties":{"id":{"type":"integer"},"conversationId":{"type":"integer"},"author":{"$ref":"#/definitions/Author"},"agentId":{"type":["integer","null"]},"runId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/MessageKind"},"body":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}},"Author":{"type":"string","enum":["user","agent","system"]},"MessageKind":{"type":"string","enum":["message","note","wrap-up","status","error"]}}});
+      });
+examples: ./.resources/createMessage.resources/examples
+order: 11000

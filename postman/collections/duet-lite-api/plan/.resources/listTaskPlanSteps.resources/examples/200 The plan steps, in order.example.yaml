@@ -1,0 +1,73 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/plan-steps"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "taskId": 12,
+          "conversationId": null,
+          "position": 1,
+          "title": "Compare dates",
+          "notes": "",
+          "assignee": "claude",
+          "isDone": true,
+          "waitingOn": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 2,
+          "taskId": 12,
+          "conversationId": 1,
+          "position": 2,
+          "title": "Pick the dates",
+          "notes": "March 9–10 or March 10–11.",
+          "assignee": "user",
+          "isDone": false,
+          "waitingOn": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 3,
+          "taskId": 12,
+          "conversationId": null,
+          "position": 3,
+          "title": "Draft the invitation",
+          "notes": "",
+          "assignee": "claude",
+          "isDone": false,
+          "waitingOn": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 4,
+          "taskId": 12,
+          "conversationId": null,
+          "position": 4,
+          "title": "Book the venue",
+          "notes": "",
+          "assignee": "claude",
+          "isDone": false,
+          "waitingOn": "budget approved",
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

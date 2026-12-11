@@ -1,0 +1,33 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/task-links"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "relatedTaskId": 17
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 2,
+        "taskId": 12,
+        "relatedTaskId": 17,
+        "createdAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

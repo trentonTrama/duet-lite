@@ -34,7 +34,7 @@
           "element": {
             "name": "getHealth",
             "method": "GET",
-            "path": "postman/collections/duet-lite-api/meta/getHealth.request.yaml"
+            "path": "postman/collections/duet-lite-api/app/getHealth.request.yaml"
           },
           "environment": null,
           "parseBody": "auto",

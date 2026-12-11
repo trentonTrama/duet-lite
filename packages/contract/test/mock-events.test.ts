@@ -40,7 +40,7 @@ test('streams every sample event', async () => {
 test('sends an event on request', async () => {
   const url = await start(60_000);
   const response = await fetch(`${url}/api/events`);
-  const event = { type: 'changed', resource: 'task', id: '12', taskId: 12 };
+  const event = { type: 'changed', resource: 'task', id: 12 };
   const sent = await fetch(`${url}/send`, { method: 'POST', body: JSON.stringify(event) });
   expect(sent.status).toBe(204);
   await readUntil(response, [`event: changed\ndata: ${JSON.stringify(event)}`]);

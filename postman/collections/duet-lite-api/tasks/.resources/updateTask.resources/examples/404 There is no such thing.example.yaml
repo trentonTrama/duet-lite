@@ -9,7 +9,7 @@ request:
     - key: taskId
       value: "12"
       disabled: false
-      description: The TODO's number.
+      description: ""
   body:
     type: json
     content: |-

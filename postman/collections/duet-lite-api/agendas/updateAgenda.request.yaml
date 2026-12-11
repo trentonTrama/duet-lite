@@ -1,0 +1,28 @@
+$kind: http-request
+description: Change an agenda
+url: "{{baseUrl}}/api/agendas/:agendaId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: agendaId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "goal": "Leave with dates and one venue."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Agenda","definitions":{"Agenda":{"type":"object","required":["id","meetingId","goal","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"meetingId":{"type":"integer"},"goal":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/updateAgenda.resources/examples
+order: 4000

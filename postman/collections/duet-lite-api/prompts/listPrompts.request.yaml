@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  List saved prompts
+
+  To run one, add a task or start a run with its `promptId`.
+url: "{{baseUrl}}/api/prompts"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Prompt"},"definitions":{"Prompt":{"type":"object","required":["id","title","icon","place","question","instructions","cwd","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"icon":{"type":"string"},"place":{"$ref":"#/definitions/PromptPlace"},"question":{"type":["string","null"]},"instructions":{"type":"string"},"cwd":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"PromptPlace":{"type":"string","enum":["new-task","task"]}}});
+      });
+examples: ./.resources/listPrompts.resources/examples
+order: 1000

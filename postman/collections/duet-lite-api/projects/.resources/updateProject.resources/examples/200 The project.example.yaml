@@ -14,7 +14,7 @@ request:
     type: json
     content: |-
       {
-        "brief": "Two days in March for about 20 people. Budget is $800 each."
+        "brief": "Two days in March. Budget is $800 each."
       }
 response:
   statusCode: 200
@@ -29,29 +29,17 @@ response:
         "key": "OFF",
         "title": "Team offsite",
         "status": "active",
-        "brief": "Two days in March for about 20 people. Budget is $800 each.",
+        "brief": "Two days in March. Budget is $800 each.",
         "cwd": null,
         "contextFolder": "/Users/sam/Documents/offsite",
         "counts": {
-          "total": 4,
+          "tasks": 4,
           "open": 3,
-          "done": 1,
+          "closed": 1,
           "unread": 1,
           "running": 1
         },
         "createdAt": "2026-12-01T09:00:00Z",
-        "updatedAt": "2026-12-05T09:00:00Z",
-        "lastActivityAt": "2026-12-10T16:20:00Z",
-        "context": {
-          "isMissing": false,
-          "isTruncated": false,
-          "files": [
-            {
-              "path": "last-year/recap.md",
-              "size": 5210,
-              "modifiedAt": "2026-03-20T12:00:00Z"
-            }
-          ]
-        }
+        "updatedAt": "2026-12-05T09:00:00Z"
       }
 order: 1000

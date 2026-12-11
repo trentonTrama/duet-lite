@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  List a project's context files
+
+  404 if the folder is gone. At most 1,000.
+url: "{{baseUrl}}/api/projects/:projectId/context-files"
+method: GET
+headers: {}
+pathVariables:
+  - key: projectId
+    value: "3"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/ContextFile"},"definitions":{"ContextFile":{"type":"object","required":["path","size","updatedAt"],"properties":{"path":{"type":"string"},"size":{"type":"integer"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/listContextFiles.resources/examples
+order: 5000

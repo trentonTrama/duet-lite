@@ -2,7 +2,7 @@
 import { getTask, streamEvents, type GetTaskResponse } from '@duet-lite/contract';
 import { createClient } from '@duet-lite/contract/client';
 import { getTaskOptions } from '@duet-lite/contract/react-query';
-import { zTaskCreate, zTaskDetail } from '@duet-lite/contract/zod';
+import { zTask, zTaskCreate } from '@duet-lite/contract/zod';
 import type { AddressInfo } from 'node:net';
 import { expect, test } from 'vitest';
 import { startEvents } from '../scripts/mock-events.ts';
@@ -28,8 +28,8 @@ test('the client calls the right address', async () => {
 });
 
 test('the validators accept what the spec allows and refuse the rest', () => {
-  expect(zTaskDetail.safeParse(example).success).toBe(true);
-  expect(zTaskDetail.safeParse({ ...example, status: 'nearly' }).success).toBe(false);
+  expect(zTask.safeParse(example).success).toBe(true);
+  expect(zTask.safeParse({ ...example, status: 'nearly' }).success).toBe(false);
   expect(zTaskCreate.safeParse({ title: 'Book the venue' }).success).toBe(true);
   expect(zTaskCreate.safeParse({ title: 12 }).success).toBe(false);
 });

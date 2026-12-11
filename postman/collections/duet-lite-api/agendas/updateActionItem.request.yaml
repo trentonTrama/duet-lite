@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Change an action item
+
+  To give it a task, add the task and set `taskId`. The two statuses are separate: finishing the task doesn't finish the action item.
+url: "{{baseUrl}}/api/action-items/:actionItemId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: actionItemId
+    value: "2"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "taskId": 18
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ActionItem","definitions":{"ActionItem":{"type":"object","required":["id","agendaId","title","owner","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"owner":{"type":["string","null"]},"dueOn":{"type":["string","null"],"format":"date"},"status":{"$ref":"#/definitions/ActionItemStatus"},"agendaItemId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"ActionItemStatus":{"type":"string","enum":["open","done","dismissed"]}}});
+      });
+examples: ./.resources/updateActionItem.resources/examples
+order: 16000

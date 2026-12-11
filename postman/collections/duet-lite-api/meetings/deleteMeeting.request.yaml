@@ -1,15 +1,15 @@
 $kind: http-request
 description: |-
-  Delete a meeting added by hand
+  Delete a meeting
 
-  409 for any other: those follow the calendar.
+  Only one added by hand (409 for the rest). Deletes its agenda, conversations and documents too. Tasks stay.
 url: "{{baseUrl}}/api/meetings/:meetingId"
 method: DELETE
 headers:
   X-Duet-Token: "{{appToken}}"
 pathVariables:
   - key: meetingId
-    value: mtg-coffee
+    value: "3"
     disabled: false
     description: ""
 scripts:
@@ -17,4 +17,4 @@ scripts:
     language: text/javascript
     code: pm.test('Status is 204', () => pm.response.to.have.status(204));
 examples: ./.resources/deleteMeeting.resources/examples
-order: 13000
+order: 14000

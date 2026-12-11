@@ -2,3 +2,4 @@
 postman/collections/** linguist-generated
 postman/mocks/** linguist-generated
 packages/contract/src/generated/** linguist-generated
+packages/contract/mock-spec.yaml linguist-generated

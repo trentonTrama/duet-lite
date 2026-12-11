@@ -1,8 +1,8 @@
 $kind: http-request
 description: |-
-  Delete a TODO
+  Delete a task
 
-  Stops Claude and moves its files to the trash. Its sub-TODOs stay and become top-level. A meeting's conversation can't be deleted (409).
+  Stops Claude, and deletes everything that belongs to it. Its files go to the trash. Tasks inside it stay and become top-level, and action items keep their text.
 url: "{{baseUrl}}/api/tasks/:taskId"
 method: DELETE
 headers:
@@ -11,10 +11,10 @@ pathVariables:
   - key: taskId
     value: "19"
     disabled: false
-    description: The TODO's number.
+    description: ""
 scripts:
   - type: afterResponse
     language: text/javascript
     code: pm.test('Status is 204', () => pm.response.to.have.status(204));
 examples: ./.resources/deleteTask.resources/examples
-order: 7000
+order: 11000

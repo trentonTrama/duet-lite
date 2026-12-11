@@ -1,0 +1,61 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Plan the spring event",
+        "agentIds": [
+          1,
+          2
+        ],
+        "tags": [
+          {
+            "resource": "project",
+            "resourceId": 3,
+            "section": null,
+            "quote": null
+          }
+        ],
+        "body": "What should we do first?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 6,
+        "projectId": null,
+        "taskId": null,
+        "meetingId": null,
+        "title": "Plan the spring event",
+        "agentIds": [
+          1,
+          2
+        ],
+        "tags": [
+          {
+            "resource": "project",
+            "resourceId": 3,
+            "section": null,
+            "quote": null
+          }
+        ],
+        "isUnread": false,
+        "isArchived": false,
+        "snippet": "What should we do first?",
+        "activeRunId": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z",
+        "lastMessageAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

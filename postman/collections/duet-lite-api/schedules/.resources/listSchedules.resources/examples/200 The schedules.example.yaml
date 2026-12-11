@@ -14,37 +14,33 @@ response:
       [
         {
           "id": 2,
+          "conversationId": null,
           "title": "Weekly digest",
           "cron": "0 9 * * 1",
           "cronDescription": "Every Monday at 9:00 AM",
           "cronError": null,
-          "isEnabled": true,
-          "target": "new-task",
-          "taskId": null,
+          "instructions": "Summarize what changed this week.",
           "cwd": "/Users/sam/work",
-          "prompt": "Summarize what changed this week.",
-          "createdAt": "2026-11-01T09:00:00Z",
-          "updatedAt": "2026-11-01T09:00:00Z",
+          "isEnabled": true,
           "lastRunAt": "2026-12-07T14:00:00Z",
-          "lastError": null,
-          "nextRunAt": "2026-12-14T14:00:00Z"
+          "nextRunAt": "2026-12-14T14:00:00Z",
+          "createdAt": "2026-11-01T09:00:00Z",
+          "updatedAt": "2026-11-01T09:00:00Z"
         },
         {
           "id": 5,
+          "conversationId": 1,
           "title": "Daily check-in",
           "cron": "30 8 * * 1-5",
           "cronDescription": "Every weekday at 8:30 AM",
           "cronError": null,
-          "isEnabled": false,
-          "target": "thread",
-          "taskId": 12,
+          "instructions": "Anything new on this?",
           "cwd": "/Users/sam/work",
-          "prompt": "Anything new on this?",
-          "createdAt": "2026-11-01T09:00:00Z",
-          "updatedAt": "2026-11-01T09:00:00Z",
+          "isEnabled": false,
           "lastRunAt": null,
-          "lastError": null,
-          "nextRunAt": null
+          "nextRunAt": null,
+          "createdAt": "2026-11-01T09:00:00Z",
+          "updatedAt": "2026-11-01T09:00:00Z"
         }
       ]
 order: 1000

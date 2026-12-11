@@ -1,13 +1,8 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/tasks/:taskId/approvals"
+  url: "{{baseUrl}}/api/approvals"
   method: GET
   headers: {}
-  pathVariables:
-    - key: taskId
-      value: "18"
-      disabled: false
-      description: The TODO's number.
 response:
   statusCode: 200
   statusText: OK
@@ -18,8 +13,12 @@ response:
     content: |-
       [
         {
-          "id": "a1b2c3d4",
+          "id": 1,
+          "runId": 95,
           "taskId": 18,
+          "meetingId": null,
+          "conversationId": null,
+          "sentByRunId": null,
           "tool": "mcp__slack__send_message",
           "input": {
             "channel": "#team-offsite",
@@ -27,14 +26,18 @@ response:
           },
           "reason": "sends a message",
           "status": "pending",
+          "note": null,
           "createdAt": "2026-12-10T14:00:00Z",
           "decidedAt": null,
-          "usedAt": null,
-          "runId": null
+          "sentAt": null
         },
         {
-          "id": "e5f6a7b8",
+          "id": 2,
+          "runId": 95,
           "taskId": 18,
+          "meetingId": null,
+          "conversationId": null,
+          "sentByRunId": 97,
           "tool": "mcp__slack__send_message",
           "input": {
             "channel": "#team-offsite",
@@ -42,10 +45,10 @@ response:
           },
           "reason": "sends a message",
           "status": "failed",
+          "note": null,
           "createdAt": "2026-12-10T14:00:00Z",
-          "decidedAt": "2026-12-10T13:00:00Z",
-          "usedAt": null,
-          "runId": "run-97"
+          "decidedAt": "2026-12-10T14:54:00Z",
+          "sentAt": null
         }
       ]
 order: 1000

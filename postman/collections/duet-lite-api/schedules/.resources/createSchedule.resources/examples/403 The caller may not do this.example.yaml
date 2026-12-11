@@ -11,7 +11,7 @@ request:
       {
         "title": "Friday review",
         "cron": "0 16 * * 5",
-        "prompt": "What did I finish this week?"
+        "instructions": "What did I finish this week?"
       }
 response:
   statusCode: 403

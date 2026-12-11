@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Add an agenda to a meeting
+
+  409 if the meeting has one. To have Claude draft it, start an `agenda` run.
+url: "{{baseUrl}}/api/meetings/:meetingId/agendas"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: "3"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "goal": "Catch up."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Agenda","definitions":{"Agenda":{"type":"object","required":["id","meetingId","goal","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"meetingId":{"type":"integer"},"goal":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/createAgenda.resources/examples
+order: 2000

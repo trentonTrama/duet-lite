@@ -1,0 +1,44 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules/:scheduleId/runs"
+  method: POST
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: scheduleId
+      value: "2"
+      disabled: false
+      description: ""
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 113,
+        "agentId": 1,
+        "taskId": 17,
+        "meetingId": null,
+        "conversationId": null,
+        "scheduleId": 2,
+        "promptId": null,
+        "approvalId": null,
+        "kind": "schedule",
+        "status": "queued",
+        "trigger": "user",
+        "instructions": null,
+        "activity": null,
+        "sessionId": null,
+        "contextTokens": null,
+        "costUsd": null,
+        "error": null,
+        "changedDocumentIds": [],
+        "environment": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "startedAt": null,
+        "finishedAt": null
+      }
+order: 1000

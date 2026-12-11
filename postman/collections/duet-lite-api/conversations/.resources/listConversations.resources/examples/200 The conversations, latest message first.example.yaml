@@ -1,0 +1,134 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/conversations"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 5,
+          "projectId": null,
+          "taskId": null,
+          "meetingId": null,
+          "title": "Ideas for a spring event",
+          "agentIds": [
+            1,
+            2
+          ],
+          "tags": [
+            {
+              "resource": "meeting",
+              "resourceId": 3,
+              "section": null,
+              "quote": null
+            },
+            {
+              "resource": "task",
+              "resourceId": 13,
+              "section": null,
+              "quote": null
+            }
+          ],
+          "isUnread": true,
+          "isArchived": false,
+          "snippet": "I added a task to find venues.",
+          "activeRunId": null,
+          "createdAt": "2026-12-11T09:04:00Z",
+          "updatedAt": "2026-12-11T09:04:00Z",
+          "lastMessageAt": "2026-12-11T09:04:00Z"
+        },
+        {
+          "id": 4,
+          "projectId": 3,
+          "taskId": null,
+          "meetingId": 1,
+          "title": null,
+          "agentIds": [
+            1
+          ],
+          "tags": [
+            {
+              "resource": "agenda-item",
+              "resourceId": 2,
+              "section": null,
+              "quote": null
+            }
+          ],
+          "isUnread": false,
+          "isArchived": false,
+          "snippet": "Bring the quotes to the next one.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T17:00:00Z",
+          "updatedAt": "2026-12-10T17:00:00Z",
+          "lastMessageAt": "2026-12-10T17:00:00Z"
+        },
+        {
+          "id": 2,
+          "projectId": 3,
+          "taskId": 12,
+          "meetingId": null,
+          "title": null,
+          "agentIds": [
+            1
+          ],
+          "tags": [
+            {
+              "resource": "document",
+              "resourceId": 1,
+              "section": "Getting there",
+              "quote": "A bus leaves at 8:00"
+            }
+          ],
+          "isUnread": false,
+          "isArchived": false,
+          "snippet": "Check this with the driver.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T16:20:00Z",
+          "updatedAt": "2026-12-10T16:20:00Z",
+          "lastMessageAt": "2026-12-10T16:20:00Z"
+        },
+        {
+          "id": 1,
+          "projectId": 3,
+          "taskId": 12,
+          "meetingId": null,
+          "title": "Dates",
+          "agentIds": [
+            1
+          ],
+          "tags": [],
+          "isUnread": true,
+          "isArchived": false,
+          "snippet": "I compared dates. Two questions for you.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z",
+          "lastMessageAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 3,
+          "projectId": 4,
+          "taskId": 15,
+          "meetingId": null,
+          "title": "Survey summary",
+          "agentIds": [
+            1
+          ],
+          "tags": [],
+          "isUnread": true,
+          "isArchived": false,
+          "snippet": "Claude stopped before it finished.",
+          "activeRunId": null,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z",
+          "lastMessageAt": "2026-12-10T15:00:00Z"
+        }
+      ]
+order: 1000

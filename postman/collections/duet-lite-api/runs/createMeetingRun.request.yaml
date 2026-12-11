@@ -1,0 +1,29 @@
+$kind: http-request
+description: Start a run on a meeting
+url: "{{baseUrl}}/api/meetings/:meetingId/runs"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: "2"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "kind": "agenda",
+      "instructions": "Keep it to 25 minutes."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Run","definitions":{"Run":{"type":"object","required":["id","agentId","taskId","meetingId","conversationId","scheduleId","promptId","approvalId","kind","status","trigger","instructions","activity","sessionId","contextTokens","costUsd","error","changedDocumentIds","environment","createdAt","startedAt","finishedAt"],"properties":{"id":{"type":"integer"},"agentId":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"conversationId":{"type":["integer","null"]},"scheduleId":{"type":["integer","null"]},"promptId":{"type":["integer","null"]},"approvalId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"trigger":{"$ref":"#/definitions/RunTrigger"},"instructions":{"type":["string","null"]},"activity":{"type":["string","null"]},"sessionId":{"type":["string","null"]},"contextTokens":{"type":["integer","null"]},"costUsd":{"type":["number","null"]},"error":{"type":["string","null"]},"changedDocumentIds":{"type":"array","items":{"type":"integer"}},"environment":{"oneOf":[{"$ref":"#/definitions/RunEnvironment"},{"type":"null"}]},"createdAt":{"type":"string","format":"date-time"},"startedAt":{"type":["string","null"],"format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"}}},"RunKind":{"type":"string","enum":["plan","reply","plan-check","compact","fresh","lessons","prompt","schedule","approved-call","agenda","prep","summary"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"RunTrigger":{"type":"string","enum":["user","agent","schedule","catch-up","system"]},"RunEnvironment":{"type":"object","required":["mcpServers","mcpToolCount","skillCount","plugins","permissionMode"],"properties":{"mcpServers":{"type":"array","items":{"type":"object","required":["name","status"],"properties":{"name":{"type":"string"},"status":{"type":"string"}}}},"mcpToolCount":{"type":"integer"},"skillCount":{"type":"integer"},"plugins":{"type":"array","items":{"type":"string"}},"permissionMode":{"type":"string"}}}}});
+      });
+examples: ./.resources/createMeetingRun.resources/examples
+order: 5000
