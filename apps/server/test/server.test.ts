@@ -7,7 +7,7 @@ import { zAppInfo, zError, zHealth } from '@duet-lite/contract/zod';
 import { loadConfig } from '../src/config.ts';
 import { ApiError, registerErrorHandlers } from '../src/http/errors.ts';
 import { buildServer } from '../src/http/server.ts';
-import { readSpec } from '../src/http/spec.ts';
+import { operationsOf, readSpec } from '../src/http/spec.ts';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'duet-server-'));
 const claude = path.join(folder, 'claude');
@@ -64,38 +64,39 @@ interface Parameter {
   name?: string;
   example?: unknown;
 }
-type Operations = Record<string, { operationId: string; parameters?: Parameter[] }>;
+interface Operation {
+  operationId: string;
+  parameters?: Parameter[];
+  requestBody?: { content: Record<string, { example?: unknown }> };
+}
+type Operations = Record<string, Operation>;
 
 test('answers 501 for every operation not built yet', async () => {
   const built = new Set(['getHealth', 'getAppInfo']);
   const paths = readSpec().paths as Record<string, Operations>;
-  const reads = Object.entries(paths).flatMap(([url, methods]) =>
+  const requests = Object.entries(paths).flatMap(([url, methods]) =>
     Object.entries(methods)
-      .filter(
-        ([method, { operationId }]) =>
-          ['get', 'delete'].includes(method) && !built.has(operationId),
-      )
-      .map(([method, { parameters = [] }]) => ({
-        method: method.toUpperCase() as 'GET' | 'DELETE',
+      .filter(([, { operationId }]) => !built.has(operationId))
+      .map(([method, { parameters = [], requestBody }]) => ({
+        method: method.toUpperCase() as 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
         url: url.replace(/\{[^}]+\}/g, '1'),
-        // Required query parameters are checked before the handler runs, so send their examples.
+        // Requests are checked before the handler runs, so send the spec's examples.
         query: Object.fromEntries<string>(
           parameters
             .filter((p) => p.in === 'query' && p.required)
             .map((p): [string, string] => [p.name ?? '', String(p.example)]),
         ),
+        ...(requestBody
+          ? { payload: requestBody.content['application/json']?.example as object }
+          : {}),
       })),
   );
-  expect(reads.length).toBeGreaterThan(50);
-  for (const request of reads) {
-    expectError(await app.inject(request), 501, 'not_built');
+  expect(requests.length).toBe(operationsOf(readSpec()).length - built.size);
+  for (const request of requests) {
+    const response = await app.inject(request);
+    expect(response.statusCode, `${request.method} ${request.url}: ${response.body}`).toBe(501);
+    expect(zError.parse(response.json()).error.code).toBe('not_built');
   }
-  // And a write with a valid body.
-  expectError(
-    await app.inject({ method: 'PATCH', url: '/api/settings', payload: { aboutMe: '' } }),
-    501,
-    'not_built',
-  );
 });
 
 test('checks requests against the spec', async () => {
@@ -134,6 +135,15 @@ test('answers bad requests in the spec’s error shape', async () => {
     415,
     'not_json',
   );
+  // Fastify reads text/plain by default, and another website's form can send it without asking first.
+  const asText = {
+    method: 'POST',
+    url: '/api/tasks',
+    headers: { 'content-type': 'text/plain' },
+    payload: 'x',
+  } as const;
+  expectError(await app.inject(asText), 415, 'not_json');
+  expectError(await app.inject({ method: 'GET', url: '/api/%zz' }), 400, 'bad_request');
   const huge = JSON.stringify({ aboutMe: 'x'.repeat(9 * 1024 * 1024) });
   expectError(
     await app.inject({ method: 'PATCH', url: '/api/settings', headers: json, payload: huge }),

@@ -1,5 +1,5 @@
 // Every failure leaves the server in the spec's `Error` shape, whatever threw it, so the app has one thing to read.
-import type { FastifyError, FastifyInstance } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply } from 'fastify';
 import type { Error as ErrorBody } from '@duet-lite/contract/types';
 
 type Code = ErrorBody['error']['code'];
@@ -30,6 +30,15 @@ const FASTIFY_ERRORS: Record<string, [status: number, code: Code, message: strin
   FST_ERR_CTP_EMPTY_JSON_BODY: [400, 'bad_request', 'That needs a JSON body.'],
 };
 
+/** For `frameworkErrors`: failures before routing, such as a URL that can't be decoded. */
+export function answerFrameworkError(
+  _error: FastifyError,
+  _request: unknown,
+  reply: FastifyReply,
+): void {
+  reply.status(400).send(body('bad_request', 'That address is not valid.'));
+}
+
 export function registerErrorHandlers(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError | ApiError, request, reply) => {
     if (error instanceof ApiError) {
@@ -46,6 +55,10 @@ export function registerErrorHandlers(app: FastifyInstance): void {
     if (known) {
       const [status, code, message] = known;
       return reply.status(status).send(body(code, message));
+    }
+    // Other client mistakes Fastify catches, such as a bad Content-Length. Its message is for developers.
+    if (error.statusCode && error.statusCode >= 400 && error.statusCode < 500) {
+      return reply.status(400).send(body('bad_request', 'Something in the request is wrong.'));
     }
     // Anything else is a bug. Its message may hold paths or data, so it goes to the log, not the caller.
     request.log.error(error);

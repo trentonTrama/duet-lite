@@ -50,3 +50,10 @@ test('refuses a tag marked as not built that has handlers', () => {
   const handlers = asHandlers({ getHealth: handler, getAppInfo: handler, listTasks: handler });
   expect(() => resolveHandlers(operations, handlers, ['tasks'])).toThrow(/take "tasks" off/);
 });
+
+test('refuses a tag marked as not built that the spec has no operations for', () => {
+  const handlers = asHandlers({ getHealth: handler, getAppInfo: handler });
+  expect(() => resolveHandlers(operations, handlers, ['tasks', 'weather'])).toThrow(
+    /"weather" is marked/,
+  );
+});

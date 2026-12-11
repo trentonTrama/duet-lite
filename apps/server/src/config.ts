@@ -1,8 +1,15 @@
 // Every environment variable the server reads, in one place, so nothing else touches process.env.
-import { userInfo } from 'node:os';
+import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+
+// The old app's data: `data/` when it runs from the repo, Application Support when it's packaged.
+const OLD_DATA_FOLDERS = [
+  path.join(REPO_ROOT, 'data'),
+  path.join(homedir(), 'Library', 'Application Support', 'duet-lite', 'data'),
+];
 
 export interface Config {
   port: number;
@@ -25,8 +32,11 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
   const dataFolder = path.resolve(cwd, env.DUET_DATA || path.join(REPO_ROOT, '.dev-data'));
   // The old app's data is the user's real work. The new server must never write to it, even by mistake: the
   // importer reads it some other way.
-  if (dataFolder === path.join(REPO_ROOT, 'data')) {
-    throw new Error(`DUET_DATA is the old app's data folder (${dataFolder}). Use another folder.`);
+  const oldFolder = OLD_DATA_FOLDERS.find((old) => isInside(dataFolder, old));
+  if (oldFolder) {
+    throw new Error(
+      `DUET_DATA (${dataFolder}) is in the old app's data folder (${oldFolder}). Use another folder.`,
+    );
   }
   return {
     port: parsePort(env.PORT),
@@ -39,10 +49,44 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
   };
 }
 
+/** Whether `folder` is `parent` or inside it, through symlinks and whatever case the file system ignores. */
+function isInside(folder: string, parent: string): boolean {
+  const relative = path.relative(canonical(parent), canonical(folder));
+  return (
+    relative === '' ||
+    (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+  );
+}
+
+function canonical(folder: string): string {
+  const real = realPath(path.resolve(folder), 0);
+  return process.platform === 'darwin' || process.platform === 'win32' ? real.toLowerCase() : real;
+}
+
+// Where `folder` really is, through symlinks, even if it or its parents don't exist yet: a link to the old
+// folder points there before the old app has made it. `realpathSync.native` also gives the case the file system
+// stored, which matters on macOS, where `Data` and `data` are the same folder.
+function realPath(folder: string, depth: number): string {
+  if (depth > 40) throw new Error(`Too many symlinks in ${folder}.`);
+  if (existsSync(folder)) return realpathSync.native(folder);
+  const parent = path.dirname(folder);
+  if (isSymlink(folder)) return realPath(path.resolve(parent, readlinkSync(folder)), depth + 1);
+  if (parent === folder) return folder;
+  return path.join(realPath(parent, depth + 1), path.basename(folder));
+}
+
+function isSymlink(file: string): boolean {
+  try {
+    return lstatSync(file).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 function parsePort(value: string | undefined): number {
   if (!value) return 4320;
   const port = Number(value);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
     throw new Error(`PORT must be a whole number from 1 to 65535, not "${value}".`);
   }
   // 4317 is the old app's: running both at once must not let one answer for the other.

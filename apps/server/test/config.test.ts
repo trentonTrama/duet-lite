@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
@@ -40,14 +40,24 @@ test('reads every setting from the environment', () => {
   });
 });
 
-test("refuses the old app's data folder", () => {
-  expect(() => loadConfig({ DUET_DATA: path.join(repoRoot, 'data') })).toThrow(/old app/);
-  expect(() => loadConfig({ DUET_DATA: 'data' }, repoRoot)).toThrow(/old app/);
+test("refuses the old app's data folder, however it's named", () => {
+  const link = path.join(mkdtempSync(path.join(tmpdir(), 'duet-link-')), 'data');
+  symlinkSync(path.join(repoRoot, 'data'), link);
+  const names = [path.join(repoRoot, 'data'), 'data', './data/', 'data/../data', 'data/sub', link];
+  if (process.platform === 'darwin') names.push('Data');
+  for (const name of names) {
+    expect(() => loadConfig({ DUET_DATA: name }, repoRoot), name).toThrow(/old app/);
+  }
+  expect(() => loadConfig({ DUET_DATA: 'data-new' }, repoRoot)).not.toThrow();
+  expect(() => loadConfig({ DUET_DATA: '..data' }, repoRoot)).not.toThrow();
 });
 
-test.each(['0', '65536', '43.2', 'http', '4317'])('refuses PORT=%s', (port) => {
-  expect(() => loadConfig({ PORT: port })).toThrow(/PORT/);
-});
+test.each(['0', '65536', '43.2', 'http', '4317', '0x10ED', '1e3', ' 4320'])(
+  'refuses PORT=%s',
+  (port) => {
+    expect(() => loadConfig({ PORT: port })).toThrow(/PORT/);
+  },
+);
 
 test('finds the claude CLI by path or on PATH', () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'duet-bin-'));

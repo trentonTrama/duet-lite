@@ -33,6 +33,12 @@ export function resolveHandlers(
     if (!known.has(id)) problems.push(`${id} has a handler but isn't in the spec.`);
   }
 
+  const tags = new Set(operations.map((operation) => operation.tag));
+  for (const tag of notBuiltTags) {
+    if (!tags.has(tag))
+      problems.push(`"${tag}" is marked as not built, but the spec has no such tag.`);
+  }
+
   const resolved = new Map<string, RouteHandlerMethod>();
   for (const { operationId, tag } of operations) {
     const handler = (handlers as Record<string, RouteHandlerMethod | typeof notBuilt | undefined>)[

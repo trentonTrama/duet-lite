@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
-import { registerErrorHandlers } from './errors.ts';
+import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
 import { resolveHandlers } from './handlers.ts';
 import { operationsOf, readSpec } from './spec.ts';
 
@@ -17,7 +17,10 @@ export async function buildServer(
   // Before Fastify starts, so a missing handler stops the server instead of failing one request later.
   const handlers = resolveHandlers(operationsOf(spec), routes(config), NOT_BUILT_TAGS);
 
-  const app = Fastify({ logger, bodyLimit: BODY_LIMIT });
+  const app = Fastify({ logger, bodyLimit: BODY_LIMIT, frameworkErrors: answerFrameworkError });
+  // Fastify reads text/plain bodies too. The API takes JSON only, so anything else gets 415: a text/plain POST is
+  // also what another website's form can send without asking first.
+  app.removeContentTypeParser('text/plain');
   registerErrorHandlers(app);
   await app.register(openapiGlue, {
     specification: spec,
