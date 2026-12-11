@@ -1,0 +1,17 @@
+// Type-checks the plain JavaScript (`npm run typecheck`); nothing is ever compiled or emitted.
+// Every file matched below is checked unless it starts with `// @ts-nocheck`.
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "nodenext",
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["**/*.js", "**/*.cjs", "**/*.mjs", ".claude/skills/**/*.mjs"],
+  "exclude": ["node_modules", "dist", "data", "public"]
+}

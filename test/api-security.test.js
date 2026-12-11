@@ -1,3 +1,4 @@
+// @ts-nocheck: has type errors today; remove this line once they're fixed.
 // Who may call the local API (see "who may call the API" in server.js):
 // - other websites and DNS rebinding are refused (Host, Origin, Sec-Fetch-Site, JSON-only writes);
 // - callers without the UI token (Claude's runs) may only make the RUN_API calls;
