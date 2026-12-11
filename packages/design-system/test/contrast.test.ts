@@ -87,10 +87,13 @@ test.each(paper)('the focus ring reaches 3:1 on %s', (surface) => {
 });
 
 // A control's edge is all that shows it's there, so it needs 3:1 too (WCAG 1.4.11): a field's
-// border, and the danger border of an invalid one.
+// border, the danger border of an invalid one, a checkbox's or radio's edge, and a switch that's
+// off (its track on the paper, and its paper thumb on the track).
 const edges: [edge: string, surfaces: string[]][] = [
   ['--ink-400', ['--paper-0', '--paper-1']],
   ['--danger-500', ['--paper-0', '--paper-1']],
+  ['--ink-500', paper],
+  ['--paper-0', ['--ink-400']],
 ];
 
 test.each(edges)('the control edge %s reaches 3:1 on its surfaces', (edge, surfaces) => {

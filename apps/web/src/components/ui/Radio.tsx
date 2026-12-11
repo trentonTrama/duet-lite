@@ -1,6 +1,7 @@
-import { createContext, use, type ComponentProps, type ReactNode } from 'react';
+import { createContext, use, type ChangeEvent, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
-import { choiceBox, choiceLabel, choiceText, description as descriptionClass } from './control.ts';
+import { ChoiceRow, describedBy } from './ChoiceRow.tsx';
+import { choiceBox } from './control.ts';
 
 type Group = { name: string; value: string | undefined; onValueChange: (value: string) => void };
 const RadioGroupContext = createContext<Group | null>(null);
@@ -13,7 +14,7 @@ export type RadioGroupProps = Group & {
 
 /**
  * One answer of several. A fieldset, so its legend names the group, and native radios, so arrow
- * keys move between them and only one is on.
+ * keys move between them and only one is on. The group owns its radios' `name` and `checked`.
  */
 export function RadioGroup({ legend, className, children, ...group }: RadioGroupProps) {
   return (
@@ -30,43 +31,54 @@ export type RadioProps = Omit<ComponentProps<'input'>, 'type' | 'value'> & {
   description?: ReactNode;
 };
 
-export function Radio({ value, label, description, disabled, className, ...props }: RadioProps) {
+export function Radio({
+  id,
+  value,
+  label,
+  description,
+  disabled,
+  className,
+  onChange,
+  'aria-describedby': ownDescription,
+  ...props
+}: RadioProps) {
   const group = use(RadioGroupContext);
+  // In a group, the caller's own onChange still runs, before the group hears of the change.
   const grouped = group
     ? {
         name: group.name,
         checked: group.value === value,
-        onChange: () => {
+        onChange: (event: ChangeEvent<HTMLInputElement>) => {
+          onChange?.(event);
           group.onValueChange(value);
         },
       }
-    : {};
+    : { onChange };
   return (
-    <label
-      className={cn(
-        choiceLabel,
-        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
-        className,
+    <ChoiceRow
+      id={id}
+      label={label}
+      description={description}
+      disabled={disabled}
+      className={className}
+      control={(ids) => (
+        <>
+          <input
+            {...props}
+            {...grouped}
+            id={ids.id}
+            type="radio"
+            value={value}
+            disabled={disabled}
+            aria-describedby={describedBy(ids.descriptionId, ownDescription)}
+            className={cn(choiceBox, 'rounded-full')}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none col-start-1 row-start-1 size-2 scale-0 rounded-full bg-on-accent [transition:scale_var(--dur-fast)_var(--ease-press)] peer-checked:scale-100"
+          />
+        </>
       )}
-    >
-      <span className="mt-px grid shrink-0 place-items-center">
-        <input
-          type="radio"
-          value={value}
-          disabled={disabled}
-          className={cn(choiceBox, 'rounded-full')}
-          {...props}
-          {...grouped}
-        />
-        <span
-          aria-hidden
-          className="pointer-events-none col-start-1 row-start-1 size-2 scale-0 rounded-full bg-on-accent [transition:scale_var(--dur-fast)_var(--ease-press)] peer-checked:scale-100"
-        />
-      </span>
-      <span className={choiceText}>
-        {label}
-        {description && <span className={descriptionClass}>{description}</span>}
-      </span>
-    </label>
+    />
   );
 }

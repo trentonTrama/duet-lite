@@ -35,10 +35,7 @@ export const choiceBox = [
   'peer col-start-1 row-start-1 m-0 size-4.5 cursor-pointer appearance-none border-[1.5px] border-ink-500',
   'bg-paper-0 inset-shadow-press outline-none [transition:var(--transition-control)]',
   'checked:border-accent checked:bg-accent checked:inset-shadow-none',
+  // Darkens while its row is hovered, unless it's already on.
+  'enabled:not-checked:not-indeterminate:group-hover:border-ink-700',
   'focus-visible:ring-3 focus-visible:ring-focus disabled:cursor-not-allowed',
 ].join(' ');
-
-// The label beside a checkbox, radio or switch, and the mono line under it.
-export const choiceLabel = 'inline-flex items-start gap-2 text-sm text-body';
-export const choiceText = 'leading-snug';
-export const description = 'mt-0.5 block font-mono text-2xs tracking-wide text-muted';

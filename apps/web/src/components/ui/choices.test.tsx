@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { createRef, useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Checkbox, Radio, RadioGroup, Switch } from './index.ts';
 
 afterEach(cleanup);
@@ -12,6 +12,19 @@ describe('Checkbox', () => {
     const box = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Remind me' });
     fireEvent.click(screen.getByText('Remind me'));
     expect(box.checked).toBe(true);
+  });
+
+  it('is named by its label and described by its description', () => {
+    render(<Checkbox label="Every TODO" description="3 of 5 selected" />);
+    const box = screen.getByRole('checkbox', { name: 'Every TODO' });
+    const id = box.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(id)?.textContent).toBe('3 of 5 selected');
+  });
+
+  it('hands its input to the caller’s ref', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<Checkbox label="Remind me" ref={ref} />);
+    expect(ref.current).toBe(screen.getByRole('checkbox', { name: 'Remind me' }));
   });
 
   it('sets the indeterminate property, which has no attribute', () => {
@@ -41,6 +54,22 @@ describe('RadioGroup', () => {
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Leave a draft' }).checked).toBe(
       false,
     );
+  });
+});
+
+describe('Radio', () => {
+  it('in a group, still runs its own onChange', () => {
+    const own = vi.fn();
+    const group = vi.fn();
+    render(
+      <RadioGroup legend="When it finishes" name="end" value="draft" onValueChange={group}>
+        <Radio value="draft" label="Leave a draft" />
+        <Radio value="notify" label="Notify me" onChange={own} />
+      </RadioGroup>,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Notify me' }));
+    expect(own).toHaveBeenCalledOnce();
+    expect(group).toHaveBeenCalledWith('notify');
   });
 });
 

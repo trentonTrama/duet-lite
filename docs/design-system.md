@@ -53,8 +53,8 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 **Color**
 - Paper for surfaces: `paper-1` for the app and sidebar, `paper-0` for the thread and cards, `paper-2` for wells and the
   document drawer. Slate ink for text and lines.
-- **One vermilion element per view:** the main action (Send, for example), focus rings, links, the current item's dot
-  and a required field's star. Never a status, never a large area.
+- **One vermilion element per view:** the main action (Send, for example), focus rings, links, the current item's dot,
+  a required field's star, and a checkbox, radio or switch that's on. Never a status, never a large area.
 - Statuses use the inky semantic hues through `states.ts`: info while something runs, warning while it waits on the
   user, danger when it failed or is blocked, success when it's done.
 - No color outside the tokens. If something needs one, add a token in a PR first.
@@ -116,7 +116,7 @@ variants follow the design system's own:
 | Card | `default` (hairline and shadow), `sunk` (inset well), `outlined`, `flat` |
 | Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. An error is read out as it appears. `required` adds a vermilion star. Set an `id` on the Field, not the control |
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
-| Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset |
+| Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset. A description describes its control, it doesn't name it |
 | Dialog, Toast, Tooltip, Tabs | Dialog over an ink scrim; Tabs `underline` or `pills` |
 
 ## Patterns from the mockups
