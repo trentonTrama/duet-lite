@@ -4,7 +4,7 @@ This is duet-lite's API, and a mock server that acts like it.
 
 ## Try it
 
-1. In the repo, run `npm run mock`.
+1. In the repo, run `npm ci`, then `npm run mock`. It needs the Postman CLI: see `docs/postman.md`.
 2. Choose the **local** environment, at the top right.
 3. Open **Collections → duet-lite-api → tasks → listTasks**, and press **Send**.
 
