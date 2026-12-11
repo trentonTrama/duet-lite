@@ -1,9 +1,6 @@
+// The tests, scripts and configs, which run in Node. The app itself is src/tsconfig.json.
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["es2024", "dom", "dom.iterable"],
-    "jsx": "react-jsx",
-    "types": ["node", "vite/client"]
-  },
-  "include": ["src", "e2e", "scripts", "*.config.ts"]
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"] },
+  "include": ["e2e", "scripts", "*.config.ts"]
 }

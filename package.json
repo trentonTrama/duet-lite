@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck:new": "for d in apps/* packages/*; do echo \"$d\" && tsc -p \"$d\" || exit 1; done",
+    "typecheck:new": "for f in $(find apps packages -name tsconfig.json -not -path '*/node_modules/*'); do echo \"$f\" && tsc -p \"$f\" || exit 1; done",
     "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
     "unused": "knip",
     "test:new": "vitest run --passWithNoTests",
