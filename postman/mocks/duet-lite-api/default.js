@@ -551,6 +551,16 @@ const __CONTRACT_80 = {"responses":{"400":{"status":400,"headers":{"Content-Type
 const __SHAPE_81 = {"fill":{"id":1,"title":"After a meeting","icon":"📝","place":"new-task","question":null,"prompt":"Wrap up the meeting I just had.","cwd":null}};
 const __SCHEMA_82 = {"type":"object","properties":{"title":{"type":"string"},"icon":{"type":"string"},"place":{"type":"string","enum":["new-task","task"]},"question":{"type":"string","nullable":true},"prompt":{"type":"string"},"cwd":{"type":"string","nullable":true}}};
 const __CONTRACT_83 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"actionId","schema":{"type":"integer"},"group":1}],"body":{"type":"object","properties":{"taskId":{"type":"integer","nullable":true},"details":{"type":"string"},"projectId":{"type":"integer","nullable":true}}},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404"]};
+const __SEED_84 = [{"id":21,"title":"Prefers short emails","kind":"preference","body":"Three sentences at most.","projectId":null,"isPinned":true,"status":"active","author":"user","fromTaskId":null,"isReviewed":true,"createdAt":"2026-10-01T09:00:00Z","updatedAt":"2026-10-01T09:00:00Z"},{"id":22,"title":"Priya Shah (operations)","kind":"person","body":"Approves travel spending. Back on March 10.","projectId":3,"isPinned":false,"status":"active","author":"claude","fromTaskId":12,"isReviewed":false,"createdAt":"2026-12-10T15:00:00Z","updatedAt":"2026-12-10T15:00:00Z"},{"id":23,"title":"Old office address","kind":"fact","body":"12 Example Street.","projectId":null,"isPinned":false,"status":"archived","author":"user","fromTaskId":null,"isReviewed":true,"createdAt":"2026-10-01T09:00:00Z","updatedAt":"2026-10-01T09:00:00Z"}];
+const __SHAPE_85 = {"fill":{"id":24,"title":"Offsite budget","kind":"fact","body":"$800 per person.","projectId":3,"isPinned":false,"status":"active","author":"user","fromTaskId":null,"isReviewed":true,"createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
+const __SCHEMA_86 = {"type":"object","properties":{"title":{"type":"string","maxLength":120},"body":{"type":"string","maxLength":4000},"kind":{"type":"string","enum":["person","preference","fact","process","lesson"]},"projectId":{"type":"integer","nullable":true},"isPinned":{"type":"boolean"},"fromTaskId":{"type":"integer","nullable":true}},"required":["title"]};
+const __SCHEMA_87 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"title":{"type":"string","default":""},"kind":{"type":"string","enum":["person","preference","fact","process","lesson"]},"body":{"type":"string","default":""},"projectId":{"type":"integer","nullable":true,"default":null},"isPinned":{"type":"boolean","default":false},"status":{"type":"string","enum":["active","archived"]},"author":{"type":"string","enum":["user","claude"],"default":"user"},"fromTaskId":{"type":"integer","nullable":true,"default":null},"isReviewed":{"type":"boolean","default":true},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","title","kind","body","projectId","isPinned","status","author","fromTaskId","isReviewed","createdAt","updatedAt"]};
+const __SHAPE_88 = {"fill":{"id":21,"title":"Prefers short emails","kind":"preference","body":"Three sentences at most.","projectId":null,"isPinned":true,"status":"active","author":"user","fromTaskId":null,"isReviewed":true,"createdAt":"2026-10-01T09:00:00Z","updatedAt":"2026-10-01T09:00:00Z"}};
+const __CONTRACT_89 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}],[{"in":"header","name":"authorization","scheme":"bearer"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"memoryId","schema":{"type":"integer"},"group":1}],"invalid":400};
+const __SHAPE_90 = {"fill":{"id":22,"title":"Priya Shah (operations)","kind":"person","body":"Approves travel spending. Back on March 10.","projectId":3,"isPinned":false,"status":"active","author":"claude","fromTaskId":12,"isReviewed":true,"createdAt":"2026-12-10T15:00:00Z","updatedAt":"2026-12-10T15:00:00Z"}};
+const __SCHEMA_91 = {"type":"object","properties":{"title":{"type":"string","maxLength":120},"body":{"type":"string","maxLength":4000},"kind":{"type":"string","enum":["person","preference","fact","process","lesson"]},"projectId":{"type":"integer","nullable":true},"isPinned":{"type":"boolean"},"status":{"type":"string","enum":["active","archived"]},"isReviewed":{"type":"boolean"},"fromTaskId":{"type":"integer","nullable":true}}};
+const __CONTRACT_92 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"isAutoSaveOn":{"type":"boolean"}},"required":["isAutoSaveOn"]},"partial":true,"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403"]};
+const __CONTRACT_93 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"text":{"type":"string","maxLength":20000}},"required":["text"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -1890,6 +1900,175 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({"taskId":20}));
   }
 
+  // @endpoint GET /api/memories
+  // @stateful LIST /api/memories
+  if (req.method === 'GET' && pathname === '/api/memories') {
+    await __seed('/api/memories', 'id', __SEED_84);
+    let items = await __listChildren(pathname);
+    const page = __paginate(items, url.searchParams, null, 'id');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(page.items));
+  }
+
+  // @endpoint POST /api/memories
+  // @stateful CREATE /api/memories
+  if (req.method === 'POST' && pathname === '/api/memories') {
+    if (__check(req, url, res, __CONTRACT_2, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/memories', 'id', __SEED_84);
+    const problems = __bodyProblems(body, __SCHEMA_86, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_2, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_87);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_87, true);
+    entity = __filled(entity, __SHAPE_85);
+    await pm.state.set(key, entity);
+    res.writeHead(201, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_85)));
+  }
+
+  // @endpoint GET /api/memories/:memoryId
+  // @stateful READ /api/memories
+  if (req.method === 'GET' && /^\/api\/memories\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_6, null)) { return; }
+    await __seed('/api/memories', 'id', __SEED_84);
+    const key = __itemKey(pathname);
+    const entity = await pm.state.get(key);
+    if (entity == null) {
+      return __fail(res, __CONTRACT_6, 404, 'Not found');
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_88)));
+  }
+
+  // @endpoint PATCH /api/memories/:memoryId
+  // @stateful UPDATE /api/memories (PATCH merges)
+  if (req.method === 'PATCH' && /^\/api\/memories\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_89, /^\/api\/memories\/([^/]+)$/.exec(pathname))) { return; }
+    const body = await __readBody(req);
+    await __seed('/api/memories', 'id', __SEED_84);
+    const key = __itemKey(pathname);
+    const current = await pm.state.get(key);
+    if (current == null) {
+      return __fail(res, __CONTRACT_89, 404, 'Not found');
+    }
+    const patched = Array.isArray(body) ? __jsonPatch(current, body) : undefined;
+    if (patched === null) {
+      return __fail(res, __CONTRACT_89, 400, 'Invalid JSON Patch');
+    }
+    if (!patched) {
+      const problems = __bodyProblems(body, __SCHEMA_91, true);
+      if (problems.length) {
+        return __fail(res, __CONTRACT_89, 400, 'Invalid request body: ' + problems.join('; '));
+      }
+    }
+    const changes = __writable(patched || body, __SCHEMA_87);
+    const base = patched ? __readOnlyOf(current, __SCHEMA_87) : Object.assign({}, current);
+    const next = Object.assign(base, changes, { ['id']: current['id'] });
+    __withDefaults(next, __SCHEMA_87, false);
+    await pm.state.set(key, next);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(next, __SHAPE_90)));
+  }
+
+  // @endpoint DELETE /api/memories/:memoryId
+  // @stateful DELETE /api/memories
+  if (req.method === 'DELETE' && /^\/api\/memories\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_47, null)) { return; }
+    await __seed('/api/memories', 'id', __SEED_84);
+    const key = __itemKey(pathname);
+    const existed = await pm.state.get(key);
+    if (existed == null) {
+      return __fail(res, __CONTRACT_47, 404, 'Not found');
+    }
+    await pm.state.delete(key);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  // @stateful UNMAPPED GET /api/memory/settings — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/memory/settings
+  if (req.method === 'GET' && pathname === '/api/memory/settings') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"isAutoSaveOn":true,"budgetChars":12000,"sentChars":310,"sentCount":1,"totalCount":1}));
+  }
+
+  // @stateful UNMAPPED PATCH /api/memory/settings — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint PATCH /api/memory/settings
+  if (req.method === 'PATCH' && pathname === '/api/memory/settings') {
+    if (__check(req, url, res, __CONTRACT_92, null)) { return; }
+    if (await __checkBody(req, res, __CONTRACT_92)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "The settings" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"isAutoSaveOn":false,"budgetChars":12000,"sentChars":310,"sentCount":1,"totalCount":1}));
+  }
+
+  // @stateful UNMAPPED GET /api/memory/about-me — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/memory/about-me
+  if (req.method === 'GET' && pathname === '/api/memory/about-me') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"text":"I run the events team. Keep things short."}));
+  }
+
+  // @stateful UNMAPPED PUT /api/memory/about-me — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint PUT /api/memory/about-me
+  if (req.method === 'PUT' && pathname === '/api/memory/about-me') {
+    if (__check(req, url, res, __CONTRACT_93, null)) { return; }
+    if (await __checkBody(req, res, __CONTRACT_93)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "The text" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"text":"I run the events team. Keep things short."}));
+  }
+
+  // @stateful UNMAPPED GET /api/memory/preview — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/memory/preview
+  if (req.method === 'GET' && pathname === '/api/memory/preview') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"text":"## About the user\n\nI run the events team. Keep things short.\n\n## Memory\n\n- Prefers short emails: Three sentences at most.\n- Priya Shah (operations): Approves travel spending.\n","includedIds":[21,22],"totalCount":2}));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -1935,6 +2114,11 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/actions') { allow.add('GET'); allow.add('POST'); }
   if (/^\/api\/actions\/([^/]+)$/.test(pathname)) { allow.add('PATCH'); allow.add('DELETE'); }
   if (/^\/api\/actions\/([^/]+)\/run$/.test(pathname)) { allow.add('POST'); }
+  if (pathname === '/api/memories') { allow.add('GET'); allow.add('POST'); }
+  if (/^\/api\/memories\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }
+  if (pathname === '/api/memory/settings') { allow.add('GET'); allow.add('PATCH'); }
+  if (pathname === '/api/memory/about-me') { allow.add('GET'); allow.add('PUT'); }
+  if (pathname === '/api/memory/preview') { allow.add('GET'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });

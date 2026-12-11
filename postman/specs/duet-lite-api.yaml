@@ -49,6 +49,7 @@ tags:
     description: The user's calendar, and Claude's work before and after each meeting.
   - { name: schedules, description: Prompts that run on their own. }
   - { name: actions, description: One-click prompts. }
+  - { name: memory, description: What Claude knows about the user. }
 paths:
   /api/health:
     get:
@@ -2848,6 +2849,286 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/memories:
+    get:
+      operationId: listMemories
+      tags: [ memory ]
+      summary: List or search memories
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Words that must all appear.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The memories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Memory" } }
+              example:
+                - id: 21
+                  title: Prefers short emails
+                  kind: preference
+                  body: Three sentences at most.
+                  projectId: null
+                  isPinned: true
+                  status: active
+                  author: user
+                  fromTaskId: null
+                  isReviewed: true
+                  createdAt: "2026-10-01T09:00:00Z"
+                  updatedAt: "2026-10-01T09:00:00Z"
+                - id: 22
+                  title: Priya Shah (operations)
+                  kind: person
+                  body: Approves travel spending. Back on March 10.
+                  projectId: 3
+                  isPinned: false
+                  status: active
+                  author: claude
+                  fromTaskId: 12
+                  isReviewed: false
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                - id: 23
+                  title: Old office address
+                  kind: fact
+                  body: 12 Example Street.
+                  projectId: null
+                  isPinned: false
+                  status: archived
+                  author: user
+                  fromTaskId: null
+                  isReviewed: true
+                  createdAt: "2026-10-01T09:00:00Z"
+                  updatedAt: "2026-10-01T09:00:00Z"
+    post:
+      operationId: createMemory
+      tags: [ memory ]
+      summary: Save a memory
+      description: If an active memory has the same title and project, that one is updated instead. Anything that
+        looks like a password or key is refused (400). A run gets a 403 when auto-save is off, and what it
+        saves is marked for review.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryCreate" }
+            example: { title: Offsite budget, kind: fact, body: $800 per person., projectId: 3 }
+      responses:
+        "201":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 24
+                title: Offsite budget
+                kind: fact
+                body: $800 per person.
+                projectId: 3
+                isPinned: false
+                status: active
+                author: user
+                fromTaskId: null
+                isReviewed: true
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memories/{memoryId}:
+    get:
+      operationId: getMemory
+      tags: [ memory ]
+      summary: Read a memory
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MemoryId" } ]
+      responses:
+        "200":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 21
+                title: Prefers short emails
+                kind: preference
+                body: Three sentences at most.
+                projectId: null
+                isPinned: true
+                status: active
+                author: user
+                fromTaskId: null
+                isReviewed: true
+                createdAt: "2026-10-01T09:00:00Z"
+                updatedAt: "2026-10-01T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateMemory
+      tags: [ memory ]
+      summary: Change a memory
+      description: A run's change is marked for review, and a run can't set `isReviewed`.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters:
+        - name: memoryId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 22
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/MemoryUpdate" }, example: { isReviewed: true } }
+      responses:
+        "200":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 22
+                title: Priya Shah (operations)
+                kind: person
+                body: Approves travel spending. Back on March 10.
+                projectId: 3
+                isPinned: false
+                status: active
+                author: claude
+                fromTaskId: 12
+                isReviewed: true
+                createdAt: "2026-12-10T15:00:00Z"
+                updatedAt: "2026-12-10T15:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteMemory
+      tags: [ memory ]
+      summary: Delete a memory
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: memoryId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 23
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/memory/settings:
+    get:
+      operationId: getMemorySettings
+      tags: [ memory ]
+      summary: Read the memory settings
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemorySettings" }
+              example: { isAutoSaveOn: true, budgetChars: 12000, sentChars: 310, sentCount: 1, totalCount: 1 }
+    patch:
+      operationId: updateMemorySettings
+      tags: [ memory ]
+      summary: Change the memory settings
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemorySettingsUpdate" }
+            example: { isAutoSaveOn: false }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemorySettings" }
+              example: { isAutoSaveOn: false, budgetChars: 12000, sentChars: 310, sentCount: 1, totalCount: 1 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memory/about-me:
+    get:
+      operationId: getAboutMe
+      tags: [ memory ]
+      summary: Read "About me"
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AboutMe" }
+              example: { text: I run the events team. Keep things short. }
+    put:
+      operationId: saveAboutMe
+      tags: [ memory ]
+      summary: Save "About me"
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AboutMe" }
+            example: { text: I run the events team. Keep things short. }
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AboutMe" }
+              example: { text: I run the events team. Keep things short. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memory/preview:
+    get:
+      operationId: previewMemory
+      tags: [ memory ]
+      summary: See what Claude gets
+      description: For a TODO outside any project, if neither is given.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: query
+          description: For this TODO.
+          schema: { type: integer }
+        - name: projectId
+          in: query
+          description: For a TODO in this project.
+          schema: { type: integer }
+          example: 3
+      responses:
+        "200":
+          description: What it gets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryPreview" }
+              example:
+                text: |
+                  ## About the user
+
+                  I run the events team. Keep things short.
+
+                  ## Memory
+
+                  - Prefers short emails: Three sentences at most.
+                  - Priya Shah (operations): Approves travel spending.
+                includedIds: [ 21, 22 ]
+                totalCount: 2
 components:
   securitySchemes:
     appToken:
@@ -2886,6 +3167,12 @@ components:
       schema: { type: integer }
       example: 2
     ActionId: { name: actionId, in: path, required: true, schema: { type: integer }, example: 1 }
+    MemoryId:
+      name: memoryId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 21
     RunId:
       name: runId
       in: path
@@ -4089,3 +4376,104 @@ components:
       description: Where an action ran.
       required: [ taskId ]
       properties: { taskId: { type: integer, description: The TODO it made or posted in. } }
+    MemoryKind: { type: string, enum: [ person, preference, fact, process, lesson ] }
+    MemoryStatus:
+      type: string
+      description: "`archived` is kept but not sent to Claude."
+      enum: [ active, archived ]
+    Memory:
+      type: object
+      description: One thing worth remembering.
+      required:
+        [
+          id,
+          title,
+          kind,
+          body,
+          projectId,
+          isPinned,
+          status,
+          author,
+          fromTaskId,
+          isReviewed,
+          createdAt,
+          updatedAt
+        ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        kind: { $ref: "#/components/schemas/MemoryKind", default: fact }
+        body: { type: string, default: "" }
+        projectId:
+          type: [ integer, "null" ]
+          description: If set, only that project's TODOs get it.
+          default: null
+        isPinned: { type: boolean, description: Sent even when memory is full., default: false }
+        status: { $ref: "#/components/schemas/MemoryStatus", default: active }
+        author: { type: string, enum: [ user, claude ], default: user }
+        fromTaskId: { type: [ integer, "null" ], default: null }
+        isReviewed:
+          type: boolean
+          description: False when Claude saved or changed it and the user hasn't looked.
+          default: true
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    MemoryCreate:
+      type: object
+      description: Something to remember.
+      required: [ title ]
+      properties:
+        title: { type: string, description: At most 120 characters., maxLength: 120 }
+        body: { type: string, description: "At most 4,000 characters.", maxLength: 4000 }
+        kind: { $ref: "#/components/schemas/MemoryKind" }
+        projectId: { type: [ integer, "null" ] }
+        isPinned: { type: boolean }
+        fromTaskId: { type: [ integer, "null" ] }
+    MemoryUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 4000 }
+        kind: { $ref: "#/components/schemas/MemoryKind" }
+        projectId: { type: [ integer, "null" ] }
+        isPinned: { type: boolean }
+        status: { $ref: "#/components/schemas/MemoryStatus" }
+        isReviewed: { type: boolean }
+        fromTaskId: { type: [ integer, "null" ] }
+    MemorySettings:
+      type: object
+      description: Memory settings, and how much of it Claude gets.
+      required: [ isAutoSaveOn, budgetChars, sentChars, sentCount, totalCount ]
+      properties:
+        isAutoSaveOn:
+          type: boolean
+          description: Whether Claude may save memories itself.
+        budgetChars: { type: integer, description: The most memory sent with each run. }
+        sentChars: { type: integer }
+        sentCount: { type: integer }
+        totalCount: { type: integer }
+    MemorySettingsUpdate:
+      type: object
+      description: What to change.
+      required: [ isAutoSaveOn ]
+      properties: { isAutoSaveOn: { type: boolean } }
+    AboutMe:
+      type: object
+      description: What the user tells Claude up front.
+      required: [ text ]
+      properties:
+        text:
+          type: string
+          description: Markdown. At most 20,000 characters.
+          maxLength: 20000
+    MemoryPreview:
+      type: object
+      description: Exactly what Claude would get.
+      required: [ text, includedIds, totalCount ]
+      properties:
+        text: { type: string }
+        includedIds: { type: array, items: { type: integer } }
+        totalCount:
+          type: integer
+          description: How many apply, including any that didn't fit.
