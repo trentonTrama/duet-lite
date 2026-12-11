@@ -3,6 +3,7 @@ import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Card, IconButton, Tag, ToggleTag } from '../components/ui/index.ts';
 import { GallerySection as Section } from './GallerySection.tsx';
+import { ChoicesGallery } from './ChoicesGallery.tsx';
 import { InputsGallery } from './InputsGallery.tsx';
 
 // Every shared component in each of its variants, to check the look in one place. Until the
@@ -82,6 +83,7 @@ export function ComponentsPage() {
         ))}
       </Section>
       <InputsGallery />
+      <ChoicesGallery />
     </main>
   );
 }

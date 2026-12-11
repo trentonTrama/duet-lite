@@ -67,9 +67,10 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
   pair there.
 - `text-faint` (`ink-400`) is 3:1, so it's for disabled text and decoration only. Placeholders and hints use
   `text-muted`.
-- The edge of a field has to be seen too, 3:1 (WCAG 1.4.11), and `border-default` (1.5:1) and `border-strong` (2.2:1)
-  aren't enough. A field's border is `ink-400`, 3:1 on `paper-0` and `paper-1`, so it's darker than the source design
-  system's. `test/contrast.test.ts` checks the edges too.
+- The edge of a control has to be seen too, 3:1 (WCAG 1.4.11), and `border-default` (1.5:1) and `border-strong`
+  (2.2:1) aren't enough. A field's border is `ink-400` (3:1 on `paper-0` and `paper-1`), a checkbox's or radio's
+  `ink-500`, and a switch's track `ink-400` when off. So these are darker than the source design system's.
+  `test/contrast.test.ts` checks the edges too.
 
 | Text | On |
 |---|---|
@@ -115,7 +116,7 @@ variants follow the design system's own:
 | Card | `default` (hairline and shadow), `sunk` (inset well), `outlined`, `flat` |
 | Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. An error is read out as it appears. `required` adds a vermilion star. Set an `id` on the Field, not the control |
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
-| Checkbox, Radio, Switch | Letterpress inset, mono description |
+| Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset |
 | Dialog, Toast, Tooltip, Tabs | Dialog over an ink scrim; Tabs `underline` or `pills` |
 
 ## Patterns from the mockups
