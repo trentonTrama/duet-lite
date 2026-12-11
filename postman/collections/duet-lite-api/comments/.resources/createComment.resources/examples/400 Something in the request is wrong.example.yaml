@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/comments"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+  body:
+    type: json
+    content: |-
+      {
+        "body": "Could we do March 10–11 instead?",
+        "parentId": "c-1001"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the TODO a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

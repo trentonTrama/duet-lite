@@ -1,0 +1,255 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+  body:
+    type: json
+    content: |-
+      {
+        "status": "blocked"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 12,
+        "title": "Plan the team offsite",
+        "isTitlePending": false,
+        "kind": "todo",
+        "status": "blocked",
+        "claudeEnabled": true,
+        "cwd": "/Users/sam/work",
+        "parentId": null,
+        "projectId": 3,
+        "meetingId": null,
+        "fromMeetingId": "mtg-planning-1",
+        "mentionedInMeetingIds": [],
+        "scheduleId": null,
+        "actionId": null,
+        "relatedIds": [
+          18
+        ],
+        "createdAt": "2026-12-07T09:00:00Z",
+        "updatedAt": "2026-12-10T16:20:00Z",
+        "lastActivityAt": "2026-12-10T16:20:00Z",
+        "unreadCount": 1,
+        "commentCount": 4,
+        "artifactCount": 2,
+        "openQuestionCount": 2,
+        "pendingApprovalCount": 0,
+        "hasPlan": true,
+        "hasLessons": false,
+        "hasFailedRun": false,
+        "snippet": "I compared dates and drafted the agenda. Two questions for you.",
+        "activeRun": null,
+        "description": "Two days, about 20 people, in March.",
+        "sessionId": "sess-12",
+        "contextTokens": 48200,
+        "isContextEstimated": false,
+        "previousSessionIds": [],
+        "lastReadAt": "2026-12-10T15:30:00Z",
+        "lastRunEnvironment": {
+          "mcpServers": [
+            {
+              "name": "Calendar",
+              "status": "connected"
+            },
+            {
+              "name": "Slack",
+              "status": "connected"
+            }
+          ],
+          "mcpToolCount": 42,
+          "skillCount": 6,
+          "plugins": [],
+          "permissionMode": "auto"
+        },
+        "artifactsPath": "/Users/sam/.duet-lite/tasks/12/artifacts",
+        "lessons": null,
+        "plan": {
+          "markdown": "Agree on a two-day offsite everyone can join.\n\n- [x] **[Claude ✓]** Compare dates\n- [ ] **[Me]** Pick the dates → @@ Dates\n  - March 9–10 or March 10–11\n- [ ] **[Claude]** Draft the invitation\n- [ ] **[Waiting]** Book the venue — waiting on: budget approved\n\n## Open questions\n\n- [ ] **[?]** What is the budget per person? — options: $500 | $800\n- [ ] **[?]** Should partners be invited?\n",
+          "updatedAt": "2026-12-10T16:00:00Z",
+          "lastAutoChange": null,
+          "steps": [
+            {
+              "line": 2,
+              "text": "**[Claude ✓]** Compare dates",
+              "label": "Compare dates",
+              "owner": "claude",
+              "isDone": true,
+              "waitingOn": null,
+              "threadTitle": null,
+              "details": ""
+            },
+            {
+              "line": 3,
+              "text": "**[Me]** Pick the dates → @@ Dates",
+              "label": "Pick the dates",
+              "owner": "me",
+              "isDone": false,
+              "waitingOn": null,
+              "threadTitle": "Dates",
+              "details": "- March 9–10 or March 10–11"
+            },
+            {
+              "line": 5,
+              "text": "**[Claude]** Draft the invitation",
+              "label": "Draft the invitation",
+              "owner": "claude",
+              "isDone": false,
+              "waitingOn": null,
+              "threadTitle": null,
+              "details": ""
+            },
+            {
+              "line": 6,
+              "text": "**[Waiting]** Book the venue — waiting on: budget approved",
+              "label": "Book the venue",
+              "owner": "waiting",
+              "isDone": false,
+              "waitingOn": "budget approved",
+              "threadTitle": null,
+              "details": ""
+            }
+          ],
+          "questions": [
+            {
+              "line": 10,
+              "raw": "- [ ] **[?]** What is the budget per person? — options: $500 | $800",
+              "text": "What is the budget per person?",
+              "options": [
+                "$500",
+                "$800"
+              ],
+              "isAnswered": false,
+              "isDismissed": false,
+              "answer": null
+            },
+            {
+              "line": 11,
+              "raw": "- [ ] **[?]** Should partners be invited?",
+              "text": "Should partners be invited?",
+              "options": [],
+              "isAnswered": false,
+              "isDismissed": false,
+              "answer": null
+            }
+          ]
+        },
+        "comments": [
+          {
+            "id": "c-1001",
+            "taskId": 12,
+            "parentId": null,
+            "title": "Dates",
+            "author": "claude",
+            "body": "March 9–10 works for everyone but Priya, who is back on the 10th.",
+            "createdAt": "2026-12-10T15:00:00Z",
+            "document": null,
+            "isNote": false,
+            "isSystem": false,
+            "isError": false,
+            "isWrapUp": false,
+            "approvalId": null,
+            "costUsd": 0.12,
+            "artifactChanges": [
+              {
+                "name": "action-plan.md",
+                "change": "new"
+              }
+            ]
+          },
+          {
+            "id": "c-1003",
+            "taskId": 12,
+            "parentId": null,
+            "title": "Agenda draft",
+            "author": "claude",
+            "body": "I drafted a two-day agenda in `agenda.md`. Venue ideas: https://example.com/venues",
+            "createdAt": "2026-12-10T15:00:01Z",
+            "document": null,
+            "isNote": false,
+            "isSystem": false,
+            "isError": false,
+            "isWrapUp": false,
+            "approvalId": null,
+            "costUsd": null,
+            "artifactChanges": [
+              {
+                "name": "agenda.md",
+                "change": "new"
+              }
+            ]
+          },
+          {
+            "id": "c-1002",
+            "taskId": 12,
+            "parentId": "c-1001",
+            "title": null,
+            "author": "user",
+            "body": "Could we do March 10–11 instead?",
+            "createdAt": "2026-12-10T15:20:00Z",
+            "document": null,
+            "isNote": false,
+            "isSystem": false,
+            "isError": false,
+            "isWrapUp": false,
+            "approvalId": null,
+            "costUsd": null,
+            "artifactChanges": []
+          },
+          {
+            "id": "c-1004",
+            "taskId": 12,
+            "parentId": null,
+            "title": null,
+            "author": "user",
+            "body": "Make the first session shorter.",
+            "createdAt": "2026-12-10T16:20:00Z",
+            "document": {
+              "name": "agenda.md",
+              "section": "Day one",
+              "quote": "9:00–12:00 Roadmap review",
+              "isItem": false
+            },
+            "isNote": false,
+            "isSystem": false,
+            "isError": false,
+            "isWrapUp": false,
+            "approvalId": null,
+            "costUsd": null,
+            "artifactChanges": []
+          }
+        ],
+        "artifacts": [
+          {
+            "name": "action-plan.md",
+            "size": 412,
+            "modifiedAt": "2026-12-10T16:00:00Z",
+            "isText": true,
+            "mediaType": "text/markdown"
+          },
+          {
+            "name": "agenda.md",
+            "size": 1280,
+            "modifiedAt": "2026-12-10T15:00:00Z",
+            "isText": true,
+            "mediaType": "text/markdown"
+          }
+        ],
+        "approvals": []
+      }
+order: 1000

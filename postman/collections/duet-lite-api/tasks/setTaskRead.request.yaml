@@ -1,0 +1,28 @@
+$kind: http-request
+description: Mark a TODO read or unread
+url: "{{baseUrl}}/api/tasks/:taskId/read"
+method: PUT
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: The TODO's number.
+body:
+  type: json
+  content: |-
+    {
+      "isRead": true
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/TaskSummary","definitions":{"TaskSummary":{"type":"object","required":["id","title","isTitlePending","kind","status","claudeEnabled","cwd","parentId","projectId","meetingId","fromMeetingId","mentionedInMeetingIds","scheduleId","actionId","relatedIds","createdAt","updatedAt","lastActivityAt","unreadCount","commentCount","artifactCount","openQuestionCount","pendingApprovalCount","hasPlan","hasLessons","hasFailedRun","snippet","activeRun"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"isTitlePending":{"type":"boolean"},"kind":{"type":"string","enum":["todo","meeting","scheduled"]},"status":{"$ref":"#/definitions/TaskStatus"},"claudeEnabled":{"type":"boolean"},"cwd":{"type":"string"},"parentId":{"type":["integer","null"]},"projectId":{"type":["integer","null"]},"meetingId":{"type":["string","null"]},"fromMeetingId":{"type":["string","null"]},"mentionedInMeetingIds":{"type":"array","items":{"type":"string"}},"scheduleId":{"type":["integer","null"]},"actionId":{"type":["integer","null"]},"relatedIds":{"type":"array","items":{"type":"integer"}},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastActivityAt":{"type":"string","format":"date-time"},"unreadCount":{"type":"integer"},"commentCount":{"type":"integer"},"artifactCount":{"type":"integer"},"openQuestionCount":{"type":"integer"},"pendingApprovalCount":{"type":"integer"},"hasPlan":{"type":"boolean"},"hasLessons":{"type":"boolean"},"hasFailedRun":{"type":"boolean"},"snippet":{"type":["string","null"]},"activeRun":{"oneOf":[{"$ref":"#/definitions/RunBrief"},{"type":"null"}]}}},"TaskStatus":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]},"RunBrief":{"type":"object","required":["id","taskId","kind","status","activity","queuedCount","startedAt"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"activity":{"type":["string","null"]},"queuedCount":{"type":"integer"},"startedAt":{"type":["string","null"],"format":"date-time"}}},"RunKind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]}}});
+      });
+examples: ./.resources/setTaskRead.resources/examples
+order: 5000

@@ -1,0 +1,59 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/read"
+  method: PUT
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+  body:
+    type: json
+    content: |-
+      {
+        "isRead": true
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 12,
+        "title": "Plan the team offsite",
+        "isTitlePending": false,
+        "kind": "todo",
+        "status": "in-progress",
+        "claudeEnabled": true,
+        "cwd": "/Users/sam/work",
+        "parentId": null,
+        "projectId": 3,
+        "meetingId": null,
+        "fromMeetingId": "mtg-planning-1",
+        "mentionedInMeetingIds": [],
+        "scheduleId": null,
+        "actionId": null,
+        "relatedIds": [
+          18
+        ],
+        "createdAt": "2026-12-07T09:00:00Z",
+        "updatedAt": "2026-12-10T16:20:00Z",
+        "lastActivityAt": "2026-12-10T16:20:00Z",
+        "unreadCount": 0,
+        "commentCount": 4,
+        "artifactCount": 2,
+        "openQuestionCount": 2,
+        "pendingApprovalCount": 0,
+        "hasPlan": true,
+        "hasLessons": false,
+        "hasFailedRun": false,
+        "snippet": "I compared dates and drafted the agenda. Two questions for you.",
+        "activeRun": null
+      }
+order: 1000
