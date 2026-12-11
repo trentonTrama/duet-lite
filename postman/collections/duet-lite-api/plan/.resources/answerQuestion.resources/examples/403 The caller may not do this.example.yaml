@@ -1,0 +1,37 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/plan/answers"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+  body:
+    type: json
+    content: |-
+      {
+        "line": 10,
+        "raw": "- [ ] **[?]** What is the budget per person? — options: $500 | $800",
+        "answer": "$800",
+        "mode": "send"
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the duet-lite app can do this.",
+          "details": {}
+        }
+      }
+order: 3000

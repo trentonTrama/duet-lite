@@ -34,6 +34,9 @@ tags:
   - name: tasks
     description: TODOs. Meeting conversations and scheduled runs are tasks too.
   - { name: comments, description: Messages in a TODO's threads. }
+  - name: plan
+    description: A TODO's action plan and its open questions. Both are read from `action-plan.md`, which Claude
+      also edits.
 paths:
   /api/health:
     get:
@@ -946,6 +949,255 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/plan/steps:
+    post:
+      operationId: updatePlanStep
+      tags: [ plan ]
+      summary: Act on a step of the plan
+      description: "409 if the step is no longer in the plan: read it again."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanStepAction" }
+            example:
+              line: 3
+              text: "**[Me]** Pick the dates → @@ Dates"
+              isDone: true
+              action: continue
+              note: March 9–10.
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanResult" }
+              example:
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [x] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                      text: What is the budget per person?
+                      options: [ $500, $800 ]
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                run:
+                  id: run-103
+                  taskId: 12
+                  kind: comment
+                  status: running
+                  activity: Thinking…
+                  queuedCount: 0
+                  startedAt: "2026-12-11T09:30:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/tasks/{taskId}/plan/answers:
+    post:
+      operationId: answerQuestion
+      tags: [ plan ]
+      summary: Answer or dismiss a question
+      description: "Answers sent while Claude is busy reach it together. 409 if the question is no longer in the
+        plan: read it again."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionAnswer" }
+            example:
+              line: 10
+              raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+              answer: $800
+              mode: send
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanResult" }
+              example:
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [ ] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [x] **[?]** What is the budget per person? — answer: $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [x] **[?]** What is the budget per person? — answer: $800"
+                      text: What is the budget per person?
+                      options: []
+                      isAnswered: true
+                      isDismissed: false
+                      answer: $800
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                run:
+                  id: run-103
+                  taskId: 12
+                  kind: comment
+                  status: running
+                  activity: Thinking…
+                  queuedCount: 0
+                  startedAt: "2026-12-11T09:30:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/questions:
+    get:
+      operationId: listOpenQuestions
+      tags: [ plan ]
+      summary: List every open question
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: query
+          description: "Only this TODO's family: its top-level TODO and all the sub-TODOs."
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The questions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OpenQuestion" } }
+              example:
+                - taskId: 12
+                  taskTitle: Plan the team offsite
+                  rootTaskId: 12
+                  rootTaskTitle: Plan the team offsite
+                  question:
+                    line: 10
+                    raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                    text: What is the budget per person?
+                    options: [ $500, $800 ]
+                    isAnswered: false
+                    isDismissed: false
+                    answer: null
+                - taskId: 12
+                  taskTitle: Plan the team offsite
+                  rootTaskId: 12
+                  rootTaskTitle: Plan the team offsite
+                  question:
+                    line: 11
+                    raw: "- [ ] **[?]** Should partners be invited?"
+                    text: Should partners be invited?
+                    options: []
+                    isAnswered: false
+                    isDismissed: false
+                    answer: null
 components:
   securitySchemes:
     appToken:
@@ -1484,6 +1736,55 @@ components:
           properties: { summary: { type: string }, at: { type: string, format: date-time } }
         steps: { type: array, items: { $ref: "#/components/schemas/PlanStep" } }
         questions: { type: array, items: { $ref: "#/components/schemas/Question" } }
+    PlanResult:
+      type: object
+      description: The plan after a change, and what Claude is now doing about it.
+      required: [ plan, run ]
+      properties:
+        plan: { $ref: "#/components/schemas/Plan" }
+        run: { oneOf: [ { $ref: "#/components/schemas/RunBrief" }, { type: "null" } ] }
+    PlanStepAction:
+      type: object
+      description: What to do with a step.
+      required: [ line, text ]
+      properties:
+        line: { type: integer }
+        text:
+          type: string
+          description: As it was when shown. If the plan has changed since, it's found by this.
+        isDone: { type: boolean, description: Tick or untick it. }
+        action:
+          type: string
+          description: "`continue`: the user did it, so carry on. `run`: Claude does it now. `ready`: what it waited on
+            has happened. `ask`: a question about it, in `note`. Leave out to only tick it."
+          enum: [ continue, run, ready, ask ]
+        note: { type: string }
+        threadId:
+          type: [ string, "null" ]
+          description: Where to post it. Leave out for a new thread.
+    QuestionAnswer:
+      type: object
+      description: An answer to a question.
+      required: [ line, raw, mode ]
+      properties:
+        line: { type: integer }
+        raw: { type: string }
+        answer: { type: string, description: Needed unless dismissing. }
+        mode:
+          type: string
+          description: "`send` tells Claude. `apply` only writes it in the plan. `dismiss` strikes the question out, and
+            Claude isn't told."
+          enum: [ send, apply, dismiss ]
+    OpenQuestion:
+      type: object
+      description: An open question and where it's from.
+      required: [ taskId, taskTitle, rootTaskId, rootTaskTitle, question ]
+      properties:
+        taskId: { type: integer }
+        taskTitle: { type: string }
+        rootTaskId: { type: integer, description: "The top-level TODO, to group by." }
+        rootTaskTitle: { type: string }
+        question: { $ref: "#/components/schemas/Question" }
     Artifact:
       type: object
       description: A file in a TODO's artifacts folder.

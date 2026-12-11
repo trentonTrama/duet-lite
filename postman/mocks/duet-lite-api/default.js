@@ -486,6 +486,12 @@ const __CONTRACT_15 = {"responses":{"400":{"status":400,"headers":{"Content-Type
 const __SHAPE_16 = {"fill":{"id":"c-1002","taskId":12,"parentId":"c-1001","title":null,"author":"user","body":"Could we do March 10–11 instead?","createdAt":"2026-12-10T15:20:00Z","document":null,"isNote":false,"isSystem":false,"isError":false,"isWrapUp":false,"approvalId":null,"costUsd":null,"artifactChanges":[]}};
 const __SCHEMA_17 = {"type":"object","properties":{"body":{"type":"string"},"parentId":{"type":"string","nullable":true},"document":{"type":"object","nullable":true,"properties":{"name":{"type":"string"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true},"isItem":{"type":"boolean"}},"required":["name"]},"askClaude":{"type":"boolean","default":true},"meetingTaskId":{"type":"integer","nullable":true}},"required":["body"]};
 const __SCHEMA_18 = {"type":"object","properties":{"id":{"type":"string","readOnly":true},"taskId":{"type":"integer","default":0},"parentId":{"type":"string","nullable":true,"default":null},"title":{"type":"string","nullable":true,"default":null},"author":{"type":"string","enum":["user","claude","scheduler"],"default":"user"},"body":{"type":"string","default":""},"createdAt":{"type":"string","format":"date-time","readOnly":true},"document":{"default":null},"isNote":{"type":"boolean","default":false},"isSystem":{"type":"boolean","default":false},"isError":{"type":"boolean","default":false},"isWrapUp":{"type":"boolean","default":false},"approvalId":{"type":"string","nullable":true,"default":null},"costUsd":{"type":"number","nullable":true,"default":null},"artifactChanges":{"type":"array","default":[],"items":{"type":"object","properties":{"name":{"type":"string"},"change":{"type":"string","enum":["new","updated"]}},"required":["name","change"]}}},"required":["id","taskId","parentId","title","author","body","createdAt","document","isNote","isSystem","isError","isWrapUp","approvalId","costUsd","artifactChanges"]};
+const __CONTRACT_19 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}},"409":{"status":409,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"taskId","schema":{"type":"integer"},"group":1}],"invalid":400};
+const __SHAPE_20 = {"fill":{"plan":{"markdown":"Agree on a two-day offsite everyone can join.\n\n- [x] **[Claude ✓]** Compare dates\n- [x] **[Me]** Pick the dates → @@ Dates\n  - March 9–10 or March 10–11\n- [ ] **[Claude]** Draft the invitation\n- [ ] **[Waiting]** Book the venue — waiting on: budget approved\n\n## Open questions\n\n- [ ] **[?]** What is the budget per person? — options: $500 | $800\n- [ ] **[?]** Should partners be invited?\n","updatedAt":"2026-12-10T16:00:00Z","lastAutoChange":null,"steps":[{"line":2,"text":"**[Claude ✓]** Compare dates","label":"Compare dates","owner":"claude","isDone":true,"waitingOn":null,"threadTitle":null,"details":""},{"line":3,"text":"**[Me]** Pick the dates → @@ Dates","label":"Pick the dates","owner":"me","isDone":true,"waitingOn":null,"threadTitle":"Dates","details":"- March 9–10 or March 10–11"},{"line":5,"text":"**[Claude]** Draft the invitation","label":"Draft the invitation","owner":"claude","isDone":false,"waitingOn":null,"threadTitle":null,"details":""},{"line":6,"text":"**[Waiting]** Book the venue — waiting on: budget approved","label":"Book the venue","owner":"waiting","isDone":false,"waitingOn":"budget approved","threadTitle":null,"details":""}],"questions":[{"line":10,"raw":"- [ ] **[?]** What is the budget per person? — options: $500 | $800","text":"What is the budget per person?","options":["$500","$800"],"isAnswered":false,"isDismissed":false,"answer":null},{"line":11,"raw":"- [ ] **[?]** Should partners be invited?","text":"Should partners be invited?","options":[],"isAnswered":false,"isDismissed":false,"answer":null}]},"run":{"id":"run-103","taskId":12,"kind":"comment","status":"running","activity":"Thinking…","queuedCount":0,"startedAt":"2026-12-11T09:30:00Z"}}};
+const __SCHEMA_21 = {"type":"object","properties":{"line":{"type":"integer"},"text":{"type":"string"},"isDone":{"type":"boolean"},"action":{"type":"string","enum":["continue","run","ready","ask"]},"note":{"type":"string"},"threadId":{"type":"string","nullable":true}},"required":["line","text"]};
+const __SCHEMA_22 = {"type":"object","properties":{"plan":{"type":"object","properties":{"markdown":{"type":"string"},"updatedAt":{"type":"string","format":"date-time"},"lastAutoChange":{"type":"object","nullable":true,"properties":{"summary":{"type":"string"},"at":{"type":"string","format":"date-time"}},"required":["summary","at"]},"steps":{"type":"array","items":{"type":"object","properties":{"line":{"type":"integer"},"text":{"type":"string"},"label":{"type":"string"},"owner":{"type":"string","nullable":true,"enum":["claude","me","waiting",null]},"isDone":{"type":"boolean"},"waitingOn":{"type":"string","nullable":true},"threadTitle":{"type":"string","nullable":true},"details":{"type":"string"}},"required":["line","text","label","owner","isDone","waitingOn","threadTitle","details"]}},"questions":{"type":"array","items":{"type":"object","properties":{"line":{"type":"integer"},"raw":{"type":"string"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"isAnswered":{"type":"boolean"},"isDismissed":{"type":"boolean"},"answer":{"type":"string","nullable":true}},"required":["line","raw","text","options","isAnswered","isDismissed","answer"]}}},"required":["markdown","updatedAt","lastAutoChange","steps","questions"]},"run":{}},"required":["plan","run"]};
+const __SHAPE_23 = {"fill":{"plan":{"markdown":"Agree on a two-day offsite everyone can join.\n\n- [x] **[Claude ✓]** Compare dates\n- [ ] **[Me]** Pick the dates → @@ Dates\n  - March 9–10 or March 10–11\n- [ ] **[Claude]** Draft the invitation\n- [ ] **[Waiting]** Book the venue — waiting on: budget approved\n\n## Open questions\n\n- [x] **[?]** What is the budget per person? — answer: $800\n- [ ] **[?]** Should partners be invited?\n","updatedAt":"2026-12-10T16:00:00Z","lastAutoChange":null,"steps":[{"line":2,"text":"**[Claude ✓]** Compare dates","label":"Compare dates","owner":"claude","isDone":true,"waitingOn":null,"threadTitle":null,"details":""},{"line":3,"text":"**[Me]** Pick the dates → @@ Dates","label":"Pick the dates","owner":"me","isDone":false,"waitingOn":null,"threadTitle":"Dates","details":"- March 9–10 or March 10–11"},{"line":5,"text":"**[Claude]** Draft the invitation","label":"Draft the invitation","owner":"claude","isDone":false,"waitingOn":null,"threadTitle":null,"details":""},{"line":6,"text":"**[Waiting]** Book the venue — waiting on: budget approved","label":"Book the venue","owner":"waiting","isDone":false,"waitingOn":"budget approved","threadTitle":null,"details":""}],"questions":[{"line":10,"raw":"- [x] **[?]** What is the budget per person? — answer: $800","text":"What is the budget per person?","options":[],"isAnswered":true,"isDismissed":false,"answer":"$800"},{"line":11,"raw":"- [ ] **[?]** Should partners be invited?","text":"Should partners be invited?","options":[],"isAnswered":false,"isDismissed":false,"answer":null}]},"run":{"id":"run-103","taskId":12,"kind":"comment","status":"running","activity":"Thinking…","queuedCount":0,"startedAt":"2026-12-11T09:30:00Z"}}};
+const __SCHEMA_24 = {"type":"object","properties":{"line":{"type":"integer"},"raw":{"type":"string"},"answer":{"type":"string"},"mode":{"type":"string","enum":["send","apply","dismiss"]}},"required":["line","raw","mode"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -732,6 +738,70 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(__shape(entity, __SHAPE_16)));
   }
 
+  // @endpoint POST /api/tasks/:taskId/plan/steps
+  // @stateful CREATE /api/tasks/:taskId/plan/steps
+  if (req.method === 'POST' && /^\/api\/tasks\/([^/]+)\/plan\/steps$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_19, /^\/api\/tasks\/([^/]+)\/plan\/steps$/.exec(pathname))) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    const problems = __bodyProblems(body, __SCHEMA_21, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_19, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_22);
+    if (fields['id'] != null && (await pm.state.has(__entityKey(base, fields['id'])))) {
+      return __fail(res, __CONTRACT_19, 409, 'A record with id ' + fields['id'] + ' already exists');
+    }
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_22, true);
+    entity = __filled(entity, __SHAPE_20);
+    await pm.state.set(key, entity);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_20)));
+  }
+
+  // @endpoint POST /api/tasks/:taskId/plan/answers
+  // @stateful CREATE /api/tasks/:taskId/plan/answers
+  if (req.method === 'POST' && /^\/api\/tasks\/([^/]+)\/plan\/answers$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_19, /^\/api\/tasks\/([^/]+)\/plan\/answers$/.exec(pathname))) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    const problems = __bodyProblems(body, __SCHEMA_24, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_19, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_22);
+    if (fields['id'] != null && (await pm.state.has(__entityKey(base, fields['id'])))) {
+      return __fail(res, __CONTRACT_19, 409, 'A record with id ' + fields['id'] + ' already exists');
+    }
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_22, true);
+    entity = __filled(entity, __SHAPE_23);
+    await pm.state.set(key, entity);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_23)));
+  }
+
+  // @stateful UNMAPPED GET /api/questions — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/questions
+  if (req.method === 'GET' && pathname === '/api/questions') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"taskId":12,"taskTitle":"Plan the team offsite","rootTaskId":12,"rootTaskTitle":"Plan the team offsite","question":{"line":10,"raw":"- [ ] **[?]** What is the budget per person? — options: $500 | $800","text":"What is the budget per person?","options":["$500","$800"],"isAnswered":false,"isDismissed":false,"answer":null}},{"taskId":12,"taskTitle":"Plan the team offsite","rootTaskId":12,"rootTaskTitle":"Plan the team offsite","question":{"line":11,"raw":"- [ ] **[?]** Should partners be invited?","text":"Should partners be invited?","options":[],"isAnswered":false,"isDismissed":false,"answer":null}}]));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -741,6 +811,9 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/tasks\/([^/]+)\/read$/.test(pathname)) { allow.add('PUT'); }
   if (/^\/api\/tasks\/([^/]+)\/related\/([^/]+)$/.test(pathname)) { allow.add('PUT'); allow.add('DELETE'); }
   if (/^\/api\/tasks\/([^/]+)\/comments$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/plan\/steps$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/plan\/answers$/.test(pathname)) { allow.add('POST'); }
+  if (pathname === '/api/questions') { allow.add('GET'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });

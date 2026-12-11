@@ -1,0 +1,3 @@
+$kind: collection
+description: A TODO's action plan and its open questions. Both are read from `action-plan.md`, which Claude also edits.
+order: 5000
