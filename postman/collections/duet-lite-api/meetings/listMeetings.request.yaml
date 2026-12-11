@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  List meetings
+
+  All of them if no filters are given.
+url: "{{baseUrl}}/api/meetings?from=2026-12-07T00%3A00%3A00Z&to=2026-12-21T00%3A00%3A00Z"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Meeting"},"definitions":{"Meeting":{"type":"object","required":["id","title","startsAt","endsAt","isAllDay","source","isCancelled","seriesId","projectId","projectSource","suggestedProjectId","taskId","documents","unreadCount","activeRun","recording"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"isAllDay":{"type":"boolean"},"source":{"type":"string","enum":["calendar","recording","manual"]},"isCancelled":{"type":"boolean"},"seriesId":{"type":["string","null"]},"projectId":{"type":["integer","null"]},"projectSource":{"type":["string","null"],"enum":["meeting","series",null]},"suggestedProjectId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"documents":{"type":"array","items":{"$ref":"#/definitions/MeetingDocument"}},"unreadCount":{"type":"integer"},"activeRun":{"oneOf":[{"$ref":"#/definitions/RunBrief"},{"type":"null"}]},"recording":{"oneOf":[{"$ref":"#/definitions/Recording"},{"type":"null"}]}}},"MeetingDocument":{"type":"string","enum":["agenda","prep","summary","transcript","raw-transcript"]},"RunBrief":{"type":"object","required":["id","taskId","kind","status","activity","queuedCount","startedAt"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"activity":{"type":["string","null"]},"queuedCount":{"type":"integer"},"startedAt":{"type":["string","null"],"format":"date-time"}}},"RunKind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"Recording":{"type":"object","required":["id","source","hasTranscript","url"],"properties":{"id":{"type":"string"},"source":{"type":"string"},"hasTranscript":{"type":["boolean","null"]},"url":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/listMeetings.resources/examples
+order: 1000

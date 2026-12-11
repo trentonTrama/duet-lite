@@ -516,6 +516,25 @@ const __SHAPE_45 = {"fill":{"id":3,"key":"OFF","title":"Team offsite","status":"
 const __SCHEMA_46 = {"type":"object","properties":{"key":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9]{1,9}$"},"title":{"type":"string"},"status":{"type":"string","enum":["active","paused","done"]},"brief":{"type":"string"},"cwd":{"type":"string","nullable":true},"contextFolder":{"type":"string","nullable":true}}};
 const __CONTRACT_47 = {"responses":{"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
 const __CONTRACT_48 = {"path":[{"name":"projectId","schema":{"type":"integer"},"group":1}],"query":[{"name":"path","required":true}],"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","404"]};
+const __SEED_49 = [{"id":"mtg-planning-1","title":"Offsite planning","startsAt":"2026-12-08T15:00:00Z","endsAt":"2026-12-08T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":16,"documents":["agenda","summary","transcript","raw-transcript"],"unreadCount":0,"activeRun":null,"recording":{"id":"rec-1","source":"zoom","hasTranscript":true,"url":"https://example.com/recordings/1"}},{"id":"mtg-coffee","title":"Coffee with Priya","startsAt":"2026-12-10T18:00:00Z","endsAt":"2026-12-10T18:30:00Z","isAllDay":false,"source":"manual","isCancelled":false,"seriesId":null,"projectId":null,"projectSource":null,"suggestedProjectId":null,"taskId":null,"documents":[],"unreadCount":0,"activeRun":null,"recording":null},{"id":"mtg-planning-2","title":"Offsite planning","startsAt":"2026-12-15T15:00:00Z","endsAt":"2026-12-15T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":null,"documents":[],"unreadCount":0,"activeRun":null,"recording":null}];
+const __CONTRACT_50 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
+const __SHAPE_51 = {"fill":{"id":"mtg-walk","title":"Walk through the lake house","startsAt":"2026-12-16T17:00:00Z","endsAt":"2026-12-16T18:00:00Z","isAllDay":false,"source":"manual","isCancelled":false,"seriesId":null,"projectId":3,"projectSource":"meeting","suggestedProjectId":null,"taskId":null,"documents":[],"unreadCount":0,"activeRun":null,"recording":null,"attendees":[],"organizer":null,"location":null,"joinUrl":null,"description":null,"agenda":null,"prep":null,"summary":null,"tasks":[],"series":[]}};
+const __SCHEMA_52 = {"type":"object","properties":{"title":{"type":"string"},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","nullable":true,"format":"date-time"},"attendees":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"email":{"type":"string"}}}},"projectId":{"type":"integer","nullable":true},"description":{"type":"string","nullable":true}},"required":["title","startsAt"]};
+const __SCHEMA_53 = {"type":"object","properties":{"id":{"type":"string","readOnly":true},"title":{"type":"string","default":""},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"isAllDay":{"type":"boolean","default":false},"source":{"type":"string","enum":["calendar","recording","manual"],"default":"manual"},"isCancelled":{"type":"boolean","default":false},"seriesId":{"type":"string","nullable":true,"default":null},"projectId":{"type":"integer","nullable":true,"default":null},"projectSource":{"type":"string","nullable":true,"enum":["meeting","series",null],"default":null},"suggestedProjectId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"documents":{"type":"array","default":[],"items":{"type":"string","enum":["agenda","prep","summary","transcript","raw-transcript"]}},"unreadCount":{"type":"integer","default":0},"activeRun":{"default":null},"recording":{"default":null},"attendees":{"type":"array","default":[],"items":{"type":"object","properties":{"name":{"type":"string","nullable":true},"email":{"type":"string","nullable":true},"isSelf":{"type":"boolean"},"response":{"type":"string","nullable":true}},"required":["name","email","isSelf","response"]}},"organizer":{"type":"string","nullable":true,"default":null},"location":{"type":"string","nullable":true,"default":null},"joinUrl":{"type":"string","nullable":true,"default":null},"description":{"type":"string","nullable":true,"default":null},"agenda":{"type":"string","nullable":true,"default":null},"prep":{"type":"string","nullable":true,"default":null},"summary":{"type":"string","nullable":true,"default":null},"tasks":{"type":"array","default":[],"items":{"type":"object","properties":{"id":{"type":"integer"},"title":{"type":"string"},"status":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]},"unreadCount":{"type":"integer"},"isRepeat":{"type":"boolean"}},"required":["id","title","status","unreadCount","isRepeat"]}},"series":{"type":"array","default":[],"items":{"type":"object","properties":{"id":{"type":"string","readOnly":true},"title":{"type":"string","default":""},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"isAllDay":{"type":"boolean","default":false},"source":{"type":"string","enum":["calendar","recording","manual"],"default":"manual"},"isCancelled":{"type":"boolean","default":false},"seriesId":{"type":"string","nullable":true,"default":null},"projectId":{"type":"integer","nullable":true,"default":null},"projectSource":{"type":"string","nullable":true,"enum":["meeting","series",null],"default":null},"suggestedProjectId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"documents":{"type":"array","default":[],"items":{"type":"string","enum":["agenda","prep","summary","transcript","raw-transcript"]}},"unreadCount":{"type":"integer","default":0},"activeRun":{"default":null},"recording":{"default":null}},"required":["id","title","startsAt","endsAt","isAllDay","source","isCancelled","seriesId","projectId","projectSource","suggestedProjectId","taskId","documents","unreadCount","activeRun","recording"]}}},"required":["id","title","startsAt","endsAt","isAllDay","source","isCancelled","seriesId","projectId","projectSource","suggestedProjectId","taskId","documents","unreadCount","activeRun","recording","attendees","organizer","location","joinUrl","description","agenda","prep","summary","tasks","series"]};
+const __CONTRACT_54 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"}},"required":["from","to"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403"]};
+const __CONTRACT_55 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"codes":["403"]};
+const __SHAPE_56 = {"fill":{"id":"mtg-planning-1","title":"Offsite planning","startsAt":"2026-12-08T15:00:00Z","endsAt":"2026-12-08T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":16,"documents":["agenda","summary","transcript","raw-transcript"],"unreadCount":0,"activeRun":null,"recording":{"id":"rec-1","source":"zoom","hasTranscript":true,"url":"https://example.com/recordings/1"},"attendees":[{"name":"Sam Rivera","email":"sam@example.com","isSelf":true,"response":"accepted"},{"name":"Priya Shah","email":"priya@example.com","isSelf":false,"response":"accepted"}],"organizer":"Sam Rivera","location":null,"joinUrl":"https://example.com/join/1","description":"Pick dates and a shortlist of venues.","agenda":"1. **Dates** (15 min)\n2. **Venues** (10 min)\n","prep":null,"summary":"Two days in March. Sam will plan it.\n","tasks":[{"id":12,"title":"Plan the team offsite","status":"in-progress","unreadCount":1,"isRepeat":false}],"series":[{"id":"mtg-planning-2","title":"Offsite planning","startsAt":"2026-12-15T15:00:00Z","endsAt":"2026-12-15T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":null,"documents":[],"unreadCount":0,"activeRun":null,"recording":null}]}};
+const __CONTRACT_57 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"projectId":{"type":"integer","nullable":true},"isWholeSeries":{"type":"boolean","default":false}},"required":["projectId"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404"]};
+const __CONTRACT_58 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
+const __SHAPE_59 = {"fill":{"id":"run-108","taskId":16,"kind":"agenda","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}};
+const __SCHEMA_60 = {"type":"object","properties":{"instructions":{"type":"string"}}};
+const __SCHEMA_61 = {"type":"object","properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"status":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"activity":{"type":"string","nullable":true},"queuedCount":{"type":"integer"},"trigger":{"type":"string","enum":["user","claude","schedule","system"]},"scheduleId":{"type":"integer","nullable":true},"createdAt":{"type":"string","format":"date-time"},"startedAt":{"type":"string","nullable":true,"format":"date-time"},"finishedAt":{"type":"string","nullable":true,"format":"date-time"},"sessionId":{"type":"string","nullable":true},"costUsd":{"type":"number","nullable":true},"error":{"type":"string","nullable":true},"environment":{}},"required":["id","taskId","kind","status","activity","queuedCount","trigger","scheduleId","createdAt","startedAt","finishedAt","sessionId","costUsd","error","environment"]};
+const __SHAPE_62 = {"fill":{"id":"run-109","taskId":16,"kind":"prep","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}};
+const __SCHEMA_63 = {"type":"object","properties":{"notes":{"type":"string"}}};
+const __SHAPE_64 = {"fill":{"id":"run-110","taskId":16,"kind":"debrief","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}};
+const __SCHEMA_65 = {"type":"object","properties":{"transcript":{"type":"string"},"notes":{"type":"string"}}};
+const __SHAPE_66 = {"fill":{"id":"run-111","taskId":16,"kind":"comment","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}};
+const __SCHEMA_67 = {"type":"object","properties":{"question":{"type":"string"}},"required":["question"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -1328,6 +1347,294 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({"path":"last-year/recap.md","size":5210,"modifiedAt":"2026-03-20T12:00:00Z","text":"# Last year's offsite\n"}));
   }
 
+  // @endpoint GET /api/meetings
+  // @stateful LIST /api/meetings
+  if (req.method === 'GET' && pathname === '/api/meetings') {
+    await __seed('/api/meetings', 'id', __SEED_49);
+    let items = await __listChildren(pathname);
+    items = __filter(items, url.searchParams, ["projectId","seriesId"]);
+    const page = __paginate(items, url.searchParams, null, 'id');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(page.items));
+  }
+
+  // @endpoint POST /api/meetings
+  // @stateful CREATE /api/meetings
+  if (req.method === 'POST' && pathname === '/api/meetings') {
+    if (__check(req, url, res, __CONTRACT_50, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/meetings', 'id', __SEED_49);
+    const problems = __bodyProblems(body, __SCHEMA_52, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_50, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_53);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_53, true);
+    entity = __filled(entity, __SHAPE_51);
+    await pm.state.set(key, entity);
+    res.writeHead(201, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_51)));
+  }
+
+  // @stateful UNMAPPED GET /api/meetings/sync — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint GET /api/meetings/sync
+  if (req.method === 'GET' && pathname === '/api/meetings/sync') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"isRunning":false,"activity":null,"startedAt":"2026-12-11T08:00:00Z","finishedAt":"2026-12-11T08:01:10Z","error":null,"note":"2 new, 1 updated, 0 removed, 1 recording","autoSyncMinutes":60,"weeks":[{"from":"2026-12-07T05:00:00Z","syncedAt":"2026-12-11T08:01:10Z"}]}));
+  }
+
+  // @stateful UNMAPPED POST /api/meetings/sync — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/meetings/sync
+  if (req.method === 'POST' && pathname === '/api/meetings/sync') {
+    if (__check(req, url, res, __CONTRACT_54, null)) { return; }
+    if (await __checkBody(req, res, __CONTRACT_54)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "The sync" — default
+    res.writeHead(202, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"isRunning":true,"activity":"Reading your calendar and recordings…","startedAt":"2026-12-11T10:00:00Z","finishedAt":null,"error":null,"note":null,"autoSyncMinutes":60,"weeks":[{"from":"2026-12-07T05:00:00Z","syncedAt":"2026-12-11T08:01:10Z"}]}));
+  }
+
+  // @stateful UNMAPPED POST /api/meetings/sync/stop — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/meetings/sync/stop
+  if (req.method === 'POST' && pathname === '/api/meetings/sync/stop') {
+    if (__check(req, url, res, __CONTRACT_55, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "Done" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"stopped":true}));
+  }
+
+  // @endpoint GET /api/meetings/:meetingId
+  // @stateful READ /api/meetings
+  if (req.method === 'GET' && /^\/api\/meetings\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_6, null)) { return; }
+    await __seed('/api/meetings', 'id', __SEED_49);
+    const key = __itemKey(pathname);
+    const entity = await pm.state.get(key);
+    if (entity == null) {
+      return __fail(res, __CONTRACT_6, 404, 'Not found');
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_56)));
+  }
+
+  // @endpoint DELETE /api/meetings/:meetingId
+  // @stateful DELETE /api/meetings
+  if (req.method === 'DELETE' && /^\/api\/meetings\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_11, null)) { return; }
+    await __seed('/api/meetings', 'id', __SEED_49);
+    const key = __itemKey(pathname);
+    const existed = await pm.state.get(key);
+    if (existed == null) {
+      return __fail(res, __CONTRACT_11, 404, 'Not found');
+    }
+    await pm.state.delete(key);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  // @stateful UNMAPPED PUT /api/meetings/:meetingId/project — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint PUT /api/meetings/:meetingId/project
+  if (req.method === 'PUT' && /^\/api\/meetings\/([^/]+)\/project$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_57, null)) { return; }
+    if (await __checkBody(req, res, __CONTRACT_57)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The meeting" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"mtg-planning-1","title":"Offsite planning","startsAt":"2026-12-08T15:00:00Z","endsAt":"2026-12-08T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":16,"documents":["agenda","summary","transcript","raw-transcript"],"unreadCount":0,"activeRun":null,"recording":{"id":"rec-1","source":"zoom","hasTranscript":true,"url":"https://example.com/recordings/1"},"attendees":[{"name":"Sam Rivera","email":"sam@example.com","isSelf":true,"response":"accepted"},{"name":"Priya Shah","email":"priya@example.com","isSelf":false,"response":"accepted"}],"organizer":"Sam Rivera","location":null,"joinUrl":"https://example.com/join/1","description":"Pick dates and a shortlist of venues.","agenda":"1. **Dates** (15 min)\n2. **Venues** (10 min)\n","prep":null,"summary":"Two days in March. Sam will plan it.\n","tasks":[{"id":12,"title":"Plan the team offsite","status":"in-progress","unreadCount":1,"isRepeat":false}],"series":[{"id":"mtg-planning-2","title":"Offsite planning","startsAt":"2026-12-15T15:00:00Z","endsAt":"2026-12-15T15:30:00Z","isAllDay":false,"source":"calendar","isCancelled":false,"seriesId":"series-planning","projectId":3,"projectSource":"series","suggestedProjectId":null,"taskId":null,"documents":[],"unreadCount":0,"activeRun":null,"recording":null}]}));
+  }
+
+  // @stateful UNMAPPED POST /api/meetings/:meetingId/conversation — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/meetings/:meetingId/conversation
+  if (req.method === 'POST' && /^\/api\/meetings\/([^/]+)\/conversation$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_14, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The conversation" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"taskId":16}));
+  }
+
+  // @endpoint POST /api/meetings/:meetingId/agenda
+  // @stateful CREATE /api/meetings/:meetingId/agenda
+  if (req.method === 'POST' && /^\/api\/meetings\/([^/]+)\/agenda$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_58, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/meetings', 'id', __SEED_49);
+    if (!(await pm.state.has(__itemKey(pathname.slice(0, pathname.lastIndexOf('/')))))) {
+      return __fail(res, __CONTRACT_58, 404, 'Not found');
+    }
+    const problems = __bodyProblems(body, __SCHEMA_60, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_58, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_61);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_61, true);
+    entity = __filled(entity, __SHAPE_59);
+    await pm.state.set(key, entity);
+    res.writeHead(202, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_59)));
+  }
+
+  // @endpoint POST /api/meetings/:meetingId/prep
+  // @stateful CREATE /api/meetings/:meetingId/prep
+  if (req.method === 'POST' && /^\/api\/meetings\/([^/]+)\/prep$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_58, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/meetings', 'id', __SEED_49);
+    if (!(await pm.state.has(__itemKey(pathname.slice(0, pathname.lastIndexOf('/')))))) {
+      return __fail(res, __CONTRACT_58, 404, 'Not found');
+    }
+    const problems = __bodyProblems(body, __SCHEMA_63, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_58, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_61);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_61, true);
+    entity = __filled(entity, __SHAPE_62);
+    await pm.state.set(key, entity);
+    res.writeHead(202, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_62)));
+  }
+
+  // @endpoint POST /api/meetings/:meetingId/debrief
+  // @stateful CREATE /api/meetings/:meetingId/debrief
+  if (req.method === 'POST' && /^\/api\/meetings\/([^/]+)\/debrief$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_58, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/meetings', 'id', __SEED_49);
+    if (!(await pm.state.has(__itemKey(pathname.slice(0, pathname.lastIndexOf('/')))))) {
+      return __fail(res, __CONTRACT_58, 404, 'Not found');
+    }
+    const problems = __bodyProblems(body, __SCHEMA_65, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_58, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_61);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_61, true);
+    entity = __filled(entity, __SHAPE_64);
+    await pm.state.set(key, entity);
+    res.writeHead(202, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_64)));
+  }
+
+  // @endpoint POST /api/meetings/:meetingId/questions
+  // @stateful CREATE /api/meetings/:meetingId/questions
+  if (req.method === 'POST' && /^\/api\/meetings\/([^/]+)\/questions$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_58, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/meetings', 'id', __SEED_49);
+    if (!(await pm.state.has(__itemKey(pathname.slice(0, pathname.lastIndexOf('/')))))) {
+      return __fail(res, __CONTRACT_58, 404, 'Not found');
+    }
+    const problems = __bodyProblems(body, __SCHEMA_67, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_58, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_61);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_61, true);
+    entity = __filled(entity, __SHAPE_66);
+    await pm.state.set(key, entity);
+    res.writeHead(202, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_66)));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -1356,6 +1663,16 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/projects') { allow.add('GET'); allow.add('POST'); }
   if (/^\/api\/projects\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }
   if (/^\/api\/projects\/([^/]+)\/context-file$/.test(pathname)) { allow.add('GET'); }
+  if (pathname === '/api/meetings') { allow.add('GET'); allow.add('POST'); }
+  if (pathname === '/api/meetings/sync') { allow.add('GET'); allow.add('POST'); }
+  if (pathname === '/api/meetings/sync/stop') { allow.add('POST'); }
+  if (/^\/api\/meetings\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('DELETE'); }
+  if (/^\/api\/meetings\/([^/]+)\/project$/.test(pathname)) { allow.add('PUT'); }
+  if (/^\/api\/meetings\/([^/]+)\/conversation$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/meetings\/([^/]+)\/agenda$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/meetings\/([^/]+)\/prep$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/meetings\/([^/]+)\/debrief$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/meetings\/([^/]+)\/questions$/.test(pathname)) { allow.add('POST'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });

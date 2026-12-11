@@ -45,6 +45,8 @@ tags:
     description: Slack and Jira calls that need the user's yes, every time.
   - name: projects
     description: Groups of TODOs for a larger piece of work.
+  - name: meetings
+    description: The user's calendar, and Claude's work before and after each meeting.
 paths:
   /api/health:
     get:
@@ -1912,6 +1914,554 @@ paths:
                   # Last year's offsite
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings:
+    get:
+      operationId: listMeetings
+      tags: [ meetings ]
+      summary: List meetings
+      description: All of them if no filters are given.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: from
+          in: query
+          description: Starting at or after.
+          schema: { type: string, format: date-time }
+          example: "2026-12-07T00:00:00Z"
+        - name: to
+          in: query
+          description: Starting before.
+          schema: { type: string, format: date-time }
+          example: "2026-12-21T00:00:00Z"
+        - { name: projectId, in: query, schema: { type: integer } }
+        - { name: seriesId, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The meetings, earliest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meeting" } }
+              example:
+                - id: mtg-planning-1
+                  title: Offsite planning
+                  startsAt: "2026-12-08T15:00:00Z"
+                  endsAt: "2026-12-08T15:30:00Z"
+                  isAllDay: false
+                  source: calendar
+                  isCancelled: false
+                  seriesId: series-planning
+                  projectId: 3
+                  projectSource: series
+                  suggestedProjectId: null
+                  taskId: 16
+                  documents: [ agenda, summary, transcript, raw-transcript ]
+                  unreadCount: 0
+                  activeRun: null
+                  recording:
+                    id: rec-1
+                    source: zoom
+                    hasTranscript: true
+                    url: https://example.com/recordings/1
+                - id: mtg-coffee
+                  title: Coffee with Priya
+                  startsAt: "2026-12-10T18:00:00Z"
+                  endsAt: "2026-12-10T18:30:00Z"
+                  isAllDay: false
+                  source: manual
+                  isCancelled: false
+                  seriesId: null
+                  projectId: null
+                  projectSource: null
+                  suggestedProjectId: null
+                  taskId: null
+                  documents: []
+                  unreadCount: 0
+                  activeRun: null
+                  recording: null
+                - id: mtg-planning-2
+                  title: Offsite planning
+                  startsAt: "2026-12-15T15:00:00Z"
+                  endsAt: "2026-12-15T15:30:00Z"
+                  isAllDay: false
+                  source: calendar
+                  isCancelled: false
+                  seriesId: series-planning
+                  projectId: 3
+                  projectSource: series
+                  suggestedProjectId: null
+                  taskId: null
+                  documents: []
+                  unreadCount: 0
+                  activeRun: null
+                  recording: null
+    post:
+      operationId: createMeeting
+      tags: [ meetings ]
+      summary: Add a meeting by hand
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingCreate" }
+            example:
+              title: Walk through the lake house
+              startsAt: "2026-12-16T17:00:00Z"
+              endsAt: "2026-12-16T18:00:00Z"
+              projectId: 3
+      responses:
+        "201":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-walk
+                title: Walk through the lake house
+                startsAt: "2026-12-16T17:00:00Z"
+                endsAt: "2026-12-16T18:00:00Z"
+                isAllDay: false
+                source: manual
+                isCancelled: false
+                seriesId: null
+                projectId: 3
+                projectSource: meeting
+                suggestedProjectId: null
+                taskId: null
+                documents: []
+                unreadCount: 0
+                activeRun: null
+                recording: null
+                attendees: []
+                organizer: null
+                location: null
+                joinUrl: null
+                description: null
+                agenda: null
+                prep: null
+                summary: null
+                tasks: []
+                series: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/sync:
+    get:
+      operationId: getMeetingSync
+      tags: [ meetings ]
+      summary: See how the calendar sync is going
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The sync
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingSync" }
+              example:
+                isRunning: false
+                activity: null
+                startedAt: "2026-12-11T08:00:00Z"
+                finishedAt: "2026-12-11T08:01:10Z"
+                error: null
+                note: 2 new, 1 updated, 0 removed, 1 recording
+                autoSyncMinutes: 60
+                weeks: [ { from: "2026-12-07T05:00:00Z", syncedAt: "2026-12-11T08:01:10Z" } ]
+    post:
+      operationId: startMeetingSync
+      tags: [ meetings ]
+      summary: Sync the calendar and recordings
+      description: Claude reads the user's calendar and meeting recorders. If a sync is already running, returns that one.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SyncRequest" }
+            example: { from: "2026-12-07T05:00:00Z", to: "2026-12-14T05:00:00Z" }
+      responses:
+        "202":
+          description: The sync
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingSync" }
+              example:
+                isRunning: true
+                activity: Reading your calendar and recordings…
+                startedAt: "2026-12-11T10:00:00Z"
+                finishedAt: null
+                error: null
+                note: null
+                autoSyncMinutes: 60
+                weeks: [ { from: "2026-12-07T05:00:00Z", syncedAt: "2026-12-11T08:01:10Z" } ]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/sync/stop:
+    post:
+      operationId: stopMeetingSync
+      tags: [ meetings ]
+      summary: Stop the sync
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/StopResult" }, example: { stopped: true } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/{meetingId}:
+    get:
+      operationId: getMeeting
+      tags: [ meetings ]
+      summary: Read a meeting
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-planning-1
+                title: Offsite planning
+                startsAt: "2026-12-08T15:00:00Z"
+                endsAt: "2026-12-08T15:30:00Z"
+                isAllDay: false
+                source: calendar
+                isCancelled: false
+                seriesId: series-planning
+                projectId: 3
+                projectSource: series
+                suggestedProjectId: null
+                taskId: 16
+                documents: [ agenda, summary, transcript, raw-transcript ]
+                unreadCount: 0
+                activeRun: null
+                recording:
+                  id: rec-1
+                  source: zoom
+                  hasTranscript: true
+                  url: https://example.com/recordings/1
+                attendees:
+                  - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                  - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                organizer: Sam Rivera
+                location: null
+                joinUrl: https://example.com/join/1
+                description: Pick dates and a shortlist of venues.
+                agenda: |
+                  1. **Dates** (15 min)
+                  2. **Venues** (10 min)
+                prep: null
+                summary: |
+                  Two days in March. Sam will plan it.
+                tasks:
+                  - id: 12
+                    title: Plan the team offsite
+                    status: in-progress
+                    unreadCount: 1
+                    isRepeat: false
+                series:
+                  - id: mtg-planning-2
+                    title: Offsite planning
+                    startsAt: "2026-12-15T15:00:00Z"
+                    endsAt: "2026-12-15T15:30:00Z"
+                    isAllDay: false
+                    source: calendar
+                    isCancelled: false
+                    seriesId: series-planning
+                    projectId: 3
+                    projectSource: series
+                    suggestedProjectId: null
+                    taskId: null
+                    documents: []
+                    unreadCount: 0
+                    activeRun: null
+                    recording: null
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteMeeting
+      tags: [ meetings ]
+      summary: Delete a meeting added by hand
+      description: "409 for any other: those follow the calendar."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-coffee
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/meetings/{meetingId}/project:
+    put:
+      operationId: setMeetingProject
+      tags: [ meetings ]
+      summary: Set a meeting's project
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingProject" }
+            example: { projectId: 3, isWholeSeries: true }
+      responses:
+        "200":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-planning-1
+                title: Offsite planning
+                startsAt: "2026-12-08T15:00:00Z"
+                endsAt: "2026-12-08T15:30:00Z"
+                isAllDay: false
+                source: calendar
+                isCancelled: false
+                seriesId: series-planning
+                projectId: 3
+                projectSource: series
+                suggestedProjectId: null
+                taskId: 16
+                documents: [ agenda, summary, transcript, raw-transcript ]
+                unreadCount: 0
+                activeRun: null
+                recording:
+                  id: rec-1
+                  source: zoom
+                  hasTranscript: true
+                  url: https://example.com/recordings/1
+                attendees:
+                  - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                  - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                organizer: Sam Rivera
+                location: null
+                joinUrl: https://example.com/join/1
+                description: Pick dates and a shortlist of venues.
+                agenda: |
+                  1. **Dates** (15 min)
+                  2. **Venues** (10 min)
+                prep: null
+                summary: |
+                  Two days in March. Sam will plan it.
+                tasks:
+                  - id: 12
+                    title: Plan the team offsite
+                    status: in-progress
+                    unreadCount: 1
+                    isRepeat: false
+                series:
+                  - id: mtg-planning-2
+                    title: Offsite planning
+                    startsAt: "2026-12-15T15:00:00Z"
+                    endsAt: "2026-12-15T15:30:00Z"
+                    isAllDay: false
+                    source: calendar
+                    isCancelled: false
+                    seriesId: series-planning
+                    projectId: 3
+                    projectSource: series
+                    suggestedProjectId: null
+                    taskId: null
+                    documents: []
+                    unreadCount: 0
+                    activeRun: null
+                    recording: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/conversation:
+    post:
+      operationId: openMeetingConversation
+      tags: [ meetings ]
+      summary: Open a meeting's conversation
+      description: Starts one if there isn't one yet.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/MeetingConversation" }, example: { taskId: 16 } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/agenda:
+    post:
+      operationId: draftAgenda
+      tags: [ meetings ]
+      summary: Have Claude draft or change the agenda
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-planning-2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgendaRequest" }
+            example: { instructions: Fit it in 25 minutes. }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-108
+                taskId: 16
+                kind: agenda
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/prep:
+    post:
+      operationId: prepareMeeting
+      tags: [ meetings ]
+      summary: Have Claude prepare for a meeting
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-planning-2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrepRequest" }
+            example: { notes: Focus on cost. }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-109
+                taskId: 16
+                kind: prep
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/debrief:
+    post:
+      operationId: summarizeMeeting
+      tags: [ meetings ]
+      summary: Have Claude summarize a meeting
+      description: Claude gets the transcript, cleans it up, writes the summary and adds the user's action items as TODOs.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DebriefRequest" }, example: {} }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-110
+                taskId: 16
+                kind: debrief
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/questions:
+    post:
+      operationId: askAboutMeeting
+      tags: [ meetings ]
+      summary: Ask Claude about a meeting
+      description: Claude answers in the meeting's conversation.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingQuestion" }
+            example: { question: What did I commit to? }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-111
+                taskId: 16
+                kind: comment
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -1937,6 +2487,12 @@ components:
       required: true
       schema: { type: integer }
       example: 3
+    MeetingId:
+      name: meetingId
+      in: path
+      required: true
+      schema: { type: string }
+      example: mtg-planning-1
     RunId:
       name: runId
       in: path
@@ -2781,3 +3337,202 @@ components:
         brief: { type: string }
         cwd: { type: [ string, "null" ] }
         contextFolder: { type: [ string, "null" ] }
+    Recording:
+      type: object
+      description: A recording found by sync.
+      required: [ id, source, hasTranscript, url ]
+      properties:
+        id: { type: string }
+        source: { type: string, description: Such as zoom. }
+        hasTranscript: { type: [ boolean, "null" ], description: Null if unknown. }
+        url: { type: [ string, "null" ] }
+    Attendee:
+      type: object
+      description: Someone invited.
+      required: [ name, email, isSelf, response ]
+      properties:
+        name: { type: [ string, "null" ] }
+        email: { type: [ string, "null" ] }
+        isSelf: { type: boolean }
+        response: { type: [ string, "null" ] }
+    MeetingDocument:
+      type: string
+      description: "Each is an artifact of the meeting's conversation: `agenda.md`, `prep.md`, `summary.md`,
+        `transcript.md` and `transcript-raw.md`."
+      enum: [ agenda, prep, summary, transcript, raw-transcript ]
+    Meeting:
+      type: object
+      description: A meeting, as shown in the calendar.
+      required:
+        [
+          id,
+          title,
+          startsAt,
+          endsAt,
+          isAllDay,
+          source,
+          isCancelled,
+          seriesId,
+          projectId,
+          projectSource,
+          suggestedProjectId,
+          taskId,
+          documents,
+          unreadCount,
+          activeRun,
+          recording
+        ]
+      properties:
+        id: { type: string, readOnly: true }
+        title: { type: string, default: "" }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        isAllDay: { type: boolean, default: false }
+        source:
+          type: string
+          description: "`recording` has no calendar event. `manual` was added by the user."
+          enum: [ calendar, recording, manual ]
+          default: manual
+        isCancelled:
+          type: boolean
+          description: Gone from the calendar, kept because it has a conversation.
+          default: false
+        seriesId: { type: [ string, "null" ], default: null }
+        projectId: { type: [ integer, "null" ], default: null }
+        projectSource:
+          type: [ string, "null" ]
+          enum: [ meeting, series, null ]
+          description: Whether the project was set on this meeting or its series.
+          default: null
+        suggestedProjectId: { type: [ integer, "null" ], default: null }
+        taskId:
+          type: [ integer, "null" ]
+          description: Its conversation, once there is one.
+          default: null
+        documents: { type: array, items: { $ref: "#/components/schemas/MeetingDocument" }, default: [] }
+        unreadCount: { type: integer, default: 0 }
+        activeRun: { oneOf: [ { $ref: "#/components/schemas/RunBrief" }, { type: "null" } ], default: null }
+        recording: { oneOf: [ { $ref: "#/components/schemas/Recording" }, { type: "null" } ], default: null }
+    MeetingTask:
+      type: object
+      description: A TODO that came from a meeting.
+      required: [ id, title, status, unreadCount, isRepeat ]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        unreadCount: { type: integer }
+        isRepeat:
+          type: boolean
+          description: The user already had it, and the meeting brought it up again.
+    MeetingDetail:
+      description: Everything about a meeting.
+      allOf:
+        - { $ref: "#/components/schemas/Meeting" }
+        - type: object
+          required: [ attendees, organizer, location, joinUrl, description, agenda, prep, summary, tasks, series ]
+          properties:
+            attendees: { type: array, items: { $ref: "#/components/schemas/Attendee" }, default: [] }
+            organizer: { type: [ string, "null" ], default: null }
+            location: { type: [ string, "null" ], default: null }
+            joinUrl: { type: [ string, "null" ], default: null }
+            description: { type: [ string, "null" ], description: The invite., default: null }
+            agenda: { type: [ string, "null" ], description: Markdown., default: null }
+            prep: { type: [ string, "null" ], description: Markdown., default: null }
+            summary:
+              type: [ string, "null" ]
+              description: Markdown. Transcripts can be huge, so read those as artifacts.
+              default: null
+            tasks: { type: array, items: { $ref: "#/components/schemas/MeetingTask" }, default: [] }
+            series:
+              type: array
+              description: The others in its series, newest first.
+              items: { $ref: "#/components/schemas/Meeting" }
+              default: []
+    MeetingCreate:
+      type: object
+      description: A meeting that isn't on a calendar.
+      required: [ title, startsAt ]
+      properties:
+        title: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt:
+          type: [ string, "null" ]
+          description: 30 minutes after it starts, if left out.
+          format: date-time
+        attendees:
+          type: array
+          items:
+            type: object
+            description: At least one of these.
+            properties: { name: { type: string }, email: { type: string } }
+        projectId: { type: [ integer, "null" ] }
+        description: { type: [ string, "null" ] }
+    MeetingProject:
+      type: object
+      description: The project a meeting belongs to.
+      required: [ projectId ]
+      properties:
+        projectId: { type: [ integer, "null" ] }
+        isWholeSeries:
+          type: boolean
+          description: Also every other meeting in its series, future ones included, except any the user set separately.
+          default: false
+    MeetingSync:
+      type: object
+      description: How the calendar sync is going.
+      required: [ isRunning, activity, startedAt, finishedAt, error, note, autoSyncMinutes, weeks ]
+      properties:
+        isRunning: { type: boolean }
+        activity: { type: [ string, "null" ] }
+        startedAt: { type: [ string, "null" ], format: date-time }
+        finishedAt: { type: [ string, "null" ], format: date-time }
+        error: { type: [ string, "null" ] }
+        note: { type: [ string, "null" ], description: 'What it found, such as "3 new, 1 updated".' }
+        autoSyncMinutes:
+          type: integer
+          description: A week older than this syncs again when opened. 0 turns it off.
+        weeks: { type: array, items: { $ref: "#/components/schemas/SyncedWeek" } }
+    SyncedWeek:
+      type: object
+      description: A stretch of the calendar that has been synced.
+      required: [ from, syncedAt ]
+      properties:
+        from: { type: string, format: date-time }
+        syncedAt: { type: string, format: date-time }
+    SyncRequest:
+      type: object
+      description: What to sync. At most two months.
+      required: [ from, to ]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+    AgendaRequest:
+      type: object
+      description: How to draft or change the agenda.
+      properties:
+        instructions:
+          type: string
+          description: What to change. Leave out for a first draft.
+    PrepRequest:
+      type: object
+      description: How to prepare.
+      properties: { notes: { type: string } }
+    DebriefRequest:
+      type: object
+      description: What to summarize.
+      properties:
+        transcript:
+          type: string
+          description: Pasted by the user. If left out, Claude uses the saved one or looks for a recording.
+        notes: { type: string }
+    MeetingQuestion:
+      type: object
+      description: A question about a meeting.
+      required: [ question ]
+      properties: { question: { type: string } }
+    MeetingConversation:
+      type: object
+      description: A meeting's conversation.
+      required: [ taskId ]
+      properties: { taskId: { type: integer } }

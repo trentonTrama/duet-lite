@@ -1,0 +1,80 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings?from=2026-12-07T00%3A00%3A00Z&to=2026-12-21T00%3A00%3A00Z"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": "mtg-planning-1",
+          "title": "Offsite planning",
+          "startsAt": "2026-12-08T15:00:00Z",
+          "endsAt": "2026-12-08T15:30:00Z",
+          "isAllDay": false,
+          "source": "calendar",
+          "isCancelled": false,
+          "seriesId": "series-planning",
+          "projectId": 3,
+          "projectSource": "series",
+          "suggestedProjectId": null,
+          "taskId": 16,
+          "documents": [
+            "agenda",
+            "summary",
+            "transcript",
+            "raw-transcript"
+          ],
+          "unreadCount": 0,
+          "activeRun": null,
+          "recording": {
+            "id": "rec-1",
+            "source": "zoom",
+            "hasTranscript": true,
+            "url": "https://example.com/recordings/1"
+          }
+        },
+        {
+          "id": "mtg-coffee",
+          "title": "Coffee with Priya",
+          "startsAt": "2026-12-10T18:00:00Z",
+          "endsAt": "2026-12-10T18:30:00Z",
+          "isAllDay": false,
+          "source": "manual",
+          "isCancelled": false,
+          "seriesId": null,
+          "projectId": null,
+          "projectSource": null,
+          "suggestedProjectId": null,
+          "taskId": null,
+          "documents": [],
+          "unreadCount": 0,
+          "activeRun": null,
+          "recording": null
+        },
+        {
+          "id": "mtg-planning-2",
+          "title": "Offsite planning",
+          "startsAt": "2026-12-15T15:00:00Z",
+          "endsAt": "2026-12-15T15:30:00Z",
+          "isAllDay": false,
+          "source": "calendar",
+          "isCancelled": false,
+          "seriesId": "series-planning",
+          "projectId": 3,
+          "projectSource": "series",
+          "suggestedProjectId": null,
+          "taskId": null,
+          "documents": [],
+          "unreadCount": 0,
+          "activeRun": null,
+          "recording": null
+        }
+      ]
+order: 1000

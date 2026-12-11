@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/sync"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "from": "2026-12-07T05:00:00Z",
+        "to": "2026-12-14T05:00:00Z"
+      }
+response:
+  statusCode: 202
+  statusText: Accepted
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "isRunning": true,
+        "activity": "Reading your calendar and recordings…",
+        "startedAt": "2026-12-11T10:00:00Z",
+        "finishedAt": null,
+        "error": null,
+        "note": null,
+        "autoSyncMinutes": 60,
+        "weeks": [
+          {
+            "from": "2026-12-07T05:00:00Z",
+            "syncedAt": "2026-12-11T08:01:10Z"
+          }
+        ]
+      }
+order: 1000

@@ -1,0 +1,27 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings/:meetingId"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: meetingId
+      value: mtg-coffee
+      disabled: false
+      description: ""
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the duet-lite app can do this.",
+          "details": {}
+        }
+      }
+order: 2000
