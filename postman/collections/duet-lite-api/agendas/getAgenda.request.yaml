@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read an agenda
+url: "{{baseUrl}}/api/agendas/:agendaId"
+method: GET
+headers: {}
+pathVariables:
+  - key: agendaId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Agenda","definitions":{"Agenda":{"type":"object","required":["id","meetingId","goal","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"meetingId":{"type":"integer"},"goal":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/getAgenda.resources/examples
+order: 3000

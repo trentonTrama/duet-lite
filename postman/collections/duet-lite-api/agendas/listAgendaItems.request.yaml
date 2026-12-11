@@ -1,0 +1,15 @@
+$kind: http-request
+description: List agenda items
+url: "{{baseUrl}}/api/agenda-items"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/AgendaItem"},"definitions":{"AgendaItem":{"type":"object","required":["id","agendaId","title","notes","minutes","position","isDone","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"notes":{"type":"string"},"minutes":{"type":["integer","null"]},"position":{"type":"integer"},"isDone":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/listAgendaItems.resources/examples
+order: 5000

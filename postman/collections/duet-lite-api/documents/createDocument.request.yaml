@@ -1,0 +1,28 @@
+$kind: http-request
+description: |-
+  Add a document
+
+  409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then start a `summary` run.
+url: "{{baseUrl}}/api/documents"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "taskId": 12,
+      "name": "packing.md",
+      "content": "# Packing\n"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Document","definitions":{"Document":{"type":"object","required":["id","taskId","meetingId","kind","name","mediaType","size","isText","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/DocumentKind"},"name":{"type":"string"},"mediaType":{"type":"string"},"size":{"type":"integer"},"isText":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"DocumentKind":{"type":"string","enum":["artifact","lessons","prep","summary","transcript"]}}});
+      });
+examples: ./.resources/createDocument.resources/examples
+order: 2000

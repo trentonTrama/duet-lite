@@ -1,24 +1,20 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/tasks/:taskId/plan/steps"
-  method: POST
+  url: "{{baseUrl}}/api/plan-steps/:planStepId"
+  method: PATCH
   headers:
     Content-Type: application/json
     X-Duet-Token: "{{appToken}}"
   pathVariables:
-    - key: taskId
-      value: "12"
+    - key: planStepId
+      value: "2"
       disabled: false
-      description: The TODO's number.
+      description: ""
   body:
     type: json
     content: |-
       {
-        "line": 3,
-        "text": "**[Me]** Pick the dates → @@ Dates",
-        "isDone": true,
-        "action": "continue",
-        "note": "March 9–10."
+        "isDone": true
       }
 response:
   statusCode: 403

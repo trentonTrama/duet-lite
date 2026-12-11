@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/prompts/:promptId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: promptId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "question": null
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "title": "After a meeting",
+        "icon": "📝",
+        "place": "new-task",
+        "question": null,
+        "instructions": "Wrap up the meeting I just had.",
+        "cwd": null,
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z"
+      }
+order: 1000

@@ -26,43 +26,17 @@ response:
     content: |-
       {
         "id": 2,
+        "taskId": null,
         "title": "Weekly digest",
         "cron": "0 9 * * 1",
         "cronDescription": "Every Monday at 9:00 AM",
         "cronError": null,
-        "isEnabled": false,
-        "target": "new-task",
-        "taskId": null,
+        "instructions": "Summarize what changed this week.",
         "cwd": "/Users/sam/work",
-        "prompt": "Summarize what changed this week.",
-        "createdAt": "2026-11-01T09:00:00Z",
-        "updatedAt": "2026-11-01T09:00:00Z",
+        "isEnabled": false,
         "lastRunAt": "2026-12-07T14:00:00Z",
-        "lastError": null,
         "nextRunAt": null,
-        "history": [
-          {
-            "id": "sr-2",
-            "at": "2026-12-07T14:00:00Z",
-            "trigger": "scheduled",
-            "taskId": 17,
-            "taskTitle": "Weekly digest · Dec 7, 9:00 AM",
-            "taskStatus": "open",
-            "commentId": null,
-            "isRunning": false,
-            "error": null
-          },
-          {
-            "id": "sr-1",
-            "at": "2026-11-30T14:00:00Z",
-            "trigger": "catch-up",
-            "taskId": null,
-            "taskTitle": null,
-            "taskStatus": null,
-            "commentId": null,
-            "isRunning": false,
-            "error": "working directory does not exist"
-          }
-        ]
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z"
       }
 order: 1000

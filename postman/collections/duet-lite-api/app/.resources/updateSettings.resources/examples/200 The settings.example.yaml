@@ -1,0 +1,27 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/settings"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "calendarSyncMinutes": 30
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "aboutMe": "I run the events team. Keep things short.",
+        "isMemoryAutoSaveOn": true,
+        "calendarSyncMinutes": 30
+      }
+order: 1000

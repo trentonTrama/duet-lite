@@ -2,17 +2,12 @@ $kind: http-request
 description: |-
   Ask whether Claude may make a call
 
-  Called by the drafts-only hook before every connector call. **If the hook gets anything but a clear `allow`, it blocks the call.** The run token must belong to this run. A blocked call that could be approved is saved as `pending`, once per identical call.
-url: "{{baseUrl}}/api/runs/:runId/tool-check"
+  Called by the drafts-only hook before every connector call. **If the hook gets anything but a clear `allow`, it blocks the call.** The run comes from the token. A blocked call that could be approved is saved as `pending`, once per identical call. Nothing else is stored, so this answers 200 and not 201.
+url: "{{baseUrl}}/api/tool-checks"
 method: POST
 headers:
   Content-Type: application/json
   Authorization: Bearer {{runToken}}
-pathVariables:
-  - key: runId
-    value: run-101
-    disabled: false
-    description: ""
 body:
   type: json
   content: |-
@@ -29,7 +24,7 @@ scripts:
     code: |-
       pm.test('Status is 200', () => pm.response.to.have.status(200));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ToolVerdict","definitions":{"ToolVerdict":{"type":"object","required":["decision","message","approvalId"],"properties":{"decision":{"type":"string","enum":["allow","block"]},"message":{"type":"string"},"approvalId":{"type":["string","null"]}}}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ToolVerdict","definitions":{"ToolVerdict":{"type":"object","required":["decision","message","approvalId"],"properties":{"decision":{"type":"string","enum":["allow","block"]},"message":{"type":"string"},"approvalId":{"type":["integer","null"]}}}}});
       });
 examples: ./.resources/checkToolCall.resources/examples
-order: 5000
+order: 4000

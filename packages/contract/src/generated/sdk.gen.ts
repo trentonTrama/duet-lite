@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client/index.ts';
-import type { AnswerQuestionData, AnswerQuestionErrors, AnswerQuestionResponses, ApproveCallData, ApproveCallErrors, ApproveCallResponses, AskAboutMeetingData, AskAboutMeetingErrors, AskAboutMeetingResponses, CheckToolCallData, CheckToolCallErrors, CheckToolCallResponses, CreateActionData, CreateActionErrors, CreateActionResponses, CreateCommentData, CreateCommentErrors, CreateCommentResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateMemoryData, CreateMemoryErrors, CreateMemoryResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateTaskData, CreateTaskErrors, CreateTaskResponses, DeleteActionData, DeleteActionErrors, DeleteActionResponses, DeleteArtifactData, DeleteArtifactErrors, DeleteArtifactResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskResponses, DraftAgendaData, DraftAgendaErrors, DraftAgendaResponses, GetAboutMeData, GetAboutMeResponses, GetAppInfoData, GetAppInfoResponses, GetHealthData, GetHealthResponses, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeetingSyncData, GetMeetingSyncResponses, GetMemoryData, GetMemoryErrors, GetMemoryResponses, GetMemorySettingsData, GetMemorySettingsResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetRunData, GetRunErrors, GetRunLogData, GetRunLogErrors, GetRunLogResponses, GetRunResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, GetTaskData, GetTaskErrors, GetTaskResponses, LinkTasksData, LinkTasksErrors, LinkTasksResponses, ListActionsData, ListActionsResponses, ListApprovalsData, ListApprovalsErrors, ListApprovalsResponses, ListArtifactsData, ListArtifactsErrors, ListArtifactsResponses, ListLinksData, ListLinksErrors, ListLinksResponses, ListMeetingsData, ListMeetingsResponses, ListMemoriesData, ListMemoriesResponses, ListOpenQuestionsData, ListOpenQuestionsResponses, ListProjectsData, ListProjectsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListSchedulesData, ListSchedulesResponses, ListTasksData, ListTasksResponses, OpenMeetingConversationData, OpenMeetingConversationErrors, OpenMeetingConversationResponses, PrepareMeetingData, PrepareMeetingErrors, PrepareMeetingResponses, PreviewCronData, PreviewCronResponses, PreviewMemoryData, PreviewMemoryResponses, ReadArtifactData, ReadArtifactErrors, ReadArtifactResponses, ReadContextFileData, ReadContextFileErrors, ReadContextFileResponses, RejectCallData, RejectCallErrors, RejectCallResponses, RetryCallData, RetryCallErrors, RetryCallResponses, RunActionData, RunActionErrors, RunActionResponses, RunScheduleData, RunScheduleErrors, RunScheduleResponses, SaveAboutMeData, SaveAboutMeErrors, SaveAboutMeResponses, SaveArtifactData, SaveArtifactErrors, SaveArtifactResponses, SetMeetingProjectData, SetMeetingProjectErrors, SetMeetingProjectResponses, SetTaskReadData, SetTaskReadErrors, SetTaskReadResponses, StartMeetingSyncData, StartMeetingSyncErrors, StartMeetingSyncResponses, StartRunData, StartRunErrors, StartRunResponses, StopMeetingSyncData, StopMeetingSyncErrors, StopMeetingSyncResponses, StopRunsData, StopRunsErrors, StopRunsResponses, StreamEventsData, StreamEventsResponse, StreamEventsResponses, SummarizeMeetingData, SummarizeMeetingErrors, SummarizeMeetingResponses, UnlinkTasksData, UnlinkTasksErrors, UnlinkTasksResponses, UpdateActionData, UpdateActionErrors, UpdateActionResponses, UpdateMemoryData, UpdateMemoryErrors, UpdateMemoryResponses, UpdateMemorySettingsData, UpdateMemorySettingsErrors, UpdateMemorySettingsResponses, UpdatePlanStepData, UpdatePlanStepErrors, UpdatePlanStepResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses, WrapUpTaskData, WrapUpTaskErrors, WrapUpTaskResponses } from './types.gen.ts';
+import type { CheckToolCallData, CheckToolCallErrors, CheckToolCallResponses, CreateActionItemData, CreateActionItemErrors, CreateActionItemResponses, CreateAgendaData, CreateAgendaErrors, CreateAgendaItemData, CreateAgendaItemErrors, CreateAgendaItemResponses, CreateAgendaResponses, CreateCalendarSyncData, CreateCalendarSyncErrors, CreateCalendarSyncResponses, CreateCommentData, CreateCommentErrors, CreateCommentResponses, CreateDocumentData, CreateDocumentErrors, CreateDocumentResponses, CreateMeetingData, CreateMeetingErrors, CreateMeetingResponses, CreateMemoryData, CreateMemoryErrors, CreateMemoryResponses, CreatePlanStepData, CreatePlanStepErrors, CreatePlanStepResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePromptData, CreatePromptErrors, CreatePromptResponses, CreateQuestionData, CreateQuestionErrors, CreateQuestionResponses, CreateRunData, CreateRunErrors, CreateRunResponses, CreateScheduleData, CreateScheduleErrors, CreateScheduleResponses, CreateTaskData, CreateTaskErrors, CreateTaskLinkData, CreateTaskLinkErrors, CreateTaskLinkResponses, CreateTaskResponses, CreateThreadData, CreateThreadErrors, CreateThreadResponses, DeleteActionItemData, DeleteActionItemErrors, DeleteActionItemResponses, DeleteAgendaData, DeleteAgendaErrors, DeleteAgendaItemData, DeleteAgendaItemErrors, DeleteAgendaItemResponses, DeleteAgendaResponses, DeleteCommentData, DeleteCommentErrors, DeleteCommentResponses, DeleteDocumentData, DeleteDocumentErrors, DeleteDocumentResponses, DeleteMeetingData, DeleteMeetingErrors, DeleteMeetingResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DeletePlanStepData, DeletePlanStepErrors, DeletePlanStepResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeletePromptData, DeletePromptErrors, DeletePromptResponses, DeleteQuestionData, DeleteQuestionErrors, DeleteQuestionResponses, DeleteScheduleData, DeleteScheduleErrors, DeleteScheduleResponses, DeleteTaskData, DeleteTaskErrors, DeleteTaskLinkData, DeleteTaskLinkErrors, DeleteTaskLinkResponses, DeleteTaskResponses, DeleteThreadData, DeleteThreadErrors, DeleteThreadResponses, GetActionItemData, GetActionItemErrors, GetActionItemResponses, GetAgendaData, GetAgendaErrors, GetAgendaItemData, GetAgendaItemErrors, GetAgendaItemResponses, GetAgendaResponses, GetAppInfoData, GetAppInfoResponses, GetApprovalData, GetApprovalErrors, GetApprovalResponses, GetCalendarSyncData, GetCalendarSyncErrors, GetCalendarSyncResponses, GetCommentData, GetCommentErrors, GetCommentResponses, GetContextFileData, GetContextFileErrors, GetContextFileResponses, GetCronPreviewData, GetCronPreviewResponses, GetDocumentContentData, GetDocumentContentErrors, GetDocumentContentResponses, GetDocumentData, GetDocumentErrors, GetDocumentResponses, GetHealthData, GetHealthResponses, GetMeetingData, GetMeetingErrors, GetMeetingResponses, GetMeetingSeriesData, GetMeetingSeriesErrors, GetMeetingSeriesResponses, GetMemoryData, GetMemoryErrors, GetMemoryPreviewData, GetMemoryPreviewResponses, GetMemoryResponses, GetPlanStepData, GetPlanStepErrors, GetPlanStepResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetPromptData, GetPromptErrors, GetPromptResponses, GetQuestionData, GetQuestionErrors, GetQuestionResponses, GetRunData, GetRunErrors, GetRunLogData, GetRunLogErrors, GetRunLogResponses, GetRunResponses, GetScheduleData, GetScheduleErrors, GetScheduleResponses, GetSettingsData, GetSettingsResponses, GetTaskData, GetTaskErrors, GetTaskResponses, GetThreadData, GetThreadErrors, GetThreadResponses, ListActionItemsData, ListActionItemsResponses, ListAgendaItemsData, ListAgendaItemsResponses, ListAgendasData, ListAgendasResponses, ListApprovalsData, ListApprovalsResponses, ListCalendarSyncsData, ListCalendarSyncsResponses, ListCommentsData, ListCommentsResponses, ListContextFilesData, ListContextFilesErrors, ListContextFilesResponses, ListDocumentsData, ListDocumentsResponses, ListMeetingsData, ListMeetingSeriesData, ListMeetingSeriesResponses, ListMeetingsResponses, ListMemoriesData, ListMemoriesResponses, ListPlanStepsData, ListPlanStepsResponses, ListProjectsData, ListProjectsResponses, ListPromptsData, ListPromptsResponses, ListQuestionsData, ListQuestionsResponses, ListRunsData, ListRunsResponses, ListSchedulesData, ListSchedulesResponses, ListTaskLinksData, ListTaskLinksResponses, ListTasksData, ListTasksResponses, ListThreadsData, ListThreadsResponses, ListWebLinksData, ListWebLinksErrors, ListWebLinksResponses, StreamEventsData, StreamEventsResponse, StreamEventsResponses, UpdateActionItemData, UpdateActionItemErrors, UpdateActionItemResponses, UpdateAgendaData, UpdateAgendaErrors, UpdateAgendaItemData, UpdateAgendaItemErrors, UpdateAgendaItemResponses, UpdateAgendaResponses, UpdateApprovalData, UpdateApprovalErrors, UpdateApprovalResponses, UpdateCalendarSyncData, UpdateCalendarSyncErrors, UpdateCalendarSyncResponses, UpdateDocumentData, UpdateDocumentErrors, UpdateDocumentResponses, UpdateMeetingData, UpdateMeetingErrors, UpdateMeetingResponses, UpdateMeetingSeriesData, UpdateMeetingSeriesErrors, UpdateMeetingSeriesResponses, UpdateMemoryData, UpdateMemoryErrors, UpdateMemoryResponses, UpdatePlanStepData, UpdatePlanStepErrors, UpdatePlanStepResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdatePromptData, UpdatePromptErrors, UpdatePromptResponses, UpdateQuestionData, UpdateQuestionErrors, UpdateQuestionResponses, UpdateRunData, UpdateRunErrors, UpdateRunResponses, UpdateScheduleData, UpdateScheduleErrors, UpdateScheduleResponses, UpdateSettingsData, UpdateSettingsErrors, UpdateSettingsResponses, UpdateTaskData, UpdateTaskErrors, UpdateTaskResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,6 +29,24 @@ export const getHealth = <ThrowOnError extends boolean = false>(options?: Option
 export const getAppInfo = <ThrowOnError extends boolean = false>(options?: Options<GetAppInfoData, ThrowOnError>): RequestResult<GetAppInfoResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAppInfoResponses, unknown, ThrowOnError>({ url: '/api/app', ...options });
 
 /**
+ * Read the settings
+ */
+export const getSettings = <ThrowOnError extends boolean = false>(options?: Options<GetSettingsData, ThrowOnError>): RequestResult<GetSettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetSettingsResponses, unknown, ThrowOnError>({ url: '/api/settings', ...options });
+
+/**
+ * Change the settings
+ */
+export const updateSettings = <ThrowOnError extends boolean = false>(options: Options<UpdateSettingsData, ThrowOnError>): RequestResult<UpdateSettingsResponses, UpdateSettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateSettingsResponses, UpdateSettingsErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Follow live updates
  *
  * A server-sent event stream that stays open. Each message's `data` is one `ServerEvent` as JSON, and its `event` name is the same as `type`. An event is sent after its change is saved. The server sends a comment line every 30 seconds to keep the connection open.
@@ -36,296 +54,6 @@ export const getAppInfo = <ThrowOnError extends boolean = false>(options?: Optio
  * Postman's mock can't stream, so `npm run mock` serves this one separately on port 4011.
  */
 export const streamEvents = <ThrowOnError extends boolean = false>(options?: Options<StreamEventsData, ThrowOnError, StreamEventsResponse>): Promise<ServerSentEventsResult<StreamEventsResponses>> => (options?.client ?? client).sse.get<StreamEventsResponses, unknown, ThrowOnError>({ url: '/api/events', ...options });
-
-/**
- * List every TODO
- *
- * All of them, including closed ones, meeting conversations and scheduled runs. The app does the filtering.
- */
-export const listTasks = <ThrowOnError extends boolean = false>(options?: Options<ListTasksData, ThrowOnError>): RequestResult<ListTasksResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListTasksResponses, unknown, ThrowOnError>({ url: '/api/tasks', ...options });
-
-/**
- * Add a TODO
- *
- * Claude starts planning it, unless `claudeEnabled` is false. To stop Claude adding TODOs without end, some that a run creates are made with Claude off: past 8 sub-TODOs of one TODO, past 12 from one meeting, or from a sub-TODO.
- */
-export const createTask = <ThrowOnError extends boolean = false>(options: Options<CreateTaskData, ThrowOnError>): RequestResult<CreateTaskResponses, CreateTaskErrors, ThrowOnError> => (options.client ?? client).post<CreateTaskResponses, CreateTaskErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
-    url: '/api/tasks',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Delete a TODO
- *
- * Stops Claude and moves its files to the trash. Its sub-TODOs stay and become top-level. A meeting's conversation can't be deleted (409).
- */
-export const deleteTask = <ThrowOnError extends boolean = false>(options: Options<DeleteTaskData, ThrowOnError>): RequestResult<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}',
-    ...options
-});
-
-/**
- * Read one TODO with its threads, plan and artifacts
- */
-export const getTask = <ThrowOnError extends boolean = false>(options: Options<GetTaskData, ThrowOnError>): RequestResult<GetTaskResponses, GetTaskErrors, ThrowOnError> => (options.client ?? client).get<GetTaskResponses, GetTaskErrors, ThrowOnError>({ url: '/api/tasks/{taskId}', ...options });
-
-/**
- * Change a TODO
- *
- * To finish one with notes or lessons, use `wrapUpTask`. Finishing a sub-TODO tells its parent.
- */
-export const updateTask = <ThrowOnError extends boolean = false>(options: Options<UpdateTaskData, ThrowOnError>): RequestResult<UpdateTaskResponses, UpdateTaskErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTaskResponses, UpdateTaskErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Mark a TODO read or unread
- */
-export const setTaskRead = <ThrowOnError extends boolean = false>(options: Options<SetTaskReadData, ThrowOnError>): RequestResult<SetTaskReadResponses, SetTaskReadErrors, ThrowOnError> => (options.client ?? client).put<SetTaskReadResponses, SetTaskReadErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/read',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Unlink two TODOs
- */
-export const unlinkTasks = <ThrowOnError extends boolean = false>(options: Options<UnlinkTasksData, ThrowOnError>): RequestResult<UnlinkTasksResponses, UnlinkTasksErrors, ThrowOnError> => (options.client ?? client).delete<UnlinkTasksResponses, UnlinkTasksErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/related/{relatedId}',
-    ...options
-});
-
-/**
- * Link two TODOs as related
- *
- * Shows on both. Meetings can't be linked this way, nor a TODO to itself (400).
- */
-export const linkTasks = <ThrowOnError extends boolean = false>(options: Options<LinkTasksData, ThrowOnError>): RequestResult<LinkTasksResponses, LinkTasksErrors, ThrowOnError> => (options.client ?? client).put<LinkTasksResponses, LinkTasksErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
-    url: '/api/tasks/{taskId}/related/{relatedId}',
-    ...options
-});
-
-/**
- * Add a comment or reply
- *
- * Claude answers in the same thread, unless `askClaude` is false or Claude is off for this TODO. The author comes from who is calling, never from the request.
- */
-export const createComment = <ThrowOnError extends boolean = false>(options: Options<CreateCommentData, ThrowOnError>): RequestResult<CreateCommentResponses, CreateCommentErrors, ThrowOnError> => (options.client ?? client).post<CreateCommentResponses, CreateCommentErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
-    url: '/api/tasks/{taskId}/comments',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Act on a step of the plan
- *
- * 409 if the step is no longer in the plan: read it again.
- */
-export const updatePlanStep = <ThrowOnError extends boolean = false>(options: Options<UpdatePlanStepData, ThrowOnError>): RequestResult<UpdatePlanStepResponses, UpdatePlanStepErrors, ThrowOnError> => (options.client ?? client).post<UpdatePlanStepResponses, UpdatePlanStepErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/plan/steps',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Answer or dismiss a question
- *
- * Answers sent while Claude is busy reach it together. 409 if the question is no longer in the plan: read it again.
- */
-export const answerQuestion = <ThrowOnError extends boolean = false>(options: Options<AnswerQuestionData, ThrowOnError>): RequestResult<AnswerQuestionResponses, AnswerQuestionErrors, ThrowOnError> => (options.client ?? client).post<AnswerQuestionResponses, AnswerQuestionErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/plan/answers',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * List every open question
- */
-export const listOpenQuestions = <ThrowOnError extends boolean = false>(options?: Options<ListOpenQuestionsData, ThrowOnError>): RequestResult<ListOpenQuestionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListOpenQuestionsResponses, unknown, ThrowOnError>({ url: '/api/questions', ...options });
-
-/**
- * List a TODO's runs
- */
-export const listRuns = <ThrowOnError extends boolean = false>(options: Options<ListRunsData, ThrowOnError>): RequestResult<ListRunsResponses, ListRunsErrors, ThrowOnError> => (options.client ?? client).get<ListRunsResponses, ListRunsErrors, ThrowOnError>({ url: '/api/tasks/{taskId}/runs', ...options });
-
-/**
- * Start a run
- *
- * If Claude is busy with this TODO, the run waits its turn. Comments and plan steps start their own runs.
- */
-export const startRun = <ThrowOnError extends boolean = false>(options: Options<StartRunData, ThrowOnError>): RequestResult<StartRunResponses, StartRunErrors, ThrowOnError> => (options.client ?? client).post<StartRunResponses, StartRunErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/runs',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Stop Claude on a TODO
- *
- * Also drops the runs waiting behind it.
- */
-export const stopRuns = <ThrowOnError extends boolean = false>(options: Options<StopRunsData, ThrowOnError>): RequestResult<StopRunsResponses, StopRunsErrors, ThrowOnError> => (options.client ?? client).post<StopRunsResponses, StopRunsErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/runs/stop',
-    ...options
-});
-
-/**
- * Read a run
- */
-export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({ url: '/api/runs/{runId}', ...options });
-
-/**
- * Read what a run wrote
- */
-export const getRunLog = <ThrowOnError extends boolean = false>(options: Options<GetRunLogData, ThrowOnError>): RequestResult<GetRunLogResponses, GetRunLogErrors, ThrowOnError> => (options.client ?? client).get<GetRunLogResponses, GetRunLogErrors, ThrowOnError>({ url: '/api/runs/{runId}/log', ...options });
-
-/**
- * Finish a TODO
- *
- * Marks it done, keeps the notes, and has Claude write lessons learned.
- */
-export const wrapUpTask = <ThrowOnError extends boolean = false>(options: Options<WrapUpTaskData, ThrowOnError>): RequestResult<WrapUpTaskResponses, WrapUpTaskErrors, ThrowOnError> => (options.client ?? client).post<WrapUpTaskResponses, WrapUpTaskErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/wrap-up',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * List a TODO's artifacts
- */
-export const listArtifacts = <ThrowOnError extends boolean = false>(options: Options<ListArtifactsData, ThrowOnError>): RequestResult<ListArtifactsResponses, ListArtifactsErrors, ThrowOnError> => (options.client ?? client).get<ListArtifactsResponses, ListArtifactsErrors, ThrowOnError>({ url: '/api/tasks/{taskId}/artifacts', ...options });
-
-/**
- * Delete an artifact
- */
-export const deleteArtifact = <ThrowOnError extends boolean = false>(options: Options<DeleteArtifactData, ThrowOnError>): RequestResult<DeleteArtifactResponses, DeleteArtifactErrors, ThrowOnError> => (options.client ?? client).delete<DeleteArtifactResponses, DeleteArtifactErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/artifacts/{name}',
-    ...options
-});
-
-/**
- * Read an artifact
- *
- * The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and a policy that stops it running scripts, so an HTML artifact can't act as the app.
- */
-export const readArtifact = <ThrowOnError extends boolean = false>(options: Options<ReadArtifactData, ThrowOnError>): RequestResult<ReadArtifactResponses, ReadArtifactErrors, ThrowOnError> => (options.client ?? client).get<ReadArtifactResponses, ReadArtifactErrors, ThrowOnError>({ url: '/api/tasks/{taskId}/artifacts/{name}', ...options });
-
-/**
- * Create or change an artifact
- */
-export const saveArtifact = <ThrowOnError extends boolean = false>(options: Options<SaveArtifactData, ThrowOnError>): RequestResult<SaveArtifactResponses, SaveArtifactErrors, ThrowOnError> => (options.client ?? client).put<SaveArtifactResponses, SaveArtifactErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/tasks/{taskId}/artifacts/{name}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * List the links in a TODO
- *
- * From its description, comments and text artifacts.
- */
-export const listLinks = <ThrowOnError extends boolean = false>(options: Options<ListLinksData, ThrowOnError>): RequestResult<ListLinksResponses, ListLinksErrors, ThrowOnError> => (options.client ?? client).get<ListLinksResponses, ListLinksErrors, ThrowOnError>({ url: '/api/tasks/{taskId}/links', ...options });
-
-/**
- * List a TODO's approvals
- */
-export const listApprovals = <ThrowOnError extends boolean = false>(options: Options<ListApprovalsData, ThrowOnError>): RequestResult<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError> => (options.client ?? client).get<ListApprovalsResponses, ListApprovalsErrors, ThrowOnError>({ url: '/api/tasks/{taskId}/approvals', ...options });
-
-/**
- * Approve a call
- *
- * Starts a run that may make this exact call, once. If the run doesn't make it, the approval becomes `failed` and can't be used. 409 if it was already decided.
- */
-export const approveCall = <ThrowOnError extends boolean = false>(options: Options<ApproveCallData, ThrowOnError>): RequestResult<ApproveCallResponses, ApproveCallErrors, ThrowOnError> => (options.client ?? client).post<ApproveCallResponses, ApproveCallErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/approvals/{approvalId}/approve',
-    ...options
-});
-
-/**
- * Reject a call
- *
- * Nothing is sent. 409 if it was already decided.
- */
-export const rejectCall = <ThrowOnError extends boolean = false>(options: Options<RejectCallData, ThrowOnError>): RequestResult<RejectCallResponses, RejectCallErrors, ThrowOnError> => (options.client ?? client).post<RejectCallResponses, RejectCallErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/approvals/{approvalId}/reject',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Try a failed call again
- *
- * A fresh approval of the same call. 409 unless it `failed`.
- */
-export const retryCall = <ThrowOnError extends boolean = false>(options: Options<RetryCallData, ThrowOnError>): RequestResult<RetryCallResponses, RetryCallErrors, ThrowOnError> => (options.client ?? client).post<RetryCallResponses, RetryCallErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/approvals/{approvalId}/retry',
-    ...options
-});
-
-/**
- * Ask whether Claude may make a call
- *
- * Called by the drafts-only hook before every connector call. **If the hook gets anything but a clear `allow`, it blocks the call.** The run token must belong to this run. A blocked call that could be approved is saved as `pending`, once per identical call.
- */
-export const checkToolCall = <ThrowOnError extends boolean = false>(options: Options<CheckToolCallData, ThrowOnError>): RequestResult<CheckToolCallResponses, CheckToolCallErrors, ThrowOnError> => (options.client ?? client).post<CheckToolCallResponses, CheckToolCallErrors, ThrowOnError>({
-    security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/api/runs/{runId}/tool-check',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
 
 /**
  * List projects
@@ -350,7 +78,7 @@ export const createProject = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Delete a project
  *
- * Its TODOs stay; they just leave the project.
+ * Its tasks, meetings and memories stay; they just leave the project.
  */
 export const deleteProject = <ThrowOnError extends boolean = false>(options: Options<DeleteProjectData, ThrowOnError>): RequestResult<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError> => (options.client ?? client).delete<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
@@ -377,14 +105,193 @@ export const updateProject = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
- * Preview a file in the context folder
+ * List a project's context files
+ *
+ * 404 if the folder is gone. At most 1,000.
  */
-export const readContextFile = <ThrowOnError extends boolean = false>(options: Options<ReadContextFileData, ThrowOnError>): RequestResult<ReadContextFileResponses, ReadContextFileErrors, ThrowOnError> => (options.client ?? client).get<ReadContextFileResponses, ReadContextFileErrors, ThrowOnError>({ url: '/api/projects/{projectId}/context-file', ...options });
+export const listContextFiles = <ThrowOnError extends boolean = false>(options: Options<ListContextFilesData, ThrowOnError>): RequestResult<ListContextFilesResponses, ListContextFilesErrors, ThrowOnError> => (options.client ?? client).get<ListContextFilesResponses, ListContextFilesErrors, ThrowOnError>({ url: '/api/projects/{projectId}/context-files', ...options });
+
+/**
+ * Read a context file
+ */
+export const getContextFile = <ThrowOnError extends boolean = false>(options: Options<GetContextFileData, ThrowOnError>): RequestResult<GetContextFileResponses, GetContextFileErrors, ThrowOnError> => (options.client ?? client).get<GetContextFileResponses, GetContextFileErrors, ThrowOnError>({ url: '/api/projects/{projectId}/context-files/{path}', ...options });
+
+/**
+ * List tasks
+ */
+export const listTasks = <ThrowOnError extends boolean = false>(options?: Options<ListTasksData, ThrowOnError>): RequestResult<ListTasksResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListTasksResponses, unknown, ThrowOnError>({ url: '/api/tasks', ...options });
+
+/**
+ * Add a task
+ *
+ * Claude starts planning it, unless `isClaudeEnabled` is false. To stop Claude adding tasks without end, some that a run adds start with Claude off: past 8 in one task, past 12 from one meeting, or from a task that has a parent.
+ */
+export const createTask = <ThrowOnError extends boolean = false>(options: Options<CreateTaskData, ThrowOnError>): RequestResult<CreateTaskResponses, CreateTaskErrors, ThrowOnError> => (options.client ?? client).post<CreateTaskResponses, CreateTaskErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/tasks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a task
+ *
+ * Stops Claude, and deletes everything that belongs to it. Its files go to the trash. Tasks inside it stay and become top-level, and action items keep their text.
+ */
+export const deleteTask = <ThrowOnError extends boolean = false>(options: Options<DeleteTaskData, ThrowOnError>): RequestResult<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTaskResponses, DeleteTaskErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/tasks/{taskId}',
+    ...options
+});
+
+/**
+ * Read a task
+ */
+export const getTask = <ThrowOnError extends boolean = false>(options: Options<GetTaskData, ThrowOnError>): RequestResult<GetTaskResponses, GetTaskErrors, ThrowOnError> => (options.client ?? client).get<GetTaskResponses, GetTaskErrors, ThrowOnError>({ url: '/api/tasks/{taskId}', ...options });
+
+/**
+ * Change a task
+ *
+ * Closing a task that has a parent tells the parent. To keep closing notes, add a `wrap-up` comment. For lessons, start a `lessons` run.
+ */
+export const updateTask = <ThrowOnError extends boolean = false>(options: Options<UpdateTaskData, ThrowOnError>): RequestResult<UpdateTaskResponses, UpdateTaskErrors, ThrowOnError> => (options.client ?? client).patch<UpdateTaskResponses, UpdateTaskErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/tasks/{taskId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List task links
+ */
+export const listTaskLinks = <ThrowOnError extends boolean = false>(options?: Options<ListTaskLinksData, ThrowOnError>): RequestResult<ListTaskLinksResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListTaskLinksResponses, unknown, ThrowOnError>({ url: '/api/task-links', ...options });
+
+/**
+ * Add a task link
+ *
+ * 400 if it's the same task. 409 if they're already linked.
+ */
+export const createTaskLink = <ThrowOnError extends boolean = false>(options: Options<CreateTaskLinkData, ThrowOnError>): RequestResult<CreateTaskLinkResponses, CreateTaskLinkErrors, ThrowOnError> => (options.client ?? client).post<CreateTaskLinkResponses, CreateTaskLinkErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/task-links',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a task link
+ */
+export const deleteTaskLink = <ThrowOnError extends boolean = false>(options: Options<DeleteTaskLinkData, ThrowOnError>): RequestResult<DeleteTaskLinkResponses, DeleteTaskLinkErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTaskLinkResponses, DeleteTaskLinkErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/task-links/{taskLinkId}',
+    ...options
+});
+
+/**
+ * List plan steps
+ */
+export const listPlanSteps = <ThrowOnError extends boolean = false>(options?: Options<ListPlanStepsData, ThrowOnError>): RequestResult<ListPlanStepsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPlanStepsResponses, unknown, ThrowOnError>({ url: '/api/plan-steps', ...options });
+
+/**
+ * Add a plan step
+ */
+export const createPlanStep = <ThrowOnError extends boolean = false>(options: Options<CreatePlanStepData, ThrowOnError>): RequestResult<CreatePlanStepResponses, CreatePlanStepErrors, ThrowOnError> => (options.client ?? client).post<CreatePlanStepResponses, CreatePlanStepErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/plan-steps',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a plan step
+ */
+export const deletePlanStep = <ThrowOnError extends boolean = false>(options: Options<DeletePlanStepData, ThrowOnError>): RequestResult<DeletePlanStepResponses, DeletePlanStepErrors, ThrowOnError> => (options.client ?? client).delete<DeletePlanStepResponses, DeletePlanStepErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/plan-steps/{planStepId}',
+    ...options
+});
+
+/**
+ * Read a plan step
+ */
+export const getPlanStep = <ThrowOnError extends boolean = false>(options: Options<GetPlanStepData, ThrowOnError>): RequestResult<GetPlanStepResponses, GetPlanStepErrors, ThrowOnError> => (options.client ?? client).get<GetPlanStepResponses, GetPlanStepErrors, ThrowOnError>({ url: '/api/plan-steps/{planStepId}', ...options });
+
+/**
+ * Change a plan step
+ *
+ * This only records it. To have Claude do a step, or carry on after one, start a thread about it.
+ */
+export const updatePlanStep = <ThrowOnError extends boolean = false>(options: Options<UpdatePlanStepData, ThrowOnError>): RequestResult<UpdatePlanStepResponses, UpdatePlanStepErrors, ThrowOnError> => (options.client ?? client).patch<UpdatePlanStepResponses, UpdatePlanStepErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/plan-steps/{planStepId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List questions
+ */
+export const listQuestions = <ThrowOnError extends boolean = false>(options?: Options<ListQuestionsData, ThrowOnError>): RequestResult<ListQuestionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListQuestionsResponses, unknown, ThrowOnError>({ url: '/api/plan', ...options });
+
+/**
+ * Add a question
+ */
+export const createQuestion = <ThrowOnError extends boolean = false>(options: Options<CreateQuestionData, ThrowOnError>): RequestResult<CreateQuestionResponses, CreateQuestionErrors, ThrowOnError> => (options.client ?? client).post<CreateQuestionResponses, CreateQuestionErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/plan',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a question
+ */
+export const deleteQuestion = <ThrowOnError extends boolean = false>(options: Options<DeleteQuestionData, ThrowOnError>): RequestResult<DeleteQuestionResponses, DeleteQuestionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteQuestionResponses, DeleteQuestionErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/plan/{questionId}',
+    ...options
+});
+
+/**
+ * Read a question
+ */
+export const getQuestion = <ThrowOnError extends boolean = false>(options: Options<GetQuestionData, ThrowOnError>): RequestResult<GetQuestionResponses, GetQuestionErrors, ThrowOnError> => (options.client ?? client).get<GetQuestionResponses, GetQuestionErrors, ThrowOnError>({ url: '/api/plan/{questionId}', ...options });
+
+/**
+ * Answer or dismiss a question
+ *
+ * Claude gets the answers when it next runs. To have it carry on now, start a `plan` run. Only the user can answer.
+ */
+export const updateQuestion = <ThrowOnError extends boolean = false>(options: Options<UpdateQuestionData, ThrowOnError>): RequestResult<UpdateQuestionResponses, UpdateQuestionErrors, ThrowOnError> => (options.client ?? client).patch<UpdateQuestionResponses, UpdateQuestionErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/plan/{questionId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List meetings
- *
- * All of them if no filters are given.
  */
 export const listMeetings = <ThrowOnError extends boolean = false>(options?: Options<ListMeetingsData, ThrowOnError>): RequestResult<ListMeetingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMeetingsResponses, unknown, ThrowOnError>({ url: '/api/meetings', ...options });
 
@@ -402,38 +309,9 @@ export const createMeeting = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
- * See how the calendar sync is going
- */
-export const getMeetingSync = <ThrowOnError extends boolean = false>(options?: Options<GetMeetingSyncData, ThrowOnError>): RequestResult<GetMeetingSyncResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetMeetingSyncResponses, unknown, ThrowOnError>({ url: '/api/meetings/sync', ...options });
-
-/**
- * Sync the calendar and recordings
+ * Delete a meeting
  *
- * Claude reads the user's calendar and meeting recorders. If a sync is already running, returns that one.
- */
-export const startMeetingSync = <ThrowOnError extends boolean = false>(options: Options<StartMeetingSyncData, ThrowOnError>): RequestResult<StartMeetingSyncResponses, StartMeetingSyncErrors, ThrowOnError> => (options.client ?? client).post<StartMeetingSyncResponses, StartMeetingSyncErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/sync',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Stop the sync
- */
-export const stopMeetingSync = <ThrowOnError extends boolean = false>(options?: Options<StopMeetingSyncData, ThrowOnError>): RequestResult<StopMeetingSyncResponses, StopMeetingSyncErrors, ThrowOnError> => (options?.client ?? client).post<StopMeetingSyncResponses, StopMeetingSyncErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/sync/stop',
-    ...options
-});
-
-/**
- * Delete a meeting added by hand
- *
- * 409 for any other: those follow the calendar.
+ * Only one added by hand (409 for the rest). Deletes its agenda, threads and documents too. Tasks stay.
  */
 export const deleteMeeting = <ThrowOnError extends boolean = false>(options: Options<DeleteMeetingData, ThrowOnError>): RequestResult<DeleteMeetingResponses, DeleteMeetingErrors, ThrowOnError> => (options.client ?? client).delete<DeleteMeetingResponses, DeleteMeetingErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
@@ -447,11 +325,13 @@ export const deleteMeeting = <ThrowOnError extends boolean = false>(options: Opt
 export const getMeeting = <ThrowOnError extends boolean = false>(options: Options<GetMeetingData, ThrowOnError>): RequestResult<GetMeetingResponses, GetMeetingErrors, ThrowOnError> => (options.client ?? client).get<GetMeetingResponses, GetMeetingErrors, ThrowOnError>({ url: '/api/meetings/{meetingId}', ...options });
 
 /**
- * Set a meeting's project
+ * Change a meeting
+ *
+ * A meeting from a calendar follows it, so only its `projectId` and `isUnread` can change (409).
  */
-export const setMeetingProject = <ThrowOnError extends boolean = false>(options: Options<SetMeetingProjectData, ThrowOnError>): RequestResult<SetMeetingProjectResponses, SetMeetingProjectErrors, ThrowOnError> => (options.client ?? client).put<SetMeetingProjectResponses, SetMeetingProjectErrors, ThrowOnError>({
+export const updateMeeting = <ThrowOnError extends boolean = false>(options: Options<UpdateMeetingData, ThrowOnError>): RequestResult<UpdateMeetingResponses, UpdateMeetingErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMeetingResponses, UpdateMeetingErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/project',
+    url: '/api/meetings/{meetingId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -460,22 +340,110 @@ export const setMeetingProject = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Open a meeting's conversation
- *
- * Starts one if there isn't one yet.
+ * List meeting series
  */
-export const openMeetingConversation = <ThrowOnError extends boolean = false>(options: Options<OpenMeetingConversationData, ThrowOnError>): RequestResult<OpenMeetingConversationResponses, OpenMeetingConversationErrors, ThrowOnError> => (options.client ?? client).post<OpenMeetingConversationResponses, OpenMeetingConversationErrors, ThrowOnError>({
+export const listMeetingSeries = <ThrowOnError extends boolean = false>(options?: Options<ListMeetingSeriesData, ThrowOnError>): RequestResult<ListMeetingSeriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMeetingSeriesResponses, unknown, ThrowOnError>({ url: '/api/meeting-series', ...options });
+
+/**
+ * Read a meeting series
+ */
+export const getMeetingSeries = <ThrowOnError extends boolean = false>(options: Options<GetMeetingSeriesData, ThrowOnError>): RequestResult<GetMeetingSeriesResponses, GetMeetingSeriesErrors, ThrowOnError> => (options.client ?? client).get<GetMeetingSeriesResponses, GetMeetingSeriesErrors, ThrowOnError>({ url: '/api/meeting-series/{meetingSeriesId}', ...options });
+
+/**
+ * Change a meeting series
+ */
+export const updateMeetingSeries = <ThrowOnError extends boolean = false>(options: Options<UpdateMeetingSeriesData, ThrowOnError>): RequestResult<UpdateMeetingSeriesResponses, UpdateMeetingSeriesErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMeetingSeriesResponses, UpdateMeetingSeriesErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/conversation',
+    url: '/api/meeting-series/{meetingSeriesId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List calendar syncs
+ */
+export const listCalendarSyncs = <ThrowOnError extends boolean = false>(options?: Options<ListCalendarSyncsData, ThrowOnError>): RequestResult<ListCalendarSyncsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListCalendarSyncsResponses, unknown, ThrowOnError>({ url: '/api/calendar-syncs', ...options });
+
+/**
+ * Sync the calendar and recordings
+ *
+ * 409 if one is already running.
+ */
+export const createCalendarSync = <ThrowOnError extends boolean = false>(options: Options<CreateCalendarSyncData, ThrowOnError>): RequestResult<CreateCalendarSyncResponses, CreateCalendarSyncErrors, ThrowOnError> => (options.client ?? client).post<CreateCalendarSyncResponses, CreateCalendarSyncErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/calendar-syncs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read a calendar sync
+ */
+export const getCalendarSync = <ThrowOnError extends boolean = false>(options: Options<GetCalendarSyncData, ThrowOnError>): RequestResult<GetCalendarSyncResponses, GetCalendarSyncErrors, ThrowOnError> => (options.client ?? client).get<GetCalendarSyncResponses, GetCalendarSyncErrors, ThrowOnError>({ url: '/api/calendar-syncs/{calendarSyncId}', ...options });
+
+/**
+ * Stop a calendar sync
+ *
+ * 409 if it has already ended.
+ */
+export const updateCalendarSync = <ThrowOnError extends boolean = false>(options: Options<UpdateCalendarSyncData, ThrowOnError>): RequestResult<UpdateCalendarSyncResponses, UpdateCalendarSyncErrors, ThrowOnError> => (options.client ?? client).patch<UpdateCalendarSyncResponses, UpdateCalendarSyncErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/calendar-syncs/{calendarSyncId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List agendas
+ */
+export const listAgendas = <ThrowOnError extends boolean = false>(options?: Options<ListAgendasData, ThrowOnError>): RequestResult<ListAgendasResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListAgendasResponses, unknown, ThrowOnError>({ url: '/api/agendas', ...options });
+
+/**
+ * Add an agenda
+ *
+ * 409 if the meeting has one. To have Claude draft it, start an `agenda` run.
+ */
+export const createAgenda = <ThrowOnError extends boolean = false>(options: Options<CreateAgendaData, ThrowOnError>): RequestResult<CreateAgendaResponses, CreateAgendaErrors, ThrowOnError> => (options.client ?? client).post<CreateAgendaResponses, CreateAgendaErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/agendas',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an agenda
+ *
+ * Deletes its items too. 409 if it has action items: delete or move those first.
+ */
+export const deleteAgenda = <ThrowOnError extends boolean = false>(options: Options<DeleteAgendaData, ThrowOnError>): RequestResult<DeleteAgendaResponses, DeleteAgendaErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAgendaResponses, DeleteAgendaErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/agendas/{agendaId}',
     ...options
 });
 
 /**
- * Have Claude draft or change the agenda
+ * Read an agenda
  */
-export const draftAgenda = <ThrowOnError extends boolean = false>(options: Options<DraftAgendaData, ThrowOnError>): RequestResult<DraftAgendaResponses, DraftAgendaErrors, ThrowOnError> => (options.client ?? client).post<DraftAgendaResponses, DraftAgendaErrors, ThrowOnError>({
+export const getAgenda = <ThrowOnError extends boolean = false>(options: Options<GetAgendaData, ThrowOnError>): RequestResult<GetAgendaResponses, GetAgendaErrors, ThrowOnError> => (options.client ?? client).get<GetAgendaResponses, GetAgendaErrors, ThrowOnError>({ url: '/api/agendas/{agendaId}', ...options });
+
+/**
+ * Change an agenda
+ */
+export const updateAgenda = <ThrowOnError extends boolean = false>(options: Options<UpdateAgendaData, ThrowOnError>): RequestResult<UpdateAgendaResponses, UpdateAgendaErrors, ThrowOnError> => (options.client ?? client).patch<UpdateAgendaResponses, UpdateAgendaErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/agenda',
+    url: '/api/agendas/{agendaId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -484,11 +452,16 @@ export const draftAgenda = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Have Claude prepare for a meeting
+ * List agenda items
  */
-export const prepareMeeting = <ThrowOnError extends boolean = false>(options: Options<PrepareMeetingData, ThrowOnError>): RequestResult<PrepareMeetingResponses, PrepareMeetingErrors, ThrowOnError> => (options.client ?? client).post<PrepareMeetingResponses, PrepareMeetingErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/prep',
+export const listAgendaItems = <ThrowOnError extends boolean = false>(options?: Options<ListAgendaItemsData, ThrowOnError>): RequestResult<ListAgendaItemsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListAgendaItemsResponses, unknown, ThrowOnError>({ url: '/api/agenda-items', ...options });
+
+/**
+ * Add an agenda item
+ */
+export const createAgendaItem = <ThrowOnError extends boolean = false>(options: Options<CreateAgendaItemData, ThrowOnError>): RequestResult<CreateAgendaItemResponses, CreateAgendaItemErrors, ThrowOnError> => (options.client ?? client).post<CreateAgendaItemResponses, CreateAgendaItemErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/agenda-items',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -497,13 +470,27 @@ export const prepareMeeting = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * Have Claude summarize a meeting
+ * Delete an agenda item
  *
- * Claude gets the transcript, cleans it up, writes the summary and adds the user's action items as TODOs.
+ * Action items from it stay with the agenda.
  */
-export const summarizeMeeting = <ThrowOnError extends boolean = false>(options: Options<SummarizeMeetingData, ThrowOnError>): RequestResult<SummarizeMeetingResponses, SummarizeMeetingErrors, ThrowOnError> => (options.client ?? client).post<SummarizeMeetingResponses, SummarizeMeetingErrors, ThrowOnError>({
+export const deleteAgendaItem = <ThrowOnError extends boolean = false>(options: Options<DeleteAgendaItemData, ThrowOnError>): RequestResult<DeleteAgendaItemResponses, DeleteAgendaItemErrors, ThrowOnError> => (options.client ?? client).delete<DeleteAgendaItemResponses, DeleteAgendaItemErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/debrief',
+    url: '/api/agenda-items/{agendaItemId}',
+    ...options
+});
+
+/**
+ * Read an agenda item
+ */
+export const getAgendaItem = <ThrowOnError extends boolean = false>(options: Options<GetAgendaItemData, ThrowOnError>): RequestResult<GetAgendaItemResponses, GetAgendaItemErrors, ThrowOnError> => (options.client ?? client).get<GetAgendaItemResponses, GetAgendaItemErrors, ThrowOnError>({ url: '/api/agenda-items/{agendaItemId}', ...options });
+
+/**
+ * Change an agenda item
+ */
+export const updateAgendaItem = <ThrowOnError extends boolean = false>(options: Options<UpdateAgendaItemData, ThrowOnError>): RequestResult<UpdateAgendaItemResponses, UpdateAgendaItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateAgendaItemResponses, UpdateAgendaItemErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/agenda-items/{agendaItemId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -512,13 +499,265 @@ export const summarizeMeeting = <ThrowOnError extends boolean = false>(options: 
 });
 
 /**
- * Ask Claude about a meeting
- *
- * Claude answers in the meeting's conversation.
+ * List action items
  */
-export const askAboutMeeting = <ThrowOnError extends boolean = false>(options: Options<AskAboutMeetingData, ThrowOnError>): RequestResult<AskAboutMeetingResponses, AskAboutMeetingErrors, ThrowOnError> => (options.client ?? client).post<AskAboutMeetingResponses, AskAboutMeetingErrors, ThrowOnError>({
+export const listActionItems = <ThrowOnError extends boolean = false>(options?: Options<ListActionItemsData, ThrowOnError>): RequestResult<ListActionItemsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListActionItemsResponses, unknown, ThrowOnError>({ url: '/api/action-items', ...options });
+
+/**
+ * Add an action item
+ */
+export const createActionItem = <ThrowOnError extends boolean = false>(options: Options<CreateActionItemData, ThrowOnError>): RequestResult<CreateActionItemResponses, CreateActionItemErrors, ThrowOnError> => (options.client ?? client).post<CreateActionItemResponses, CreateActionItemErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/action-items',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an action item
+ *
+ * Its task stays.
+ */
+export const deleteActionItem = <ThrowOnError extends boolean = false>(options: Options<DeleteActionItemData, ThrowOnError>): RequestResult<DeleteActionItemResponses, DeleteActionItemErrors, ThrowOnError> => (options.client ?? client).delete<DeleteActionItemResponses, DeleteActionItemErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/meetings/{meetingId}/questions',
+    url: '/api/action-items/{actionItemId}',
+    ...options
+});
+
+/**
+ * Read an action item
+ */
+export const getActionItem = <ThrowOnError extends boolean = false>(options: Options<GetActionItemData, ThrowOnError>): RequestResult<GetActionItemResponses, GetActionItemErrors, ThrowOnError> => (options.client ?? client).get<GetActionItemResponses, GetActionItemErrors, ThrowOnError>({ url: '/api/action-items/{actionItemId}', ...options });
+
+/**
+ * Change an action item
+ *
+ * To give it a task, add the task and set `taskId`. The two statuses are separate: finishing the task doesn't finish the action item.
+ */
+export const updateActionItem = <ThrowOnError extends boolean = false>(options: Options<UpdateActionItemData, ThrowOnError>): RequestResult<UpdateActionItemResponses, UpdateActionItemErrors, ThrowOnError> => (options.client ?? client).patch<UpdateActionItemResponses, UpdateActionItemErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/action-items/{actionItemId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List threads
+ */
+export const listThreads = <ThrowOnError extends boolean = false>(options?: Options<ListThreadsData, ThrowOnError>): RequestResult<ListThreadsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListThreadsResponses, unknown, ThrowOnError>({ url: '/api/threads', ...options });
+
+/**
+ * Start a thread
+ *
+ * Claude answers a `message`, unless it's off for the task.
+ */
+export const createThread = <ThrowOnError extends boolean = false>(options: Options<CreateThreadData, ThrowOnError>): RequestResult<CreateThreadResponses, CreateThreadErrors, ThrowOnError> => (options.client ?? client).post<CreateThreadResponses, CreateThreadErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/threads',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a thread
+ *
+ * Deletes its comments.
+ */
+export const deleteThread = <ThrowOnError extends boolean = false>(options: Options<DeleteThreadData, ThrowOnError>): RequestResult<DeleteThreadResponses, DeleteThreadErrors, ThrowOnError> => (options.client ?? client).delete<DeleteThreadResponses, DeleteThreadErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/threads/{threadId}',
+    ...options
+});
+
+/**
+ * Read a thread
+ */
+export const getThread = <ThrowOnError extends boolean = false>(options: Options<GetThreadData, ThrowOnError>): RequestResult<GetThreadResponses, GetThreadErrors, ThrowOnError> => (options.client ?? client).get<GetThreadResponses, GetThreadErrors, ThrowOnError>({ url: '/api/threads/{threadId}', ...options });
+
+/**
+ * List comments
+ */
+export const listComments = <ThrowOnError extends boolean = false>(options?: Options<ListCommentsData, ThrowOnError>): RequestResult<ListCommentsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListCommentsResponses, unknown, ThrowOnError>({ url: '/api/comments', ...options });
+
+/**
+ * Reply in a thread
+ *
+ * Claude answers a `message`, unless it's off for the task. The author comes from who is calling, never from the request.
+ */
+export const createComment = <ThrowOnError extends boolean = false>(options: Options<CreateCommentData, ThrowOnError>): RequestResult<CreateCommentResponses, CreateCommentErrors, ThrowOnError> => (options.client ?? client).post<CreateCommentResponses, CreateCommentErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
+    url: '/api/comments',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a comment
+ */
+export const deleteComment = <ThrowOnError extends boolean = false>(options: Options<DeleteCommentData, ThrowOnError>): RequestResult<DeleteCommentResponses, DeleteCommentErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCommentResponses, DeleteCommentErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/comments/{commentId}',
+    ...options
+});
+
+/**
+ * Read a comment
+ */
+export const getComment = <ThrowOnError extends boolean = false>(options: Options<GetCommentData, ThrowOnError>): RequestResult<GetCommentResponses, GetCommentErrors, ThrowOnError> => (options.client ?? client).get<GetCommentResponses, GetCommentErrors, ThrowOnError>({ url: '/api/comments/{commentId}', ...options });
+
+/**
+ * List documents
+ */
+export const listDocuments = <ThrowOnError extends boolean = false>(options?: Options<ListDocumentsData, ThrowOnError>): RequestResult<ListDocumentsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListDocumentsResponses, unknown, ThrowOnError>({ url: '/api/documents', ...options });
+
+/**
+ * Add a document
+ *
+ * 409 if there's one by that name. To give Claude a transcript the user pasted, add it here, then start a `summary` run.
+ */
+export const createDocument = <ThrowOnError extends boolean = false>(options: Options<CreateDocumentData, ThrowOnError>): RequestResult<CreateDocumentResponses, CreateDocumentErrors, ThrowOnError> => (options.client ?? client).post<CreateDocumentResponses, CreateDocumentErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/documents',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a document
+ *
+ * The file goes to the trash.
+ */
+export const deleteDocument = <ThrowOnError extends boolean = false>(options: Options<DeleteDocumentData, ThrowOnError>): RequestResult<DeleteDocumentResponses, DeleteDocumentErrors, ThrowOnError> => (options.client ?? client).delete<DeleteDocumentResponses, DeleteDocumentErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/documents/{documentId}',
+    ...options
+});
+
+/**
+ * Read a document
+ */
+export const getDocument = <ThrowOnError extends boolean = false>(options: Options<GetDocumentData, ThrowOnError>): RequestResult<GetDocumentResponses, GetDocumentErrors, ThrowOnError> => (options.client ?? client).get<GetDocumentResponses, GetDocumentErrors, ThrowOnError>({ url: '/api/documents/{documentId}', ...options });
+
+/**
+ * Change a document
+ */
+export const updateDocument = <ThrowOnError extends boolean = false>(options: Options<UpdateDocumentData, ThrowOnError>): RequestResult<UpdateDocumentResponses, UpdateDocumentErrors, ThrowOnError> => (options.client ?? client).patch<UpdateDocumentResponses, UpdateDocumentErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/documents/{documentId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read what a document says
+ *
+ * The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and a policy that stops it running scripts, so an HTML file can't act as the app.
+ */
+export const getDocumentContent = <ThrowOnError extends boolean = false>(options: Options<GetDocumentContentData, ThrowOnError>): RequestResult<GetDocumentContentResponses, GetDocumentContentErrors, ThrowOnError> => (options.client ?? client).get<GetDocumentContentResponses, GetDocumentContentErrors, ThrowOnError>({ url: '/api/documents/{documentId}/content', ...options });
+
+/**
+ * List the web links in a task or meeting
+ *
+ * From its description, comments and text documents. Give one of the two.
+ */
+export const listWebLinks = <ThrowOnError extends boolean = false>(options?: Options<ListWebLinksData, ThrowOnError>): RequestResult<ListWebLinksResponses, ListWebLinksErrors, ThrowOnError> => (options?.client ?? client).get<ListWebLinksResponses, ListWebLinksErrors, ThrowOnError>({ url: '/api/web-links', ...options });
+
+/**
+ * List runs
+ */
+export const listRuns = <ThrowOnError extends boolean = false>(options?: Options<ListRunsData, ThrowOnError>): RequestResult<ListRunsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListRunsResponses, unknown, ThrowOnError>({ url: '/api/runs', ...options });
+
+/**
+ * Start a run
+ *
+ * If Claude is busy with that task or meeting, the run waits its turn. Give a `scheduleId` alone to run a schedule now. Adding a task or a `message` starts a run by itself.
+ */
+export const createRun = <ThrowOnError extends boolean = false>(options: Options<CreateRunData, ThrowOnError>): RequestResult<CreateRunResponses, CreateRunErrors, ThrowOnError> => (options.client ?? client).post<CreateRunResponses, CreateRunErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/runs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read a run
+ */
+export const getRun = <ThrowOnError extends boolean = false>(options: Options<GetRunData, ThrowOnError>): RequestResult<GetRunResponses, GetRunErrors, ThrowOnError> => (options.client ?? client).get<GetRunResponses, GetRunErrors, ThrowOnError>({ url: '/api/runs/{runId}', ...options });
+
+/**
+ * Stop a run
+ *
+ * Works on a waiting run too. 409 if it has already ended.
+ */
+export const updateRun = <ThrowOnError extends boolean = false>(options: Options<UpdateRunData, ThrowOnError>): RequestResult<UpdateRunResponses, UpdateRunErrors, ThrowOnError> => (options.client ?? client).patch<UpdateRunResponses, UpdateRunErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/runs/{runId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read what a run wrote
+ */
+export const getRunLog = <ThrowOnError extends boolean = false>(options: Options<GetRunLogData, ThrowOnError>): RequestResult<GetRunLogResponses, GetRunLogErrors, ThrowOnError> => (options.client ?? client).get<GetRunLogResponses, GetRunLogErrors, ThrowOnError>({ url: '/api/runs/{runId}/log', ...options });
+
+/**
+ * List approvals
+ */
+export const listApprovals = <ThrowOnError extends boolean = false>(options?: Options<ListApprovalsData, ThrowOnError>): RequestResult<ListApprovalsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListApprovalsResponses, unknown, ThrowOnError>({ url: '/api/approvals', ...options });
+
+/**
+ * Read an approval
+ */
+export const getApproval = <ThrowOnError extends boolean = false>(options: Options<GetApprovalData, ThrowOnError>): RequestResult<GetApprovalResponses, GetApprovalErrors, ThrowOnError> => (options.client ?? client).get<GetApprovalResponses, GetApprovalErrors, ThrowOnError>({ url: '/api/approvals/{approvalId}', ...options });
+
+/**
+ * Approve or reject a call
+ *
+ * Approving starts a run that may make this exact call, once. If the run doesn't make it, the approval becomes `failed` and can't be used; approve it again to retry. 409 unless it's `pending` or `failed`. Nothing else about an approval can change.
+ */
+export const updateApproval = <ThrowOnError extends boolean = false>(options: Options<UpdateApprovalData, ThrowOnError>): RequestResult<UpdateApprovalResponses, UpdateApprovalErrors, ThrowOnError> => (options.client ?? client).patch<UpdateApprovalResponses, UpdateApprovalErrors, ThrowOnError>({
+    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
+    url: '/api/approvals/{approvalId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ask whether Claude may make a call
+ *
+ * Called by the drafts-only hook before every connector call. **If the hook gets anything but a clear `allow`, it blocks the call.** The run comes from the token. A blocked call that could be approved is saved as `pending`, once per identical call. Nothing else is stored, so this answers 200 and not 201.
+ */
+export const checkToolCall = <ThrowOnError extends boolean = false>(options: Options<CheckToolCallData, ThrowOnError>): RequestResult<CheckToolCallResponses, CheckToolCallErrors, ThrowOnError> => (options.client ?? client).post<CheckToolCallResponses, CheckToolCallErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tool-checks',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -546,6 +785,8 @@ export const createSchedule = <ThrowOnError extends boolean = false>(options: Op
 
 /**
  * Delete a schedule
+ *
+ * The tasks it made stay.
  */
 export const deleteSchedule = <ThrowOnError extends boolean = false>(options: Options<DeleteScheduleData, ThrowOnError>): RequestResult<DeleteScheduleResponses, DeleteScheduleErrors, ThrowOnError> => (options.client ?? client).delete<DeleteScheduleResponses, DeleteScheduleErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
@@ -554,12 +795,14 @@ export const deleteSchedule = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * Read a schedule and its history
+ * Read a schedule
  */
 export const getSchedule = <ThrowOnError extends boolean = false>(options: Options<GetScheduleData, ThrowOnError>): RequestResult<GetScheduleResponses, GetScheduleErrors, ThrowOnError> => (options.client ?? client).get<GetScheduleResponses, GetScheduleErrors, ThrowOnError>({ url: '/api/schedules/{scheduleId}', ...options });
 
 /**
  * Change a schedule
+ *
+ * Changing the timing, or turning it on, counts from now. To run it now, start a run.
  */
 export const updateSchedule = <ThrowOnError extends boolean = false>(options: Options<UpdateScheduleData, ThrowOnError>): RequestResult<UpdateScheduleResponses, UpdateScheduleErrors, ThrowOnError> => (options.client ?? client).patch<UpdateScheduleResponses, UpdateScheduleErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
@@ -572,32 +815,25 @@ export const updateSchedule = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * Run a schedule now
- */
-export const runSchedule = <ThrowOnError extends boolean = false>(options: Options<RunScheduleData, ThrowOnError>): RequestResult<RunScheduleResponses, RunScheduleErrors, ThrowOnError> => (options.client ?? client).post<RunScheduleResponses, RunScheduleErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/schedules/{scheduleId}/run',
-    ...options
-});
-
-/**
  * Preview a cron expression
  *
  * An expression that makes no sense is still a 200, with `isValid` false.
  */
-export const previewCron = <ThrowOnError extends boolean = false>(options: Options<PreviewCronData, ThrowOnError>): RequestResult<PreviewCronResponses, unknown, ThrowOnError> => (options.client ?? client).get<PreviewCronResponses, unknown, ThrowOnError>({ url: '/api/cron', ...options });
+export const getCronPreview = <ThrowOnError extends boolean = false>(options: Options<GetCronPreviewData, ThrowOnError>): RequestResult<GetCronPreviewResponses, unknown, ThrowOnError> => (options.client ?? client).get<GetCronPreviewResponses, unknown, ThrowOnError>({ url: '/api/cron-preview', ...options });
 
 /**
- * List actions
+ * List saved prompts
+ *
+ * To run one, add a task or start a run with its `promptId`.
  */
-export const listActions = <ThrowOnError extends boolean = false>(options?: Options<ListActionsData, ThrowOnError>): RequestResult<ListActionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListActionsResponses, unknown, ThrowOnError>({ url: '/api/actions', ...options });
+export const listPrompts = <ThrowOnError extends boolean = false>(options?: Options<ListPromptsData, ThrowOnError>): RequestResult<ListPromptsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPromptsResponses, unknown, ThrowOnError>({ url: '/api/prompts', ...options });
 
 /**
- * Add an action
+ * Add a saved prompt
  */
-export const createAction = <ThrowOnError extends boolean = false>(options: Options<CreateActionData, ThrowOnError>): RequestResult<CreateActionResponses, CreateActionErrors, ThrowOnError> => (options.client ?? client).post<CreateActionResponses, CreateActionErrors, ThrowOnError>({
+export const createPrompt = <ThrowOnError extends boolean = false>(options: Options<CreatePromptData, ThrowOnError>): RequestResult<CreatePromptResponses, CreatePromptErrors, ThrowOnError> => (options.client ?? client).post<CreatePromptResponses, CreatePromptErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/actions',
+    url: '/api/prompts',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -606,20 +842,25 @@ export const createAction = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Delete an action
+ * Delete a saved prompt
  */
-export const deleteAction = <ThrowOnError extends boolean = false>(options: Options<DeleteActionData, ThrowOnError>): RequestResult<DeleteActionResponses, DeleteActionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteActionResponses, DeleteActionErrors, ThrowOnError>({
+export const deletePrompt = <ThrowOnError extends boolean = false>(options: Options<DeletePromptData, ThrowOnError>): RequestResult<DeletePromptResponses, DeletePromptErrors, ThrowOnError> => (options.client ?? client).delete<DeletePromptResponses, DeletePromptErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/actions/{actionId}',
+    url: '/api/prompts/{promptId}',
     ...options
 });
 
 /**
- * Change an action
+ * Read a saved prompt
  */
-export const updateAction = <ThrowOnError extends boolean = false>(options: Options<UpdateActionData, ThrowOnError>): RequestResult<UpdateActionResponses, UpdateActionErrors, ThrowOnError> => (options.client ?? client).patch<UpdateActionResponses, UpdateActionErrors, ThrowOnError>({
+export const getPrompt = <ThrowOnError extends boolean = false>(options: Options<GetPromptData, ThrowOnError>): RequestResult<GetPromptResponses, GetPromptErrors, ThrowOnError> => (options.client ?? client).get<GetPromptResponses, GetPromptErrors, ThrowOnError>({ url: '/api/prompts/{promptId}', ...options });
+
+/**
+ * Change a saved prompt
+ */
+export const updatePrompt = <ThrowOnError extends boolean = false>(options: Options<UpdatePromptData, ThrowOnError>): RequestResult<UpdatePromptResponses, UpdatePromptErrors, ThrowOnError> => (options.client ?? client).patch<UpdatePromptResponses, UpdatePromptErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/actions/{actionId}',
+    url: '/api/prompts/{promptId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -628,27 +869,14 @@ export const updateAction = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Run an action
- */
-export const runAction = <ThrowOnError extends boolean = false>(options: Options<RunActionData, ThrowOnError>): RequestResult<RunActionResponses, RunActionErrors, ThrowOnError> => (options.client ?? client).post<RunActionResponses, RunActionErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/actions/{actionId}/run',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * List or search memories
+ * List memories
  */
 export const listMemories = <ThrowOnError extends boolean = false>(options?: Options<ListMemoriesData, ThrowOnError>): RequestResult<ListMemoriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListMemoriesResponses, unknown, ThrowOnError>({ url: '/api/memories', ...options });
 
 /**
- * Save a memory
+ * Add a memory
  *
- * If an active memory has the same title and project, that one is updated instead. Anything that looks like a password or key is refused (400). A run gets a 403 when auto-save is off, and what it saves is marked for review.
+ * 409 if an active one has the same title and project: change that one instead. Anything that looks like a password or key is refused (400). A run gets a 403 when auto-save is off, and what it saves is marked for review.
  */
 export const createMemory = <ThrowOnError extends boolean = false>(options: Options<CreateMemoryData, ThrowOnError>): RequestResult<CreateMemoryResponses, CreateMemoryErrors, ThrowOnError> => (options.client ?? client).post<CreateMemoryResponses, CreateMemoryErrors, ThrowOnError>({
     security: [{ name: 'X-Duet-Token', type: 'apiKey' }, { scheme: 'bearer', type: 'http' }],
@@ -690,44 +918,8 @@ export const updateMemory = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Read the memory settings
- */
-export const getMemorySettings = <ThrowOnError extends boolean = false>(options?: Options<GetMemorySettingsData, ThrowOnError>): RequestResult<GetMemorySettingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetMemorySettingsResponses, unknown, ThrowOnError>({ url: '/api/memory/settings', ...options });
-
-/**
- * Change the memory settings
- */
-export const updateMemorySettings = <ThrowOnError extends boolean = false>(options: Options<UpdateMemorySettingsData, ThrowOnError>): RequestResult<UpdateMemorySettingsResponses, UpdateMemorySettingsErrors, ThrowOnError> => (options.client ?? client).patch<UpdateMemorySettingsResponses, UpdateMemorySettingsErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/memory/settings',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Read "About me"
- */
-export const getAboutMe = <ThrowOnError extends boolean = false>(options?: Options<GetAboutMeData, ThrowOnError>): RequestResult<GetAboutMeResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetAboutMeResponses, unknown, ThrowOnError>({ url: '/api/memory/about-me', ...options });
-
-/**
- * Save "About me"
- */
-export const saveAboutMe = <ThrowOnError extends boolean = false>(options: Options<SaveAboutMeData, ThrowOnError>): RequestResult<SaveAboutMeResponses, SaveAboutMeErrors, ThrowOnError> => (options.client ?? client).put<SaveAboutMeResponses, SaveAboutMeErrors, ThrowOnError>({
-    security: [{ name: 'X-Duet-Token', type: 'apiKey' }],
-    url: '/api/memory/about-me',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * See what Claude gets
  *
- * For a TODO outside any project, if neither is given.
+ * For a task outside any project, if neither is given.
  */
-export const previewMemory = <ThrowOnError extends boolean = false>(options?: Options<PreviewMemoryData, ThrowOnError>): RequestResult<PreviewMemoryResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PreviewMemoryResponses, unknown, ThrowOnError>({ url: '/api/memory/preview', ...options });
+export const getMemoryPreview = <ThrowOnError extends boolean = false>(options?: Options<GetMemoryPreviewData, ThrowOnError>): RequestResult<GetMemoryPreviewResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetMemoryPreviewResponses, unknown, ThrowOnError>({ url: '/api/memory-preview', ...options });

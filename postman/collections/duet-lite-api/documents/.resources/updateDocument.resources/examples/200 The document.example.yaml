@@ -1,0 +1,39 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/documents/:documentId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: documentId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "content": "# Travel\n\nA bus leaves at 8:30.\n"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "taskId": 12,
+        "meetingId": null,
+        "kind": "artifact",
+        "name": "travel.md",
+        "mediaType": "text/markdown",
+        "size": 32,
+        "isText": true,
+        "createdAt": "2026-12-10T15:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

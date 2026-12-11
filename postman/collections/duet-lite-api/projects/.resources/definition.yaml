@@ -1,3 +1,3 @@
 $kind: collection
-description: Groups of TODOs for a larger piece of work.
-order: 9000
+description: Larger pieces of work, which tasks and meetings belong to.
+order: 3000

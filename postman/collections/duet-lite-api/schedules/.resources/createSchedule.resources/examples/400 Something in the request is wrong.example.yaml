@@ -11,7 +11,7 @@ request:
       {
         "title": "Friday review",
         "cron": "0 16 * * 5",
-        "prompt": "What did I finish this week?"
+        "instructions": "What did I finish this week?"
       }
 response:
   statusCode: 400
@@ -24,7 +24,7 @@ response:
       {
         "error": {
           "code": "bad_request",
-          "message": "Give the TODO a title or a description.",
+          "message": "Give the task a title or a description.",
           "details": {}
         }
       }

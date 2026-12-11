@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Preview a cron expression
+
+  An expression that makes no sense is still a 200, with `isValid` false.
+url: "{{baseUrl}}/api/cron-preview?expression=0 9 * * 1"
+method: GET
+headers: {}
+queryParams:
+  - key: expression
+    value: 0 9 * * 1
+    disabled: false
+    description: Five fields.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/CronPreview","definitions":{"CronPreview":{"type":"object","required":["isValid","description","nextRuns","error"],"properties":{"isValid":{"type":"boolean"},"description":{"type":["string","null"]},"nextRuns":{"type":"array","items":{"type":"string","format":"date-time"}},"error":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/getCronPreview.resources/examples
+order: 5000

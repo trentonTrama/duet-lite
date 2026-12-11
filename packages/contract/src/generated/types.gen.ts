@@ -32,16 +32,13 @@ export type Health = {
 };
 
 /**
- * How this copy of duet-lite is set up.
+ * How this copy of duet-lite is set up. Can't be changed while it runs.
  */
 export type AppInfo = {
-    /**
-     * Shown as the author of the user's comments.
-     */
     userName: string;
     dataFolder: string;
     /**
-     * Where Claude works when a TODO doesn't say.
+     * Where Claude works when a task doesn't say.
      */
     defaultCwd: string;
     /**
@@ -55,49 +52,68 @@ export type AppInfo = {
 };
 
 /**
- * Something was saved. Read it again.
+ * What the user can change.
+ */
+export type Settings = {
+    /**
+     * What the user tells Claude up front. Markdown.
+     */
+    aboutMe: string;
+    /**
+     * Whether Claude may save memories itself.
+     */
+    isMemoryAutoSaveOn: boolean;
+    /**
+     * A week synced longer ago than this syncs again when opened. 0 turns it off.
+     */
+    calendarSyncMinutes: number;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type SettingsUpdate = {
+    /**
+     * What the user tells Claude up front. Markdown.
+     */
+    aboutMe?: string;
+    /**
+     * Whether Claude may save memories itself.
+     */
+    isMemoryAutoSaveOn?: boolean;
+    /**
+     * A week synced longer ago than this syncs again when opened. 0 turns it off.
+     */
+    calendarSyncMinutes?: number;
+};
+
+/**
+ * Something was saved or deleted. Read it again.
  */
 export type ChangedEvent = {
     type: 'changed';
-    resource: 'task' | 'comment' | 'plan' | 'run' | 'artifact' | 'approval' | 'project' | 'meeting' | 'meeting-sync' | 'schedule' | 'action' | 'memory';
+    change: 'created' | 'updated' | 'deleted';
+    resource: 'task' | 'task-link' | 'thread' | 'comment' | 'document' | 'plan-step' | 'question' | 'project' | 'meeting' | 'meeting-series' | 'agenda' | 'agenda-item' | 'action-item' | 'calendar-sync' | 'run' | 'approval' | 'schedule' | 'prompt' | 'memory' | 'settings';
     /**
-     * What changed, as text even when it's a number. Null if it could be several.
+     * Null if it could be several.
      */
-    id: string | null;
+    id: number | null;
     /**
-     * The TODO it belongs to, if any.
+     * The task it belongs to, if any.
      */
     taskId: number | null;
+    /**
+     * The meeting it belongs to, if any.
+     */
+    meetingId: number | null;
 };
 
 /**
- * A run started, moved on or stopped. Comes often: it carries what it needs, so there's nothing to read again.
+ * A run started, moved on or ended. Comes often, so it carries the run.
  */
 export type RunEvent = {
     type: 'run';
-    run: RunBrief;
-};
-
-/**
- * A run ended. Enough for a notification.
- */
-export type RunFinishedEvent = {
-    type: 'run-finished';
-    runId: string;
-    taskId: number;
-    taskTitle: string;
-    /**
-     * The comment to open.
-     */
-    commentId: string | null;
-    isError: boolean;
-    scheduleId: number | null;
-    scheduleTitle: string | null;
-    artifactNames: Array<string>;
-    /**
-     * The start of what Claude said.
-     */
-    snippet: string;
+    run: Run;
 };
 
 /**
@@ -107,37 +123,117 @@ export type ServerEvent = ({
     type: 'changed';
 } & ChangedEvent) | ({
     type: 'run';
-} & RunEvent) | ({
-    type: 'run-finished';
-} & RunFinishedEvent);
+} & RunEvent);
+
+export type ProjectStatus = 'active' | 'paused' | 'done';
 
 /**
- * What a run is for. `start` is Claude's first look at a TODO, `fresh` moves it to a new session, and `approved-call` makes one call the user approved.
+ * How many tasks a project has.
  */
-export type RunKind = 'start' | 'plan' | 'comment' | 'plan-check' | 'compact' | 'fresh' | 'lessons' | 'approved-call' | 'agenda' | 'prep' | 'debrief';
+export type ProjectCounts = {
+    tasks: number;
+    open: number;
+    closed: number;
+    unread: number;
+    running: number;
+};
 
 /**
- * `stopped` is by the user. `interrupted` means duet-lite quit while it ran.
+ * A larger piece of work.
  */
-export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'stopped' | 'interrupted';
-
-/**
- * A run, in short.
- */
-export type RunBrief = {
-    id: string;
-    taskId: number;
-    kind: RunKind;
-    status: RunStatus;
+export type Project = {
+    readonly id: number;
     /**
-     * What Claude is doing, such as "Searching the web…".
+     * Short badge, such as ACME. Unique.
      */
-    activity: string | null;
+    key: string;
+    title: string;
+    status: ProjectStatus;
     /**
-     * How many more runs are waiting on this TODO.
+     * Markdown. Claude gets it on every task in the project.
      */
-    queuedCount: number;
-    startedAt: string | null;
+    brief: string;
+    /**
+     * The folder Claude works in.
+     */
+    cwd: string | null;
+    /**
+     * A folder of reference material Claude can read.
+     */
+    contextFolder: string | null;
+    counts: ProjectCounts;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A project to add.
+ */
+export type ProjectCreate = {
+    /**
+     * Short badge, such as ACME. Unique. Made from the title if left out.
+     */
+    key?: string;
+    title: string;
+    status?: ProjectStatus;
+    /**
+     * Markdown. Claude gets it on every task in the project.
+     */
+    brief?: string;
+    /**
+     * The folder Claude works in.
+     */
+    cwd?: string | null;
+    /**
+     * A folder of reference material Claude can read.
+     */
+    contextFolder?: string | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type ProjectUpdate = {
+    /**
+     * Short badge, such as ACME. Unique. Made from the title if left out.
+     */
+    key?: string;
+    title?: string;
+    status?: ProjectStatus;
+    /**
+     * Markdown. Claude gets it on every task in the project.
+     */
+    brief?: string;
+    /**
+     * The folder Claude works in.
+     */
+    cwd?: string | null;
+    /**
+     * A folder of reference material Claude can read.
+     */
+    contextFolder?: string | null;
+};
+
+/**
+ * A file in a project's context folder. Read from disk, not stored.
+ */
+export type ContextFile = {
+    path: string;
+    size: number;
+    updatedAt: string;
+};
+
+/**
+ * What a context file says.
+ */
+export type ContextFileContent = {
+    path: string;
+    size: number;
+    updatedAt: string;
+    /**
+     * Null if it isn't text or is over 1 MB.
+     */
+    text: string | null;
 };
 
 /**
@@ -146,80 +242,827 @@ export type RunBrief = {
 export type TaskStatus = 'open' | 'in-progress' | 'blocked' | 'done' | 'dismissed';
 
 /**
- * A TODO, as shown in a list.
+ * How much there is in a task.
  */
-export type TaskSummary = {
+export type TaskCounts = {
+    comments: number;
+    unreadComments: number;
+    documents: number;
+    planSteps: number;
+    planStepsDone: number;
+    openQuestions: number;
+    pendingApprovals: number;
+};
+
+/**
+ * A unit of work to be done.
+ */
+export type Task = {
     /**
-     * The number the user sees. Never reused.
+     * Never reused.
      */
     readonly id: number;
     title: string;
     /**
-     * Claude is still naming it.
+     * Markdown.
      */
-    isTitlePending: boolean;
-    /**
-     * `meeting` is a conversation about a meeting, kept out of the TODO list.
-     */
-    kind: 'todo' | 'meeting' | 'scheduled';
+    description: string;
     status: TaskStatus;
     /**
-     * Whether Claude answers comments here.
+     * Whether Claude works on it.
      */
-    claudeEnabled: boolean;
+    isClaudeEnabled: boolean;
     /**
      * The folder Claude works in.
      */
     cwd: string;
     /**
-     * The TODO this is a sub-TODO of. One level deep.
+     * The task this is part of. One level deep.
      */
     parentId: number | null;
     projectId: number | null;
     /**
-     * The meeting this is the conversation about.
+     * Claude is still naming it.
      */
-    meetingId: string | null;
+    isTitlePending: boolean;
     /**
-     * The meeting this was an action item from.
-     */
-    fromMeetingId: string | null;
-    /**
-     * Later meetings that brought it up again.
-     */
-    mentionedInMeetingIds: Array<string>;
-    /**
-     * The schedule that created it.
+     * The schedule that made it.
      */
     scheduleId: number | null;
     /**
-     * The action that created it.
+     * The saved prompt it was made from.
      */
-    actionId: number | null;
-    relatedIds: Array<number>;
-    readonly createdAt: string;
-    readonly updatedAt: string;
-    readonly lastActivityAt: string;
+    promptId: number | null;
     /**
-     * Messages from Claude or a schedule since the user last looked.
+     * Claude has said something the user hasn't seen.
      */
-    unreadCount: number;
-    commentCount: number;
-    artifactCount: number;
-    openQuestionCount: number;
-    pendingApprovalCount: number;
-    hasPlan: boolean;
-    hasLessons: boolean;
-    /**
-     * The latest run failed.
-     */
-    hasFailedRun: boolean;
+    isUnread: boolean;
     /**
      * The start of Claude's latest message.
      */
     snippet: string | null;
-    activeRun: RunBrief | null;
+    /**
+     * The run working on it now.
+     */
+    activeRunId: number | null;
+    lastRunStatus: RunStatus | null;
+    counts: TaskCounts;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+    readonly lastActivityAt: string;
 };
+
+/**
+ * A task to add. Needs a title, a description or a saved prompt.
+ */
+export type TaskCreate = {
+    /**
+     * If left out, Claude names it from the description.
+     */
+    title?: string;
+    /**
+     * Markdown.
+     */
+    description?: string;
+    status?: TaskStatus;
+    /**
+     * Whether Claude works on it.
+     */
+    isClaudeEnabled?: boolean;
+    /**
+     * The folder Claude works in. Ignored from a run.
+     */
+    cwd?: string;
+    /**
+     * The task this is part of. One level deep.
+     */
+    parentId?: number | null;
+    projectId?: number | null;
+    /**
+     * A saved prompt to start from. Its text goes before the description.
+     */
+    promptId?: number | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type TaskUpdate = {
+    title?: string;
+    /**
+     * Markdown.
+     */
+    description?: string;
+    status?: TaskStatus;
+    /**
+     * Whether Claude works on it.
+     */
+    isClaudeEnabled?: boolean;
+    /**
+     * The folder Claude works in. Ignored from a run.
+     */
+    cwd?: string;
+    /**
+     * The task this is part of. One level deep.
+     */
+    parentId?: number | null;
+    projectId?: number | null;
+    isUnread?: boolean;
+};
+
+/**
+ * Two tasks that are related. Stored once, and shows on both.
+ */
+export type TaskLink = {
+    readonly id: number;
+    taskId: number;
+    relatedTaskId: number;
+    readonly createdAt: string;
+};
+
+/**
+ * A task link to add.
+ */
+export type TaskLinkCreate = {
+    taskId: number;
+    relatedTaskId: number;
+};
+
+export type Assignee = 'user' | 'claude';
+
+export type QuestionStatus = 'open' | 'answered' | 'dismissed';
+
+/**
+ * One step of a task's plan.
+ */
+export type PlanStep = {
+    readonly id: number;
+    taskId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes: string;
+    assignee: Assignee;
+    /**
+     * Its place in the list, from 1. At the end if left out.
+     */
+    position: number;
+    isDone: boolean;
+    /**
+     * What has to happen first.
+     */
+    waitingOn: string | null;
+    /**
+     * The thread it's discussed in.
+     */
+    threadId: number | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A plan step to add.
+ */
+export type PlanStepCreate = {
+    taskId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes?: string;
+    assignee?: Assignee;
+    /**
+     * Its place in the list, from 1. At the end if left out.
+     */
+    position?: number;
+    isDone?: boolean;
+    /**
+     * What has to happen first.
+     */
+    waitingOn?: string | null;
+    /**
+     * The thread it's discussed in.
+     */
+    threadId?: number | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type PlanStepUpdate = {
+    title?: string;
+    /**
+     * Markdown.
+     */
+    notes?: string;
+    assignee?: Assignee;
+    /**
+     * Its place in the list, from 1. At the end if left out.
+     */
+    position?: number;
+    isDone?: boolean;
+    /**
+     * What has to happen first.
+     */
+    waitingOn?: string | null;
+    /**
+     * The thread it's discussed in.
+     */
+    threadId?: number | null;
+};
+
+/**
+ * Something Claude needs to know to do a task.
+ */
+export type Question = {
+    readonly id: number;
+    taskId: number;
+    text: string;
+    /**
+     * Suggested answers.
+     */
+    options: Array<string>;
+    status: QuestionStatus;
+    answer: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A question to add.
+ */
+export type QuestionCreate = {
+    taskId: number;
+    text: string;
+    options?: Array<string>;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type QuestionUpdate = {
+    status?: QuestionStatus;
+    /**
+     * Needed to mark it answered.
+     */
+    answer?: string | null;
+};
+
+/**
+ * Someone invited.
+ */
+export type Attendee = {
+    name: string | null;
+    email: string | null;
+    isSelf: boolean;
+    response: string | null;
+};
+
+/**
+ * A recording found by sync.
+ */
+export type Recording = {
+    /**
+     * Such as zoom.
+     */
+    source: string;
+    /**
+     * Null if unknown.
+     */
+    hasTranscript: boolean | null;
+    url: string | null;
+};
+
+/**
+ * `recording` has no calendar event. `manual` was added by the user.
+ */
+export type MeetingSource = 'calendar' | 'recording' | 'manual';
+
+/**
+ * A meeting on the calendar.
+ */
+export type Meeting = {
+    readonly id: number;
+    seriesId: number | null;
+    title: string;
+    startsAt: string;
+    endsAt: string;
+    /**
+     * Its own project, or else its series' project.
+     */
+    projectId: number | null;
+    /**
+     * The invite.
+     */
+    description: string | null;
+    location: string | null;
+    joinUrl: string | null;
+    /**
+     * A guess, for the user to accept.
+     */
+    suggestedProjectId: number | null;
+    isAllDay: boolean;
+    /**
+     * Gone from the calendar. Kept because there's work attached.
+     */
+    isCancelled: boolean;
+    source: MeetingSource;
+    /**
+     * Its id in the calendar it came from.
+     */
+    calendarEventId: string | null;
+    organizer: string | null;
+    attendees: Array<Attendee>;
+    recording: Recording | null;
+    isUnread: boolean;
+    /**
+     * The run working on it now.
+     */
+    activeRunId: number | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A meeting that isn't on a calendar.
+ */
+export type MeetingCreate = {
+    title: string;
+    startsAt: string;
+    /**
+     * 30 minutes after it starts, if left out.
+     */
+    endsAt?: string;
+    /**
+     * Its own project, or else its series' project.
+     */
+    projectId?: number | null;
+    /**
+     * The invite.
+     */
+    description?: string | null;
+    location?: string | null;
+    joinUrl?: string | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type MeetingUpdate = {
+    title?: string;
+    startsAt?: string;
+    endsAt?: string;
+    /**
+     * Its own project, or else its series' project.
+     */
+    projectId?: number | null;
+    /**
+     * The invite.
+     */
+    description?: string | null;
+    location?: string | null;
+    joinUrl?: string | null;
+    isUnread?: boolean;
+};
+
+/**
+ * A meeting that repeats. Made by sync.
+ */
+export type MeetingSeries = {
+    readonly id: number;
+    title: string;
+    /**
+     * For every meeting in it that doesn't have its own.
+     */
+    projectId: number | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type MeetingSeriesUpdate = {
+    projectId: number | null;
+};
+
+export type SyncStatus = 'running' | 'done' | 'failed' | 'stopped';
+
+/**
+ * One time Claude read the user's calendar and meeting recorders.
+ */
+export type CalendarSync = {
+    readonly id: number;
+    from: string;
+    to: string;
+    status: SyncStatus;
+    activity: string | null;
+    /**
+     * What it found.
+     */
+    summary: string | null;
+    error: string | null;
+    readonly createdAt: string;
+    finishedAt: string | null;
+};
+
+/**
+ * What to sync. At most two months.
+ */
+export type CalendarSyncCreate = {
+    from: string;
+    to: string;
+};
+
+/**
+ * Stops a sync.
+ */
+export type CalendarSyncUpdate = {
+    status: 'stopped';
+};
+
+/**
+ * The plan for a meeting. A meeting has at most one.
+ */
+export type Agenda = {
+    readonly id: number;
+    meetingId: number;
+    /**
+     * What the meeting is for.
+     */
+    goal: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * An agenda to add.
+ */
+export type AgendaCreate = {
+    meetingId: number;
+    goal?: string | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type AgendaUpdate = {
+    goal?: string | null;
+};
+
+/**
+ * One thing to talk about.
+ */
+export type AgendaItem = {
+    readonly id: number;
+    agendaId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes: string;
+    /**
+     * How long to spend on it.
+     */
+    minutes: number | null;
+    /**
+     * Its place in the agenda, from 1. At the end if left out.
+     */
+    position: number;
+    /**
+     * It was covered.
+     */
+    isDone: boolean;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * An agenda item to add.
+ */
+export type AgendaItemCreate = {
+    agendaId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes?: string;
+    /**
+     * How long to spend on it.
+     */
+    minutes?: number | null;
+    /**
+     * Its place in the agenda, from 1. At the end if left out.
+     */
+    position?: number;
+    /**
+     * It was covered.
+     */
+    isDone?: boolean;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type AgendaItemUpdate = {
+    title?: string;
+    /**
+     * Markdown.
+     */
+    notes?: string;
+    /**
+     * How long to spend on it.
+     */
+    minutes?: number | null;
+    /**
+     * Its place in the agenda, from 1. At the end if left out.
+     */
+    position?: number;
+    /**
+     * It was covered.
+     */
+    isDone?: boolean;
+};
+
+export type ActionItemStatus = 'open' | 'done' | 'dismissed';
+
+/**
+ * Something people in a meeting agreed to do. It comes from the meeting's agenda, and may have a task.
+ */
+export type ActionItem = {
+    readonly id: number;
+    agendaId: number;
+    title: string;
+    /**
+     * Who agreed to do it.
+     */
+    owner: string | null;
+    dueOn: string | null;
+    status: ActionItemStatus;
+    /**
+     * The item it came up under. From the same agenda.
+     */
+    agendaItemId: number | null;
+    /**
+     * The task that will get it done. Several action items may share one, such as when a later meeting brings it up again.
+     */
+    taskId: number | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * An action item to add.
+ */
+export type ActionItemCreate = {
+    agendaId: number;
+    title: string;
+    /**
+     * Who agreed to do it.
+     */
+    owner?: string | null;
+    dueOn?: string | null;
+    status?: ActionItemStatus;
+    /**
+     * The item it came up under. From the same agenda.
+     */
+    agendaItemId?: number | null;
+    /**
+     * The task that will get it done. Several action items may share one, such as when a later meeting brings it up again.
+     */
+    taskId?: number | null;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type ActionItemUpdate = {
+    title?: string;
+    /**
+     * Who agreed to do it.
+     */
+    owner?: string | null;
+    dueOn?: string | null;
+    status?: ActionItemStatus;
+    /**
+     * The item it came up under. From the same agenda.
+     */
+    agendaItemId?: number | null;
+    /**
+     * The task that will get it done. Several action items may share one, such as when a later meeting brings it up again.
+     */
+    taskId?: number | null;
+};
+
+/**
+ * `message` is for Claude to answer, or its answer. `note` and `wrap-up` (closing notes) aren't answered. `status` and `error` are posted by duet-lite.
+ */
+export type CommentKind = 'message' | 'note' | 'wrap-up' | 'status' | 'error';
+
+export type Author = 'user' | 'claude' | 'system';
+
+/**
+ * A conversation about a task or a meeting, or a place in one.
+ */
+export type Thread = {
+    readonly id: number;
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * The agenda item it's about.
+     */
+    agendaItemId: number | null;
+    /**
+     * The document it's about.
+     */
+    documentId: number | null;
+    /**
+     * The heading in the document.
+     */
+    section: string | null;
+    /**
+     * The passage in the document.
+     */
+    quote: string | null;
+    /**
+     * If Claude gave it one.
+     */
+    title: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A thread to start, with its first comment. Needs a `taskId` or a `meetingId`.
+ */
+export type ThreadCreate = {
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId?: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId?: number | null;
+    /**
+     * The agenda item it's about.
+     */
+    agendaItemId?: number | null;
+    /**
+     * The document it's about.
+     */
+    documentId?: number | null;
+    /**
+     * The heading in the document.
+     */
+    section?: string | null;
+    /**
+     * The passage in the document.
+     */
+    quote?: string | null;
+    title?: string | null;
+    /**
+     * The first comment. Markdown.
+     */
+    body: string;
+    kind?: 'message' | 'note' | 'wrap-up';
+};
+
+/**
+ * One message in a thread.
+ */
+export type Comment = {
+    readonly id: number;
+    threadId: number;
+    /**
+     * The run that wrote it, if Claude did.
+     */
+    runId: number | null;
+    author: Author;
+    kind: CommentKind;
+    /**
+     * Markdown.
+     */
+    body: string;
+    readonly createdAt: string;
+};
+
+/**
+ * A comment to add.
+ */
+export type CommentCreate = {
+    threadId: number;
+    /**
+     * Markdown. Can't be blank.
+     */
+    body: string;
+    kind?: 'message' | 'note' | 'wrap-up';
+};
+
+/**
+ * A task has `artifact`s and `lessons`. A meeting also has `prep`, a `summary` and a `transcript`.
+ */
+export type DocumentKind = 'artifact' | 'lessons' | 'prep' | 'summary' | 'transcript';
+
+/**
+ * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ */
+export type Document = {
+    readonly id: number;
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    kind: DocumentKind;
+    /**
+     * Unique in its task or meeting. May include a subfolder.
+     */
+    name: string;
+    mediaType: string;
+    /**
+     * In bytes.
+     */
+    size: number;
+    /**
+     * Whether it can be edited.
+     */
+    isText: boolean;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A text file to add. Needs a `taskId` or a `meetingId`.
+ */
+export type DocumentCreate = {
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId?: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId?: number | null;
+    kind?: DocumentKind;
+    name: string;
+    content: string;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type DocumentUpdate = {
+    content: string;
+    /**
+     * The `updatedAt` the edit started from. If the file has changed since, nothing is saved (409). Leave out to overwrite.
+     */
+    lastSeenAt?: string | null;
+};
+
+/**
+ * A web address mentioned in a task or meeting. Found in its text, not stored.
+ */
+export type WebLink = {
+    url: string;
+    /**
+     * What it was called.
+     */
+    text: string | null;
+    /**
+     * The comment it was in.
+     */
+    commentId: number | null;
+    /**
+     * The document it was in.
+     */
+    documentId: number | null;
+};
+
+/**
+ * `fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call the user approved. `agenda`, `prep` and `summary` are for meetings.
+ */
+export type RunKind = 'plan' | 'reply' | 'plan-check' | 'compact' | 'fresh' | 'lessons' | 'prompt' | 'schedule' | 'approved-call' | 'agenda' | 'prep' | 'summary';
+
+/**
+ * `stopped` is by the user. `interrupted` means duet-lite quit while it ran.
+ */
+export type RunStatus = 'queued' | 'running' | 'done' | 'failed' | 'stopped' | 'interrupted';
+
+/**
+ * What started it. `catch-up` is a schedule missed while duet-lite was closed.
+ */
+export type RunTrigger = 'user' | 'claude' | 'schedule' | 'catch-up' | 'system';
 
 /**
  * What a run had to work with.
@@ -236,383 +1079,94 @@ export type RunEnvironment = {
 };
 
 /**
- * Everything about a TODO.
- */
-export type TaskDetail = TaskSummary & {
-    /**
-     * Markdown.
-     */
-    description: string;
-    /**
-     * The Claude session. Null until Claude first runs.
-     */
-    sessionId: string | null;
-    /**
-     * How full the session is.
-     */
-    contextTokens: number | null;
-    /**
-     * True right after compacting.
-     */
-    isContextEstimated: boolean;
-    previousSessionIds: Array<string>;
-    lastReadAt: string | null;
-    lastRunEnvironment: RunEnvironment | null;
-    /**
-     * The artifacts folder on disk.
-     */
-    artifactsPath: string;
-    /**
-     * Markdown, from lessons-learned.md.
-     */
-    lessons: string | null;
-    plan: Plan | null;
-    /**
-     * Oldest first.
-     */
-    comments: Array<Comment>;
-    artifacts: Array<Artifact>;
-    /**
-     * Waiting or in progress, and any settled in the last day.
-     */
-    approvals: Array<Approval>;
-};
-
-/**
- * The new TODO, or the one that was already there.
- */
-export type CreatedTask = TaskDetail & {
-    /**
-     * True when a meeting's action item matched a TODO the user already had. Nothing new was made: the meeting was noted on that TODO.
-     */
-    isExisting: boolean;
-};
-
-/**
- * Needs a title or a description.
- */
-export type TaskCreate = {
-    /**
-     * If left out, Claude names it from the description.
-     */
-    title?: string;
-    description?: string;
-    status?: TaskStatus;
-    /**
-     * Whether Claude plans it.
-     */
-    claudeEnabled?: boolean;
-    /**
-     * App only: ignored from a run.
-     */
-    cwd?: string;
-    /**
-     * Defaults to the project of `fromTaskId`.
-     */
-    projectId?: number | null;
-    /**
-     * The TODO or meeting conversation it came from. From a TODO it becomes a sub-TODO; from a meeting, a TODO that remembers the meeting.
-     */
-    fromTaskId?: number | null;
-    relatedIds?: Array<number>;
-    /**
-     * Make it even if it matches a closed TODO.
-     */
-    isRepeat?: boolean;
-};
-
-/**
- * Only what's sent is changed.
- */
-export type TaskUpdate = {
-    title?: string;
-    description?: string;
-    status?: TaskStatus;
-    claudeEnabled?: boolean;
-    projectId?: number | null;
-};
-
-/**
- * Whether the user has seen it.
- */
-export type ReadState = {
-    /**
-     * False makes the latest message unread again.
-     */
-    isRead: boolean;
-};
-
-/**
- * A place in an artifact.
- */
-export type DocumentPlace = {
-    /**
-     * The artifact.
-     */
-    name: string;
-    /**
-     * A heading, or an agenda item's title. Null for the whole document.
-     */
-    section: string | null;
-    /**
-     * The passage.
-     */
-    quote: string | null;
-    /**
-     * It's on one item of a list, such as an agenda. Claude changes only that item.
-     */
-    isItem: boolean;
-};
-
-/**
- * A file a reply touched.
- */
-export type ArtifactChange = {
-    name: string;
-    change: 'new' | 'updated';
-};
-
-/**
- * A message. One without a `parentId` starts a thread.
- */
-export type Comment = {
-    readonly id: string;
-    taskId: number;
-    /**
-     * The thread it's in. One level deep.
-     */
-    parentId: string | null;
-    /**
-     * The thread's title, if Claude gave it one.
-     */
-    title: string | null;
-    author: 'user' | 'claude' | 'scheduler';
-    /**
-     * Markdown.
-     */
-    body: string;
-    readonly createdAt: string;
-    document: DocumentPlace | null;
-    /**
-     * Claude wasn't asked to answer.
-     */
-    isNote: boolean;
-    /**
-     * Posted by duet-lite, such as "Compacted the conversation".
-     */
-    isSystem: boolean;
-    isError: boolean;
-    /**
-     * The user's closing notes.
-     */
-    isWrapUp: boolean;
-    /**
-     * The approval it reports on.
-     */
-    approvalId: string | null;
-    costUsd: number | null;
-    artifactChanges: Array<ArtifactChange>;
-};
-
-/**
- * A message to add.
- */
-export type CommentCreate = {
-    /**
-     * Markdown. Can't be blank.
-     */
-    body: string;
-    /**
-     * Leave out to start a thread.
-     */
-    parentId?: string | null;
-    /**
-     * The place it's about.
-     */
-    document?: {
-        name: string;
-        section?: string | null;
-        quote?: string | null;
-        isItem?: boolean;
-    } | null;
-    /**
-     * False saves it as a note Claude doesn't answer.
-     */
-    askClaude?: boolean;
-    /**
-     * For a run following up a meeting: the meeting's conversation, so the TODO links back to it.
-     */
-    meetingTaskId?: number | null;
-};
-
-/**
- * A line in the plan's checklist.
- */
-export type PlanStep = {
-    /**
-     * Where it is in the file, from 0.
-     */
-    line: number;
-    /**
-     * The line without its checkbox. Send it back when acting on the step.
-     */
-    text: string;
-    /**
-     * The text to show, without tags.
-     */
-    label: string;
-    /**
-     * Who does it. `waiting` is Claude, once something happens.
-     */
-    owner: 'claude' | 'me' | 'waiting' | null;
-    isDone: boolean;
-    waitingOn: string | null;
-    /**
-     * The thread it's about.
-     */
-    threadTitle: string | null;
-    /**
-     * Markdown. The indented lines under it.
-     */
-    details: string;
-};
-
-/**
- * Something Claude needs to know.
- */
-export type Question = {
-    line: number;
-    /**
-     * The whole line. Send it back when answering.
-     */
-    raw: string;
-    text: string;
-    /**
-     * Suggested answers.
-     */
-    options: Array<string>;
-    /**
-     * Also true when dismissed.
-     */
-    isAnswered: boolean;
-    isDismissed: boolean;
-    answer: string | null;
-};
-
-/**
- * A TODO's action plan.
- */
-export type Plan = {
-    /**
-     * The whole file.
-     */
-    markdown: string;
-    updatedAt: string;
-    /**
-     * What Claude's own check of the plan last changed.
-     */
-    lastAutoChange: {
-        summary: string;
-        at: string;
-    } | null;
-    steps: Array<PlanStep>;
-    questions: Array<Question>;
-};
-
-/**
- * The plan after a change, and what Claude is now doing about it.
- */
-export type PlanResult = {
-    plan: Plan;
-    run: RunBrief | null;
-};
-
-/**
- * What to do with a step.
- */
-export type PlanStepAction = {
-    line: number;
-    /**
-     * As it was when shown. If the plan has changed since, it's found by this.
-     */
-    text: string;
-    /**
-     * Tick or untick it.
-     */
-    isDone?: boolean;
-    /**
-     * `continue`: the user did it, so carry on. `run`: Claude does it now. `ready`: what it waited on has happened. `ask`: a question about it, in `note`. Leave out to only tick it.
-     */
-    action?: 'continue' | 'run' | 'ready' | 'ask';
-    note?: string;
-    /**
-     * Where to post it. Leave out for a new thread.
-     */
-    threadId?: string | null;
-};
-
-/**
- * An answer to a question.
- */
-export type QuestionAnswer = {
-    line: number;
-    raw: string;
-    /**
-     * Needed unless dismissing.
-     */
-    answer?: string;
-    /**
-     * `send` tells Claude. `apply` only writes it in the plan. `dismiss` strikes the question out, and Claude isn't told.
-     */
-    mode: 'send' | 'apply' | 'dismiss';
-};
-
-/**
- * An open question and where it's from.
- */
-export type OpenQuestion = {
-    taskId: number;
-    taskTitle: string;
-    /**
-     * The top-level TODO, to group by.
-     */
-    rootTaskId: number;
-    rootTaskTitle: string;
-    question: Question;
-};
-
-/**
- * One `claude` process, past, present or waiting.
+ * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
  */
 export type Run = {
-    id: string;
-    taskId: number;
+    readonly id: number;
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * Where it posts.
+     */
+    threadId: number | null;
+    /**
+     * The schedule that started it.
+     */
+    scheduleId: number | null;
+    /**
+     * The saved prompt it ran.
+     */
+    promptId: number | null;
+    /**
+     * The approval it was started to carry out.
+     */
+    approvalId: number | null;
     kind: RunKind;
     status: RunStatus;
-    activity: string | null;
-    queuedCount: number;
+    trigger: RunTrigger;
     /**
-     * What started it. `system` is duet-lite, such as a plan check.
+     * What the user asked for.
      */
-    trigger: 'user' | 'claude' | 'schedule' | 'system';
-    scheduleId: number | null;
-    createdAt: string;
-    startedAt: string | null;
-    finishedAt: string | null;
+    instructions: string | null;
+    /**
+     * What Claude is doing, such as "Searching the web…".
+     */
+    activity: string | null;
+    /**
+     * The Claude session.
+     */
     sessionId: string | null;
+    /**
+     * How full the session was at the end.
+     */
+    contextTokens: number | null;
     costUsd: number | null;
     error: string | null;
+    /**
+     * The documents it wrote.
+     */
+    changedDocumentIds: Array<number>;
     environment: RunEnvironment | null;
+    readonly createdAt: string;
+    startedAt: string | null;
+    finishedAt: string | null;
 };
 
 /**
- * A run to start.
+ * What to have Claude do. Needs a `taskId`, a `meetingId` or a `scheduleId`.
  */
 export type RunCreate = {
     /**
-     * `plan` makes or redoes the plan. `compact` shortens the session. `fresh` starts a new session from a handoff summary.
+     * Set this or `meetingId`, never both.
      */
-    kind: 'plan' | 'compact' | 'fresh';
+    taskId?: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId?: number | null;
+    scheduleId?: number | null;
+    /**
+     * Needed for `prompt`.
+     */
+    promptId?: number | null;
+    kind: 'plan' | 'compact' | 'fresh' | 'lessons' | 'prompt' | 'schedule' | 'agenda' | 'prep' | 'summary';
+    /**
+     * Anything to add, such as "Keep it to 25 minutes".
+     */
+    instructions?: string | null;
+};
+
+/**
+ * Stops a run.
+ */
+export type RunUpdate = {
+    status: 'stopped';
 };
 
 /**
@@ -627,92 +1181,31 @@ export type RunLog = {
 };
 
 /**
- * Whether there was anything to stop.
+ * `approved`: a run is sending it. `failed`: the run didn't make that exact call, so it needs a new yes.
  */
-export type StopResult = {
-    stopped: boolean;
-};
-
-/**
- * How to finish a TODO.
- */
-export type WrapUp = {
-    /**
-     * Kept as a comment.
-     */
-    notes?: string;
-    /**
-     * Have Claude write lessons learned, if it worked on this.
-     */
-    wantsLessons?: boolean;
-};
-
-/**
- * What finishing a TODO started.
- */
-export type WrapUpResult = {
-    lessonsRun: Run | null;
-};
-
-/**
- * A file in a TODO's artifacts folder.
- */
-export type Artifact = {
-    /**
-     * May include a subfolder.
-     */
-    name: string;
-    /**
-     * In bytes.
-     */
-    size: number;
-    modifiedAt: string;
-    /**
-     * Whether it can be edited.
-     */
-    isText: boolean;
-    mediaType: string;
-};
-
-/**
- * A text file to save.
- */
-export type ArtifactSave = {
-    content: string;
-    /**
-     * The `modifiedAt` the edit started from. If the file has changed since, nothing is saved (409). Leave out to overwrite.
-     */
-    lastSeenAt?: string | null;
-};
-
-/**
- * Where a link was found.
- */
-export type LinkSource = {
-    type: 'description' | 'comment' | 'artifact';
-    commentId: string | null;
-    artifactName: string | null;
-    createdAt: string | null;
-};
-
-/**
- * A web address mentioned in a TODO.
- */
-export type Link = {
-    url: string;
-    /**
-     * What it was called, if anything.
-     */
-    text: string | null;
-    sources: Array<LinkSource>;
-};
+export type ApprovalStatus = 'pending' | 'approved' | 'sent' | 'failed' | 'rejected';
 
 /**
  * One exact call Claude wants to make.
  */
 export type Approval = {
-    id: string;
-    taskId: number;
+    readonly id: number;
+    /**
+     * The run that asked.
+     */
+    runId: number;
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * The run started to send it.
+     */
+    sentByRunId: number | null;
     tool: string;
     /**
      * Exactly what would be sent. Show all of it.
@@ -724,27 +1217,25 @@ export type Approval = {
      * Why it needs approval.
      */
     reason: string;
+    status: ApprovalStatus;
     /**
-     * `approved`: a run is sending it. `used`: it was sent. `failed`: the run didn't make that exact call, so it needs a new yes.
+     * Why the user said no. Sent to Claude.
      */
-    status: 'pending' | 'approved' | 'used' | 'failed' | 'rejected';
-    createdAt: string;
+    note: string | null;
+    readonly createdAt: string;
     decidedAt: string | null;
-    usedAt: string | null;
-    /**
-     * The run that is sending it, or did.
-     */
-    runId: string | null;
+    sentAt: string | null;
 };
 
 /**
- * Why not.
+ * The user's decision.
  */
-export type Rejection = {
+export type ApprovalUpdate = {
+    status: 'approved' | 'rejected';
     /**
-     * Sent to Claude so it can revise. Leave out to just reject.
+     * Why not. Only when rejecting.
      */
-    note?: string;
+    note?: string | null;
 };
 
 /**
@@ -769,349 +1260,11 @@ export type ToolVerdict = {
     /**
      * The approval it is waiting on, if it can be approved.
      */
-    approvalId: string | null;
+    approvalId: number | null;
 };
 
 /**
- * How many TODOs a project has.
- */
-export type TaskCounts = {
-    total: number;
-    open: number;
-    done: number;
-    unread: number;
-    running: number;
-};
-
-export type ProjectStatus = 'active' | 'paused' | 'done';
-
-/**
- * A project.
- */
-export type Project = {
-    readonly id: number;
-    /**
-     * Short badge, such as ACME. Unique.
-     */
-    key: string;
-    title: string;
-    status: ProjectStatus;
-    /**
-     * Markdown. Claude gets it on every TODO in the project.
-     */
-    brief: string;
-    /**
-     * The folder Claude works in.
-     */
-    cwd: string | null;
-    /**
-     * A folder of reference material Claude can read.
-     */
-    contextFolder: string | null;
-    counts: TaskCounts;
-    readonly createdAt: string;
-    readonly updatedAt: string;
-    readonly lastActivityAt: string;
-};
-
-/**
- * A file in a context folder.
- */
-export type ContextFile = {
-    path: string;
-    size: number;
-    modifiedAt: string | null;
-};
-
-/**
- * What's in a project's context folder.
- */
-export type ContextFolder = {
-    /**
-     * It was moved or deleted.
-     */
-    isMissing: boolean;
-    /**
-     * There were too many files to list.
-     */
-    isTruncated: boolean;
-    files: Array<ContextFile>;
-};
-
-/**
- * A project and its context folder.
- */
-export type ProjectDetail = Project & {
-    context: ContextFolder | null;
-};
-
-/**
- * A file from a context folder.
- */
-export type ContextFileContent = {
-    path: string;
-    size: number;
-    modifiedAt: string;
-    /**
-     * Null if it isn't text or is over 1 MB.
-     */
-    text: string | null;
-};
-
-/**
- * A project to add.
- */
-export type ProjectCreate = {
-    /**
-     * 2–10 letters or digits, starting with a letter. Made from the title if left out.
-     */
-    key?: string;
-    title: string;
-    status?: ProjectStatus;
-    brief?: string;
-    cwd?: string | null;
-    contextFolder?: string | null;
-};
-
-/**
- * Only what's sent is changed.
- */
-export type ProjectUpdate = {
-    /**
-     * 2–10 letters or digits, starting with a letter. Made from the title if left out.
-     */
-    key?: string;
-    title?: string;
-    status?: ProjectStatus;
-    brief?: string;
-    cwd?: string | null;
-    contextFolder?: string | null;
-};
-
-/**
- * A recording found by sync.
- */
-export type Recording = {
-    id: string;
-    /**
-     * Such as zoom.
-     */
-    source: string;
-    /**
-     * Null if unknown.
-     */
-    hasTranscript: boolean | null;
-    url: string | null;
-};
-
-/**
- * Someone invited.
- */
-export type Attendee = {
-    name: string | null;
-    email: string | null;
-    isSelf: boolean;
-    response: string | null;
-};
-
-/**
- * Each is an artifact of the meeting's conversation: `agenda.md`, `prep.md`, `summary.md`, `transcript.md` and `transcript-raw.md`.
- */
-export type MeetingDocument = 'agenda' | 'prep' | 'summary' | 'transcript' | 'raw-transcript';
-
-/**
- * A meeting, as shown in the calendar.
- */
-export type Meeting = {
-    readonly id: string;
-    title: string;
-    startsAt: string;
-    endsAt: string;
-    isAllDay: boolean;
-    /**
-     * `recording` has no calendar event. `manual` was added by the user.
-     */
-    source: 'calendar' | 'recording' | 'manual';
-    /**
-     * Gone from the calendar, kept because it has a conversation.
-     */
-    isCancelled: boolean;
-    seriesId: string | null;
-    projectId: number | null;
-    /**
-     * Whether the project was set on this meeting or its series.
-     */
-    projectSource: 'meeting' | 'series' | null;
-    suggestedProjectId: number | null;
-    /**
-     * Its conversation, once there is one.
-     */
-    taskId: number | null;
-    documents: Array<MeetingDocument>;
-    unreadCount: number;
-    activeRun: RunBrief | null;
-    recording: Recording | null;
-};
-
-/**
- * A TODO that came from a meeting.
- */
-export type MeetingTask = {
-    id: number;
-    title: string;
-    status: TaskStatus;
-    unreadCount: number;
-    /**
-     * The user already had it, and the meeting brought it up again.
-     */
-    isRepeat: boolean;
-};
-
-/**
- * Everything about a meeting.
- */
-export type MeetingDetail = Meeting & {
-    attendees: Array<Attendee>;
-    organizer: string | null;
-    location: string | null;
-    joinUrl: string | null;
-    /**
-     * The invite.
-     */
-    description: string | null;
-    /**
-     * Markdown.
-     */
-    agenda: string | null;
-    /**
-     * Markdown.
-     */
-    prep: string | null;
-    /**
-     * Markdown. Transcripts can be huge, so read those as artifacts.
-     */
-    summary: string | null;
-    tasks: Array<MeetingTask>;
-    /**
-     * The others in its series, newest first.
-     */
-    series: Array<Meeting>;
-};
-
-/**
- * A meeting that isn't on a calendar.
- */
-export type MeetingCreate = {
-    title: string;
-    startsAt: string;
-    /**
-     * 30 minutes after it starts, if left out.
-     */
-    endsAt?: string | null;
-    attendees?: Array<{
-        name?: string;
-        email?: string;
-    }>;
-    projectId?: number | null;
-    description?: string | null;
-};
-
-/**
- * The project a meeting belongs to.
- */
-export type MeetingProject = {
-    projectId: number | null;
-    /**
-     * Also every other meeting in its series, future ones included, except any the user set separately.
-     */
-    isWholeSeries?: boolean;
-};
-
-/**
- * How the calendar sync is going.
- */
-export type MeetingSync = {
-    isRunning: boolean;
-    activity: string | null;
-    startedAt: string | null;
-    finishedAt: string | null;
-    error: string | null;
-    /**
-     * What it found, such as "3 new, 1 updated".
-     */
-    note: string | null;
-    /**
-     * A week older than this syncs again when opened. 0 turns it off.
-     */
-    autoSyncMinutes: number;
-    weeks: Array<SyncedWeek>;
-};
-
-/**
- * A stretch of the calendar that has been synced.
- */
-export type SyncedWeek = {
-    from: string;
-    syncedAt: string;
-};
-
-/**
- * What to sync. At most two months.
- */
-export type SyncRequest = {
-    from: string;
-    to: string;
-};
-
-/**
- * How to draft or change the agenda.
- */
-export type AgendaRequest = {
-    /**
-     * What to change. Leave out for a first draft.
-     */
-    instructions?: string;
-};
-
-/**
- * How to prepare.
- */
-export type PrepRequest = {
-    notes?: string;
-};
-
-/**
- * What to summarize.
- */
-export type DebriefRequest = {
-    /**
-     * Pasted by the user. If left out, Claude uses the saved one or looks for a recording.
-     */
-    transcript?: string;
-    notes?: string;
-};
-
-/**
- * A question about a meeting.
- */
-export type MeetingQuestion = {
-    question: string;
-};
-
-/**
- * A meeting's conversation.
- */
-export type MeetingConversation = {
-    taskId: number;
-};
-
-/**
- * `new-task` makes a TODO each time. `thread` posts in the same one.
- */
-export type ScheduleTarget = 'new-task' | 'thread';
-
-/**
- * A schedule.
+ * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
  */
 export type Schedule = {
     readonly id: number;
@@ -1121,57 +1274,27 @@ export type Schedule = {
      */
     cron: string;
     /**
-     * In words, such as "Every weekday at 9:00 AM".
+     * What to have Claude do.
+     */
+    instructions: string;
+    /**
+     * Where it posts. Null makes a new task each time.
+     */
+    taskId: number | null;
+    cwd: string;
+    isEnabled: boolean;
+    /**
+     * In words.
      */
     cronDescription: string;
     /**
      * Why it can't run.
      */
     cronError: string | null;
-    isEnabled: boolean;
-    target: ScheduleTarget;
-    /**
-     * For `thread`: where it posts.
-     */
-    taskId: number | null;
-    cwd: string;
-    prompt: string;
+    lastRunAt: string | null;
+    nextRunAt: string | null;
     readonly createdAt: string;
     readonly updatedAt: string;
-    lastRunAt: string | null;
-    lastError: string | null;
-    nextRunAt: string | null;
-};
-
-/**
- * One time a schedule ran.
- */
-export type ScheduleRun = {
-    id: string;
-    at: string;
-    /**
-     * `catch-up` was missed while duet-lite was closed.
-     */
-    trigger: 'scheduled' | 'manual' | 'catch-up';
-    /**
-     * Null if it failed.
-     */
-    taskId: number | null;
-    taskTitle: string | null;
-    taskStatus: TaskStatus | null;
-    commentId: string | null;
-    isRunning: boolean;
-    error: string | null;
-};
-
-/**
- * A schedule and its latest runs.
- */
-export type ScheduleDetail = Schedule & {
-    /**
-     * The latest 25, newest first.
-     */
-    history: Array<ScheduleRun>;
 };
 
 /**
@@ -1179,11 +1302,16 @@ export type ScheduleDetail = Schedule & {
  */
 export type ScheduleCreate = {
     title: string;
-    cron: string;
-    prompt: string;
-    target?: ScheduleTarget;
     /**
-     * Needed for `thread`.
+     * Five fields, local time.
+     */
+    cron: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions: string;
+    /**
+     * Where it posts. Null makes a new task each time.
      */
     taskId?: number | null;
     cwd?: string;
@@ -1191,15 +1319,20 @@ export type ScheduleCreate = {
 };
 
 /**
- * Only what's sent is changed. Changing the timing, or turning it on, counts from now.
+ * Only what's sent is changed.
  */
 export type ScheduleUpdate = {
     title?: string;
-    cron?: string;
-    prompt?: string;
-    target?: ScheduleTarget;
     /**
-     * Needed for `thread`.
+     * Five fields, local time.
+     */
+    cron?: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions?: string;
+    /**
+     * Where it posts. Null makes a new task each time.
      */
     taskId?: number | null;
     cwd?: string;
@@ -1220,76 +1353,74 @@ export type CronPreview = {
 };
 
 /**
- * `new-task` makes a TODO. `task` posts in the open one.
+ * `new-task` makes a task from it. `task` runs it on the open one.
  */
-export type ActionPlace = 'new-task' | 'task';
+export type PromptPlace = 'new-task' | 'task';
 
 /**
- * An action.
+ * A prompt the user saved.
  */
-export type Action = {
+export type Prompt = {
     readonly id: number;
     title: string;
     /**
      * An emoji.
      */
     icon: string;
-    place: ActionPlace;
+    place: PromptPlace;
     /**
      * Asked before it runs.
      */
     question: string | null;
-    prompt: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions: string;
     cwd: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
 };
 
 /**
- * An action to add.
+ * A saved prompt to add.
  */
-export type ActionCreate = {
+export type PromptCreate = {
     title: string;
+    /**
+     * An emoji.
+     */
     icon?: string;
-    place?: ActionPlace;
+    place?: PromptPlace;
+    /**
+     * Asked before it runs.
+     */
     question?: string | null;
-    prompt: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions: string;
     cwd?: string | null;
 };
 
 /**
  * Only what's sent is changed.
  */
-export type ActionUpdate = {
+export type PromptUpdate = {
     title?: string;
+    /**
+     * An emoji.
+     */
     icon?: string;
-    place?: ActionPlace;
+    place?: PromptPlace;
+    /**
+     * Asked before it runs.
+     */
     question?: string | null;
-    prompt?: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions?: string;
     cwd?: string | null;
-};
-
-/**
- * How to run an action.
- */
-export type ActionRun = {
-    /**
-     * Needed when its place is `task`.
-     */
-    taskId?: number | null;
-    /**
-     * The answer to its question.
-     */
-    details?: string;
-    projectId?: number | null;
-};
-
-/**
- * Where an action ran.
- */
-export type ActionResult = {
-    /**
-     * The TODO it made or posted in.
-     */
-    taskId: number;
 };
 
 export type MemoryKind = 'person' | 'preference' | 'fact' | 'process' | 'lesson';
@@ -1305,19 +1436,22 @@ export type MemoryStatus = 'active' | 'archived';
 export type Memory = {
     readonly id: number;
     title: string;
-    kind: MemoryKind;
     body: string;
+    kind: MemoryKind;
     /**
-     * If set, only that project's TODOs get it.
+     * If set, only that project's tasks get it.
      */
     projectId: number | null;
     /**
      * Sent even when memory is full.
      */
     isPinned: boolean;
+    /**
+     * The task Claude learned it from.
+     */
+    taskId: number | null;
     status: MemoryStatus;
-    author: 'user' | 'claude';
-    fromTaskId: number | null;
+    author: Author;
     /**
      * False when Claude saved or changed it and the user hasn't looked.
      */
@@ -1327,21 +1461,21 @@ export type Memory = {
 };
 
 /**
- * Something to remember.
+ * A memory to add.
  */
 export type MemoryCreate = {
-    /**
-     * At most 120 characters.
-     */
     title: string;
-    /**
-     * At most 4,000 characters.
-     */
     body?: string;
     kind?: MemoryKind;
+    /**
+     * If set, only that project's tasks get it.
+     */
     projectId?: number | null;
+    /**
+     * Sent even when memory is full.
+     */
     isPinned?: boolean;
-    fromTaskId?: number | null;
+    taskId?: number | null;
 };
 
 /**
@@ -1351,45 +1485,16 @@ export type MemoryUpdate = {
     title?: string;
     body?: string;
     kind?: MemoryKind;
+    /**
+     * If set, only that project's tasks get it.
+     */
     projectId?: number | null;
+    /**
+     * Sent even when memory is full.
+     */
     isPinned?: boolean;
     status?: MemoryStatus;
     isReviewed?: boolean;
-    fromTaskId?: number | null;
-};
-
-/**
- * Memory settings, and how much of it Claude gets.
- */
-export type MemorySettings = {
-    /**
-     * Whether Claude may save memories itself.
-     */
-    isAutoSaveOn: boolean;
-    /**
-     * The most memory sent with each run.
-     */
-    budgetChars: number;
-    sentChars: number;
-    sentCount: number;
-    totalCount: number;
-};
-
-/**
- * What to change.
- */
-export type MemorySettingsUpdate = {
-    isAutoSaveOn: boolean;
-};
-
-/**
- * What the user tells Claude up front.
- */
-export type AboutMe = {
-    /**
-     * Markdown. At most 20,000 characters.
-     */
-    text: string;
 };
 
 /**
@@ -1397,177 +1502,43 @@ export type AboutMe = {
  */
 export type MemoryPreview = {
     text: string;
-    includedIds: Array<number>;
+    /**
+     * The memories it includes.
+     */
+    memoryIds: Array<number>;
+    /**
+     * In characters.
+     */
+    length: number;
+    /**
+     * The most that is ever sent.
+     */
+    maxLength: number;
     /**
      * How many apply, including any that didn't fit.
      */
-    totalCount: number;
+    availableCount: number;
 };
 
 /**
- * A TODO, as shown in a list.
+ * A run started, moved on or ended. Comes often, so it carries the run.
  */
-export type TaskSummaryWritable = {
-    title: string;
-    /**
-     * Claude is still naming it.
-     */
-    isTitlePending: boolean;
-    /**
-     * `meeting` is a conversation about a meeting, kept out of the TODO list.
-     */
-    kind: 'todo' | 'meeting' | 'scheduled';
-    status: TaskStatus;
-    /**
-     * Whether Claude answers comments here.
-     */
-    claudeEnabled: boolean;
-    /**
-     * The folder Claude works in.
-     */
-    cwd: string;
-    /**
-     * The TODO this is a sub-TODO of. One level deep.
-     */
-    parentId: number | null;
-    projectId: number | null;
-    /**
-     * The meeting this is the conversation about.
-     */
-    meetingId: string | null;
-    /**
-     * The meeting this was an action item from.
-     */
-    fromMeetingId: string | null;
-    /**
-     * Later meetings that brought it up again.
-     */
-    mentionedInMeetingIds: Array<string>;
-    /**
-     * The schedule that created it.
-     */
-    scheduleId: number | null;
-    /**
-     * The action that created it.
-     */
-    actionId: number | null;
-    relatedIds: Array<number>;
-    /**
-     * Messages from Claude or a schedule since the user last looked.
-     */
-    unreadCount: number;
-    commentCount: number;
-    artifactCount: number;
-    openQuestionCount: number;
-    pendingApprovalCount: number;
-    hasPlan: boolean;
-    hasLessons: boolean;
-    /**
-     * The latest run failed.
-     */
-    hasFailedRun: boolean;
-    /**
-     * The start of Claude's latest message.
-     */
-    snippet: string | null;
-    activeRun: RunBrief | null;
+export type RunEventWritable = {
+    type: 'run';
+    run: RunWritable;
 };
 
 /**
- * Everything about a TODO.
+ * One message on the event stream.
  */
-export type TaskDetailWritable = TaskSummaryWritable & {
-    /**
-     * Markdown.
-     */
-    description: string;
-    /**
-     * The Claude session. Null until Claude first runs.
-     */
-    sessionId: string | null;
-    /**
-     * How full the session is.
-     */
-    contextTokens: number | null;
-    /**
-     * True right after compacting.
-     */
-    isContextEstimated: boolean;
-    previousSessionIds: Array<string>;
-    lastReadAt: string | null;
-    lastRunEnvironment: RunEnvironment | null;
-    /**
-     * The artifacts folder on disk.
-     */
-    artifactsPath: string;
-    /**
-     * Markdown, from lessons-learned.md.
-     */
-    lessons: string | null;
-    plan: Plan | null;
-    /**
-     * Oldest first.
-     */
-    comments: Array<CommentWritable>;
-    artifacts: Array<Artifact>;
-    /**
-     * Waiting or in progress, and any settled in the last day.
-     */
-    approvals: Array<Approval>;
-};
+export type ServerEventWritable = ({
+    type: 'changed';
+} & ChangedEvent) | ({
+    type: 'run';
+} & RunEventWritable);
 
 /**
- * The new TODO, or the one that was already there.
- */
-export type CreatedTaskWritable = TaskDetailWritable & {
-    /**
-     * True when a meeting's action item matched a TODO the user already had. Nothing new was made: the meeting was noted on that TODO.
-     */
-    isExisting: boolean;
-};
-
-/**
- * A message. One without a `parentId` starts a thread.
- */
-export type CommentWritable = {
-    taskId: number;
-    /**
-     * The thread it's in. One level deep.
-     */
-    parentId: string | null;
-    /**
-     * The thread's title, if Claude gave it one.
-     */
-    title: string | null;
-    author: 'user' | 'claude' | 'scheduler';
-    /**
-     * Markdown.
-     */
-    body: string;
-    document: DocumentPlace | null;
-    /**
-     * Claude wasn't asked to answer.
-     */
-    isNote: boolean;
-    /**
-     * Posted by duet-lite, such as "Compacted the conversation".
-     */
-    isSystem: boolean;
-    isError: boolean;
-    /**
-     * The user's closing notes.
-     */
-    isWrapUp: boolean;
-    /**
-     * The approval it reports on.
-     */
-    approvalId: string | null;
-    costUsd: number | null;
-    artifactChanges: Array<ArtifactChange>;
-};
-
-/**
- * A project.
+ * A larger piece of work.
  */
 export type ProjectWritable = {
     /**
@@ -1577,7 +1548,7 @@ export type ProjectWritable = {
     title: string;
     status: ProjectStatus;
     /**
-     * Markdown. Claude gets it on every TODO in the project.
+     * Markdown. Claude gets it on every task in the project.
      */
     brief: string;
     /**
@@ -1588,82 +1559,413 @@ export type ProjectWritable = {
      * A folder of reference material Claude can read.
      */
     contextFolder: string | null;
+    counts: ProjectCounts;
+};
+
+/**
+ * A unit of work to be done.
+ */
+export type TaskWritable = {
+    title: string;
+    /**
+     * Markdown.
+     */
+    description: string;
+    status: TaskStatus;
+    /**
+     * Whether Claude works on it.
+     */
+    isClaudeEnabled: boolean;
+    /**
+     * The folder Claude works in.
+     */
+    cwd: string;
+    /**
+     * The task this is part of. One level deep.
+     */
+    parentId: number | null;
+    projectId: number | null;
+    /**
+     * Claude is still naming it.
+     */
+    isTitlePending: boolean;
+    /**
+     * The schedule that made it.
+     */
+    scheduleId: number | null;
+    /**
+     * The saved prompt it was made from.
+     */
+    promptId: number | null;
+    /**
+     * Claude has said something the user hasn't seen.
+     */
+    isUnread: boolean;
+    /**
+     * The start of Claude's latest message.
+     */
+    snippet: string | null;
+    /**
+     * The run working on it now.
+     */
+    activeRunId: number | null;
+    lastRunStatus: RunStatus | null;
     counts: TaskCounts;
 };
 
 /**
- * A project and its context folder.
+ * Two tasks that are related. Stored once, and shows on both.
  */
-export type ProjectDetailWritable = ProjectWritable & {
-    context: ContextFolder | null;
+export type TaskLinkWritable = {
+    taskId: number;
+    relatedTaskId: number;
 };
 
 /**
- * A meeting, as shown in the calendar.
+ * One step of a task's plan.
+ */
+export type PlanStepWritable = {
+    taskId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes: string;
+    assignee: Assignee;
+    /**
+     * Its place in the list, from 1. At the end if left out.
+     */
+    position: number;
+    isDone: boolean;
+    /**
+     * What has to happen first.
+     */
+    waitingOn: string | null;
+    /**
+     * The thread it's discussed in.
+     */
+    threadId: number | null;
+};
+
+/**
+ * Something Claude needs to know to do a task.
+ */
+export type QuestionWritable = {
+    taskId: number;
+    text: string;
+    /**
+     * Suggested answers.
+     */
+    options: Array<string>;
+    status: QuestionStatus;
+    answer: string | null;
+};
+
+/**
+ * A meeting on the calendar.
  */
 export type MeetingWritable = {
+    seriesId: number | null;
     title: string;
     startsAt: string;
     endsAt: string;
-    isAllDay: boolean;
     /**
-     * `recording` has no calendar event. `manual` was added by the user.
+     * Its own project, or else its series' project.
      */
-    source: 'calendar' | 'recording' | 'manual';
-    /**
-     * Gone from the calendar, kept because it has a conversation.
-     */
-    isCancelled: boolean;
-    seriesId: string | null;
     projectId: number | null;
-    /**
-     * Whether the project was set on this meeting or its series.
-     */
-    projectSource: 'meeting' | 'series' | null;
-    suggestedProjectId: number | null;
-    /**
-     * Its conversation, once there is one.
-     */
-    taskId: number | null;
-    documents: Array<MeetingDocument>;
-    unreadCount: number;
-    activeRun: RunBrief | null;
-    recording: Recording | null;
-};
-
-/**
- * Everything about a meeting.
- */
-export type MeetingDetailWritable = MeetingWritable & {
-    attendees: Array<Attendee>;
-    organizer: string | null;
-    location: string | null;
-    joinUrl: string | null;
     /**
      * The invite.
      */
     description: string | null;
+    location: string | null;
+    joinUrl: string | null;
     /**
-     * Markdown.
+     * A guess, for the user to accept.
      */
-    agenda: string | null;
+    suggestedProjectId: number | null;
+    isAllDay: boolean;
     /**
-     * Markdown.
+     * Gone from the calendar. Kept because there's work attached.
      */
-    prep: string | null;
+    isCancelled: boolean;
+    source: MeetingSource;
     /**
-     * Markdown. Transcripts can be huge, so read those as artifacts.
+     * Its id in the calendar it came from.
      */
-    summary: string | null;
-    tasks: Array<MeetingTask>;
+    calendarEventId: string | null;
+    organizer: string | null;
+    attendees: Array<Attendee>;
+    recording: Recording | null;
+    isUnread: boolean;
     /**
-     * The others in its series, newest first.
+     * The run working on it now.
      */
-    series: Array<MeetingWritable>;
+    activeRunId: number | null;
 };
 
 /**
- * A schedule.
+ * A meeting that repeats. Made by sync.
+ */
+export type MeetingSeriesWritable = {
+    title: string;
+    /**
+     * For every meeting in it that doesn't have its own.
+     */
+    projectId: number | null;
+};
+
+/**
+ * One time Claude read the user's calendar and meeting recorders.
+ */
+export type CalendarSyncWritable = {
+    from: string;
+    to: string;
+    status: SyncStatus;
+    activity: string | null;
+    /**
+     * What it found.
+     */
+    summary: string | null;
+    error: string | null;
+    finishedAt: string | null;
+};
+
+/**
+ * The plan for a meeting. A meeting has at most one.
+ */
+export type AgendaWritable = {
+    meetingId: number;
+    /**
+     * What the meeting is for.
+     */
+    goal: string | null;
+};
+
+/**
+ * One thing to talk about.
+ */
+export type AgendaItemWritable = {
+    agendaId: number;
+    title: string;
+    /**
+     * Markdown.
+     */
+    notes: string;
+    /**
+     * How long to spend on it.
+     */
+    minutes: number | null;
+    /**
+     * Its place in the agenda, from 1. At the end if left out.
+     */
+    position: number;
+    /**
+     * It was covered.
+     */
+    isDone: boolean;
+};
+
+/**
+ * Something people in a meeting agreed to do. It comes from the meeting's agenda, and may have a task.
+ */
+export type ActionItemWritable = {
+    agendaId: number;
+    title: string;
+    /**
+     * Who agreed to do it.
+     */
+    owner: string | null;
+    dueOn: string | null;
+    status: ActionItemStatus;
+    /**
+     * The item it came up under. From the same agenda.
+     */
+    agendaItemId: number | null;
+    /**
+     * The task that will get it done. Several action items may share one, such as when a later meeting brings it up again.
+     */
+    taskId: number | null;
+};
+
+/**
+ * A conversation about a task or a meeting, or a place in one.
+ */
+export type ThreadWritable = {
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * The agenda item it's about.
+     */
+    agendaItemId: number | null;
+    /**
+     * The document it's about.
+     */
+    documentId: number | null;
+    /**
+     * The heading in the document.
+     */
+    section: string | null;
+    /**
+     * The passage in the document.
+     */
+    quote: string | null;
+    /**
+     * If Claude gave it one.
+     */
+    title: string | null;
+};
+
+/**
+ * One message in a thread.
+ */
+export type CommentWritable = {
+    threadId: number;
+    /**
+     * The run that wrote it, if Claude did.
+     */
+    runId: number | null;
+    author: Author;
+    kind: CommentKind;
+    /**
+     * Markdown.
+     */
+    body: string;
+};
+
+/**
+ * A file that belongs to a task or a meeting. Claude edits these on disk; duet-lite keeps track of them.
+ */
+export type DocumentWritable = {
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    kind: DocumentKind;
+    /**
+     * Unique in its task or meeting. May include a subfolder.
+     */
+    name: string;
+    mediaType: string;
+    /**
+     * In bytes.
+     */
+    size: number;
+    /**
+     * Whether it can be edited.
+     */
+    isText: boolean;
+};
+
+/**
+ * One time Claude worked on a task or meeting: past, present or waiting. A schedule's run with neither failed before it could make its task.
+ */
+export type RunWritable = {
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * Where it posts.
+     */
+    threadId: number | null;
+    /**
+     * The schedule that started it.
+     */
+    scheduleId: number | null;
+    /**
+     * The saved prompt it ran.
+     */
+    promptId: number | null;
+    /**
+     * The approval it was started to carry out.
+     */
+    approvalId: number | null;
+    kind: RunKind;
+    status: RunStatus;
+    trigger: RunTrigger;
+    /**
+     * What the user asked for.
+     */
+    instructions: string | null;
+    /**
+     * What Claude is doing, such as "Searching the web…".
+     */
+    activity: string | null;
+    /**
+     * The Claude session.
+     */
+    sessionId: string | null;
+    /**
+     * How full the session was at the end.
+     */
+    contextTokens: number | null;
+    costUsd: number | null;
+    error: string | null;
+    /**
+     * The documents it wrote.
+     */
+    changedDocumentIds: Array<number>;
+    environment: RunEnvironment | null;
+    startedAt: string | null;
+    finishedAt: string | null;
+};
+
+/**
+ * One exact call Claude wants to make.
+ */
+export type ApprovalWritable = {
+    /**
+     * The run that asked.
+     */
+    runId: number;
+    /**
+     * Set this or `meetingId`, never both.
+     */
+    taskId: number | null;
+    /**
+     * Set this or `taskId`, never both.
+     */
+    meetingId: number | null;
+    /**
+     * The run started to send it.
+     */
+    sentByRunId: number | null;
+    tool: string;
+    /**
+     * Exactly what would be sent. Show all of it.
+     */
+    input: {
+        [key: string]: unknown;
+    };
+    /**
+     * Why it needs approval.
+     */
+    reason: string;
+    status: ApprovalStatus;
+    /**
+     * Why the user said no. Sent to Claude.
+     */
+    note: string | null;
+    decidedAt: string | null;
+    sentAt: string | null;
+};
+
+/**
+ * A prompt that runs on its own. Its history is its runs: `GET /api/runs?scheduleId=`.
  */
 export type ScheduleWritable = {
     title: string;
@@ -1672,51 +1974,45 @@ export type ScheduleWritable = {
      */
     cron: string;
     /**
-     * In words, such as "Every weekday at 9:00 AM".
+     * What to have Claude do.
+     */
+    instructions: string;
+    /**
+     * Where it posts. Null makes a new task each time.
+     */
+    taskId: number | null;
+    cwd: string;
+    isEnabled: boolean;
+    /**
+     * In words.
      */
     cronDescription: string;
     /**
      * Why it can't run.
      */
     cronError: string | null;
-    isEnabled: boolean;
-    target: ScheduleTarget;
-    /**
-     * For `thread`: where it posts.
-     */
-    taskId: number | null;
-    cwd: string;
-    prompt: string;
     lastRunAt: string | null;
-    lastError: string | null;
     nextRunAt: string | null;
 };
 
 /**
- * A schedule and its latest runs.
+ * A prompt the user saved.
  */
-export type ScheduleDetailWritable = ScheduleWritable & {
-    /**
-     * The latest 25, newest first.
-     */
-    history: Array<ScheduleRun>;
-};
-
-/**
- * An action.
- */
-export type ActionWritable = {
+export type PromptWritable = {
     title: string;
     /**
      * An emoji.
      */
     icon: string;
-    place: ActionPlace;
+    place: PromptPlace;
     /**
      * Asked before it runs.
      */
     question: string | null;
-    prompt: string;
+    /**
+     * What to have Claude do.
+     */
+    instructions: string;
     cwd: string | null;
 };
 
@@ -1725,53 +2021,68 @@ export type ActionWritable = {
  */
 export type MemoryWritable = {
     title: string;
-    kind: MemoryKind;
     body: string;
+    kind: MemoryKind;
     /**
-     * If set, only that project's TODOs get it.
+     * If set, only that project's tasks get it.
      */
     projectId: number | null;
     /**
      * Sent even when memory is full.
      */
     isPinned: boolean;
+    /**
+     * The task Claude learned it from.
+     */
+    taskId: number | null;
     status: MemoryStatus;
-    author: 'user' | 'claude';
-    fromTaskId: number | null;
+    author: Author;
     /**
      * False when Claude saved or changed it and the user hasn't looked.
      */
     isReviewed: boolean;
 };
 
-/**
- * The TODO's number.
- */
-export type TaskId = number;
-
 export type ProjectId = number;
 
-export type MeetingId = string;
+/**
+ * Encode it, slashes included: `notes%2Fday-1.md`.
+ */
+export type ContextPath = string;
+
+export type TaskId = number;
+
+export type PlanStepId = number;
+
+export type QuestionId = number;
+
+export type MeetingId = number;
+
+export type MeetingSeriesId = number;
+
+export type CalendarSyncId = number;
+
+export type AgendaId = number;
+
+export type AgendaItemId = number;
+
+export type ActionItemId = number;
+
+export type ThreadId = number;
+
+export type CommentId = number;
+
+export type DocumentId = number;
+
+export type RunId = number;
+
+export type ApprovalId = number;
 
 export type ScheduleId = number;
 
-export type ActionId = number;
+export type PromptId = number;
 
 export type MemoryId = number;
-
-export type RunId = string;
-
-export type ApprovalId = string;
-
-/**
- * The other TODO's number.
- */
-export type RelatedId = number;
-
-/**
- * File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`.
- */
-export type ArtifactName = string;
 
 export type GetHealthData = {
     body?: never;
@@ -1805,6 +2116,51 @@ export type GetAppInfoResponses = {
 
 export type GetAppInfoResponse = GetAppInfoResponses[keyof GetAppInfoResponses];
 
+export type GetSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings';
+};
+
+export type GetSettingsResponses = {
+    /**
+     * The settings
+     */
+    200: Settings;
+};
+
+export type GetSettingsResponse = GetSettingsResponses[keyof GetSettingsResponses];
+
+export type UpdateSettingsData = {
+    body: SettingsUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/settings';
+};
+
+export type UpdateSettingsErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type UpdateSettingsError = UpdateSettingsErrors[keyof UpdateSettingsErrors];
+
+export type UpdateSettingsResponses = {
+    /**
+     * The settings
+     */
+    200: Settings;
+};
+
+export type UpdateSettingsResponse = UpdateSettingsResponses[keyof UpdateSettingsResponses];
+
 export type StreamEventsData = {
     body?: never;
     path?: never;
@@ -1820,964 +2176,6 @@ export type StreamEventsResponses = {
 };
 
 export type StreamEventsResponse = StreamEventsResponses[keyof StreamEventsResponses];
-
-export type ListTasksData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/tasks';
-};
-
-export type ListTasksResponses = {
-    /**
-     * The TODOs
-     */
-    200: Array<TaskSummary>;
-};
-
-export type ListTasksResponse = ListTasksResponses[keyof ListTasksResponses];
-
-export type CreateTaskData = {
-    body: TaskCreate;
-    path?: never;
-    query?: never;
-    url: '/api/tasks';
-};
-
-export type CreateTaskErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-};
-
-export type CreateTaskError = CreateTaskErrors[keyof CreateTaskErrors];
-
-export type CreateTaskResponses = {
-    /**
-     * The TODO
-     */
-    201: CreatedTask;
-};
-
-export type CreateTaskResponse = CreateTaskResponses[keyof CreateTaskResponses];
-
-export type DeleteTaskData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}';
-};
-
-export type DeleteTaskErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type DeleteTaskError = DeleteTaskErrors[keyof DeleteTaskErrors];
-
-export type DeleteTaskResponses = {
-    /**
-     * Deleted
-     */
-    204: void;
-};
-
-export type DeleteTaskResponse = DeleteTaskResponses[keyof DeleteTaskResponses];
-
-export type GetTaskData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}';
-};
-
-export type GetTaskErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type GetTaskError = GetTaskErrors[keyof GetTaskErrors];
-
-export type GetTaskResponses = {
-    /**
-     * The TODO
-     */
-    200: TaskDetail;
-};
-
-export type GetTaskResponse = GetTaskResponses[keyof GetTaskResponses];
-
-export type UpdateTaskData = {
-    body: TaskUpdate;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}';
-};
-
-export type UpdateTaskErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type UpdateTaskError = UpdateTaskErrors[keyof UpdateTaskErrors];
-
-export type UpdateTaskResponses = {
-    /**
-     * The TODO
-     */
-    200: TaskDetail;
-};
-
-export type UpdateTaskResponse = UpdateTaskResponses[keyof UpdateTaskResponses];
-
-export type SetTaskReadData = {
-    body: ReadState;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/read';
-};
-
-export type SetTaskReadErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type SetTaskReadError = SetTaskReadErrors[keyof SetTaskReadErrors];
-
-export type SetTaskReadResponses = {
-    /**
-     * The TODO
-     */
-    200: TaskSummary;
-};
-
-export type SetTaskReadResponse = SetTaskReadResponses[keyof SetTaskReadResponses];
-
-export type UnlinkTasksData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-        /**
-         * The other TODO's number.
-         */
-        relatedId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/related/{relatedId}';
-};
-
-export type UnlinkTasksErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type UnlinkTasksError = UnlinkTasksErrors[keyof UnlinkTasksErrors];
-
-export type UnlinkTasksResponses = {
-    /**
-     * Unlinked
-     */
-    204: void;
-};
-
-export type UnlinkTasksResponse = UnlinkTasksResponses[keyof UnlinkTasksResponses];
-
-export type LinkTasksData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-        /**
-         * The other TODO's number.
-         */
-        relatedId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/related/{relatedId}';
-};
-
-export type LinkTasksErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type LinkTasksError = LinkTasksErrors[keyof LinkTasksErrors];
-
-export type LinkTasksResponses = {
-    /**
-     * Linked
-     */
-    204: void;
-};
-
-export type LinkTasksResponse = LinkTasksResponses[keyof LinkTasksResponses];
-
-export type CreateCommentData = {
-    body: CommentCreate;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/comments';
-};
-
-export type CreateCommentErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type CreateCommentError = CreateCommentErrors[keyof CreateCommentErrors];
-
-export type CreateCommentResponses = {
-    /**
-     * The comment
-     */
-    201: Comment;
-};
-
-export type CreateCommentResponse = CreateCommentResponses[keyof CreateCommentResponses];
-
-export type UpdatePlanStepData = {
-    body: PlanStepAction;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/plan/steps';
-};
-
-export type UpdatePlanStepErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type UpdatePlanStepError = UpdatePlanStepErrors[keyof UpdatePlanStepErrors];
-
-export type UpdatePlanStepResponses = {
-    /**
-     * The plan
-     */
-    200: PlanResult;
-};
-
-export type UpdatePlanStepResponse = UpdatePlanStepResponses[keyof UpdatePlanStepResponses];
-
-export type AnswerQuestionData = {
-    body: QuestionAnswer;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/plan/answers';
-};
-
-export type AnswerQuestionErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type AnswerQuestionError = AnswerQuestionErrors[keyof AnswerQuestionErrors];
-
-export type AnswerQuestionResponses = {
-    /**
-     * The plan
-     */
-    200: PlanResult;
-};
-
-export type AnswerQuestionResponse = AnswerQuestionResponses[keyof AnswerQuestionResponses];
-
-export type ListOpenQuestionsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Only this TODO's family: its top-level TODO and all the sub-TODOs.
-         */
-        taskId?: number;
-    };
-    url: '/api/questions';
-};
-
-export type ListOpenQuestionsResponses = {
-    /**
-     * The questions
-     */
-    200: Array<OpenQuestion>;
-};
-
-export type ListOpenQuestionsResponse = ListOpenQuestionsResponses[keyof ListOpenQuestionsResponses];
-
-export type ListRunsData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/runs';
-};
-
-export type ListRunsErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type ListRunsError = ListRunsErrors[keyof ListRunsErrors];
-
-export type ListRunsResponses = {
-    /**
-     * The runs, newest first
-     */
-    200: Array<Run>;
-};
-
-export type ListRunsResponse = ListRunsResponses[keyof ListRunsResponses];
-
-export type StartRunData = {
-    body: RunCreate;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/runs';
-};
-
-export type StartRunErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type StartRunError = StartRunErrors[keyof StartRunErrors];
-
-export type StartRunResponses = {
-    /**
-     * The run, started or waiting
-     */
-    202: Run;
-};
-
-export type StartRunResponse = StartRunResponses[keyof StartRunResponses];
-
-export type StopRunsData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/runs/stop';
-};
-
-export type StopRunsErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type StopRunsError = StopRunsErrors[keyof StopRunsErrors];
-
-export type StopRunsResponses = {
-    /**
-     * Done
-     */
-    200: StopResult;
-};
-
-export type StopRunsResponse = StopRunsResponses[keyof StopRunsResponses];
-
-export type GetRunData = {
-    body?: never;
-    path: {
-        runId: string;
-    };
-    query?: never;
-    url: '/api/runs/{runId}';
-};
-
-export type GetRunErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type GetRunError = GetRunErrors[keyof GetRunErrors];
-
-export type GetRunResponses = {
-    /**
-     * The run
-     */
-    200: Run;
-};
-
-export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
-
-export type GetRunLogData = {
-    body?: never;
-    path: {
-        runId: string;
-    };
-    query?: never;
-    url: '/api/runs/{runId}/log';
-};
-
-export type GetRunLogErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type GetRunLogError = GetRunLogErrors[keyof GetRunLogErrors];
-
-export type GetRunLogResponses = {
-    /**
-     * The log
-     */
-    200: RunLog;
-};
-
-export type GetRunLogResponse = GetRunLogResponses[keyof GetRunLogResponses];
-
-export type WrapUpTaskData = {
-    body: WrapUp;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/wrap-up';
-};
-
-export type WrapUpTaskErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type WrapUpTaskError = WrapUpTaskErrors[keyof WrapUpTaskErrors];
-
-export type WrapUpTaskResponses = {
-    /**
-     * The lessons run, or null if there isn't one
-     */
-    200: WrapUpResult;
-};
-
-export type WrapUpTaskResponse = WrapUpTaskResponses[keyof WrapUpTaskResponses];
-
-export type ListArtifactsData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/artifacts';
-};
-
-export type ListArtifactsErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type ListArtifactsError = ListArtifactsErrors[keyof ListArtifactsErrors];
-
-export type ListArtifactsResponses = {
-    /**
-     * The artifacts, newest first
-     */
-    200: Array<Artifact>;
-};
-
-export type ListArtifactsResponse = ListArtifactsResponses[keyof ListArtifactsResponses];
-
-export type DeleteArtifactData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-        /**
-         * File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`.
-         */
-        name: string;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/artifacts/{name}';
-};
-
-export type DeleteArtifactErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type DeleteArtifactError = DeleteArtifactErrors[keyof DeleteArtifactErrors];
-
-export type DeleteArtifactResponses = {
-    /**
-     * Deleted
-     */
-    204: void;
-};
-
-export type DeleteArtifactResponse = DeleteArtifactResponses[keyof DeleteArtifactResponses];
-
-export type ReadArtifactData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-        /**
-         * File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`.
-         */
-        name: string;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/artifacts/{name}';
-};
-
-export type ReadArtifactErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type ReadArtifactError = ReadArtifactErrors[keyof ReadArtifactErrors];
-
-export type ReadArtifactResponses = {
-    /**
-     * The file
-     */
-    200: string;
-};
-
-export type ReadArtifactResponse = ReadArtifactResponses[keyof ReadArtifactResponses];
-
-export type SaveArtifactData = {
-    body: ArtifactSave;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-        /**
-         * File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`.
-         */
-        name: string;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/artifacts/{name}';
-};
-
-export type SaveArtifactErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type SaveArtifactError = SaveArtifactErrors[keyof SaveArtifactErrors];
-
-export type SaveArtifactResponses = {
-    /**
-     * The file
-     */
-    200: Artifact;
-};
-
-export type SaveArtifactResponse = SaveArtifactResponses[keyof SaveArtifactResponses];
-
-export type ListLinksData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/links';
-};
-
-export type ListLinksErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type ListLinksError = ListLinksErrors[keyof ListLinksErrors];
-
-export type ListLinksResponses = {
-    /**
-     * The links, newest first
-     */
-    200: Array<Link>;
-};
-
-export type ListLinksResponse = ListLinksResponses[keyof ListLinksResponses];
-
-export type ListApprovalsData = {
-    body?: never;
-    path: {
-        /**
-         * The TODO's number.
-         */
-        taskId: number;
-    };
-    query?: never;
-    url: '/api/tasks/{taskId}/approvals';
-};
-
-export type ListApprovalsErrors = {
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type ListApprovalsError = ListApprovalsErrors[keyof ListApprovalsErrors];
-
-export type ListApprovalsResponses = {
-    /**
-     * The approvals
-     */
-    200: Array<Approval>;
-};
-
-export type ListApprovalsResponse = ListApprovalsResponses[keyof ListApprovalsResponses];
-
-export type ApproveCallData = {
-    body?: never;
-    path: {
-        approvalId: string;
-    };
-    query?: never;
-    url: '/api/approvals/{approvalId}/approve';
-};
-
-export type ApproveCallErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type ApproveCallError = ApproveCallErrors[keyof ApproveCallErrors];
-
-export type ApproveCallResponses = {
-    /**
-     * The approval
-     */
-    200: Approval;
-};
-
-export type ApproveCallResponse = ApproveCallResponses[keyof ApproveCallResponses];
-
-export type RejectCallData = {
-    body: Rejection;
-    path: {
-        approvalId: string;
-    };
-    query?: never;
-    url: '/api/approvals/{approvalId}/reject';
-};
-
-export type RejectCallErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type RejectCallError = RejectCallErrors[keyof RejectCallErrors];
-
-export type RejectCallResponses = {
-    /**
-     * The approval
-     */
-    200: Approval;
-};
-
-export type RejectCallResponse = RejectCallResponses[keyof RejectCallResponses];
-
-export type RetryCallData = {
-    body?: never;
-    path: {
-        approvalId: string;
-    };
-    query?: never;
-    url: '/api/approvals/{approvalId}/retry';
-};
-
-export type RetryCallErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-    /**
-     * It changed, or was already dealt with
-     */
-    409: Error;
-};
-
-export type RetryCallError = RetryCallErrors[keyof RetryCallErrors];
-
-export type RetryCallResponses = {
-    /**
-     * The approval
-     */
-    200: Approval;
-};
-
-export type RetryCallResponse = RetryCallResponses[keyof RetryCallResponses];
-
-export type CheckToolCallData = {
-    body: ToolCheck;
-    path: {
-        runId: string;
-    };
-    query?: never;
-    url: '/api/runs/{runId}/tool-check';
-};
-
-export type CheckToolCallErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type CheckToolCallError = CheckToolCallErrors[keyof CheckToolCallErrors];
-
-export type CheckToolCallResponses = {
-    /**
-     * The verdict
-     */
-    200: ToolVerdict;
-};
-
-export type CheckToolCallResponse = CheckToolCallResponses[keyof CheckToolCallResponses];
 
 export type ListProjectsData = {
     body?: never;
@@ -2823,7 +2221,7 @@ export type CreateProjectResponses = {
     /**
      * The project
      */
-    201: ProjectDetail;
+    201: Project;
 };
 
 export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
@@ -2881,7 +2279,7 @@ export type GetProjectResponses = {
     /**
      * The project
      */
-    200: ProjectDetail;
+    200: Project;
 };
 
 export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
@@ -2920,46 +2318,577 @@ export type UpdateProjectResponses = {
     /**
      * The project
      */
-    200: ProjectDetail;
+    200: Project;
 };
 
 export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
 
-export type ReadContextFileData = {
+export type ListContextFilesData = {
     body?: never;
     path: {
         projectId: number;
     };
-    query: {
-        /**
-         * From the project's list of files.
-         */
-        path: string;
-    };
-    url: '/api/projects/{projectId}/context-file';
+    query?: never;
+    url: '/api/projects/{projectId}/context-files';
 };
 
-export type ReadContextFileErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
+export type ListContextFilesErrors = {
     /**
      * There is no such thing
      */
     404: Error;
 };
 
-export type ReadContextFileError = ReadContextFileErrors[keyof ReadContextFileErrors];
+export type ListContextFilesError = ListContextFilesErrors[keyof ListContextFilesErrors];
 
-export type ReadContextFileResponses = {
+export type ListContextFilesResponses = {
+    /**
+     * The files
+     */
+    200: Array<ContextFile>;
+};
+
+export type ListContextFilesResponse = ListContextFilesResponses[keyof ListContextFilesResponses];
+
+export type GetContextFileData = {
+    body?: never;
+    path: {
+        projectId: number;
+        /**
+         * Encode it, slashes included: `notes%2Fday-1.md`.
+         */
+        path: string;
+    };
+    query?: never;
+    url: '/api/projects/{projectId}/context-files/{path}';
+};
+
+export type GetContextFileErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetContextFileError = GetContextFileErrors[keyof GetContextFileErrors];
+
+export type GetContextFileResponses = {
     /**
      * The file
      */
     200: ContextFileContent;
 };
 
-export type ReadContextFileResponse = ReadContextFileResponses[keyof ReadContextFileResponses];
+export type GetContextFileResponse = GetContextFileResponses[keyof GetContextFileResponses];
+
+export type ListTasksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        projectId?: number;
+        parentId?: number;
+        scheduleId?: number;
+        status?: TaskStatus;
+    };
+    url: '/api/tasks';
+};
+
+export type ListTasksResponses = {
+    /**
+     * The tasks
+     */
+    200: Array<Task>;
+};
+
+export type ListTasksResponse = ListTasksResponses[keyof ListTasksResponses];
+
+export type CreateTaskData = {
+    body: TaskCreate;
+    path?: never;
+    query?: never;
+    url: '/api/tasks';
+};
+
+export type CreateTaskErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateTaskError = CreateTaskErrors[keyof CreateTaskErrors];
+
+export type CreateTaskResponses = {
+    /**
+     * The task
+     */
+    201: Task;
+};
+
+export type CreateTaskResponse = CreateTaskResponses[keyof CreateTaskResponses];
+
+export type DeleteTaskData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}';
+};
+
+export type DeleteTaskErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteTaskError = DeleteTaskErrors[keyof DeleteTaskErrors];
+
+export type DeleteTaskResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteTaskResponse = DeleteTaskResponses[keyof DeleteTaskResponses];
+
+export type GetTaskData = {
+    body?: never;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}';
+};
+
+export type GetTaskErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetTaskError = GetTaskErrors[keyof GetTaskErrors];
+
+export type GetTaskResponses = {
+    /**
+     * The task
+     */
+    200: Task;
+};
+
+export type GetTaskResponse = GetTaskResponses[keyof GetTaskResponses];
+
+export type UpdateTaskData = {
+    body: TaskUpdate;
+    path: {
+        taskId: number;
+    };
+    query?: never;
+    url: '/api/tasks/{taskId}';
+};
+
+export type UpdateTaskErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type UpdateTaskError = UpdateTaskErrors[keyof UpdateTaskErrors];
+
+export type UpdateTaskResponses = {
+    /**
+     * The task
+     */
+    200: Task;
+};
+
+export type UpdateTaskResponse = UpdateTaskResponses[keyof UpdateTaskResponses];
+
+export type ListTaskLinksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Either side of the link.
+         */
+        taskId?: number;
+    };
+    url: '/api/task-links';
+};
+
+export type ListTaskLinksResponses = {
+    /**
+     * The task links
+     */
+    200: Array<TaskLink>;
+};
+
+export type ListTaskLinksResponse = ListTaskLinksResponses[keyof ListTaskLinksResponses];
+
+export type CreateTaskLinkData = {
+    body: TaskLinkCreate;
+    path?: never;
+    query?: never;
+    url: '/api/task-links';
+};
+
+export type CreateTaskLinkErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateTaskLinkError = CreateTaskLinkErrors[keyof CreateTaskLinkErrors];
+
+export type CreateTaskLinkResponses = {
+    /**
+     * The task link
+     */
+    201: TaskLink;
+};
+
+export type CreateTaskLinkResponse = CreateTaskLinkResponses[keyof CreateTaskLinkResponses];
+
+export type DeleteTaskLinkData = {
+    body?: never;
+    path: {
+        taskLinkId: number;
+    };
+    query?: never;
+    url: '/api/task-links/{taskLinkId}';
+};
+
+export type DeleteTaskLinkErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteTaskLinkError = DeleteTaskLinkErrors[keyof DeleteTaskLinkErrors];
+
+export type DeleteTaskLinkResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteTaskLinkResponse = DeleteTaskLinkResponses[keyof DeleteTaskLinkResponses];
+
+export type ListPlanStepsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+    };
+    url: '/api/plan-steps';
+};
+
+export type ListPlanStepsResponses = {
+    /**
+     * The plan steps, in order
+     */
+    200: Array<PlanStep>;
+};
+
+export type ListPlanStepsResponse = ListPlanStepsResponses[keyof ListPlanStepsResponses];
+
+export type CreatePlanStepData = {
+    body: PlanStepCreate;
+    path?: never;
+    query?: never;
+    url: '/api/plan-steps';
+};
+
+export type CreatePlanStepErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreatePlanStepError = CreatePlanStepErrors[keyof CreatePlanStepErrors];
+
+export type CreatePlanStepResponses = {
+    /**
+     * The plan step
+     */
+    201: PlanStep;
+};
+
+export type CreatePlanStepResponse = CreatePlanStepResponses[keyof CreatePlanStepResponses];
+
+export type DeletePlanStepData = {
+    body?: never;
+    path: {
+        planStepId: number;
+    };
+    query?: never;
+    url: '/api/plan-steps/{planStepId}';
+};
+
+export type DeletePlanStepErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeletePlanStepError = DeletePlanStepErrors[keyof DeletePlanStepErrors];
+
+export type DeletePlanStepResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeletePlanStepResponse = DeletePlanStepResponses[keyof DeletePlanStepResponses];
+
+export type GetPlanStepData = {
+    body?: never;
+    path: {
+        planStepId: number;
+    };
+    query?: never;
+    url: '/api/plan-steps/{planStepId}';
+};
+
+export type GetPlanStepErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetPlanStepError = GetPlanStepErrors[keyof GetPlanStepErrors];
+
+export type GetPlanStepResponses = {
+    /**
+     * The plan step
+     */
+    200: PlanStep;
+};
+
+export type GetPlanStepResponse = GetPlanStepResponses[keyof GetPlanStepResponses];
+
+export type UpdatePlanStepData = {
+    body: PlanStepUpdate;
+    path: {
+        planStepId: number;
+    };
+    query?: never;
+    url: '/api/plan-steps/{planStepId}';
+};
+
+export type UpdatePlanStepErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type UpdatePlanStepError = UpdatePlanStepErrors[keyof UpdatePlanStepErrors];
+
+export type UpdatePlanStepResponses = {
+    /**
+     * The plan step
+     */
+    200: PlanStep;
+};
+
+export type UpdatePlanStepResponse = UpdatePlanStepResponses[keyof UpdatePlanStepResponses];
+
+export type ListQuestionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        status?: QuestionStatus;
+    };
+    url: '/api/plan';
+};
+
+export type ListQuestionsResponses = {
+    /**
+     * The questions
+     */
+    200: Array<Question>;
+};
+
+export type ListQuestionsResponse = ListQuestionsResponses[keyof ListQuestionsResponses];
+
+export type CreateQuestionData = {
+    body: QuestionCreate;
+    path?: never;
+    query?: never;
+    url: '/api/plan';
+};
+
+export type CreateQuestionErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateQuestionError = CreateQuestionErrors[keyof CreateQuestionErrors];
+
+export type CreateQuestionResponses = {
+    /**
+     * The question
+     */
+    201: Question;
+};
+
+export type CreateQuestionResponse = CreateQuestionResponses[keyof CreateQuestionResponses];
+
+export type DeleteQuestionData = {
+    body?: never;
+    path: {
+        questionId: number;
+    };
+    query?: never;
+    url: '/api/plan/{questionId}';
+};
+
+export type DeleteQuestionErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteQuestionError = DeleteQuestionErrors[keyof DeleteQuestionErrors];
+
+export type DeleteQuestionResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteQuestionResponse = DeleteQuestionResponses[keyof DeleteQuestionResponses];
+
+export type GetQuestionData = {
+    body?: never;
+    path: {
+        questionId: number;
+    };
+    query?: never;
+    url: '/api/plan/{questionId}';
+};
+
+export type GetQuestionErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetQuestionError = GetQuestionErrors[keyof GetQuestionErrors];
+
+export type GetQuestionResponses = {
+    /**
+     * The question
+     */
+    200: Question;
+};
+
+export type GetQuestionResponse = GetQuestionResponses[keyof GetQuestionResponses];
+
+export type UpdateQuestionData = {
+    body: QuestionUpdate;
+    path: {
+        questionId: number;
+    };
+    query?: never;
+    url: '/api/plan/{questionId}';
+};
+
+export type UpdateQuestionErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type UpdateQuestionError = UpdateQuestionErrors[keyof UpdateQuestionErrors];
+
+export type UpdateQuestionResponses = {
+    /**
+     * The question
+     */
+    200: Question;
+};
+
+export type UpdateQuestionResponse = UpdateQuestionResponses[keyof UpdateQuestionResponses];
 
 export type ListMeetingsData = {
     body?: never;
@@ -2974,7 +2903,7 @@ export type ListMeetingsData = {
          */
         to?: string;
         projectId?: number;
-        seriesId?: string;
+        seriesId?: number;
     };
     url: '/api/meetings';
 };
@@ -3012,85 +2941,15 @@ export type CreateMeetingResponses = {
     /**
      * The meeting
      */
-    201: MeetingDetail;
+    201: Meeting;
 };
 
 export type CreateMeetingResponse = CreateMeetingResponses[keyof CreateMeetingResponses];
 
-export type GetMeetingSyncData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/meetings/sync';
-};
-
-export type GetMeetingSyncResponses = {
-    /**
-     * The sync
-     */
-    200: MeetingSync;
-};
-
-export type GetMeetingSyncResponse = GetMeetingSyncResponses[keyof GetMeetingSyncResponses];
-
-export type StartMeetingSyncData = {
-    body: SyncRequest;
-    path?: never;
-    query?: never;
-    url: '/api/meetings/sync';
-};
-
-export type StartMeetingSyncErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-};
-
-export type StartMeetingSyncError = StartMeetingSyncErrors[keyof StartMeetingSyncErrors];
-
-export type StartMeetingSyncResponses = {
-    /**
-     * The sync
-     */
-    202: MeetingSync;
-};
-
-export type StartMeetingSyncResponse = StartMeetingSyncResponses[keyof StartMeetingSyncResponses];
-
-export type StopMeetingSyncData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/meetings/sync/stop';
-};
-
-export type StopMeetingSyncErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-};
-
-export type StopMeetingSyncError = StopMeetingSyncErrors[keyof StopMeetingSyncErrors];
-
-export type StopMeetingSyncResponses = {
-    /**
-     * Done
-     */
-    200: StopResult;
-};
-
-export type StopMeetingSyncResponse = StopMeetingSyncResponses[keyof StopMeetingSyncResponses];
-
 export type DeleteMeetingData = {
     body?: never;
     path: {
-        meetingId: string;
+        meetingId: number;
     };
     query?: never;
     url: '/api/meetings/{meetingId}';
@@ -3125,7 +2984,7 @@ export type DeleteMeetingResponse = DeleteMeetingResponses[keyof DeleteMeetingRe
 export type GetMeetingData = {
     body?: never;
     path: {
-        meetingId: string;
+        meetingId: number;
     };
     query?: never;
     url: '/api/meetings/{meetingId}';
@@ -3144,21 +3003,21 @@ export type GetMeetingResponses = {
     /**
      * The meeting
      */
-    200: MeetingDetail;
+    200: Meeting;
 };
 
 export type GetMeetingResponse = GetMeetingResponses[keyof GetMeetingResponses];
 
-export type SetMeetingProjectData = {
-    body: MeetingProject;
+export type UpdateMeetingData = {
+    body: MeetingUpdate;
     path: {
-        meetingId: string;
+        meetingId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/project';
+    url: '/api/meetings/{meetingId}';
 };
 
-export type SetMeetingProjectErrors = {
+export type UpdateMeetingErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3171,60 +3030,76 @@ export type SetMeetingProjectErrors = {
      * There is no such thing
      */
     404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
 };
 
-export type SetMeetingProjectError = SetMeetingProjectErrors[keyof SetMeetingProjectErrors];
+export type UpdateMeetingError = UpdateMeetingErrors[keyof UpdateMeetingErrors];
 
-export type SetMeetingProjectResponses = {
+export type UpdateMeetingResponses = {
     /**
      * The meeting
      */
-    200: MeetingDetail;
+    200: Meeting;
 };
 
-export type SetMeetingProjectResponse = SetMeetingProjectResponses[keyof SetMeetingProjectResponses];
+export type UpdateMeetingResponse = UpdateMeetingResponses[keyof UpdateMeetingResponses];
 
-export type OpenMeetingConversationData = {
+export type ListMeetingSeriesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/meeting-series';
+};
+
+export type ListMeetingSeriesResponses = {
+    /**
+     * The meeting series
+     */
+    200: Array<MeetingSeries>;
+};
+
+export type ListMeetingSeriesResponse = ListMeetingSeriesResponses[keyof ListMeetingSeriesResponses];
+
+export type GetMeetingSeriesData = {
     body?: never;
     path: {
-        meetingId: string;
+        meetingSeriesId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/conversation';
+    url: '/api/meeting-series/{meetingSeriesId}';
 };
 
-export type OpenMeetingConversationErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
+export type GetMeetingSeriesErrors = {
     /**
      * There is no such thing
      */
     404: Error;
 };
 
-export type OpenMeetingConversationError = OpenMeetingConversationErrors[keyof OpenMeetingConversationErrors];
+export type GetMeetingSeriesError = GetMeetingSeriesErrors[keyof GetMeetingSeriesErrors];
 
-export type OpenMeetingConversationResponses = {
+export type GetMeetingSeriesResponses = {
     /**
-     * The conversation
+     * The meeting series
      */
-    200: MeetingConversation;
+    200: MeetingSeries;
 };
 
-export type OpenMeetingConversationResponse = OpenMeetingConversationResponses[keyof OpenMeetingConversationResponses];
+export type GetMeetingSeriesResponse = GetMeetingSeriesResponses[keyof GetMeetingSeriesResponses];
 
-export type DraftAgendaData = {
-    body: AgendaRequest;
+export type UpdateMeetingSeriesData = {
+    body: MeetingSeriesUpdate;
     path: {
-        meetingId: string;
+        meetingSeriesId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/agenda';
+    url: '/api/meeting-series/{meetingSeriesId}';
 };
 
-export type DraftAgendaErrors = {
+export type UpdateMeetingSeriesErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3239,27 +3114,255 @@ export type DraftAgendaErrors = {
     404: Error;
 };
 
-export type DraftAgendaError = DraftAgendaErrors[keyof DraftAgendaErrors];
+export type UpdateMeetingSeriesError = UpdateMeetingSeriesErrors[keyof UpdateMeetingSeriesErrors];
 
-export type DraftAgendaResponses = {
+export type UpdateMeetingSeriesResponses = {
     /**
-     * The run
+     * The meeting series
      */
-    202: Run;
+    200: MeetingSeries;
 };
 
-export type DraftAgendaResponse = DraftAgendaResponses[keyof DraftAgendaResponses];
+export type UpdateMeetingSeriesResponse = UpdateMeetingSeriesResponses[keyof UpdateMeetingSeriesResponses];
 
-export type PrepareMeetingData = {
-    body: PrepRequest;
+export type ListCalendarSyncsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/calendar-syncs';
+};
+
+export type ListCalendarSyncsResponses = {
+    /**
+     * The calendar syncs, newest first
+     */
+    200: Array<CalendarSync>;
+};
+
+export type ListCalendarSyncsResponse = ListCalendarSyncsResponses[keyof ListCalendarSyncsResponses];
+
+export type CreateCalendarSyncData = {
+    body: CalendarSyncCreate;
+    path?: never;
+    query?: never;
+    url: '/api/calendar-syncs';
+};
+
+export type CreateCalendarSyncErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateCalendarSyncError = CreateCalendarSyncErrors[keyof CreateCalendarSyncErrors];
+
+export type CreateCalendarSyncResponses = {
+    /**
+     * The calendar sync
+     */
+    201: CalendarSync;
+};
+
+export type CreateCalendarSyncResponse = CreateCalendarSyncResponses[keyof CreateCalendarSyncResponses];
+
+export type GetCalendarSyncData = {
+    body?: never;
     path: {
-        meetingId: string;
+        calendarSyncId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/prep';
+    url: '/api/calendar-syncs/{calendarSyncId}';
 };
 
-export type PrepareMeetingErrors = {
+export type GetCalendarSyncErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetCalendarSyncError = GetCalendarSyncErrors[keyof GetCalendarSyncErrors];
+
+export type GetCalendarSyncResponses = {
+    /**
+     * The calendar sync
+     */
+    200: CalendarSync;
+};
+
+export type GetCalendarSyncResponse = GetCalendarSyncResponses[keyof GetCalendarSyncResponses];
+
+export type UpdateCalendarSyncData = {
+    body: CalendarSyncUpdate;
+    path: {
+        calendarSyncId: number;
+    };
+    query?: never;
+    url: '/api/calendar-syncs/{calendarSyncId}';
+};
+
+export type UpdateCalendarSyncErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdateCalendarSyncError = UpdateCalendarSyncErrors[keyof UpdateCalendarSyncErrors];
+
+export type UpdateCalendarSyncResponses = {
+    /**
+     * The calendar sync
+     */
+    200: CalendarSync;
+};
+
+export type UpdateCalendarSyncResponse = UpdateCalendarSyncResponses[keyof UpdateCalendarSyncResponses];
+
+export type ListAgendasData = {
+    body?: never;
+    path?: never;
+    query?: {
+        meetingId?: number;
+    };
+    url: '/api/agendas';
+};
+
+export type ListAgendasResponses = {
+    /**
+     * The agendas
+     */
+    200: Array<Agenda>;
+};
+
+export type ListAgendasResponse = ListAgendasResponses[keyof ListAgendasResponses];
+
+export type CreateAgendaData = {
+    body: AgendaCreate;
+    path?: never;
+    query?: never;
+    url: '/api/agendas';
+};
+
+export type CreateAgendaErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateAgendaError = CreateAgendaErrors[keyof CreateAgendaErrors];
+
+export type CreateAgendaResponses = {
+    /**
+     * The agenda
+     */
+    201: Agenda;
+};
+
+export type CreateAgendaResponse = CreateAgendaResponses[keyof CreateAgendaResponses];
+
+export type DeleteAgendaData = {
+    body?: never;
+    path: {
+        agendaId: number;
+    };
+    query?: never;
+    url: '/api/agendas/{agendaId}';
+};
+
+export type DeleteAgendaErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type DeleteAgendaError = DeleteAgendaErrors[keyof DeleteAgendaErrors];
+
+export type DeleteAgendaResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteAgendaResponse = DeleteAgendaResponses[keyof DeleteAgendaResponses];
+
+export type GetAgendaData = {
+    body?: never;
+    path: {
+        agendaId: number;
+    };
+    query?: never;
+    url: '/api/agendas/{agendaId}';
+};
+
+export type GetAgendaErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetAgendaError = GetAgendaErrors[keyof GetAgendaErrors];
+
+export type GetAgendaResponses = {
+    /**
+     * The agenda
+     */
+    200: Agenda;
+};
+
+export type GetAgendaResponse = GetAgendaResponses[keyof GetAgendaResponses];
+
+export type UpdateAgendaData = {
+    body: AgendaUpdate;
+    path: {
+        agendaId: number;
+    };
+    query?: never;
+    url: '/api/agendas/{agendaId}';
+};
+
+export type UpdateAgendaErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3274,27 +3377,132 @@ export type PrepareMeetingErrors = {
     404: Error;
 };
 
-export type PrepareMeetingError = PrepareMeetingErrors[keyof PrepareMeetingErrors];
+export type UpdateAgendaError = UpdateAgendaErrors[keyof UpdateAgendaErrors];
 
-export type PrepareMeetingResponses = {
+export type UpdateAgendaResponses = {
     /**
-     * The run
+     * The agenda
      */
-    202: Run;
+    200: Agenda;
 };
 
-export type PrepareMeetingResponse = PrepareMeetingResponses[keyof PrepareMeetingResponses];
+export type UpdateAgendaResponse = UpdateAgendaResponses[keyof UpdateAgendaResponses];
 
-export type SummarizeMeetingData = {
-    body: DebriefRequest;
+export type ListAgendaItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        agendaId?: number;
+    };
+    url: '/api/agenda-items';
+};
+
+export type ListAgendaItemsResponses = {
+    /**
+     * The agenda items, in order
+     */
+    200: Array<AgendaItem>;
+};
+
+export type ListAgendaItemsResponse = ListAgendaItemsResponses[keyof ListAgendaItemsResponses];
+
+export type CreateAgendaItemData = {
+    body: AgendaItemCreate;
+    path?: never;
+    query?: never;
+    url: '/api/agenda-items';
+};
+
+export type CreateAgendaItemErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateAgendaItemError = CreateAgendaItemErrors[keyof CreateAgendaItemErrors];
+
+export type CreateAgendaItemResponses = {
+    /**
+     * The agenda item
+     */
+    201: AgendaItem;
+};
+
+export type CreateAgendaItemResponse = CreateAgendaItemResponses[keyof CreateAgendaItemResponses];
+
+export type DeleteAgendaItemData = {
+    body?: never;
     path: {
-        meetingId: string;
+        agendaItemId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/debrief';
+    url: '/api/agenda-items/{agendaItemId}';
 };
 
-export type SummarizeMeetingErrors = {
+export type DeleteAgendaItemErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteAgendaItemError = DeleteAgendaItemErrors[keyof DeleteAgendaItemErrors];
+
+export type DeleteAgendaItemResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteAgendaItemResponse = DeleteAgendaItemResponses[keyof DeleteAgendaItemResponses];
+
+export type GetAgendaItemData = {
+    body?: never;
+    path: {
+        agendaItemId: number;
+    };
+    query?: never;
+    url: '/api/agenda-items/{agendaItemId}';
+};
+
+export type GetAgendaItemErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetAgendaItemError = GetAgendaItemErrors[keyof GetAgendaItemErrors];
+
+export type GetAgendaItemResponses = {
+    /**
+     * The agenda item
+     */
+    200: AgendaItem;
+};
+
+export type GetAgendaItemResponse = GetAgendaItemResponses[keyof GetAgendaItemResponses];
+
+export type UpdateAgendaItemData = {
+    body: AgendaItemUpdate;
+    path: {
+        agendaItemId: number;
+    };
+    query?: never;
+    url: '/api/agenda-items/{agendaItemId}';
+};
+
+export type UpdateAgendaItemErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3309,27 +3517,139 @@ export type SummarizeMeetingErrors = {
     404: Error;
 };
 
-export type SummarizeMeetingError = SummarizeMeetingErrors[keyof SummarizeMeetingErrors];
+export type UpdateAgendaItemError = UpdateAgendaItemErrors[keyof UpdateAgendaItemErrors];
 
-export type SummarizeMeetingResponses = {
+export type UpdateAgendaItemResponses = {
     /**
-     * The run
+     * The agenda item
      */
-    202: Run;
+    200: AgendaItem;
 };
 
-export type SummarizeMeetingResponse = SummarizeMeetingResponses[keyof SummarizeMeetingResponses];
+export type UpdateAgendaItemResponse = UpdateAgendaItemResponses[keyof UpdateAgendaItemResponses];
 
-export type AskAboutMeetingData = {
-    body: MeetingQuestion;
+export type ListActionItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        agendaId?: number;
+        agendaItemId?: number;
+        taskId?: number;
+        /**
+         * Through its agenda.
+         */
+        meetingId?: number;
+        status?: ActionItemStatus;
+    };
+    url: '/api/action-items';
+};
+
+export type ListActionItemsResponses = {
+    /**
+     * The action items
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListActionItemsResponse = ListActionItemsResponses[keyof ListActionItemsResponses];
+
+export type CreateActionItemData = {
+    body: ActionItemCreate;
+    path?: never;
+    query?: never;
+    url: '/api/action-items';
+};
+
+export type CreateActionItemErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateActionItemError = CreateActionItemErrors[keyof CreateActionItemErrors];
+
+export type CreateActionItemResponses = {
+    /**
+     * The action item
+     */
+    201: ActionItem;
+};
+
+export type CreateActionItemResponse = CreateActionItemResponses[keyof CreateActionItemResponses];
+
+export type DeleteActionItemData = {
+    body?: never;
     path: {
-        meetingId: string;
+        actionItemId: number;
     };
     query?: never;
-    url: '/api/meetings/{meetingId}/questions';
+    url: '/api/action-items/{actionItemId}';
 };
 
-export type AskAboutMeetingErrors = {
+export type DeleteActionItemErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteActionItemError = DeleteActionItemErrors[keyof DeleteActionItemErrors];
+
+export type DeleteActionItemResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteActionItemResponse = DeleteActionItemResponses[keyof DeleteActionItemResponses];
+
+export type GetActionItemData = {
+    body?: never;
+    path: {
+        actionItemId: number;
+    };
+    query?: never;
+    url: '/api/action-items/{actionItemId}';
+};
+
+export type GetActionItemErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetActionItemError = GetActionItemErrors[keyof GetActionItemErrors];
+
+export type GetActionItemResponses = {
+    /**
+     * The action item
+     */
+    200: ActionItem;
+};
+
+export type GetActionItemResponse = GetActionItemResponses[keyof GetActionItemResponses];
+
+export type UpdateActionItemData = {
+    body: ActionItemUpdate;
+    path: {
+        actionItemId: number;
+    };
+    query?: never;
+    url: '/api/action-items/{actionItemId}';
+};
+
+export type UpdateActionItemErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3344,16 +3664,694 @@ export type AskAboutMeetingErrors = {
     404: Error;
 };
 
-export type AskAboutMeetingError = AskAboutMeetingErrors[keyof AskAboutMeetingErrors];
+export type UpdateActionItemError = UpdateActionItemErrors[keyof UpdateActionItemErrors];
 
-export type AskAboutMeetingResponses = {
+export type UpdateActionItemResponses = {
+    /**
+     * The action item
+     */
+    200: ActionItem;
+};
+
+export type UpdateActionItemResponse = UpdateActionItemResponses[keyof UpdateActionItemResponses];
+
+export type ListThreadsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        meetingId?: number;
+        documentId?: number;
+        agendaItemId?: number;
+    };
+    url: '/api/threads';
+};
+
+export type ListThreadsResponses = {
+    /**
+     * The threads, newest first
+     */
+    200: Array<Thread>;
+};
+
+export type ListThreadsResponse = ListThreadsResponses[keyof ListThreadsResponses];
+
+export type CreateThreadData = {
+    body: ThreadCreate;
+    path?: never;
+    query?: never;
+    url: '/api/threads';
+};
+
+export type CreateThreadErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateThreadError = CreateThreadErrors[keyof CreateThreadErrors];
+
+export type CreateThreadResponses = {
+    /**
+     * The thread
+     */
+    201: Thread;
+};
+
+export type CreateThreadResponse = CreateThreadResponses[keyof CreateThreadResponses];
+
+export type DeleteThreadData = {
+    body?: never;
+    path: {
+        threadId: number;
+    };
+    query?: never;
+    url: '/api/threads/{threadId}';
+};
+
+export type DeleteThreadErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteThreadError = DeleteThreadErrors[keyof DeleteThreadErrors];
+
+export type DeleteThreadResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteThreadResponse = DeleteThreadResponses[keyof DeleteThreadResponses];
+
+export type GetThreadData = {
+    body?: never;
+    path: {
+        threadId: number;
+    };
+    query?: never;
+    url: '/api/threads/{threadId}';
+};
+
+export type GetThreadErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetThreadError = GetThreadErrors[keyof GetThreadErrors];
+
+export type GetThreadResponses = {
+    /**
+     * The thread
+     */
+    200: Thread;
+};
+
+export type GetThreadResponse = GetThreadResponses[keyof GetThreadResponses];
+
+export type ListCommentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        threadId?: number;
+        taskId?: number;
+        meetingId?: number;
+    };
+    url: '/api/comments';
+};
+
+export type ListCommentsResponses = {
+    /**
+     * The comments, oldest first
+     */
+    200: Array<Comment>;
+};
+
+export type ListCommentsResponse = ListCommentsResponses[keyof ListCommentsResponses];
+
+export type CreateCommentData = {
+    body: CommentCreate;
+    path?: never;
+    query?: never;
+    url: '/api/comments';
+};
+
+export type CreateCommentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateCommentError = CreateCommentErrors[keyof CreateCommentErrors];
+
+export type CreateCommentResponses = {
+    /**
+     * The comment
+     */
+    201: Comment;
+};
+
+export type CreateCommentResponse = CreateCommentResponses[keyof CreateCommentResponses];
+
+export type DeleteCommentData = {
+    body?: never;
+    path: {
+        commentId: number;
+    };
+    query?: never;
+    url: '/api/comments/{commentId}';
+};
+
+export type DeleteCommentErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteCommentError = DeleteCommentErrors[keyof DeleteCommentErrors];
+
+export type DeleteCommentResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteCommentResponse = DeleteCommentResponses[keyof DeleteCommentResponses];
+
+export type GetCommentData = {
+    body?: never;
+    path: {
+        commentId: number;
+    };
+    query?: never;
+    url: '/api/comments/{commentId}';
+};
+
+export type GetCommentErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetCommentError = GetCommentErrors[keyof GetCommentErrors];
+
+export type GetCommentResponses = {
+    /**
+     * The comment
+     */
+    200: Comment;
+};
+
+export type GetCommentResponse = GetCommentResponses[keyof GetCommentResponses];
+
+export type ListDocumentsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        meetingId?: number;
+        kind?: DocumentKind;
+    };
+    url: '/api/documents';
+};
+
+export type ListDocumentsResponses = {
+    /**
+     * The documents, newest first
+     */
+    200: Array<Document>;
+};
+
+export type ListDocumentsResponse = ListDocumentsResponses[keyof ListDocumentsResponses];
+
+export type CreateDocumentData = {
+    body: DocumentCreate;
+    path?: never;
+    query?: never;
+    url: '/api/documents';
+};
+
+export type CreateDocumentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreateDocumentError = CreateDocumentErrors[keyof CreateDocumentErrors];
+
+export type CreateDocumentResponses = {
+    /**
+     * The document
+     */
+    201: Document;
+};
+
+export type CreateDocumentResponse = CreateDocumentResponses[keyof CreateDocumentResponses];
+
+export type DeleteDocumentData = {
+    body?: never;
+    path: {
+        documentId: number;
+    };
+    query?: never;
+    url: '/api/documents/{documentId}';
+};
+
+export type DeleteDocumentErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeleteDocumentError = DeleteDocumentErrors[keyof DeleteDocumentErrors];
+
+export type DeleteDocumentResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeleteDocumentResponse = DeleteDocumentResponses[keyof DeleteDocumentResponses];
+
+export type GetDocumentData = {
+    body?: never;
+    path: {
+        documentId: number;
+    };
+    query?: never;
+    url: '/api/documents/{documentId}';
+};
+
+export type GetDocumentErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetDocumentError = GetDocumentErrors[keyof GetDocumentErrors];
+
+export type GetDocumentResponses = {
+    /**
+     * The document
+     */
+    200: Document;
+};
+
+export type GetDocumentResponse = GetDocumentResponses[keyof GetDocumentResponses];
+
+export type UpdateDocumentData = {
+    body: DocumentUpdate;
+    path: {
+        documentId: number;
+    };
+    query?: never;
+    url: '/api/documents/{documentId}';
+};
+
+export type UpdateDocumentErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdateDocumentError = UpdateDocumentErrors[keyof UpdateDocumentErrors];
+
+export type UpdateDocumentResponses = {
+    /**
+     * The document
+     */
+    200: Document;
+};
+
+export type UpdateDocumentResponse = UpdateDocumentResponses[keyof UpdateDocumentResponses];
+
+export type GetDocumentContentData = {
+    body?: never;
+    path: {
+        documentId: number;
+    };
+    query?: never;
+    url: '/api/documents/{documentId}/content';
+};
+
+export type GetDocumentContentErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetDocumentContentError = GetDocumentContentErrors[keyof GetDocumentContentErrors];
+
+export type GetDocumentContentResponses = {
+    /**
+     * The file
+     */
+    200: string;
+};
+
+export type GetDocumentContentResponse = GetDocumentContentResponses[keyof GetDocumentContentResponses];
+
+export type ListWebLinksData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        meetingId?: number;
+    };
+    url: '/api/web-links';
+};
+
+export type ListWebLinksErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+};
+
+export type ListWebLinksError = ListWebLinksErrors[keyof ListWebLinksErrors];
+
+export type ListWebLinksResponses = {
+    /**
+     * The links, newest first
+     */
+    200: Array<WebLink>;
+};
+
+export type ListWebLinksResponse = ListWebLinksResponses[keyof ListWebLinksResponses];
+
+export type ListRunsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        meetingId?: number;
+        scheduleId?: number;
+        status?: RunStatus;
+    };
+    url: '/api/runs';
+};
+
+export type ListRunsResponses = {
+    /**
+     * The runs, newest first
+     */
+    200: Array<Run>;
+};
+
+export type ListRunsResponse = ListRunsResponses[keyof ListRunsResponses];
+
+export type CreateRunData = {
+    body: RunCreate;
+    path?: never;
+    query?: never;
+    url: '/api/runs';
+};
+
+export type CreateRunErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CreateRunError = CreateRunErrors[keyof CreateRunErrors];
+
+export type CreateRunResponses = {
     /**
      * The run
      */
-    202: Run;
+    201: Run;
 };
 
-export type AskAboutMeetingResponse = AskAboutMeetingResponses[keyof AskAboutMeetingResponses];
+export type CreateRunResponse = CreateRunResponses[keyof CreateRunResponses];
+
+export type GetRunData = {
+    body?: never;
+    path: {
+        runId: number;
+    };
+    query?: never;
+    url: '/api/runs/{runId}';
+};
+
+export type GetRunErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetRunError = GetRunErrors[keyof GetRunErrors];
+
+export type GetRunResponses = {
+    /**
+     * The run
+     */
+    200: Run;
+};
+
+export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
+
+export type UpdateRunData = {
+    body: RunUpdate;
+    path: {
+        runId: number;
+    };
+    query?: never;
+    url: '/api/runs/{runId}';
+};
+
+export type UpdateRunErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdateRunError = UpdateRunErrors[keyof UpdateRunErrors];
+
+export type UpdateRunResponses = {
+    /**
+     * The run
+     */
+    200: Run;
+};
+
+export type UpdateRunResponse = UpdateRunResponses[keyof UpdateRunResponses];
+
+export type GetRunLogData = {
+    body?: never;
+    path: {
+        runId: number;
+    };
+    query?: never;
+    url: '/api/runs/{runId}/log';
+};
+
+export type GetRunLogErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetRunLogError = GetRunLogErrors[keyof GetRunLogErrors];
+
+export type GetRunLogResponses = {
+    /**
+     * The log
+     */
+    200: RunLog;
+};
+
+export type GetRunLogResponse = GetRunLogResponses[keyof GetRunLogResponses];
+
+export type ListApprovalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        taskId?: number;
+        meetingId?: number;
+        status?: ApprovalStatus;
+    };
+    url: '/api/approvals';
+};
+
+export type ListApprovalsResponses = {
+    /**
+     * The approvals
+     */
+    200: Array<Approval>;
+};
+
+export type ListApprovalsResponse = ListApprovalsResponses[keyof ListApprovalsResponses];
+
+export type GetApprovalData = {
+    body?: never;
+    path: {
+        approvalId: number;
+    };
+    query?: never;
+    url: '/api/approvals/{approvalId}';
+};
+
+export type GetApprovalErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetApprovalError = GetApprovalErrors[keyof GetApprovalErrors];
+
+export type GetApprovalResponses = {
+    /**
+     * The approval
+     */
+    200: Approval;
+};
+
+export type GetApprovalResponse = GetApprovalResponses[keyof GetApprovalResponses];
+
+export type UpdateApprovalData = {
+    body: ApprovalUpdate;
+    path: {
+        approvalId: number;
+    };
+    query?: never;
+    url: '/api/approvals/{approvalId}';
+};
+
+export type UpdateApprovalErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdateApprovalError = UpdateApprovalErrors[keyof UpdateApprovalErrors];
+
+export type UpdateApprovalResponses = {
+    /**
+     * The approval
+     */
+    200: Approval;
+};
+
+export type UpdateApprovalResponse = UpdateApprovalResponses[keyof UpdateApprovalResponses];
+
+export type CheckToolCallData = {
+    body: ToolCheck;
+    path?: never;
+    query?: never;
+    url: '/api/tool-checks';
+};
+
+export type CheckToolCallErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+};
+
+export type CheckToolCallError = CheckToolCallErrors[keyof CheckToolCallErrors];
+
+export type CheckToolCallResponses = {
+    /**
+     * The verdict
+     */
+    200: ToolVerdict;
+};
+
+export type CheckToolCallResponse = CheckToolCallResponses[keyof CheckToolCallResponses];
 
 export type ListSchedulesData = {
     body?: never;
@@ -3395,7 +4393,7 @@ export type CreateScheduleResponses = {
     /**
      * The schedule
      */
-    201: ScheduleDetail;
+    201: Schedule;
 };
 
 export type CreateScheduleResponse = CreateScheduleResponses[keyof CreateScheduleResponses];
@@ -3453,7 +4451,7 @@ export type GetScheduleResponses = {
     /**
      * The schedule
      */
-    200: ScheduleDetail;
+    200: Schedule;
 };
 
 export type GetScheduleResponse = GetScheduleResponses[keyof GetScheduleResponses];
@@ -3488,43 +4486,12 @@ export type UpdateScheduleResponses = {
     /**
      * The schedule
      */
-    200: ScheduleDetail;
+    200: Schedule;
 };
 
 export type UpdateScheduleResponse = UpdateScheduleResponses[keyof UpdateScheduleResponses];
 
-export type RunScheduleData = {
-    body?: never;
-    path: {
-        scheduleId: number;
-    };
-    query?: never;
-    url: '/api/schedules/{scheduleId}/run';
-};
-
-export type RunScheduleErrors = {
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type RunScheduleError = RunScheduleErrors[keyof RunScheduleErrors];
-
-export type RunScheduleResponses = {
-    /**
-     * The run
-     */
-    200: ScheduleRun;
-};
-
-export type RunScheduleResponse = RunScheduleResponses[keyof RunScheduleResponses];
-
-export type PreviewCronData = {
+export type GetCronPreviewData = {
     body?: never;
     path?: never;
     query: {
@@ -3533,42 +4500,42 @@ export type PreviewCronData = {
          */
         expression: string;
     };
-    url: '/api/cron';
+    url: '/api/cron-preview';
 };
 
-export type PreviewCronResponses = {
+export type GetCronPreviewResponses = {
     /**
      * What it means
      */
     200: CronPreview;
 };
 
-export type PreviewCronResponse = PreviewCronResponses[keyof PreviewCronResponses];
+export type GetCronPreviewResponse = GetCronPreviewResponses[keyof GetCronPreviewResponses];
 
-export type ListActionsData = {
+export type ListPromptsData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/api/actions';
+    url: '/api/prompts';
 };
 
-export type ListActionsResponses = {
+export type ListPromptsResponses = {
     /**
-     * The actions
+     * The saved prompts
      */
-    200: Array<Action>;
+    200: Array<Prompt>;
 };
 
-export type ListActionsResponse = ListActionsResponses[keyof ListActionsResponses];
+export type ListPromptsResponse = ListPromptsResponses[keyof ListPromptsResponses];
 
-export type CreateActionData = {
-    body: ActionCreate;
+export type CreatePromptData = {
+    body: PromptCreate;
     path?: never;
     query?: never;
-    url: '/api/actions';
+    url: '/api/prompts';
 };
 
-export type CreateActionErrors = {
+export type CreatePromptErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3579,27 +4546,27 @@ export type CreateActionErrors = {
     403: Error;
 };
 
-export type CreateActionError = CreateActionErrors[keyof CreateActionErrors];
+export type CreatePromptError = CreatePromptErrors[keyof CreatePromptErrors];
 
-export type CreateActionResponses = {
+export type CreatePromptResponses = {
     /**
-     * The action
+     * The saved prompt
      */
-    201: Action;
+    201: Prompt;
 };
 
-export type CreateActionResponse = CreateActionResponses[keyof CreateActionResponses];
+export type CreatePromptResponse = CreatePromptResponses[keyof CreatePromptResponses];
 
-export type DeleteActionData = {
+export type DeletePromptData = {
     body?: never;
     path: {
-        actionId: number;
+        promptId: number;
     };
     query?: never;
-    url: '/api/actions/{actionId}';
+    url: '/api/prompts/{promptId}';
 };
 
-export type DeleteActionErrors = {
+export type DeletePromptErrors = {
     /**
      * The caller may not do this
      */
@@ -3610,27 +4577,54 @@ export type DeleteActionErrors = {
     404: Error;
 };
 
-export type DeleteActionError = DeleteActionErrors[keyof DeleteActionErrors];
+export type DeletePromptError = DeletePromptErrors[keyof DeletePromptErrors];
 
-export type DeleteActionResponses = {
+export type DeletePromptResponses = {
     /**
      * Deleted
      */
     204: void;
 };
 
-export type DeleteActionResponse = DeleteActionResponses[keyof DeleteActionResponses];
+export type DeletePromptResponse = DeletePromptResponses[keyof DeletePromptResponses];
 
-export type UpdateActionData = {
-    body: ActionUpdate;
+export type GetPromptData = {
+    body?: never;
     path: {
-        actionId: number;
+        promptId: number;
     };
     query?: never;
-    url: '/api/actions/{actionId}';
+    url: '/api/prompts/{promptId}';
 };
 
-export type UpdateActionErrors = {
+export type GetPromptErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetPromptError = GetPromptErrors[keyof GetPromptErrors];
+
+export type GetPromptResponses = {
+    /**
+     * The saved prompt
+     */
+    200: Prompt;
+};
+
+export type GetPromptResponse = GetPromptResponses[keyof GetPromptResponses];
+
+export type UpdatePromptData = {
+    body: PromptUpdate;
+    path: {
+        promptId: number;
+    };
+    query?: never;
+    url: '/api/prompts/{promptId}';
+};
+
+export type UpdatePromptErrors = {
     /**
      * Something in the request is wrong
      */
@@ -3645,51 +4639,16 @@ export type UpdateActionErrors = {
     404: Error;
 };
 
-export type UpdateActionError = UpdateActionErrors[keyof UpdateActionErrors];
+export type UpdatePromptError = UpdatePromptErrors[keyof UpdatePromptErrors];
 
-export type UpdateActionResponses = {
+export type UpdatePromptResponses = {
     /**
-     * The action
+     * The saved prompt
      */
-    200: Action;
+    200: Prompt;
 };
 
-export type UpdateActionResponse = UpdateActionResponses[keyof UpdateActionResponses];
-
-export type RunActionData = {
-    body: ActionRun;
-    path: {
-        actionId: number;
-    };
-    query?: never;
-    url: '/api/actions/{actionId}/run';
-};
-
-export type RunActionErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-    /**
-     * There is no such thing
-     */
-    404: Error;
-};
-
-export type RunActionError = RunActionErrors[keyof RunActionErrors];
-
-export type RunActionResponses = {
-    /**
-     * Where it ran
-     */
-    200: ActionResult;
-};
-
-export type RunActionResponse = RunActionResponses[keyof RunActionResponses];
+export type UpdatePromptResponse = UpdatePromptResponses[keyof UpdatePromptResponses];
 
 export type ListMemoriesData = {
     body?: never;
@@ -3698,7 +4657,8 @@ export type ListMemoriesData = {
         /**
          * Words that must all appear.
          */
-        q?: string;
+        search?: string;
+        projectId?: number;
     };
     url: '/api/memories';
 };
@@ -3728,6 +4688,10 @@ export type CreateMemoryErrors = {
      * The caller may not do this
      */
     403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
 };
 
 export type CreateMemoryError = CreateMemoryErrors[keyof CreateMemoryErrors];
@@ -3834,117 +4798,27 @@ export type UpdateMemoryResponses = {
 
 export type UpdateMemoryResponse = UpdateMemoryResponses[keyof UpdateMemoryResponses];
 
-export type GetMemorySettingsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/memory/settings';
-};
-
-export type GetMemorySettingsResponses = {
-    /**
-     * The settings
-     */
-    200: MemorySettings;
-};
-
-export type GetMemorySettingsResponse = GetMemorySettingsResponses[keyof GetMemorySettingsResponses];
-
-export type UpdateMemorySettingsData = {
-    body: MemorySettingsUpdate;
-    path?: never;
-    query?: never;
-    url: '/api/memory/settings';
-};
-
-export type UpdateMemorySettingsErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-};
-
-export type UpdateMemorySettingsError = UpdateMemorySettingsErrors[keyof UpdateMemorySettingsErrors];
-
-export type UpdateMemorySettingsResponses = {
-    /**
-     * The settings
-     */
-    200: MemorySettings;
-};
-
-export type UpdateMemorySettingsResponse = UpdateMemorySettingsResponses[keyof UpdateMemorySettingsResponses];
-
-export type GetAboutMeData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/memory/about-me';
-};
-
-export type GetAboutMeResponses = {
-    /**
-     * The text
-     */
-    200: AboutMe;
-};
-
-export type GetAboutMeResponse = GetAboutMeResponses[keyof GetAboutMeResponses];
-
-export type SaveAboutMeData = {
-    body: AboutMe;
-    path?: never;
-    query?: never;
-    url: '/api/memory/about-me';
-};
-
-export type SaveAboutMeErrors = {
-    /**
-     * Something in the request is wrong
-     */
-    400: Error;
-    /**
-     * The caller may not do this
-     */
-    403: Error;
-};
-
-export type SaveAboutMeError = SaveAboutMeErrors[keyof SaveAboutMeErrors];
-
-export type SaveAboutMeResponses = {
-    /**
-     * The text
-     */
-    200: AboutMe;
-};
-
-export type SaveAboutMeResponse = SaveAboutMeResponses[keyof SaveAboutMeResponses];
-
-export type PreviewMemoryData = {
+export type GetMemoryPreviewData = {
     body?: never;
     path?: never;
     query?: {
         /**
-         * For this TODO.
+         * For this task.
          */
         taskId?: number;
         /**
-         * For a TODO in this project.
+         * For a task in this project.
          */
         projectId?: number;
     };
-    url: '/api/memory/preview';
+    url: '/api/memory-preview';
 };
 
-export type PreviewMemoryResponses = {
+export type GetMemoryPreviewResponses = {
     /**
      * What it gets
      */
     200: MemoryPreview;
 };
 
-export type PreviewMemoryResponse = PreviewMemoryResponses[keyof PreviewMemoryResponses];
+export type GetMemoryPreviewResponse = GetMemoryPreviewResponses[keyof GetMemoryPreviewResponses];

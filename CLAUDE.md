@@ -17,6 +17,7 @@ and doubles as the feature list for the new one.
 | Path | What's there |
 |---|---|
 | `postman/` | The API contract: spec, collection, mocks. How to run it: [docs/postman.md](docs/postman.md) |
+| `docs/data-model.md` | What duet-lite keeps, and how it fits together. **Read it before any feature** |
 | `packages/contract/` | Types, validators and API client **generated** from the spec. Never edit by hand |
 | `apps/server/` | New backend |
 | `apps/web/` | New frontend, runs in a browser |

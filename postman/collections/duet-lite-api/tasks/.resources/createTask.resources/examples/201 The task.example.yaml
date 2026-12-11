@@ -1,0 +1,53 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Order team t-shirts",
+        "description": "One per person, sizes in the sheet.",
+        "projectId": 3
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 20,
+        "title": "Order team t-shirts",
+        "isTitlePending": false,
+        "description": "One per person, sizes in the sheet.",
+        "status": "open",
+        "isClaudeEnabled": true,
+        "cwd": "/Users/sam/work",
+        "parentId": null,
+        "projectId": 3,
+        "scheduleId": null,
+        "promptId": null,
+        "isUnread": false,
+        "snippet": null,
+        "activeRunId": null,
+        "lastRunStatus": null,
+        "counts": {
+          "comments": 0,
+          "unreadComments": 0,
+          "documents": 0,
+          "planSteps": 0,
+          "planStepsDone": 0,
+          "openQuestions": 0,
+          "pendingApprovals": 0
+        },
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z",
+        "lastActivityAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

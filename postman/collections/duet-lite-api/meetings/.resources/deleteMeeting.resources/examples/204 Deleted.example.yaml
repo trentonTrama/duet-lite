@@ -6,7 +6,7 @@ request:
     X-Duet-Token: "{{appToken}}"
   pathVariables:
     - key: meetingId
-      value: mtg-coffee
+      value: "3"
       disabled: false
       description: ""
 response:

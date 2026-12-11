@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read a calendar sync
+url: "{{baseUrl}}/api/calendar-syncs/:calendarSyncId"
+method: GET
+headers: {}
+pathVariables:
+  - key: calendarSyncId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/CalendarSync","definitions":{"CalendarSync":{"type":"object","required":["id","from","to","status","activity","summary","error","createdAt","finishedAt"],"properties":{"id":{"type":"integer"},"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"},"status":{"$ref":"#/definitions/SyncStatus"},"activity":{"type":["string","null"]},"summary":{"type":["string","null"]},"error":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"}}},"SyncStatus":{"type":"string","enum":["running","done","failed","stopped"]}}});
+      });
+examples: ./.resources/getCalendarSync.resources/examples
+order: 10000

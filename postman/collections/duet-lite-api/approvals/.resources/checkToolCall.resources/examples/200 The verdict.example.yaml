@@ -1,15 +1,10 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/runs/:runId/tool-check"
+  url: "{{baseUrl}}/api/tool-checks"
   method: POST
   headers:
     Content-Type: application/json
     Authorization: Bearer {{runToken}}
-  pathVariables:
-    - key: runId
-      value: run-101
-      disabled: false
-      description: ""
   body:
     type: json
     content: |-
@@ -30,7 +25,7 @@ response:
     content: |-
       {
         "decision": "block",
-        "message": "This needs the user's approval, so it was not run. It is queued as approval a1b2c3d4. Don't retry it or work around it.",
-        "approvalId": "a1b2c3d4"
+        "message": "This needs the user's approval, so it was not run. It is queued as approval 1. Don't retry it or work around it.",
+        "approvalId": 1
       }
 order: 1000

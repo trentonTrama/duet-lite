@@ -1,0 +1,65 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/runs/:runId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: runId
+      value: "101"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "status": "stopped"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 101,
+        "taskId": 13,
+        "meetingId": null,
+        "threadId": null,
+        "scheduleId": null,
+        "promptId": null,
+        "approvalId": null,
+        "kind": "plan",
+        "status": "stopped",
+        "trigger": "user",
+        "instructions": null,
+        "activity": null,
+        "sessionId": "sess-13",
+        "contextTokens": null,
+        "costUsd": null,
+        "error": null,
+        "changedDocumentIds": [],
+        "environment": {
+          "mcpServers": [
+            {
+              "name": "Calendar",
+              "status": "connected"
+            },
+            {
+              "name": "Slack",
+              "status": "connected"
+            }
+          ],
+          "mcpToolCount": 42,
+          "skillCount": 6,
+          "plugins": [],
+          "permissionMode": "auto"
+        },
+        "createdAt": "2026-12-11T09:29:58Z",
+        "startedAt": "2026-12-11T09:30:00Z",
+        "finishedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

@@ -1,9 +1,9 @@
-// The examples in the spec are the mock's data, so they have to tell one story: if TODO 12 is in
+// The examples in the spec are the mock's data, so they have to tell one story: if task 12 is in
 // project 3, every response says so. See docs/postman.md.
 import { expect, test } from 'vitest';
 import { operationsOf, readSpec } from '../scripts/spec.ts';
 
-type Item = Record<string, unknown>;
+type Item = Record<string, unknown> & { id: number };
 
 const operations = operationsOf(readSpec());
 
@@ -14,59 +14,88 @@ function exampleOf(operationId: string): unknown {
   return response?.content?.['application/json']?.example;
 }
 const list = (operationId: string) => exampleOf(operationId) as Item[];
-const one = (operationId: string) => exampleOf(operationId) as Item;
 
-const tasks = list('listTasks');
-const projects = list('listProjects');
-const meetings = list('listMeetings');
-const schedules = list('listSchedules');
-const actions = list('listActions');
-const memories = list('listMemories');
-const ids = (items: Item[]) => items.map((item) => item.id);
+// Every resource: its name in the spec, and what's in its list.
+const resources = {
+  Task: list('listTasks'),
+  TaskLink: list('listTaskLinks'),
+  PlanStep: list('listPlanSteps'),
+  Question: list('listQuestions'),
+  Project: list('listProjects'),
+  Meeting: list('listMeetings'),
+  MeetingSeries: list('listMeetingSeries'),
+  CalendarSync: list('listCalendarSyncs'),
+  Agenda: list('listAgendas'),
+  AgendaItem: list('listAgendaItems'),
+  ActionItem: list('listActionItems'),
+  Thread: list('listThreads'),
+  Comment: list('listComments'),
+  Document: list('listDocuments'),
+  Run: list('listRuns'),
+  Approval: list('listApprovals'),
+  Schedule: list('listSchedules'),
+  Prompt: list('listPrompts'),
+  Memory: list('listMemories'),
+};
 
-// What the write examples add.
-const NEW_TASK = one('createTask').id;
-const NEW_MEETING = one('createMeeting').id;
+// Every field that points at another resource.
+const pointers: Record<string, keyof typeof resources> = {
+  taskId: 'Task',
+  parentId: 'Task',
+  relatedTaskId: 'Task',
+  projectId: 'Project',
+  suggestedProjectId: 'Project',
+  meetingId: 'Meeting',
+  seriesId: 'MeetingSeries',
+  agendaId: 'Agenda',
+  agendaItemId: 'AgendaItem',
+  threadId: 'Thread',
+  commentId: 'Comment',
+  documentId: 'Document',
+  changedDocumentIds: 'Document',
+  runId: 'Run',
+  activeRunId: 'Run',
+  sentByRunId: 'Run',
+  approvalId: 'Approval',
+  scheduleId: 'Schedule',
+  promptId: 'Prompt',
+  memoryIds: 'Memory',
+};
 
-test.each([
-  ['getTask', tasks],
-  ['getProject', projects],
-  ['getMeeting', meetings],
-  ['getSchedule', schedules],
-  ['getMemory', memories],
-])('%s agrees with the list', (operationId, items) => {
-  const detail = one(operationId);
-  expect(detail).toMatchObject(items.find((item) => item.id === detail.id) ?? { found: false });
+test('every resource has a list, and ids are used once', () => {
+  const listed = operations.map((o) => o.operationId).filter((id) => /^list/.test(id));
+  // These two read files and text, and store nothing.
+  expect(listed.length - 2).toBe(Object.keys(resources).length);
+  for (const [name, items] of Object.entries(resources))
+    expect(new Set(items.map((item) => item.id)).size, name).toBe(items.length);
 });
 
-test('everything mentioned exists', () => {
-  const taskIds = [...ids(tasks), NEW_TASK];
-  const meetingIds = [...ids(meetings), NEW_MEETING];
-  const known: Record<string, unknown[]> = {
-    taskId: taskIds,
-    parentId: taskIds,
-    rootTaskId: taskIds,
-    fromTaskId: taskIds,
-    relatedIds: taskIds,
-    projectId: ids(projects),
-    suggestedProjectId: ids(projects),
-    meetingId: meetingIds,
-    fromMeetingId: meetingIds,
-    mentionedInMeetingIds: meetingIds,
-    scheduleId: ids(schedules),
-    actionId: ids(actions),
-    includedIds: ids(memories),
-  };
-  const comments = (one('getTask').comments as Item[]).map((comment) => comment.id);
+test('reading one agrees with the list', () => {
+  for (const [name, items] of Object.entries(resources)) {
+    if (name === 'TaskLink') continue; // only listed
+    expect(items, name).toContainEqual(exampleOf(`get${name}`));
+  }
+});
+
+test('everything pointed at exists', () => {
   const problems: string[] = [];
+  const unknown = new Set<string>();
+  // What an update or create answers may point at the thing it just added.
+  const added = (name: string) => {
+    const operation = operations.find((o) => o.operationId === `create${name}`);
+    return operation ? (exampleOf(`create${name}`) as Item).id : undefined;
+  };
   const visit = (value: unknown, where: string) => {
     if (value === null || typeof value !== 'object') return;
     for (const [key, inner] of Object.entries(value)) {
-      const isComment = 'isWrapUp' in value;
-      const allowed = key === 'parentId' && isComment ? comments : known[key];
-      for (const id of allowed ? [inner].flat() : [])
-        if (id !== null && !allowed?.includes(id))
-          problems.push(`${where}: ${key} ${JSON.stringify(id)}`);
+      const target = pointers[key];
+      if (target) {
+        const ids = [...resources[target].map((item) => item.id), added(target)];
+        for (const id of [inner].flat())
+          if (id !== null && !ids.includes(id as number))
+            problems.push(`${where}: ${key} ${String(id)}`);
+      } else if (/Ids?$/.test(key) && !['sessionId', 'calendarEventId'].includes(key))
+        unknown.add(key);
       visit(inner, where);
     }
   };
@@ -74,48 +103,70 @@ test('everything mentioned exists', () => {
     for (const [, response] of operation.responses)
       visit(response.content?.['application/json']?.example, operation.operationId);
   expect(problems).toEqual([]);
+  expect([...unknown], 'add these to `pointers`').toEqual([]);
+});
+
+test('what belongs to a task or a meeting belongs to exactly one', () => {
+  for (const name of ['Thread', 'Document', 'Run', 'Approval'] as const)
+    for (const item of resources[name]) {
+      const owners = [item.taskId, item.meetingId].filter((id) => id !== null).length;
+      const isScheduleFailure = name === 'Run' && item.kind === 'schedule' && owners === 0;
+      expect(isScheduleFailure ? 1 : owners, `${name} ${item.id}`).toBe(1);
+    }
+});
+
+test('an action item comes up under an item of its own agenda', () => {
+  for (const item of resources.ActionItem) {
+    const from = resources.AgendaItem.find(({ id }) => id === item.agendaItemId);
+    if (from) expect(from.agendaId, `action item ${item.id}`).toBe(item.agendaId);
+  }
 });
 
 test('counts add up', () => {
-  for (const project of projects) {
-    const mine = tasks.filter((t) => t.projectId === project.id && t.kind !== 'meeting');
-    const closed = mine.filter((t) => t.status === 'done' || t.status === 'dismissed');
-    expect(project.counts, String(project.title)).toEqual({
-      total: mine.length,
-      open: mine.length - closed.length,
-      done: closed.length,
-      unread: mine.filter((t) => Number(t.unreadCount) > 0).length,
-      running: mine.filter((t) => t.activeRun !== null).length,
+  const { Task, Project, Thread, Comment, Document, PlanStep, Question, Approval } = resources;
+  for (const task of Task) {
+    const of = (items: Item[]) => items.filter((item) => item.taskId === task.id);
+    const threads = of(Thread).map((thread) => thread.id);
+    expect(task.counts, String(task.title)).toMatchObject({
+      comments: Comment.filter((c) => threads.includes(Number(c.threadId))).length,
+      documents: of(Document).length,
+      planSteps: of(PlanStep).length,
+      planStepsDone: of(PlanStep).filter((s) => s.isDone).length,
+      openQuestions: of(Question).filter((q) => q.status === 'open').length,
+      pendingApprovals: of(Approval).filter((a) => a.status === 'pending').length,
     });
   }
-  const task = one('getTask') as Item & { comments: Item[]; artifacts: Item[]; plan: Item };
-  expect(task.commentCount).toBe(task.comments.length);
-  expect(task.artifactCount).toBe(task.artifacts.length);
-  expect(task.openQuestionCount).toBe((task.plan.questions as Item[]).length);
-});
-
-test("the plan's steps and questions are where they say they are", () => {
-  const plan = (one('getTask') as { plan: Record<string, unknown> }).plan;
-  const lines = String(plan.markdown).split('\n');
-  for (const step of plan.steps as Item[]) expect(lines[Number(step.line)]).toContain(step.text);
-  for (const question of plan.questions as Item[])
-    expect(lines[Number(question.line)]).toBe(question.raw);
+  for (const project of Project) {
+    const mine = Task.filter((t) => t.projectId === project.id);
+    const closed = mine.filter((t) => t.status === 'done' || t.status === 'dismissed').length;
+    expect(project.counts, String(project.title)).toEqual({
+      tasks: mine.length,
+      open: mine.length - closed,
+      closed,
+      unread: mine.filter((t) => t.isUnread).length,
+      running: mine.filter((t) => t.activeRunId !== null).length,
+    });
+  }
 });
 
 // So every state the app can show can be built against the mock.
-test.each<[string, () => unknown]>([
-  ['a TODO with sub-TODOs', () => tasks.some((t) => t.parentId !== null)],
-  ['a TODO with a plan and open questions', () => tasks.some((t) => Number(t.openQuestionCount))],
-  ['a TODO Claude is working on', () => tasks.some((t) => t.activeRun !== null)],
-  ['a TODO whose run failed', () => tasks.some((t) => t.hasFailedRun)],
-  ['a TODO waiting for approval', () => tasks.some((t) => Number(t.pendingApprovalCount))],
-  ['a pending approval', () => list('listApprovals').some((a) => a.status === 'pending')],
-  ['a failed approval', () => list('listApprovals').some((a) => a.status === 'failed')],
-  ['a summarized meeting', () => meetings.some((m) => (m.documents as string[]).length > 0)],
-  ['an upcoming meeting', () => meetings.some((m) => m.seriesId && m.taskId === null)],
-  ['a schedule with history', () => (one('getSchedule').history as Item[]).length > 0],
-  ['a schedule that failed', () => (one('getSchedule').history as Item[]).some((r) => r.error)],
-  ['a memory to review', () => memories.some((m) => m.isReviewed === false)],
-])('there is %s', (_, find) => {
-  expect(find()).toBeTruthy();
+const { Task, Question, PlanStep, Approval, Run, ActionItem, Document, Meeting, Memory } =
+  resources;
+test.each<[string, boolean]>([
+  ['a task inside another', Task.some((t) => t.parentId !== null)],
+  ['a task Claude is working on', Task.some((t) => t.activeRunId !== null)],
+  ['a task whose run failed', Task.some((t) => t.lastRunStatus === 'failed')],
+  ['a task a schedule made', Task.some((t) => t.scheduleId !== null)],
+  ['a step that is waiting', PlanStep.some((s) => s.waitingOn !== null)],
+  ['an open question', Question.some((q) => q.status === 'open')],
+  ['a pending approval', Approval.some((a) => a.status === 'pending')],
+  ['a failed approval', Approval.some((a) => a.status === 'failed')],
+  ['an action item with a task', ActionItem.some((a) => a.taskId !== null)],
+  ['an action item without one', ActionItem.some((a) => a.taskId === null)],
+  ['a meeting with a summary', Document.some((d) => d.kind === 'summary')],
+  ['a meeting added by hand', Meeting.some((m) => m.source === 'manual')],
+  ['a schedule that failed', Run.some((r) => r.scheduleId !== null && r.status === 'failed')],
+  ['a memory to review', Memory.some((m) => m.isReviewed === false)],
+])('there is %s', (_, isThere) => {
+  expect(isThere).toBe(true);
 });

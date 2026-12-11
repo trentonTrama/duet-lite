@@ -1,33 +1,22 @@
 // Stands in for GET /api/events, which Postman's mock can't do: it doesn't stream.
 // Sends a sample event every few seconds. To send a particular one:
-//   curl localhost:4011/send -d '{"type":"changed","resource":"task","id":"12","taskId":12}'
+//   curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null}'
 import { createServer, type Server, type ServerResponse } from 'node:http';
+import { operationsOf, readSpec } from './spec.ts';
 
-const run = {
-  id: 'run-101',
-  taskId: 13,
-  kind: 'start',
-  status: 'running',
-  activity: 'Searching the web…',
-  queuedCount: 0,
-  startedAt: '2026-12-11T09:30:00Z',
-};
+// The spec's own example, so it can't drift from the rest of the sample data.
+const run = operationsOf(readSpec())
+  .find((o) => o.operationId === 'getRun')
+  ?.responses.find(([status]) => status === 200)?.[1].content?.['application/json']
+  ?.example as object;
 
 export const SAMPLE_EVENTS = [
   { type: 'run', run },
   { type: 'run', run: { ...run, activity: 'Writing…' } },
-  { type: 'changed', resource: 'comment', id: 'c-1003', taskId: 12 },
+  { type: 'changed', change: 'created', resource: 'comment', id: 101, taskId: 12, meetingId: null },
   {
-    type: 'run-finished',
-    runId: 'run-101',
-    taskId: 13,
-    taskTitle: 'Compare three venues',
-    commentId: 'c-1003',
-    isError: false,
-    scheduleId: null,
-    scheduleTitle: null,
-    artifactNames: ['venues.md'],
-    snippet: 'The lake house is the best fit.',
+    type: 'run',
+    run: { ...run, status: 'done', activity: null, finishedAt: '2026-12-11T09:40:00Z' },
   },
 ];
 

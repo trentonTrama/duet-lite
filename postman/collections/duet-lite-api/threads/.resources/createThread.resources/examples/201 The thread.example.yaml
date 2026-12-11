@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/threads"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "taskId": 12,
+        "body": "Can we keep it under an hour from the office?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 5,
+        "taskId": 12,
+        "meetingId": null,
+        "agendaItemId": null,
+        "documentId": null,
+        "section": null,
+        "quote": null,
+        "title": null,
+        "createdAt": "2026-12-11T10:00:00Z",
+        "updatedAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

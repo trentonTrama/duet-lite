@@ -21,15 +21,14 @@ response:
           "cwd": null,
           "contextFolder": "/Users/sam/Documents/offsite",
           "counts": {
-            "total": 4,
+            "tasks": 4,
             "open": 3,
-            "done": 1,
+            "closed": 1,
             "unread": 1,
             "running": 1
           },
           "createdAt": "2026-12-01T09:00:00Z",
-          "updatedAt": "2026-12-05T09:00:00Z",
-          "lastActivityAt": "2026-12-10T16:20:00Z"
+          "updatedAt": "2026-12-05T09:00:00Z"
         },
         {
           "id": 4,
@@ -40,15 +39,14 @@ response:
           "cwd": null,
           "contextFolder": null,
           "counts": {
-            "total": 1,
+            "tasks": 1,
             "open": 1,
-            "done": 0,
+            "closed": 0,
             "unread": 1,
             "running": 0
           },
           "createdAt": "2026-12-01T09:00:00Z",
-          "updatedAt": "2026-12-05T09:00:00Z",
-          "lastActivityAt": "2026-12-10T16:20:00Z"
+          "updatedAt": "2026-12-05T09:00:00Z"
         }
       ]
 order: 1000

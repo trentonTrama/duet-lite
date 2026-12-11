@@ -1,0 +1,41 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/memories/:memoryId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: memoryId
+      value: "22"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "isReviewed": true
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 22,
+        "projectId": 3,
+        "taskId": 12,
+        "title": "Priya Shah (operations)",
+        "body": "Approves travel spending. Back on March 10.",
+        "kind": "person",
+        "status": "active",
+        "author": "claude",
+        "isPinned": false,
+        "isReviewed": true,
+        "createdAt": "2026-12-10T15:00:00Z",
+        "updatedAt": "2026-12-10T15:00:00Z"
+      }
+order: 1000

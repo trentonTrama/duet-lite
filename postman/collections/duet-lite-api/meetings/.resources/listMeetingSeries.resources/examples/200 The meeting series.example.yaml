@@ -1,0 +1,23 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meeting-series"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 1,
+          "title": "Offsite planning",
+          "projectId": 3,
+          "createdAt": "2026-12-01T09:00:00Z",
+          "updatedAt": "2026-12-01T09:00:00Z"
+        }
+      ]
+order: 1000

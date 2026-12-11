@@ -1,0 +1,30 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/calendar-syncs"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "from": "2026-12-07T05:00:00Z",
+        "to": "2026-12-14T05:00:00Z"
+      }
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the duet-lite app can do this.",
+          "details": {}
+        }
+      }
+order: 3000

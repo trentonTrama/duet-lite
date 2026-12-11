@@ -15,11 +15,19 @@ const calledBy = (caller: string) =>
 // Changing it needs a person's review (see CLAUDE.md).
 test("Claude's runs may call these and nothing else", () => {
   expect(calledBy('run')).toEqual([
+    'createActionItem',
+    'createAgenda',
+    'createAgendaItem',
     'createComment',
     'createMemory',
+    'createPlanStep',
+    'createQuestion',
     'createTask',
-    'linkTasks',
+    'createTaskLink',
+    'createThread',
+    'updateAgendaItem',
     'updateMemory',
+    'updatePlanStep',
   ]);
   expect(calledBy('hook')).toEqual(['checkToolCall']);
 });
@@ -65,5 +73,64 @@ test('every property in a response is required', () => {
     for (const [status, response] of operation.responses)
       for (const media of Object.values(response.content ?? {}))
         visit(media.schema, `${operation.operationId} ${status}`);
+  expect(problems).toEqual([]);
+});
+
+// Every resource works the same way: see docs/data-model.md.
+test('the API is consistent', () => {
+  const problems: string[] = [];
+  for (const { method, path, operationId, responses } of operations) {
+    const name = `${method} ${path} (${operationId})`;
+    if (!/^\/api\/[a-z-]+(\/\{\w+Id\}(\/[a-z-]+(\/\{path\})?)?)?$/.test(path))
+      problems.push(`${name}: not /api/things, /api/things/{thingId} or one level below`);
+    const isOne = path.endsWith('}') || path === '/api/settings';
+    const status = responses.find(([code]) => code < 300)?.[0];
+    const expected =
+      operationId === 'checkToolCall' // answers a question, and adds nothing
+        ? { status: 200, verb: 'check' }
+        : {
+            GET: { status: 200, verb: '(get|list|stream)' },
+            POST: { status: 201, verb: 'create' },
+            PATCH: { status: 200, verb: 'update' },
+            DELETE: { status: 204, verb: 'delete' },
+          }[method];
+    if (!expected) problems.push(`${name}: use GET, POST, PATCH or DELETE`);
+    else {
+      if (status !== expected.status) problems.push(`${name}: should answer ${expected.status}`);
+      if (!new RegExp(`^${expected.verb}[A-Z]`).test(operationId))
+        problems.push(`${name}: should start with ${expected.verb}`);
+      if (method !== 'GET' && isOne === (method === 'POST'))
+        problems.push(`${name}: POST goes to the list, PATCH and DELETE to one thing`);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('every id is a number', () => {
+  const problems: string[] = [];
+  for (const [name, schema] of Object.entries(spec.components.schemas))
+    for (const [key, value] of Object.entries((schema.properties ?? {}) as Record<string, Schema>))
+      if (
+        (key === 'id' || /Ids?$/.test(key)) &&
+        // ids that other programs made up
+        !['sessionId', 'calendarEventId'].includes(key) &&
+        !JSON.stringify([value.type, value.items]).includes('integer')
+      )
+        problems.push(`${name}.${key}`);
+  expect(problems).toEqual([]);
+});
+
+// So the app can open any one thing by its id, and a list is all it needs to know what's there.
+test('everything that is stored can be read by itself', () => {
+  const paths = new Set(operations.map((o) => `${o.method} ${o.path}`));
+  const problems = Object.entries(spec.components.schemas)
+    .filter(([, schema]) => Object.hasOwn(schema.properties ?? {}, 'id'))
+    // a link has nothing to read but its two ids
+    .filter(([name]) => !['TaskLink', 'ChangedEvent'].includes(name))
+    .filter(([name]) => {
+      const id = name.charAt(0).toLowerCase() + name.slice(1) + 'Id';
+      return ![...paths].some((p) => p.startsWith('GET ') && p.endsWith(`/{${id}}`));
+    })
+    .map(([name]) => name);
   expect(problems).toEqual([]);
 });

@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Sync the calendar and recordings
+
+  409 if one is already running.
+url: "{{baseUrl}}/api/calendar-syncs"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "from": "2026-12-07T05:00:00Z",
+      "to": "2026-12-14T05:00:00Z"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/CalendarSync","definitions":{"CalendarSync":{"type":"object","required":["id","from","to","status","activity","summary","error","createdAt","finishedAt"],"properties":{"id":{"type":"integer"},"from":{"type":"string","format":"date-time"},"to":{"type":"string","format":"date-time"},"status":{"$ref":"#/definitions/SyncStatus"},"activity":{"type":["string","null"]},"summary":{"type":["string","null"]},"error":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"}}},"SyncStatus":{"type":"string","enum":["running","done","failed","stopped"]}}});
+      });
+examples: ./.resources/createCalendarSync.resources/examples
+order: 9000

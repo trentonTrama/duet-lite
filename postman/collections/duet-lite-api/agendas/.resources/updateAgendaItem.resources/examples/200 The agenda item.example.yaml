@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/agenda-items/:agendaItemId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: agendaItemId
+      value: "3"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "minutes": 15
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 3,
+        "agendaId": 2,
+        "position": 1,
+        "title": "Choose a venue",
+        "notes": "",
+        "minutes": 15,
+        "isDone": false,
+        "createdAt": "2026-12-07T09:00:00Z",
+        "updatedAt": "2026-12-07T09:00:00Z"
+      }
+order: 1000

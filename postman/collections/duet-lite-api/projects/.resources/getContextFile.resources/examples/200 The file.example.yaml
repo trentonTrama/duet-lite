@@ -1,0 +1,29 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/projects/:projectId/context-files/:path"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: ""
+    - key: path
+      value: last-year%2Frecap.md
+      disabled: false
+      description: "Encode it, slashes included: `notes%2Fday-1.md`."
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "path": "last-year/recap.md",
+        "size": 5210,
+        "updatedAt": "2026-03-20T12:00:00Z",
+        "text": "# Last year's offsite\n"
+      }
+order: 1000

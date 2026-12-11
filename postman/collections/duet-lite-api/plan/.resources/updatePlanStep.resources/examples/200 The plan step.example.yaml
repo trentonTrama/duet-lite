@@ -1,0 +1,40 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/plan-steps/:planStepId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: planStepId
+      value: "2"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "isDone": true
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 2,
+        "taskId": 12,
+        "threadId": 1,
+        "position": 2,
+        "title": "Pick the dates",
+        "notes": "March 9–10 or March 10–11.",
+        "assignee": "user",
+        "isDone": true,
+        "waitingOn": null,
+        "createdAt": "2026-12-10T15:00:00Z",
+        "updatedAt": "2026-12-10T15:00:00Z"
+      }
+order: 1000

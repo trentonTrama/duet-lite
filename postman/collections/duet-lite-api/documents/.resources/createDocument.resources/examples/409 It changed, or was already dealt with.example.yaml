@@ -1,0 +1,31 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/documents"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "taskId": 12,
+        "name": "packing.md",
+        "content": "# Packing\n"
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "conflict",
+          "message": "That changed while you were looking at it. Reload and try again.",
+          "details": {}
+        }
+      }
+order: 4000

@@ -1,0 +1,24 @@
+$kind: http-request
+description: Read a context file
+url: "{{baseUrl}}/api/projects/:projectId/context-files/:path"
+method: GET
+headers: {}
+pathVariables:
+  - key: projectId
+    value: "3"
+    disabled: false
+    description: ""
+  - key: path
+    value: last-year%2Frecap.md
+    disabled: false
+    description: "Encode it, slashes included: `notes%2Fday-1.md`."
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ContextFileContent","definitions":{"ContextFileContent":{"type":"object","required":["path","size","updatedAt","text"],"properties":{"path":{"type":"string"},"size":{"type":"integer"},"updatedAt":{"type":"string","format":"date-time"},"text":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/getContextFile.resources/examples
+order: 6000

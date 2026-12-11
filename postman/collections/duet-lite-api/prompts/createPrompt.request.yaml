@@ -1,0 +1,25 @@
+$kind: http-request
+description: Add a saved prompt
+url: "{{baseUrl}}/api/prompts"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "title": "Plan my day",
+      "icon": "☀️",
+      "instructions": "What should I work on today?"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Prompt","definitions":{"Prompt":{"type":"object","required":["id","title","icon","place","question","instructions","cwd","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"icon":{"type":"string"},"place":{"$ref":"#/definitions/PromptPlace"},"question":{"type":["string","null"]},"instructions":{"type":"string"},"cwd":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"PromptPlace":{"type":"string","enum":["new-task","task"]}}});
+      });
+examples: ./.resources/createPrompt.resources/examples
+order: 2000

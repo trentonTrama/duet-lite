@@ -1,0 +1,22 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/documents/:documentId/content"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: documentId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: text/markdown
+  body:
+    type: text
+    content: |
+      # Travel
+
+      A bus leaves at 8:00.
+order: 1000

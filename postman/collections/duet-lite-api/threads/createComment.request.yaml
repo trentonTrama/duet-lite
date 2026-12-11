@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Reply in a thread
+
+  Claude answers a `message`, unless it's off for the task. The author comes from who is calling, never from the request.
+url: "{{baseUrl}}/api/comments"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "threadId": 1,
+      "body": "Could we do March 10–11 instead?"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Comment","definitions":{"Comment":{"type":"object","required":["id","threadId","runId","author","kind","body","createdAt"],"properties":{"id":{"type":"integer"},"threadId":{"type":"integer"},"runId":{"type":["integer","null"]},"author":{"$ref":"#/definitions/Author"},"kind":{"$ref":"#/definitions/CommentKind"},"body":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}},"Author":{"type":"string","enum":["user","claude","system"]},"CommentKind":{"type":"string","enum":["message","note","wrap-up","status","error"]}}});
+      });
+examples: ./.resources/createComment.resources/examples
+order: 5000

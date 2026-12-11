@@ -1,0 +1,15 @@
+$kind: http-request
+description: List memories
+url: "{{baseUrl}}/api/memories"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Memory"},"definitions":{"Memory":{"type":"object","required":["id","title","body","kind","projectId","isPinned","taskId","status","author","isReviewed","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"body":{"type":"string"},"kind":{"$ref":"#/definitions/MemoryKind"},"projectId":{"type":["integer","null"]},"isPinned":{"type":"boolean"},"taskId":{"type":["integer","null"]},"status":{"$ref":"#/definitions/MemoryStatus"},"author":{"$ref":"#/definitions/Author"},"isReviewed":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"MemoryKind":{"type":"string","enum":["person","preference","fact","process","lesson"]},"MemoryStatus":{"type":"string","enum":["active","archived"]},"Author":{"type":"string","enum":["user","claude","system"]}}});
+      });
+examples: ./.resources/listMemories.resources/examples
+order: 1000

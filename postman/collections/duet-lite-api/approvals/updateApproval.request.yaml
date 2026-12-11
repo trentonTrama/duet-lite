@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Approve or reject a call
+
+  Approving starts a run that may make this exact call, once. If the run doesn't make it, the approval becomes `failed` and can't be used; approve it again to retry. 409 unless it's `pending` or `failed`. Nothing else about an approval can change.
+url: "{{baseUrl}}/api/approvals/:approvalId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: approvalId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "status": "approved"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Approval","definitions":{"Approval":{"type":"object","required":["id","runId","taskId","meetingId","sentByRunId","tool","input","reason","status","note","createdAt","decidedAt","sentAt"],"properties":{"id":{"type":"integer"},"runId":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"sentByRunId":{"type":["integer","null"]},"tool":{"type":"string"},"input":{"type":"object","additionalProperties":true},"reason":{"type":"string"},"status":{"$ref":"#/definitions/ApprovalStatus"},"note":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":["string","null"],"format":"date-time"},"sentAt":{"type":["string","null"],"format":"date-time"}}},"ApprovalStatus":{"type":"string","enum":["pending","approved","sent","failed","rejected"]}}});
+      });
+examples: ./.resources/updateApproval.resources/examples
+order: 3000

@@ -1,15 +1,10 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/runs/:runId/tool-check"
+  url: "{{baseUrl}}/api/tool-checks"
   method: POST
   headers:
     Content-Type: application/json
     Authorization: Bearer {{runToken}}
-  pathVariables:
-    - key: runId
-      value: run-101
-      disabled: false
-      description: ""
   body:
     type: json
     content: |-
@@ -31,7 +26,7 @@ response:
       {
         "error": {
           "code": "bad_request",
-          "message": "Give the TODO a title or a description.",
+          "message": "Give the task a title or a description.",
           "details": {}
         }
       }

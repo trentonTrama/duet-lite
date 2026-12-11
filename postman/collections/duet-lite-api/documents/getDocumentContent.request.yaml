@@ -1,0 +1,19 @@
+$kind: http-request
+description: |-
+  Read what a document says
+
+  The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and a policy that stops it running scripts, so an HTML file can't act as the app.
+url: "{{baseUrl}}/api/documents/:documentId/content"
+method: GET
+headers: {}
+pathVariables:
+  - key: documentId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 200', () => pm.response.to.have.status(200));
+examples: ./.resources/getDocumentContent.resources/examples
+order: 5000

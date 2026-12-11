@@ -1,0 +1,28 @@
+$kind: http-request
+description: Change a document
+url: "{{baseUrl}}/api/documents/:documentId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: documentId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "content": "# Travel\n\nA bus leaves at 8:30.\n"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Document","definitions":{"Document":{"type":"object","required":["id","taskId","meetingId","kind","name","mediaType","size","isText","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":["integer","null"]},"meetingId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/DocumentKind"},"name":{"type":"string"},"mediaType":{"type":"string"},"size":{"type":"integer"},"isText":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"DocumentKind":{"type":"string","enum":["artifact","lessons","prep","summary","transcript"]}}});
+      });
+examples: ./.resources/updateDocument.resources/examples
+order: 4000

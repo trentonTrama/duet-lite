@@ -5,7 +5,7 @@ method: GET
 headers: {}
 pathVariables:
   - key: runId
-    value: run-101
+    value: "101"
     disabled: false
     description: ""
 scripts:

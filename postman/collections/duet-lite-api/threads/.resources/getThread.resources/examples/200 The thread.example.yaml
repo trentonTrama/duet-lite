@@ -1,0 +1,31 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/threads/:threadId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: threadId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "taskId": 12,
+        "meetingId": null,
+        "agendaItemId": null,
+        "documentId": null,
+        "section": null,
+        "quote": null,
+        "title": "Dates",
+        "createdAt": "2026-12-10T15:00:00Z",
+        "updatedAt": "2026-12-10T15:20:00Z"
+      }
+order: 1000

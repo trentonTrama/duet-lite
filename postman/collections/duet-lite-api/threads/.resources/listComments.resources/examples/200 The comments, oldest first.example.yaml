@@ -1,0 +1,61 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/comments"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 101,
+          "threadId": 1,
+          "runId": 98,
+          "author": "claude",
+          "kind": "message",
+          "body": "March 9–10 works for everyone but Priya, who is back on the 10th.",
+          "createdAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 102,
+          "threadId": 1,
+          "runId": null,
+          "author": "user",
+          "kind": "message",
+          "body": "Could we do March 10–11 instead?",
+          "createdAt": "2026-12-10T15:20:00Z"
+        },
+        {
+          "id": 103,
+          "threadId": 2,
+          "runId": null,
+          "author": "user",
+          "kind": "note",
+          "body": "Check this with the driver.",
+          "createdAt": "2026-12-10T16:20:00Z"
+        },
+        {
+          "id": 104,
+          "threadId": 3,
+          "runId": 90,
+          "author": "system",
+          "kind": "error",
+          "body": "Claude stopped before it finished.",
+          "createdAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 105,
+          "threadId": 4,
+          "runId": null,
+          "author": "user",
+          "kind": "note",
+          "body": "Bring the quotes to this one.",
+          "createdAt": "2026-12-10T17:00:00Z"
+        }
+      ]
+order: 1000

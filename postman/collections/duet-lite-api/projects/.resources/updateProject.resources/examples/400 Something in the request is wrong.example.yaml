@@ -14,7 +14,7 @@ request:
     type: json
     content: |-
       {
-        "brief": "Two days in March for about 20 people. Budget is $800 each."
+        "brief": "Two days in March. Budget is $800 each."
       }
 response:
   statusCode: 400
@@ -27,7 +27,7 @@ response:
       {
         "error": {
           "code": "bad_request",
-          "message": "Give the TODO a title or a description.",
+          "message": "Give the task a title or a description.",
           "details": {}
         }
       }

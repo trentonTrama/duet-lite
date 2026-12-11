@@ -1,5 +1,7 @@
 # The API contract
 
+What the API is about, and how its resources fit together: [data-model.md](data-model.md).
+
 The API is defined once, in [`postman/specs/duet-lite-api.yaml`](../postman/specs/duet-lite-api.yaml). Everything else is
 generated from it: the Postman collection, the mock server, and the types and client the apps use. It all runs locally,
 with no Postman login, API key or cloud workspace.
@@ -30,21 +32,22 @@ npm run mock
 | `http://localhost:4010` | The API |
 | `http://localhost:4011/api/events` | Live events: a sample every 5 seconds |
 
-- **It remembers changes** to TODOs, projects, meetings, schedules, actions and memories until you stop it. The rest always answers
-  with its example.
+- **It remembers changes** until you stop it, and lists can be filtered by a field, such as `?taskId=12`.
+- **It's only a mock:** it doesn't work out counts, delete what belongs to something, or start Claude. A filter on a field
+  that isn't in the response, such as an action item's `meetingId`, does nothing.
 - **It enforces the contract:** a write needs a token (any value), and a bad request gets a 400.
 - **To get an error,** send `x-mock-response-code: 404`.
 - **To send an event:**
 
 ```bash
-curl localhost:4011/send -d '{"type":"changed","resource":"task","id":"12","taskId":12}'
+curl localhost:4011/send -d '{"type":"changed","change":"updated","resource":"task","id":12,"taskId":12,"meetingId":null}'
 ```
 
 The mock answers only its own address, so a web page has to reach it through a proxy, such as Vite's.
 
 ## Change the API
 
-1. **Edit the spec.** Reuse the example data: TODO 12 is the main one, in project 3.
+1. **Edit the spec.** Follow [data-model.md](data-model.md), and reuse the example data: task 12 is the main one.
 2. **Run** `npm run contract`. It updates everything generated.
 3. **Run** `npm run check` and `npm run contract:test`.
 4. **Commit all of it together**, in a PR of its own, before the code that uses it.
@@ -59,16 +62,16 @@ Each operation looks like this:
   get:
     operationId: getTask
     tags: [tasks]
-    summary: Read one TODO with its threads, plan and artifacts
+    summary: Read a task
     x-duet-caller: any
     security: []
     parameters: [{ $ref: "#/components/parameters/TaskId" }]
     responses:
       "200":
-        description: The TODO
+        description: The task
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/TaskDetail" }
+            schema: { $ref: "#/components/schemas/Task" }
             example: { id: 12 } # and the rest
       "404": { $ref: "#/components/responses/NotFound" }
 ```
@@ -77,6 +80,7 @@ Each operation looks like this:
 
 - **`x-duet-caller` and `security` must agree.** The pairs are in `packages/contract/test/rules.test.ts`. Letting Claude's
   runs call something new changes that test, and needs a security review.
+- **Resources all work the same way:** `GET`, `POST`, `PATCH` and `DELETE` on `/api/things` and `/api/things/{thingId}`.
 - **One success response each.** The mock serves only the first.
 - **Every property in a response is required.** Use `null` for a missing value.
 - **In a response, `default` and `readOnly` matter.** They're what the mock fills in for something new.

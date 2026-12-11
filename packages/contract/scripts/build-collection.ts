@@ -120,7 +120,11 @@ function examplesOf(operation: Operation): [name: string, example: object][] {
 function build(spec: Spec): Map<string, string> {
   const files = new Map<string, string>();
   const add = (name: string, content: object) =>
-    files.set(name, stringify(content, { lineWidth: 0, aliasDuplicateObjects: false }));
+    // Postman reads YAML 1.1, where an unquoted date isn't a string.
+    files.set(
+      name,
+      stringify(content, { version: '1.1', lineWidth: 0, aliasDuplicateObjects: false }),
+    );
   add('.resources/definition.yaml', {
     $kind: 'collection',
     description: 'Generated from the spec by `npm run contract`. Change the spec instead.',

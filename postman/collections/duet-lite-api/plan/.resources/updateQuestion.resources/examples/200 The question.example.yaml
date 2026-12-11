@@ -1,0 +1,41 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/plan/:questionId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: questionId
+      value: "1"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "status": "answered",
+        "answer": "$800"
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "taskId": 12,
+        "text": "What is the budget per person?",
+        "options": [
+          "$500",
+          "$800"
+        ],
+        "status": "answered",
+        "answer": "$800",
+        "createdAt": "2026-12-10T15:00:00Z",
+        "updatedAt": "2026-12-10T15:00:00Z"
+      }
+order: 1000

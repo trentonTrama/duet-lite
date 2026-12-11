@@ -1,0 +1,32 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/comments"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "threadId": 1,
+        "body": "Could we do March 10–11 instead?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 106,
+        "threadId": 1,
+        "runId": null,
+        "author": "user",
+        "kind": "message",
+        "body": "Could we do March 10–11 instead?",
+        "createdAt": "2026-12-11T10:00:00Z"
+      }
+order: 1000

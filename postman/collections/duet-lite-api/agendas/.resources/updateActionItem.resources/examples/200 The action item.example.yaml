@@ -1,0 +1,39 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/action-items/:actionItemId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: actionItemId
+      value: "2"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "taskId": 18
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 2,
+        "agendaId": 1,
+        "agendaItemId": 2,
+        "taskId": 18,
+        "title": "Ask the lake house for a quote",
+        "owner": "Priya",
+        "dueOn": "2026-12-14",
+        "status": "open",
+        "createdAt": "2026-12-08T15:35:00Z",
+        "updatedAt": "2026-12-08T15:35:00Z"
+      }
+order: 1000

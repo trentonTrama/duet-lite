@@ -5,7 +5,7 @@ request:
   headers: {}
   pathVariables:
     - key: runId
-      value: run-101
+      value: "101"
       disabled: false
       description: ""
 response:
@@ -17,20 +17,23 @@ response:
     type: json
     content: |-
       {
-        "id": "run-101",
+        "id": 101,
         "taskId": 13,
-        "kind": "start",
-        "status": "running",
-        "activity": "Searching the web…",
-        "queuedCount": 0,
-        "trigger": "user",
+        "meetingId": null,
+        "threadId": null,
         "scheduleId": null,
-        "createdAt": "2026-12-11T09:29:58Z",
-        "startedAt": "2026-12-11T09:30:00Z",
-        "finishedAt": null,
+        "promptId": null,
+        "approvalId": null,
+        "kind": "plan",
+        "status": "running",
+        "trigger": "user",
+        "instructions": null,
+        "activity": "Searching the web…",
         "sessionId": "sess-13",
+        "contextTokens": null,
         "costUsd": null,
         "error": null,
+        "changedDocumentIds": [],
         "environment": {
           "mcpServers": [
             {
@@ -46,6 +49,9 @@ response:
           "skillCount": 6,
           "plugins": [],
           "permissionMode": "auto"
-        }
+        },
+        "createdAt": "2026-12-11T09:29:58Z",
+        "startedAt": "2026-12-11T09:30:00Z",
+        "finishedAt": null
       }
 order: 1000

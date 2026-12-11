@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read a question
+url: "{{baseUrl}}/api/plan/:questionId"
+method: GET
+headers: {}
+pathVariables:
+  - key: questionId
+    value: "1"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Question","definitions":{"Question":{"type":"object","required":["id","taskId","text","options","status","answer","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"taskId":{"type":"integer"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"status":{"$ref":"#/definitions/QuestionStatus"},"answer":{"type":["string","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"QuestionStatus":{"type":"string","enum":["open","answered","dismissed"]}}});
+      });
+examples: ./.resources/getQuestion.resources/examples
+order: 7000
