@@ -26,9 +26,12 @@ Load it once, in the app's main stylesheet, in this order:
 
 ```css
 @import 'tailwindcss';
-@import '@duet-lite/design-system/styles.css';
+@import '@duet-lite/design-system/styles.css' layer(base);
 @import '@duet-lite/design-system/theme.css';
 ```
+
+`layer(base)` puts its base rules (page, headings, links) under Tailwind's utilities. Loaded unlayered, they
+would beat any class on an `a` or a heading, so a sidebar link couldn't be anything but vermilion.
 
 Then use the theme's utilities: `bg-app`, `bg-card`, `bg-sunk`, `text-strong`, `text-body`, `text-muted`,
 `border-border`, `bg-accent`, `font-mono`, `text-2xs`, `tracking-caps`, `rounded-md`, `shadow-sm`,
@@ -55,6 +58,23 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 - Statuses use the inky semantic hues through `states.ts`: info while something runs, warning while it waits on the
   user, danger when it failed or is blocked, success when it's done.
 - No color outside the tokens. If something needs one, add a token in a PR first.
+- Danger leans crimson (`danger-500` #d13d56), so a danger button never reads as the vermilion main action
+  (`accent-500` #bc3713).
+
+**Contrast**
+- Text people need to read reaches WCAG AA, 4.5:1, and the focus ring 3:1 on every paper, WCAG's minimum for an
+  indicator. `test/contrast.test.ts` checks the pairs below; a component that puts text on a new surface adds its
+  pair there.
+- `text-faint` (`ink-400`) is 3:1, so it's for disabled text and decoration only. Placeholders and hints use
+  `text-muted`.
+
+| Text | On |
+|---|---|
+| White (`text-on-accent`) | `accent-400`, `accent-500`, `accent-600`, `danger-500`, `danger-600` |
+| `text-link` (`accent-500`), `text-strong`, `text-body` | `paper-0`, `paper-1`, `paper-2` |
+| `text-muted` | `paper-0`, `paper-1` only: on `paper-2` it's 4.2:1 |
+| `accent-600` (a selected tag) | `accent-100`, `accent-050` |
+| Each tone's `600` (badges), and `ink-700` for neutral | That tone's `100` wash, and `ink-050` for neutral |
 
 **Type**
 - Space Grotesk for everything readable. IBM Plex Mono, uppercase with caps tracking, for labels, statuses, times,

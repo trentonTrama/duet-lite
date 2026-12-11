@@ -15,30 +15,33 @@
   --ink-700: #3a4149; /* strong text */
   --ink-600: #4e565f;
   --ink-500: #656e78; /* secondary text */
-  --ink-400: #838c96; /* muted text, placeholders */
+  --ink-400: #838c96; /* disabled text and decoration only: 3:1, too faint to read */
   --ink-300: #a6adb6; /* disabled text, hairlines on dark */
   --ink-200: #c7ccd2; /* borders */
   --ink-100: #dee2e6; /* subtle borders, dividers */
   --ink-050: #eceef1; /* faint fills */
 
-  /* ---- Accent (sharp vermilion) ---- */
-  --accent-600: #c43c18; /* pressed */
-  --accent-500: #e8481f; /* primary accent */
-  --accent-400: #f26a44; /* hover / lighter */
-  --accent-300: #f8a488; /* tint */
+  /* ---- Accent (sharp vermilion) ----
+     Dark enough for white text on 400–600 and for 500 as link text on paper-0 to paper-2, at WCAG AA
+     (4.5:1). docs/design-system.md lists the pairs. */
+  --accent-600: #a33314; /* pressed; text on the 100 wash */
+  --accent-500: #bc3713; /* primary accent */
+  --accent-400: #d53f15; /* hover / lighter */
+  --accent-300: #ef886c; /* tint: borders on the wash, a step lighter than 400 */
   --accent-100: #fbe0d6; /* wash */
   --accent-050: #fdf0ea; /* faintest wash */
 
-  /* ---- Semantic hues (inky, slightly desaturated) ---- */
+  /* ---- Semantic hues (inky, slightly desaturated) ----
+     Danger leans crimson, so a danger button doesn't read as the vermilion main action. */
   --success-600: #2e6b4a;
   --success-500: #3e8a60;
   --success-100: #dcebe2;
-  --warning-600: #a6701e;
+  --warning-600: #8d5e19; /* text on warning-100 */
   --warning-500: #c98a2b;
   --warning-100: #f4e8cf;
-  --danger-600: #a32e22;
-  --danger-500: #c4362a;
-  --danger-100: #f3d9d5;
+  --danger-600: #ae293f;
+  --danger-500: #d13d56;
+  --danger-100: #f4d7dc;
   --info-600: #23507f;
   --info-500: #2f66a3;
   --info-100: #d8e4f0;
@@ -53,7 +56,7 @@
   --text-strong: var(--ink-900);
   --text-body: var(--ink-700);
   --text-muted: var(--ink-500);
-  --text-faint: var(--ink-400);
+  --text-faint: var(--ink-400); /* disabled and decoration only; placeholders are --text-muted */
   --text-on-accent: #ffffff;
   --text-link: var(--accent-500);
 
