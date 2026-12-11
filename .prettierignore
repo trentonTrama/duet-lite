@@ -1,0 +1,10 @@
+# New code only: the old app at the repo root keeps its own style.
+/*
+!/apps
+!/packages
+!/eslint.config.js
+!/knip.json
+!/.dependency-cruiser.cjs
+!/vitest.config.js
+**/dist
+**/generated

@@ -24,7 +24,7 @@ and doubles as the feature list for the new one.
 | `server.js`, `public/`, `electron/`, `lib/`, `test/` | **The old app.** Leave it alone, except to fix a bug the user asks about |
 | `hooks/`, `claude-policy.md` | The old app's safety rules. **Protected** |
 
-Some of these folders arrive as the issues are worked.
+The new code is npm workspaces. `npm run check` fails if it breaks a rule below that a tool can catch.
 
 ## The old app's data is real
 
@@ -84,7 +84,7 @@ A PR touching any of these gets the `needs-human-security-review` label, and a h
    `Taking: <item>` with your branch name, such as `ws-backend/tasks`.
 2. **Keep it small.** One item is at most one PR, of about 400 changed lines (not counting generated files and
    fixtures). Split a bigger one by adding sub-items to the issue.
-3. **Check it:** every check must be green. Never skip, delete or weaken a test. If one has to change, say why in the PR
+3. **Check it:** `npm run check` must pass. Never skip, delete or weaken a test. If one has to change, say why in the PR
    and add `needs-human`.
 4. **Open the PR.** Link the issue and item. Say what changed and how you checked it, with screenshots for anything
    visible. Add the `ws:` label.
@@ -98,8 +98,12 @@ is right, if a dependency isn't met, or if you need a secret.
 ## Commands
 
 ```bash
-npm ci            # install
-npm test          # the old app's tests; offline, with a fake `claude`
-npm run typecheck # type-check the old app
-npm run package   # build the old app's .app
+npm ci             # install
+npm run check      # everything CI runs. Must pass before a PR
+npm run format     # fix formatting
+npm run test:new   # tests for the new code; `npm test` is the old app's
+npm run package    # build the old app's .app
 ```
+
+`npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code
+(Knip) and all tests. The old app's code is only type-checked and tested.

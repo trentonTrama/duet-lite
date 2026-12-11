@@ -7,15 +7,34 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
-    "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|\\\\.claude)($|/)\"",
+    "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|apps|packages|postman|node_modules|\\\\.claude)($|/)\"",
     "test": "node --test test/*.test.js",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run typecheck:new && npm run boundaries && npm run unused && npm run test:new && npm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck:new": "for d in apps/* packages/*; do echo \"$d\" && tsc -p \"$d\" || exit 1; done",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "unused": "knip",
+    "test:new": "vitest run --passWithNoTests"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
+    "@eslint/js": "10.0.1",
     "@types/node": "24.19.5",
+    "dependency-cruiser": "18.9.1",
     "electron": "45.6.1",
-    "typescript": "7.0.2"
+    "eslint": "10.16.0",
+    "knip": "6.55.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
   },
-  "main": "electron/main.js"
+  "main": "electron/main.js",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }
