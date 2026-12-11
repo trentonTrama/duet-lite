@@ -109,22 +109,29 @@ postman/
   environments/                 # addresses and tokens for the collection
   collections/duet-lite-api/    # generated: requests, examples and tests
   mocks/duet-lite-api/          # generated: the mock server
+  documents/                    # guides to read in Postman. Plain Markdown
+  flows/                        # made in Postman. Edit them there
 packages/contract/
   scripts/                      # what generates and runs it all
   src/generated/                # generated: types, validators, client
 ```
 
-`postman/` is where Postman keeps collections, specs, environments and mocks in a Git repo. `.postman/` holds only its
+`postman/` is where Postman keeps its files in a Git repo. `.postman/` holds only its
 link to a workspace, so it stays out of Git. See
 [Postman's docs](https://learning.postman.com/docs/use/native-git/sync/).
 
 ## Open it in the Postman app
 
-Optional, and the one part that needs a Postman account and an empty cloud workspace. Checked with the spec in 12.23.2:
+Optional, and the one part that needs a Postman account and a workspace. Checked in 12.23.2:
 
 1. Sign in. Signed out, the app only sends requests.
 2. In the workspace menu, choose **Create**. Set **Who can access** to *Only you and invited people* (it defaults to your
-   whole team), choose **From a local folder**, and pick the repo.
-3. Edit the spec under **Specs**, save, and run `npm run contract`.
+   whole team), and choose **From a local folder**.
+3. Pick **the repo's own folder, not `postman/` inside it.** Postman looks for a folder named `postman` in the one you
+   pick, so picking that one shows empty sections, and creates `postman/postman/`.
+4. Click **Local Items**, the cube above the sidebar. It opens on **Local Files**, which is only a file browser.
 
-Saving changes only the file. **Don't use Publish to Cloud**, or the push icon in the footer: those copy it to Postman.
+You should see one item each under Collections, Environments, Documents, Specs, Mocks and Flows.
+
+After editing the spec, save it and run `npm run contract`. Saving changes only the file. **Don't use Publish to Cloud**,
+or the push icon in the footer: those copy it to Postman.

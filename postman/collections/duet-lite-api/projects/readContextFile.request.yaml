@@ -1,8 +1,13 @@
 $kind: http-request
 description: Preview a file in the context folder
-url: "{{baseUrl}}/api/projects/:projectId/context-file?path=last-year%2Frecap.md"
+url: "{{baseUrl}}/api/projects/:projectId/context-file?path=last-year/recap.md"
 method: GET
 headers: {}
+queryParams:
+  - key: path
+    value: last-year/recap.md
+    disabled: false
+    description: From the project's list of files.
 pathVariables:
   - key: projectId
     value: "3"

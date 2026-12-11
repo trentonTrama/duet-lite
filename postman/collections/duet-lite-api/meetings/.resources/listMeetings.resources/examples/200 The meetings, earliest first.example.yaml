@@ -1,8 +1,17 @@
 $kind: http-example
 request:
-  url: "{{baseUrl}}/api/meetings?from=2026-12-07T00%3A00%3A00Z&to=2026-12-21T00%3A00%3A00Z"
+  url: "{{baseUrl}}/api/meetings?from=2026-12-07T00:00:00Z&to=2026-12-21T00:00:00Z"
   method: GET
   headers: {}
+  queryParams:
+    - key: from
+      value: 2026-12-07T00:00:00Z
+      disabled: false
+      description: Starting at or after.
+    - key: to
+      value: 2026-12-21T00:00:00Z
+      disabled: false
+      description: Starting before.
 response:
   statusCode: 200
   statusText: OK

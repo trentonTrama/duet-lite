@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "name": "Check the mock",
+  "description": "",
+  "flow": {
+    "description": "",
+    "nodes": {
+      "tmuQY33s": {
+        "type": "ev/endpoint@3",
+        "pos": {
+          "x": 0,
+          "y": 0
+        },
+        "config": {
+          "inputs": [],
+          "data": "",
+          "language": "json",
+          "allowAnyType": false
+        },
+        "ui": {
+          "data": {
+            "triggerType": "ev/endpoint@3"
+          },
+          "namedInputsExpanded": true
+        }
+      },
+      "mFELDvwZ": {
+        "type": "task/http-request@2",
+        "pos": {
+          "x": 352,
+          "y": 0
+        },
+        "config": {
+          "element": {
+            "name": "getHealth",
+            "method": "GET",
+            "path": "postman/collections/duet-lite-api/meta/getHealth.request.yaml"
+          },
+          "environment": null,
+          "parseBody": "auto",
+          "requestVariables": [
+            {
+              "id": "8mD7X4wW",
+              "type": null,
+              "kind": null,
+              "value": null,
+              "key": "baseUrl"
+            }
+          ],
+          "scriptsModifyEnvVars": true,
+          "ignoreTestResults": true,
+          "trackGlobalEnvironment": true,
+          "requestVariables__expanded": true
+        },
+        "ui": {
+          "data": {},
+          "namedInputsExpanded": true
+        }
+      },
+      "YzJqeReK": {
+        "type": "logic/manipulate@1",
+        "pos": {
+          "x": 752,
+          "y": 0
+        },
+        "size": {
+          "width": 304,
+          "height": 104
+        },
+        "config": {
+          "language": "ts",
+          "query": "",
+          "tscript": "pm.test(\"Status code is 200\", function () {\n  pm.expect(request.http.status).to.equal(200);\n});",
+          "variables": [
+            {
+              "id": "ZXC1U4Gx",
+              "type": "value/reference@2",
+              "kind": "reference",
+              "value": "",
+              "key": "request",
+              "__noIn": true
+            }
+          ]
+        },
+        "ui": {
+          "data": {},
+          "namedInputsExpanded": true
+        }
+      },
+      "yQZEUUzr": {
+        "type": "output/viewer@1",
+        "pos": {
+          "x": 1152,
+          "y": 0
+        },
+        "size": {
+          "width": 328,
+          "height": 232
+        },
+        "config": {},
+        "ui": {
+          "data": {
+            "displayType": "auto"
+          }
+        }
+      }
+    },
+    "connections": {
+      "_-kIsHp0": {
+        "source": "tmuQY33s",
+        "sourcePort": "data",
+        "target": "mFELDvwZ",
+        "targetPort": "AI"
+      },
+      "pVf2_0nD": {
+        "source": "mFELDvwZ",
+        "target": "YzJqeReK",
+        "sourcePort": "success",
+        "targetPort": "variables|ZXC1U4Gx"
+      },
+      "5dnMN-MK": {
+        "source": "YzJqeReK",
+        "sourcePort": "tests",
+        "target": "yQZEUUzr",
+        "targetPort": "data"
+      }
+    },
+    "annotations": {},
+    "groups": {},
+    "webhook": {
+      "payloadContent": "body-only",
+      "responseType": "default"
+    },
+    "forms": {},
+    "modules": {},
+    "io": {},
+    "ports": {},
+    "meta": {},
+    "scenes": {},
+    "scenarios": {},
+    "config": {
+      "definitions": {},
+      "constants": {}
+    }
+  },
+  "lockbox": {},
+  "info": {
+    "_postman_id": "526bde2a-9d4e-474f-912d-e92863d94cdc"
+  },
+  "_postman_exported_at": "2026-12-11T15:19:28.018Z",
+  "_postman_exported_using": "Postman/Local Mode"
+}
