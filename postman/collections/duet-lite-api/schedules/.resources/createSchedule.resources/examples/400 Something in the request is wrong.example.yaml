@@ -1,0 +1,31 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Friday review",
+        "cron": "0 16 * * 5",
+        "prompt": "What did I finish this week?"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the TODO a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

@@ -47,6 +47,8 @@ tags:
     description: Groups of TODOs for a larger piece of work.
   - name: meetings
     description: The user's calendar, and Claude's work before and after each meeting.
+  - { name: schedules, description: Prompts that run on their own. }
+  - { name: actions, description: One-click prompts. }
 paths:
   /api/health:
     get:
@@ -2462,6 +2464,390 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules:
+    get:
+      operationId: listSchedules
+      tags: [ schedules ]
+      summary: List schedules
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The schedules
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Schedule" } }
+              example:
+                - id: 2
+                  title: Weekly digest
+                  cron: 0 9 * * 1
+                  cronDescription: Every Monday at 9:00 AM
+                  cronError: null
+                  isEnabled: true
+                  target: new-task
+                  taskId: null
+                  cwd: /Users/sam/work
+                  prompt: Summarize what changed this week.
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                  lastRunAt: "2026-12-07T14:00:00Z"
+                  lastError: null
+                  nextRunAt: "2026-12-14T14:00:00Z"
+                - id: 5
+                  title: Daily check-in
+                  cron: 30 8 * * 1-5
+                  cronDescription: Every weekday at 8:30 AM
+                  cronError: null
+                  isEnabled: false
+                  target: thread
+                  taskId: 12
+                  cwd: /Users/sam/work
+                  prompt: Anything new on this?
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                  lastRunAt: null
+                  lastError: null
+                  nextRunAt: null
+    post:
+      operationId: createSchedule
+      tags: [ schedules ]
+      summary: Add a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScheduleCreate" }
+            example: { title: Friday review, cron: 0 16 * * 5, prompt: What did I finish this week? }
+      responses:
+        "201":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 6
+                title: Friday review
+                cron: 0 16 * * 5
+                cronDescription: Every Friday at 4:00 PM
+                cronError: null
+                isEnabled: true
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: What did I finish this week?
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: null
+                lastError: null
+                nextRunAt: "2026-12-11T21:00:00Z"
+                history: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/schedules/{scheduleId}:
+    get:
+      operationId: getSchedule
+      tags: [ schedules ]
+      summary: Read a schedule and its history
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 2
+                title: Weekly digest
+                cron: 0 9 * * 1
+                cronDescription: Every Monday at 9:00 AM
+                cronError: null
+                isEnabled: true
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: Summarize what changed this week.
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: "2026-12-07T14:00:00Z"
+                lastError: null
+                nextRunAt: "2026-12-14T14:00:00Z"
+                history:
+                  - id: sr-2
+                    at: "2026-12-07T14:00:00Z"
+                    trigger: scheduled
+                    taskId: 17
+                    taskTitle: Weekly digest · Dec 7, 9:00 AM
+                    taskStatus: open
+                    commentId: null
+                    isRunning: false
+                    error: null
+                  - id: sr-1
+                    at: "2026-11-30T14:00:00Z"
+                    trigger: catch-up
+                    taskId: null
+                    taskTitle: null
+                    taskStatus: null
+                    commentId: null
+                    isRunning: false
+                    error: working directory does not exist
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateSchedule
+      tags: [ schedules ]
+      summary: Change a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ScheduleUpdate" }, example: { isEnabled: false } }
+      responses:
+        "200":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 2
+                title: Weekly digest
+                cron: 0 9 * * 1
+                cronDescription: Every Monday at 9:00 AM
+                cronError: null
+                isEnabled: false
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: Summarize what changed this week.
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: "2026-12-07T14:00:00Z"
+                lastError: null
+                nextRunAt: null
+                history:
+                  - id: sr-2
+                    at: "2026-12-07T14:00:00Z"
+                    trigger: scheduled
+                    taskId: 17
+                    taskTitle: Weekly digest · Dec 7, 9:00 AM
+                    taskStatus: open
+                    commentId: null
+                    isRunning: false
+                    error: null
+                  - id: sr-1
+                    at: "2026-11-30T14:00:00Z"
+                    trigger: catch-up
+                    taskId: null
+                    taskTitle: null
+                    taskStatus: null
+                    commentId: null
+                    isRunning: false
+                    error: working directory does not exist
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteSchedule
+      tags: [ schedules ]
+      summary: Delete a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 5
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules/{scheduleId}/run:
+    post:
+      operationId: runSchedule
+      tags: [ schedules ]
+      summary: Run a schedule now
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleRun" }
+              example:
+                id: sr-3
+                at: "2026-12-11T10:00:00Z"
+                trigger: manual
+                taskId: 20
+                taskTitle: Weekly digest · Dec 11, 10:00 AM
+                taskStatus: open
+                commentId: null
+                isRunning: true
+                error: null
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/cron:
+    get:
+      operationId: previewCron
+      tags: [ schedules ]
+      summary: Preview a cron expression
+      description: An expression that makes no sense is still a 200, with `isValid` false.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: expression
+          in: query
+          required: true
+          description: Five fields.
+          schema: { type: string }
+          example: 0 9 * * 1
+      responses:
+        "200":
+          description: What it means
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CronPreview" }
+              example:
+                isValid: true
+                description: Every Monday at 9:00 AM
+                nextRuns: [ "2026-12-14T14:00:00Z", "2026-12-21T14:00:00Z", "2026-12-28T14:00:00Z" ]
+                error: null
+  /api/actions:
+    get:
+      operationId: listActions
+      tags: [ actions ]
+      summary: List actions
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The actions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Action" } }
+              example:
+                - id: 1
+                  title: After a meeting
+                  icon: 📝
+                  place: new-task
+                  question: Which meeting?
+                  prompt: Wrap up the meeting I just had.
+                  cwd: null
+                - id: 2
+                  title: Draft a reply
+                  icon: ✉️
+                  place: task
+                  question: Anything the reply must say?
+                  prompt: Draft the next message I should send.
+                  cwd: null
+                - id: 3
+                  title: Dig deeper
+                  icon: 🔎
+                  place: task
+                  question: null
+                  prompt: Research this more deeply.
+                  cwd: null
+    post:
+      operationId: createAction
+      tags: [ actions ]
+      summary: Add an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionCreate" }
+            example:
+              title: Plan my day
+              icon: ☀️
+              place: new-task
+              prompt: What should I work on today?
+      responses:
+        "201":
+          description: The action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Action" }
+              example:
+                id: 4
+                title: Plan my day
+                icon: ☀️
+                place: new-task
+                question: null
+                prompt: What should I work on today?
+                cwd: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/actions/{actionId}:
+    patch:
+      operationId: updateAction
+      tags: [ actions ]
+      summary: Change an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ActionId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ActionUpdate" }, example: { question: null } }
+      responses:
+        "200":
+          description: The action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Action" }
+              example:
+                id: 1
+                title: After a meeting
+                icon: 📝
+                place: new-task
+                question: null
+                prompt: Wrap up the meeting I just had.
+                cwd: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteAction
+      tags: [ actions ]
+      summary: Delete an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { name: actionId, in: path, required: true, schema: { type: integer }, example: 3 }
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/actions/{actionId}/run:
+    post:
+      operationId: runAction
+      tags: [ actions ]
+      summary: Run an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ActionId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionRun" }
+            example: { details: The offsite planning call }
+      responses:
+        "200":
+          description: Where it ran
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/ActionResult" }, example: { taskId: 20 } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -2493,6 +2879,13 @@ components:
       required: true
       schema: { type: string }
       example: mtg-planning-1
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 2
+    ActionId: { name: actionId, in: path, required: true, schema: { type: integer }, example: 1 }
     RunId:
       name: runId
       in: path
@@ -3536,3 +3929,163 @@ components:
       description: A meeting's conversation.
       required: [ taskId ]
       properties: { taskId: { type: integer } }
+    ScheduleTarget:
+      type: string
+      description: "`new-task` makes a TODO each time. `thread` posts in the same one."
+      enum: [ new-task, thread ]
+    Schedule:
+      type: object
+      description: A schedule.
+      required:
+        [
+          id,
+          title,
+          cron,
+          cronDescription,
+          cronError,
+          isEnabled,
+          target,
+          taskId,
+          cwd,
+          prompt,
+          createdAt,
+          updatedAt,
+          lastRunAt,
+          lastError,
+          nextRunAt
+        ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        cron: { type: string, description: "Five fields, local time.", default: "" }
+        cronDescription:
+          type: string
+          description: In words, such as "Every weekday at 9:00 AM".
+          default: ""
+        cronError: { type: [ string, "null" ], description: Why it can't run., default: null }
+        isEnabled: { type: boolean, default: true }
+        target: { $ref: "#/components/schemas/ScheduleTarget", default: new-task }
+        taskId:
+          type: [ integer, "null" ]
+          description: "For `thread`: where it posts."
+          default: null
+        cwd: { type: string, default: "" }
+        prompt: { type: string, default: "" }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        lastRunAt: { type: [ string, "null" ], format: date-time, default: null }
+        lastError: { type: [ string, "null" ], default: null }
+        nextRunAt: { type: [ string, "null" ], format: date-time, default: null }
+    ScheduleRun:
+      type: object
+      description: One time a schedule ran.
+      required: [ id, at, trigger, taskId, taskTitle, taskStatus, commentId, isRunning, error ]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        trigger:
+          type: string
+          description: "`catch-up` was missed while duet-lite was closed."
+          enum: [ scheduled, manual, catch-up ]
+        taskId: { type: [ integer, "null" ], description: Null if it failed. }
+        taskTitle: { type: [ string, "null" ] }
+        taskStatus: { oneOf: [ { $ref: "#/components/schemas/TaskStatus" }, { type: "null" } ] }
+        commentId: { type: [ string, "null" ] }
+        isRunning: { type: boolean }
+        error: { type: [ string, "null" ] }
+    ScheduleDetail:
+      description: A schedule and its latest runs.
+      allOf:
+        - { $ref: "#/components/schemas/Schedule" }
+        - type: object
+          required: [ history ]
+          properties:
+            history:
+              type: array
+              description: The latest 25, newest first.
+              items: { $ref: "#/components/schemas/ScheduleRun" }
+              default: []
+    ScheduleCreate:
+      type: object
+      description: A schedule to add.
+      required: [ title, cron, prompt ]
+      properties:
+        title: { type: string }
+        cron: { type: string }
+        prompt: { type: string }
+        target: { $ref: "#/components/schemas/ScheduleTarget" }
+        taskId: { type: [ integer, "null" ], description: Needed for `thread`. }
+        cwd: { type: string }
+        isEnabled: { type: boolean }
+    ScheduleUpdate:
+      type: object
+      description: Only what's sent is changed. Changing the timing, or turning it on, counts from now.
+      properties:
+        title: { type: string }
+        cron: { type: string }
+        prompt: { type: string }
+        target: { $ref: "#/components/schemas/ScheduleTarget" }
+        taskId: { type: [ integer, "null" ], description: Needed for `thread`. }
+        cwd: { type: string }
+        isEnabled: { type: boolean }
+    CronPreview:
+      type: object
+      description: What a cron expression means.
+      required: [ isValid, description, nextRuns, error ]
+      properties:
+        isValid: { type: boolean }
+        description: { type: [ string, "null" ] }
+        nextRuns:
+          type: array
+          description: The next three.
+          items: { type: string, format: date-time }
+        error: { type: [ string, "null" ] }
+    ActionPlace:
+      type: string
+      description: "`new-task` makes a TODO. `task` posts in the open one."
+      enum: [ new-task, task ]
+    Action:
+      type: object
+      description: An action.
+      required: [ id, title, icon, place, question, prompt, cwd ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        icon: { type: string, description: An emoji., default: ⚡ }
+        place: { $ref: "#/components/schemas/ActionPlace", default: new-task }
+        question: { type: [ string, "null" ], description: Asked before it runs., default: null }
+        prompt: { type: string, default: "" }
+        cwd: { type: [ string, "null" ], default: null }
+    ActionCreate:
+      type: object
+      description: An action to add.
+      required: [ title, prompt ]
+      properties:
+        title: { type: string }
+        icon: { type: string }
+        place: { $ref: "#/components/schemas/ActionPlace" }
+        question: { type: [ string, "null" ] }
+        prompt: { type: string }
+        cwd: { type: [ string, "null" ] }
+    ActionUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        title: { type: string }
+        icon: { type: string }
+        place: { $ref: "#/components/schemas/ActionPlace" }
+        question: { type: [ string, "null" ] }
+        prompt: { type: string }
+        cwd: { type: [ string, "null" ] }
+    ActionRun:
+      type: object
+      description: How to run an action.
+      properties:
+        taskId: { type: [ integer, "null" ], description: Needed when its place is `task`. }
+        details: { type: string, description: The answer to its question. }
+        projectId: { type: [ integer, "null" ] }
+    ActionResult:
+      type: object
+      description: Where an action ran.
+      required: [ taskId ]
+      properties: { taskId: { type: integer, description: The TODO it made or posted in. } }

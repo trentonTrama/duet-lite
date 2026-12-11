@@ -535,6 +535,22 @@ const __SHAPE_64 = {"fill":{"id":"run-110","taskId":16,"kind":"debrief","status"
 const __SCHEMA_65 = {"type":"object","properties":{"transcript":{"type":"string"},"notes":{"type":"string"}}};
 const __SHAPE_66 = {"fill":{"id":"run-111","taskId":16,"kind":"comment","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}};
 const __SCHEMA_67 = {"type":"object","properties":{"question":{"type":"string"}},"required":["question"]};
+const __SEED_68 = [{"id":2,"title":"Weekly digest","cron":"0 9 * * 1","cronDescription":"Every Monday at 9:00 AM","cronError":null,"isEnabled":true,"target":"new-task","taskId":null,"cwd":"/Users/sam/work","prompt":"Summarize what changed this week.","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z","lastRunAt":"2026-12-07T14:00:00Z","lastError":null,"nextRunAt":"2026-12-14T14:00:00Z"},{"id":5,"title":"Daily check-in","cron":"30 8 * * 1-5","cronDescription":"Every weekday at 8:30 AM","cronError":null,"isEnabled":false,"target":"thread","taskId":12,"cwd":"/Users/sam/work","prompt":"Anything new on this?","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z","lastRunAt":null,"lastError":null,"nextRunAt":null}];
+const __SHAPE_69 = {"fill":{"id":6,"title":"Friday review","cron":"0 16 * * 5","cronDescription":"Every Friday at 4:00 PM","cronError":null,"isEnabled":true,"target":"new-task","taskId":null,"cwd":"/Users/sam/work","prompt":"What did I finish this week?","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z","lastRunAt":null,"lastError":null,"nextRunAt":"2026-12-11T21:00:00Z","history":[]}};
+const __SCHEMA_70 = {"type":"object","properties":{"title":{"type":"string"},"cron":{"type":"string"},"prompt":{"type":"string"},"target":{"type":"string","enum":["new-task","thread"]},"taskId":{"type":"integer","nullable":true},"cwd":{"type":"string"},"isEnabled":{"type":"boolean"}},"required":["title","cron","prompt"]};
+const __SCHEMA_71 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"title":{"type":"string","default":""},"cron":{"type":"string","default":""},"cronDescription":{"type":"string","default":""},"cronError":{"type":"string","nullable":true,"default":null},"isEnabled":{"type":"boolean","default":true},"target":{"type":"string","enum":["new-task","thread"]},"taskId":{"type":"integer","nullable":true,"default":null},"cwd":{"type":"string","default":""},"prompt":{"type":"string","default":""},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true},"lastRunAt":{"type":"string","nullable":true,"format":"date-time","default":null},"lastError":{"type":"string","nullable":true,"default":null},"nextRunAt":{"type":"string","nullable":true,"format":"date-time","default":null},"history":{"type":"array","default":[],"items":{"type":"object","properties":{"id":{"type":"string"},"at":{"type":"string","format":"date-time"},"trigger":{"type":"string","enum":["scheduled","manual","catch-up"]},"taskId":{"type":"integer","nullable":true},"taskTitle":{"type":"string","nullable":true},"taskStatus":{},"commentId":{"type":"string","nullable":true},"isRunning":{"type":"boolean"},"error":{"type":"string","nullable":true}},"required":["id","at","trigger","taskId","taskTitle","taskStatus","commentId","isRunning","error"]}}},"required":["id","title","cron","cronDescription","cronError","isEnabled","target","taskId","cwd","prompt","createdAt","updatedAt","lastRunAt","lastError","nextRunAt","history"]};
+const __SHAPE_72 = {"fill":{"id":2,"title":"Weekly digest","cron":"0 9 * * 1","cronDescription":"Every Monday at 9:00 AM","cronError":null,"isEnabled":true,"target":"new-task","taskId":null,"cwd":"/Users/sam/work","prompt":"Summarize what changed this week.","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z","lastRunAt":"2026-12-07T14:00:00Z","lastError":null,"nextRunAt":"2026-12-14T14:00:00Z","history":[{"id":"sr-2","at":"2026-12-07T14:00:00Z","trigger":"scheduled","taskId":17,"taskTitle":"Weekly digest · Dec 7, 9:00 AM","taskStatus":"open","commentId":null,"isRunning":false,"error":null},{"id":"sr-1","at":"2026-11-30T14:00:00Z","trigger":"catch-up","taskId":null,"taskTitle":null,"taskStatus":null,"commentId":null,"isRunning":false,"error":"working directory does not exist"}]}};
+const __CONTRACT_73 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"scheduleId","schema":{"type":"integer"},"group":1}],"invalid":400};
+const __SHAPE_74 = {"fill":{"id":2,"title":"Weekly digest","cron":"0 9 * * 1","cronDescription":"Every Monday at 9:00 AM","cronError":null,"isEnabled":false,"target":"new-task","taskId":null,"cwd":"/Users/sam/work","prompt":"Summarize what changed this week.","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z","lastRunAt":"2026-12-07T14:00:00Z","lastError":null,"nextRunAt":null,"history":[{"id":"sr-2","at":"2026-12-07T14:00:00Z","trigger":"scheduled","taskId":17,"taskTitle":"Weekly digest · Dec 7, 9:00 AM","taskStatus":"open","commentId":null,"isRunning":false,"error":null},{"id":"sr-1","at":"2026-11-30T14:00:00Z","trigger":"catch-up","taskId":null,"taskTitle":null,"taskStatus":null,"commentId":null,"isRunning":false,"error":"working directory does not exist"}]}};
+const __SCHEMA_75 = {"type":"object","properties":{"title":{"type":"string"},"cron":{"type":"string"},"prompt":{"type":"string"},"target":{"type":"string","enum":["new-task","thread"]},"taskId":{"type":"integer","nullable":true},"cwd":{"type":"string"},"isEnabled":{"type":"boolean"}}};
+const __SEED_76 = [{"id":1,"title":"After a meeting","icon":"📝","place":"new-task","question":"Which meeting?","prompt":"Wrap up the meeting I just had.","cwd":null},{"id":2,"title":"Draft a reply","icon":"✉️","place":"task","question":"Anything the reply must say?","prompt":"Draft the next message I should send.","cwd":null},{"id":3,"title":"Dig deeper","icon":"🔎","place":"task","question":null,"prompt":"Research this more deeply.","cwd":null}];
+const __SHAPE_77 = {"fill":{"id":4,"title":"Plan my day","icon":"☀️","place":"new-task","question":null,"prompt":"What should I work on today?","cwd":null}};
+const __SCHEMA_78 = {"type":"object","properties":{"title":{"type":"string"},"icon":{"type":"string"},"place":{"type":"string","enum":["new-task","task"]},"question":{"type":"string","nullable":true},"prompt":{"type":"string"},"cwd":{"type":"string","nullable":true}},"required":["title","prompt"]};
+const __SCHEMA_79 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"title":{"type":"string","default":""},"icon":{"type":"string","default":"⚡"},"place":{"type":"string","enum":["new-task","task"]},"question":{"type":"string","nullable":true,"default":null},"prompt":{"type":"string","default":""},"cwd":{"type":"string","nullable":true,"default":null}},"required":["id","title","icon","place","question","prompt","cwd"]};
+const __CONTRACT_80 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"actionId","schema":{"type":"integer"},"group":1}],"invalid":400};
+const __SHAPE_81 = {"fill":{"id":1,"title":"After a meeting","icon":"📝","place":"new-task","question":null,"prompt":"Wrap up the meeting I just had.","cwd":null}};
+const __SCHEMA_82 = {"type":"object","properties":{"title":{"type":"string"},"icon":{"type":"string"},"place":{"type":"string","enum":["new-task","task"]},"question":{"type":"string","nullable":true},"prompt":{"type":"string"},"cwd":{"type":"string","nullable":true}}};
+const __CONTRACT_83 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"actionId","schema":{"type":"integer"},"group":1}],"body":{"type":"object","properties":{"taskId":{"type":"integer","nullable":true},"details":{"type":"string"},"projectId":{"type":"integer","nullable":true}}},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -1635,6 +1651,245 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(__shape(entity, __SHAPE_66)));
   }
 
+  // @endpoint GET /api/schedules
+  // @stateful LIST /api/schedules
+  if (req.method === 'GET' && pathname === '/api/schedules') {
+    await __seed('/api/schedules', 'id', __SEED_68);
+    let items = await __listChildren(pathname);
+    const page = __paginate(items, url.searchParams, null, 'id');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(page.items));
+  }
+
+  // @endpoint POST /api/schedules
+  // @stateful CREATE /api/schedules
+  if (req.method === 'POST' && pathname === '/api/schedules') {
+    if (__check(req, url, res, __CONTRACT_50, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/schedules', 'id', __SEED_68);
+    const problems = __bodyProblems(body, __SCHEMA_70, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_50, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_71);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_71, true);
+    entity = __filled(entity, __SHAPE_69);
+    await pm.state.set(key, entity);
+    res.writeHead(201, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_69)));
+  }
+
+  // @endpoint GET /api/schedules/:scheduleId
+  // @stateful READ /api/schedules
+  if (req.method === 'GET' && /^\/api\/schedules\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_6, null)) { return; }
+    await __seed('/api/schedules', 'id', __SEED_68);
+    const key = __itemKey(pathname);
+    const entity = await pm.state.get(key);
+    if (entity == null) {
+      return __fail(res, __CONTRACT_6, 404, 'Not found');
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_72)));
+  }
+
+  // @endpoint PATCH /api/schedules/:scheduleId
+  // @stateful UPDATE /api/schedules (PATCH merges)
+  if (req.method === 'PATCH' && /^\/api\/schedules\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_73, /^\/api\/schedules\/([^/]+)$/.exec(pathname))) { return; }
+    const body = await __readBody(req);
+    await __seed('/api/schedules', 'id', __SEED_68);
+    const key = __itemKey(pathname);
+    const current = await pm.state.get(key);
+    if (current == null) {
+      return __fail(res, __CONTRACT_73, 404, 'Not found');
+    }
+    const patched = Array.isArray(body) ? __jsonPatch(current, body) : undefined;
+    if (patched === null) {
+      return __fail(res, __CONTRACT_73, 400, 'Invalid JSON Patch');
+    }
+    if (!patched) {
+      const problems = __bodyProblems(body, __SCHEMA_75, true);
+      if (problems.length) {
+        return __fail(res, __CONTRACT_73, 400, 'Invalid request body: ' + problems.join('; '));
+      }
+    }
+    const changes = __writable(patched || body, __SCHEMA_71);
+    const base = patched ? __readOnlyOf(current, __SCHEMA_71) : Object.assign({}, current);
+    const next = Object.assign(base, changes, { ['id']: current['id'] });
+    __withDefaults(next, __SCHEMA_71, false);
+    await pm.state.set(key, next);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(next, __SHAPE_74)));
+  }
+
+  // @endpoint DELETE /api/schedules/:scheduleId
+  // @stateful DELETE /api/schedules
+  if (req.method === 'DELETE' && /^\/api\/schedules\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_47, null)) { return; }
+    await __seed('/api/schedules', 'id', __SEED_68);
+    const key = __itemKey(pathname);
+    const existed = await pm.state.get(key);
+    if (existed == null) {
+      return __fail(res, __CONTRACT_47, 404, 'Not found');
+    }
+    await pm.state.delete(key);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  // @stateful UNMAPPED POST /api/schedules/:scheduleId/run — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/schedules/:scheduleId/run
+  if (req.method === 'POST' && /^\/api\/schedules\/([^/]+)\/run$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_14, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The run" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"sr-3","at":"2026-12-11T10:00:00Z","trigger":"manual","taskId":20,"taskTitle":"Weekly digest · Dec 11, 10:00 AM","taskStatus":"open","commentId":null,"isRunning":true,"error":null}));
+  }
+
+  // @stateful UNMAPPED GET /api/cron — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/cron
+  if (req.method === 'GET' && pathname === '/api/cron') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"isValid":true,"description":"Every Monday at 9:00 AM","nextRuns":["2026-12-14T14:00:00Z","2026-12-21T14:00:00Z","2026-12-28T14:00:00Z"],"error":null}));
+  }
+
+  // @endpoint GET /api/actions
+  // @stateful LIST /api/actions
+  if (req.method === 'GET' && pathname === '/api/actions') {
+    await __seed('/api/actions', 'id', __SEED_76);
+    let items = await __listChildren(pathname);
+    const page = __paginate(items, url.searchParams, null, 'id');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(page.items));
+  }
+
+  // @endpoint POST /api/actions
+  // @stateful CREATE /api/actions
+  if (req.method === 'POST' && pathname === '/api/actions') {
+    if (__check(req, url, res, __CONTRACT_50, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/actions', 'id', __SEED_76);
+    const problems = __bodyProblems(body, __SCHEMA_78, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_50, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_79);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_79, true);
+    entity = __filled(entity, __SHAPE_77);
+    await pm.state.set(key, entity);
+    res.writeHead(201, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_77)));
+  }
+
+  // @endpoint PATCH /api/actions/:actionId
+  // @stateful UPDATE /api/actions (PATCH merges)
+  if (req.method === 'PATCH' && /^\/api\/actions\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_80, /^\/api\/actions\/([^/]+)$/.exec(pathname))) { return; }
+    const body = await __readBody(req);
+    await __seed('/api/actions', 'id', __SEED_76);
+    const key = __itemKey(pathname);
+    const current = await pm.state.get(key);
+    if (current == null) {
+      return __fail(res, __CONTRACT_80, 404, 'Not found');
+    }
+    const patched = Array.isArray(body) ? __jsonPatch(current, body) : undefined;
+    if (patched === null) {
+      return __fail(res, __CONTRACT_80, 400, 'Invalid JSON Patch');
+    }
+    if (!patched) {
+      const problems = __bodyProblems(body, __SCHEMA_82, true);
+      if (problems.length) {
+        return __fail(res, __CONTRACT_80, 400, 'Invalid request body: ' + problems.join('; '));
+      }
+    }
+    const changes = __writable(patched || body, __SCHEMA_79);
+    const base = patched ? __readOnlyOf(current, __SCHEMA_79) : Object.assign({}, current);
+    const next = Object.assign(base, changes, { ['id']: current['id'] });
+    __withDefaults(next, __SCHEMA_79, false);
+    await pm.state.set(key, next);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(next, __SHAPE_81)));
+  }
+
+  // @endpoint DELETE /api/actions/:actionId
+  // @stateful DELETE /api/actions
+  if (req.method === 'DELETE' && /^\/api\/actions\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_47, null)) { return; }
+    await __seed('/api/actions', 'id', __SEED_76);
+    const key = __itemKey(pathname);
+    const existed = await pm.state.get(key);
+    if (existed == null) {
+      return __fail(res, __CONTRACT_47, 404, 'Not found');
+    }
+    await pm.state.delete(key);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  // @stateful UNMAPPED POST /api/actions/:actionId/run — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/actions/:actionId/run
+  if (req.method === 'POST' && /^\/api\/actions\/([^/]+)\/run$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_83, /^\/api\/actions\/([^/]+)\/run$/.exec(pathname))) { return; }
+    if (await __checkBody(req, res, __CONTRACT_83)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "Where it ran" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"taskId":20}));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -1673,6 +1928,13 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/meetings\/([^/]+)\/prep$/.test(pathname)) { allow.add('POST'); }
   if (/^\/api\/meetings\/([^/]+)\/debrief$/.test(pathname)) { allow.add('POST'); }
   if (/^\/api\/meetings\/([^/]+)\/questions$/.test(pathname)) { allow.add('POST'); }
+  if (pathname === '/api/schedules') { allow.add('GET'); allow.add('POST'); }
+  if (/^\/api\/schedules\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }
+  if (/^\/api\/schedules\/([^/]+)\/run$/.test(pathname)) { allow.add('POST'); }
+  if (pathname === '/api/cron') { allow.add('GET'); }
+  if (pathname === '/api/actions') { allow.add('GET'); allow.add('POST'); }
+  if (/^\/api\/actions\/([^/]+)$/.test(pathname)) { allow.add('PATCH'); allow.add('DELETE'); }
+  if (/^\/api\/actions\/([^/]+)\/run$/.test(pathname)) { allow.add('POST'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });
