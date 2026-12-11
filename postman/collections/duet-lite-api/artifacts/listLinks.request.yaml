@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  List the links in a TODO
+
+  From its description, comments and text artifacts.
+url: "{{baseUrl}}/api/tasks/:taskId/links"
+method: GET
+headers: {}
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: The TODO's number.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Link"},"definitions":{"Link":{"type":"object","required":["url","text","sources"],"properties":{"url":{"type":"string"},"text":{"type":["string","null"]},"sources":{"type":"array","items":{"$ref":"#/definitions/LinkSource"}}}},"LinkSource":{"type":"object","required":["type","commentId","artifactName","createdAt"],"properties":{"type":{"type":"string","enum":["description","comment","artifact"]},"commentId":{"type":["string","null"]},"artifactName":{"type":["string","null"]},"createdAt":{"type":["string","null"],"format":"date-time"}}}}});
+      });
+examples: ./.resources/listLinks.resources/examples
+order: 4000

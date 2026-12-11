@@ -496,6 +496,7 @@ const __CONTRACT_25 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unautho
 const __SHAPE_26 = {"fill":{"lessonsRun":{"id":"run-105","taskId":18,"kind":"lessons","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}}};
 const __SCHEMA_27 = {"type":"object","properties":{"notes":{"type":"string"},"wantsLessons":{"type":"boolean","default":true}}};
 const __SCHEMA_28 = {"type":"object","properties":{"lessonsRun":{}},"required":["lessonsRun"]};
+const __CONTRACT_29 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"taskId","schema":{"type":"integer"},"group":1}],"body":{"type":"object","properties":{"content":{"type":"string"},"lastSeenAt":{"type":"string","nullable":true,"format":"date-time"}},"required":["content"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404","409"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -899,6 +900,118 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(__shape(entity, __SHAPE_26)));
   }
 
+  // @stateful UNMAPPED GET /api/tasks/:taskId/artifacts — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/tasks/:taskId/artifacts
+  if (req.method === 'GET' && /^\/api\/tasks\/([^/]+)\/artifacts$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The artifacts, newest first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"name":"action-plan.md","size":412,"modifiedAt":"2026-12-10T16:00:00Z","isText":true,"mediaType":"text/markdown"},{"name":"agenda.md","size":1280,"modifiedAt":"2026-12-10T15:00:00Z","isText":true,"mediaType":"text/markdown"}]));
+  }
+
+  // @stateful UNMAPPED GET /api/tasks/:taskId/artifacts/:name — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/tasks/:taskId/artifacts/:name
+  if (req.method === 'GET' && /^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The file" — default
+    res.writeHead(200, {"Content-Type":"text/markdown"});
+    return res.end("Agree on a two-day offsite everyone can join.\n\n- [x] **[Claude ✓]** Compare dates\n- [ ] **[Me]** Pick the dates → @@ Dates\n  - March 9–10 or March 10–11\n- [ ] **[Claude]** Draft the invitation\n- [ ] **[Waiting]** Book the venue — waiting on: budget approved\n\n## Open questions\n\n- [ ] **[?]** What is the budget per person? — options: $500 | $800\n- [ ] **[?]** Should partners be invited?\n");
+  }
+
+  // @stateful UNMAPPED PUT /api/tasks/:taskId/artifacts/:name — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint PUT /api/tasks/:taskId/artifacts/:name
+  if (req.method === 'PUT' && /^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_29, /^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.exec(pathname))) { return; }
+    if (await __checkBody(req, res, __CONTRACT_29)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "It changed, or was already dealt with" — when x-mock-response-code: 409
+    if (requestedStatusCode === '409') {
+      res.writeHead(409, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}));
+    }
+
+    // "The file" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"name":"agenda.md","size":43,"modifiedAt":"2026-12-11T10:00:00Z","isText":true,"mediaType":"text/markdown"}));
+  }
+
+  // @stateful UNMAPPED DELETE /api/tasks/:taskId/artifacts/:name — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint DELETE /api/tasks/:taskId/artifacts/:name
+  if (req.method === 'DELETE' && /^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_14, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "Deleted" — default
+    res.writeHead(204, {"Content-Type":"text/plain"});
+    return res.end("");
+  }
+
+  // @stateful UNMAPPED GET /api/tasks/:taskId/links — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/tasks/:taskId/links
+  if (req.method === 'GET' && /^\/api\/tasks\/([^/]+)\/links$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The links, newest first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"url":"https://example.com/venues","text":null,"sources":[{"type":"comment","commentId":"c-1003","artifactName":null,"createdAt":"2026-12-10T15:00:01Z"}]}]));
+  }
+
   // @stateful UNMAPPED GET /api/questions — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
 
   // @endpoint GET /api/questions
@@ -955,6 +1068,9 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/tasks\/([^/]+)\/runs$/.test(pathname)) { allow.add('GET'); allow.add('POST'); }
   if (/^\/api\/tasks\/([^/]+)\/runs\/stop$/.test(pathname)) { allow.add('POST'); }
   if (/^\/api\/tasks\/([^/]+)\/wrap-up$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/artifacts$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PUT'); allow.add('DELETE'); }
+  if (/^\/api\/tasks\/([^/]+)\/links$/.test(pathname)) { allow.add('GET'); }
   if (pathname === '/api/questions') { allow.add('GET'); }
   if (/^\/api\/runs\/([^/]+)$/.test(pathname)) { allow.add('GET'); }
   if (/^\/api\/runs\/([^/]+)\/log$/.test(pathname)) { allow.add('GET'); }

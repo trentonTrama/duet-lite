@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/artifacts"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "name": "action-plan.md",
+          "size": 412,
+          "modifiedAt": "2026-12-10T16:00:00Z",
+          "isText": true,
+          "mediaType": "text/markdown"
+        },
+        {
+          "name": "agenda.md",
+          "size": 1280,
+          "modifiedAt": "2026-12-10T15:00:00Z",
+          "isText": true,
+          "mediaType": "text/markdown"
+        }
+      ]
+order: 1000

@@ -1,0 +1,32 @@
+$kind: http-request
+description: Create or change an artifact
+url: "{{baseUrl}}/api/tasks/:taskId/artifacts/:name"
+method: PUT
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: The TODO's number.
+  - key: name
+    value: agenda.md
+    disabled: false
+    description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+body:
+  type: json
+  content: |-
+    {
+      "content": "# Agenda\n\n1. **Roadmap review** (90 min)\n"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Artifact","definitions":{"Artifact":{"type":"object","required":["name","size","modifiedAt","isText","mediaType"],"properties":{"name":{"type":"string"},"size":{"type":"integer"},"modifiedAt":{"type":"string","format":"date-time"},"isText":{"type":"boolean"},"mediaType":{"type":"string"}}}}});
+      });
+examples: ./.resources/saveArtifact.resources/examples
+order: 3000

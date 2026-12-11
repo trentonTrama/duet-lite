@@ -1,0 +1,31 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/artifacts/:name"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "14"
+      disabled: false
+      description: The TODO's number.
+    - key: name
+      value: notes.md
+      disabled: false
+      description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+response:
+  statusCode: 403
+  statusText: Forbidden
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the duet-lite app can do this.",
+          "details": {}
+        }
+      }
+order: 2000

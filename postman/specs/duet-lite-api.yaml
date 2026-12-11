@@ -39,6 +39,8 @@ tags:
       also edits.
   - name: runs
     description: Claude at work. One run per TODO at a time; the rest wait.
+  - name: artifacts
+    description: Files Claude and the user keep with a TODO, and the links found in it.
 paths:
   /api/health:
     get:
@@ -1398,6 +1400,152 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/artifacts:
+    get:
+      operationId: listArtifacts
+      tags: [ artifacts ]
+      summary: List a TODO's artifacts
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The artifacts, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Artifact" } }
+              example:
+                - name: action-plan.md
+                  size: 412
+                  modifiedAt: "2026-12-10T16:00:00Z"
+                  isText: true
+                  mediaType: text/markdown
+                - name: agenda.md
+                  size: 1280
+                  modifiedAt: "2026-12-10T15:00:00Z"
+                  isText: true
+                  mediaType: text/markdown
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/artifacts/{name}:
+    get:
+      operationId: readArtifact
+      tags: [ artifacts ]
+      summary: Read an artifact
+      description: "The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and
+        a policy that stops it running scripts, so an HTML artifact can't act as the app."
+      x-duet-caller: any
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - { $ref: "#/components/parameters/ArtifactName" }
+      responses:
+        "200":
+          description: The file
+          content:
+            text/markdown:
+              schema: { type: string }
+              example: |
+                Agree on a two-day offsite everyone can join.
+
+                - [x] **[Claude ✓]** Compare dates
+                - [ ] **[Me]** Pick the dates → @@ Dates
+                  - March 9–10 or March 10–11
+                - [ ] **[Claude]** Draft the invitation
+                - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                ## Open questions
+
+                - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                - [ ] **[?]** Should partners be invited?
+            application/octet-stream: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: saveArtifact
+      tags: [ artifacts ]
+      summary: Create or change an artifact
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - name: name
+          in: path
+          required: true
+          description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+          schema: { type: string }
+          example: agenda.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArtifactSave" }
+            example:
+              content: |
+                # Agenda
+
+                1. **Roadmap review** (90 min)
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Artifact" }
+              example:
+                name: agenda.md
+                size: 43
+                modifiedAt: "2026-12-11T10:00:00Z"
+                isText: true
+                mediaType: text/markdown
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteArtifact
+      tags: [ artifacts ]
+      summary: Delete an artifact
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 14
+        - name: name
+          in: path
+          required: true
+          description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+          schema: { type: string }
+          example: notes.md
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/links:
+    get:
+      operationId: listLinks
+      tags: [ artifacts ]
+      summary: List the links in a TODO
+      description: From its description, comments and text artifacts.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The links, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Link" } }
+              example:
+                - url: https://example.com/venues
+                  text: null
+                  sources:
+                    - type: comment
+                      commentId: c-1003
+                      artifactName: null
+                      createdAt: "2026-12-10T15:00:01Z"
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -1430,6 +1578,13 @@ components:
       description: The other TODO's number.
       schema: { type: integer }
       example: 18
+    ArtifactName:
+      name: name
+      in: path
+      required: true
+      description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+      schema: { type: string }
+      example: action-plan.md
   responses:
     BadRequest:
       description: Something in the request is wrong
@@ -2079,6 +2234,34 @@ components:
         modifiedAt: { type: string, format: date-time }
         isText: { type: boolean, description: Whether it can be edited. }
         mediaType: { type: string }
+    ArtifactSave:
+      type: object
+      description: A text file to save.
+      required: [ content ]
+      properties:
+        content: { type: string }
+        lastSeenAt:
+          type: [ string, "null" ]
+          description: The `modifiedAt` the edit started from. If the file has changed since, nothing is saved (409).
+            Leave out to overwrite.
+          format: date-time
+    LinkSource:
+      type: object
+      description: Where a link was found.
+      required: [ type, commentId, artifactName, createdAt ]
+      properties:
+        type: { type: string, enum: [ description, comment, artifact ] }
+        commentId: { type: [ string, "null" ] }
+        artifactName: { type: [ string, "null" ] }
+        createdAt: { type: [ string, "null" ], format: date-time }
+    Link:
+      type: object
+      description: A web address mentioned in a TODO.
+      required: [ url, text, sources ]
+      properties:
+        url: { type: string }
+        text: { type: [ string, "null" ], description: "What it was called, if anything." }
+        sources: { type: array, items: { $ref: "#/components/schemas/LinkSource" } }
     Approval:
       type: object
       description: One exact call Claude wants to make.
