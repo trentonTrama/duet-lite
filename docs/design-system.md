@@ -55,6 +55,20 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 - Statuses use the inky semantic hues through `states.ts`: info while something runs, warning while it waits on the
   user, danger when it failed or is blocked, success when it's done.
 - No color outside the tokens. If something needs one, add a token in a PR first.
+- Danger leans crimson (`danger-500` #d13d56), so a danger button never reads as the vermilion main action
+  (`accent-500` #bc3713).
+
+**Contrast**
+- All text reaches WCAG AA, 4.5:1, and `test/contrast.test.ts` checks the pairs below. A component that puts text on
+  a new surface adds its pair there.
+
+| Text | On |
+|---|---|
+| White (`text-on-accent`) | `accent-400`, `accent-500`, `accent-600`, `danger-500`, `danger-600` |
+| `text-link` (`accent-500`), `text-strong`, `text-body` | `paper-0`, `paper-1`, `paper-2` |
+| `text-muted` | `paper-0`, `paper-1` only: on `paper-2` it's 4.2:1 |
+| `accent-600` (a selected tag) | `accent-100`, `accent-050` |
+| Each tone's `600` (badges), and `ink-700` for neutral | That tone's `100` wash, and `ink-050` for neutral |
 
 **Type**
 - Space Grotesk for everything readable. IBM Plex Mono, uppercase with caps tracking, for labels, statuses, times,

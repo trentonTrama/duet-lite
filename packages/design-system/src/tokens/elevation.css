@@ -22,8 +22,8 @@
   /* Pressed / letterpress inset — used on active controls & wells */
   --shadow-inset: inset 0 1px 2px rgba(var(--shadow-color) / 0.1);
 
-  /* Focus ring */
+  /* Focus ring, in --accent-500 */
   --ring-width: 3px;
-  --ring: 0 0 0 var(--ring-width) rgba(232 72 31 / 0.35);
-  --ring-offset: 0 0 0 2px var(--paper-0), 0 0 0 5px rgba(232 72 31 / 0.45);
+  --ring: 0 0 0 var(--ring-width) rgba(188 55 19 / 0.35);
+  --ring-offset: 0 0 0 2px var(--paper-0), 0 0 0 5px rgba(188 55 19 / 0.45);
 }
