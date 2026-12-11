@@ -45,3 +45,23 @@ jobs:
       - run: postman spec lint postman/specs/duet-lite-api.yaml --issueType syntax
       - run: postman collection lint postman/collections/duet-lite-api
       - run: npm run contract:test
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm install -g --ignore-scripts postman-cli@1.97.2
+      - run: npx -w @duet-lite/web playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7
