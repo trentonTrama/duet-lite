@@ -54,7 +54,8 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
   dot. Never a status, never a large area.
 - Statuses use the inky semantic hues through `states.ts`: info while something runs, warning while it waits on the
   user, danger when it failed or is blocked, success when it's done.
-- No color outside the tokens. If something needs one, add a token in a PR first.
+- No color outside the tokens. If something needs one, add a token in a PR first. The lint fails on a hex color, a
+  color function such as `rgb()`, an arbitrary Tailwind color such as `bg-[#…]`, or an emoji anywhere in `apps/web`.
 
 **Type**
 - Space Grotesk for everything readable. IBM Plex Mono, uppercase with caps tracking, for labels, statuses, times,
@@ -106,6 +107,7 @@ variants follow the design system's own:
 
 ## Changing it
 
-The tokens come from the design system, so change them there first, then copy them here. `npm run test:new` checks
+The tokens come from the design system, so change them there first, then copy them here. `npm run lint` keeps raw
+colors and emoji out of `apps/web`, and `npm run test:new` checks
 that the theme only points at tokens that exist, that values Tailwind shares with the tokens match, and that no
 stylesheet loads anything from the web.
