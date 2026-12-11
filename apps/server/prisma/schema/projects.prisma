@@ -1,0 +1,74 @@
+// Projects, and what runs on its own or with one click: schedules and prompts. Also memories.
+
+model Project {
+  id            Int      @id @default(autoincrement())
+  key           String   @unique
+  title         String
+  status        String   @default("active")
+  brief         String   @default("")
+  cwd           String?
+  contextFolder String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tasks         Task[]
+  meetings      Meeting[]       @relation("MeetingProject")
+  suggestedFor  Meeting[]       @relation("MeetingSuggestedProject")
+  series        MeetingSeries[]
+  conversations Conversation[]
+  memories      Memory[]
+}
+
+model Schedule {
+  id             Int       @id @default(autoincrement())
+  title          String    @default("")
+  cron           String    @default("")
+  instructions   String    @default("")
+  conversationId Int?
+  cwd            String
+  isEnabled      Boolean   @default(true)
+  lastRunAt      DateTime?
+  nextRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  runs         Run[]
+  tasks        Task[]
+}
+
+model Prompt {
+  id           Int      @id @default(autoincrement())
+  title        String   @default("")
+  icon         String   @default("⚡")
+  place        String   @default("new-task")
+  question     String?
+  instructions String   @default("")
+  cwd          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  runs  Run[]
+  tasks Task[]
+}
+
+model Memory {
+  id         Int      @id @default(autoincrement())
+  title      String   @default("")
+  body       String   @default("")
+  kind       String   @default("fact")
+  projectId  Int?
+  taskId     Int?
+  isPinned   Boolean  @default(false)
+  status     String   @default("active")
+  author     String   @default("user")
+  isReviewed Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  task    Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([status])
+}

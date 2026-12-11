@@ -26,7 +26,8 @@
     "contract:check": "node packages/contract/scripts/generate-code.ts --check && node packages/contract/scripts/build-collection.ts --check && node packages/contract/scripts/check-mock.ts",
     "contract:lint": "spectral lint postman/specs/duet-lite-api.yaml --ruleset .spectral.yaml --fail-severity=warn",
     "contract:test": "node packages/contract/scripts/test-contract.ts",
-    "db:check": "node apps/server/scripts/check-migrations.ts"
+    "db:check": "node apps/server/scripts/check-migrations.ts",
+    "db:migrate": "npm exec -w apps/server -- prisma migrate dev"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",

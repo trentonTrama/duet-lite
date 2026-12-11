@@ -1,12 +1,13 @@
 // Every change to the database goes through a Prisma migration, so the user's database can always be brought up to
 // date from what's in the repo, and nobody's database ends up in a shape no migration describes. See CLAUDE.md.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const SERVER = 'apps/server';
-export const SCHEMA = `${SERVER}/prisma/schema.prisma`;
+/** The schema is a folder, one file per area. */
+export const SCHEMA = `${SERVER}/prisma/schema/`;
 export const MIGRATIONS = `${SERVER}/prisma/migrations/`;
 
 export interface Change {
@@ -46,7 +47,10 @@ export function migrationProblems(changes: Change[]): string[] {
       );
     }
   }
-  const schemaChanged = changes.some((c) => c.path === SCHEMA && c.status !== 'deleted');
+  // Deleting a schema file changes the schema too: its models are gone, or moved to another file.
+  const schemaChanged = changes.some(
+    (c) => c.path.startsWith(SCHEMA) && c.path.endsWith('.prisma'),
+  );
   const migrationAdded = changes.some(
     (c) =>
       c.status === 'added' && c.path.startsWith(MIGRATIONS) && c.path.endsWith('/migration.sql'),
@@ -81,7 +85,10 @@ export const hasRef = (ref: string) =>
 /** Checks that replaying every migration gives exactly the schema. Returns a problem, or null if they match. */
 export function schemaDrift(root: string): string | null {
   const schema = join(root, SCHEMA);
-  if (!existsSync(schema)) return null;
+  const files = existsSync(schema)
+    ? readdirSync(schema).filter((name) => name.endsWith('.prisma'))
+    : [];
+  if (files.length === 0) return null;
   if (!existsSync(join(root, MIGRATIONS, 'migration_lock.toml'))) {
     return `${SCHEMA} exists, but there are no migrations yet. ${HOW_TO_MIGRATE}`;
   }
@@ -104,7 +111,7 @@ export function schemaDrift(root: string): string | null {
 
     // Make sure the comparison can see a difference at all, so a broken setup can't pass.
     if (
-      /^\s*model\s/m.test(readFileSync(schema, 'utf8')) &&
+      files.some((name) => /^\s*model\s/m.test(readFileSync(join(schema, name), 'utf8'))) &&
       diff(['--from-empty'], ['--to-schema', schema]).status !== 2
     ) {
       return `Prisma couldn't compare ${SCHEMA} with anything, so the migrations can't be checked.`;

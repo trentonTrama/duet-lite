@@ -75,8 +75,8 @@ Break one of these only if the issue says to.
 - Comments say *why*. Commit messages say what changes for the user.
 
 **Changing the database**
-- Prisma Migrate is the only way the schema changes. Change `apps/server/prisma/schema.prisma`, run
-  `npx prisma migrate dev --name <what-changed>` in `apps/server`, and commit the migration in the same PR.
+- Prisma Migrate is the only way the schema changes. Change the schema in `apps/server/prisma/schema/`, one file per
+  area, run `npx prisma migrate dev --name <what-changed>` in `apps/server`, and commit the migration in the same PR.
 - Never edit, delete or rename a migration that's on `main`: it may already have run on the user's database. Add a new
   one that fixes it.
 - Never `prisma db push`, `prisma migrate reset` or hand-written SQL against a real data folder. The server applies
@@ -128,6 +128,7 @@ npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
 npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium
 npm run db:check   # the database schema and its migrations agree
+npm run db:migrate # after changing the schema: makes a migration and applies it to .dev-data/ (or DUET_DATA)
 npm run package    # build the old app's .app
 ```
 
