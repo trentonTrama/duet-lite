@@ -24,6 +24,8 @@ export interface Config {
   claudeBin: string;
   /** Searched for `claudeBin` when it isn't a path. */
   searchPath: string;
+  /** One more page that may call the API, such as Vite's in development. Never in production. */
+  devOrigin: string | null;
 }
 
 type Env = Record<string, string | undefined>;
@@ -46,6 +48,7 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
     permissionMode: env.DUET_PERMISSION_MODE || 'auto',
     claudeBin: env.DUET_CLAUDE_BIN || 'claude',
     searchPath: env.PATH ?? '',
+    devOrigin: parseDevOrigin(env),
   };
 }
 
@@ -81,6 +84,17 @@ function isSymlink(file: string): boolean {
   } catch {
     return false;
   }
+}
+
+function parseDevOrigin(env: Env): string | null {
+  const origin = env.DUET_DEV_ORIGIN;
+  // The packaged app runs with NODE_ENV=production, and lets no other page in, whatever the environment says.
+  if (!origin || env.NODE_ENV === 'production') return null;
+  // Only a page on this computer: allowing a remote one would undo the guard.
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin)) {
+    throw new Error(`DUET_DEV_ORIGIN must be like http://127.0.0.1:5173, not "${origin}".`);
+  }
+  return origin.toLowerCase();
 }
 
 function parsePort(value: string | undefined): number {

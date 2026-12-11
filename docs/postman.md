@@ -101,7 +101,9 @@ Each operation looks like this:
 
 ## Test a real server
 
-Use throwaway data: the requests create and delete things.
+Use throwaway data: the requests create and delete things. `npm run dev:server` prints `APP_TOKEN` when it starts.
+A run token only exists while a Claude run does, so until runs are built (#38) the `run` and `hook` requests get
+`403`.
 
 ```bash
 BASE_URL=http://localhost:4320 APP_TOKEN=<token> RUN_TOKEN=<token> npm run contract:test

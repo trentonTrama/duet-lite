@@ -37,6 +37,7 @@ test('reads every setting from the environment', () => {
     permissionMode: 'default',
     claudeBin: '/opt/claude',
     searchPath: '/bin',
+    devOrigin: null,
   });
 });
 
