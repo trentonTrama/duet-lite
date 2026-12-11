@@ -8,6 +8,7 @@
     "start": "electron .",
     "server": "node server.js",
     "dev:web": "npm run dev:mock -w @duet-lite/web",
+    "dev:server": "node apps/server/src/main.ts",
     "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|apps|packages|postman|node_modules|\\\\.claude)($|/)\"",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p .",

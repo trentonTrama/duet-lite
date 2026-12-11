@@ -20,3 +20,5 @@ postman/globals/
 # Playwright output
 test-results/
 playwright-report/
+# The new server's development data (DUET_DATA defaults to it)
+.dev-data/
