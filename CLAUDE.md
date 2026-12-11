@@ -102,9 +102,11 @@ is right, if a dependency isn't met, or if you need a secret.
 npm ci             # install
 npm run check      # everything CI runs. Must pass before a PR
 npm run format     # fix formatting
+npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
+npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
 npm run package    # build the old app's .app
 ```
 
 `npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code
-(Knip) and all tests. The old app's code is only type-checked and tested.
+(Knip), the API spec and all tests. CI also runs `npm run contract:test`, which needs the Postman CLI. The old app's code is only type-checked and tested.
