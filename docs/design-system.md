@@ -9,6 +9,8 @@ The source is the Trenton Trama design system, and the screens it was tried on a
 (meeting page, calendar, and a sheet of every API state). Both are on claude.ai, private to the repo's owner: ask for
 access, or work from this page, which has everything a change needs.
 
+**Light only.** The design system has no dark theme, and the new app doesn't offer one, even though today's UI may.
+
 ## What's in the package
 
 | File | What it is |
