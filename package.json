@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "server": "node server.js",
+    "dev:web": "npm run dev:mock -w @duet-lite/web",
     "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|apps|packages|postman|node_modules|\\\\.claude)($|/)\"",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p .",
@@ -18,6 +19,7 @@
     "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
     "unused": "knip",
     "test:new": "vitest run --passWithNoTests",
+    "test:e2e": "npm run test:e2e -w @duet-lite/web",
     "mock": "node packages/contract/scripts/mock.ts",
     "contract": "node packages/contract/scripts/generate-code.ts && node packages/contract/scripts/build-collection.ts && node packages/contract/scripts/build-mock.ts",
     "contract:check": "node packages/contract/scripts/generate-code.ts --check && node packages/contract/scripts/build-collection.ts --check && node packages/contract/scripts/check-mock.ts",

@@ -122,11 +122,13 @@ npm ci             # install
 npm run check      # everything CI runs. Must pass before a PR
 npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
+npm run dev:web    # the new frontend on 5173, against the mock (started if it isn't running)
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
+npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium
 npm run db:check   # the database schema and its migrations agree
 npm run package    # build the old app's .app
 ```
 
 `npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code
-(Knip), the API spec, the database migrations and all tests. CI also runs `npm run contract:test`, which needs the Postman CLI. The old app's code is only type-checked and tested.
+(Knip), the API spec, the database migrations and all tests. CI also runs `npm run contract:test` and `npm run test:e2e`, which need the Postman CLI. The old app's code is only type-checked and tested.
