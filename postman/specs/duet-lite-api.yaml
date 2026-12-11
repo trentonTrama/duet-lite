@@ -41,6 +41,8 @@ tags:
     description: Claude at work. One run per TODO at a time; the rest wait.
   - name: artifacts
     description: Files Claude and the user keep with a TODO, and the links found in it.
+  - name: approvals
+    description: Slack and Jira calls that need the user's yes, every time.
 paths:
   /api/health:
     get:
@@ -1546,6 +1548,181 @@ paths:
                       artifactName: null
                       createdAt: "2026-12-10T15:00:01Z"
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/approvals:
+    get:
+      operationId: listApprovals
+      tags: [ approvals ]
+      summary: List a TODO's approvals
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 18
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example:
+                - id: a1b2c3d4
+                  taskId: 18
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                  reason: sends a message
+                  status: pending
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: null
+                  usedAt: null
+                  runId: null
+                - id: e5f6a7b8
+                  taskId: 18
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                  reason: sends a message
+                  status: failed
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: "2026-12-10T13:00:00Z"
+                  usedAt: null
+                  runId: run-97
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/approvals/{approvalId}/approve:
+    post:
+      operationId: approveCall
+      tags: [ approvals ]
+      summary: Approve a call
+      description: Starts a run that may make this exact call, once. If the run doesn't make it, the approval
+        becomes `failed` and can't be used. 409 if it was already decided.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ApprovalId" } ]
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: a1b2c3d4
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                reason: sends a message
+                status: approved
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: run-106
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/{approvalId}/reject:
+    post:
+      operationId: rejectCall
+      tags: [ approvals ]
+      summary: Reject a call
+      description: Nothing is sent. 409 if it was already decided.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ApprovalId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Rejection" }
+            example: { note: "Say it's a shortlist, not a decision." }
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: a1b2c3d4
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                reason: sends a message
+                status: rejected
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/{approvalId}/retry:
+    post:
+      operationId: retryCall
+      tags: [ approvals ]
+      summary: Try a failed call again
+      description: A fresh approval of the same call. 409 unless it `failed`.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string }
+          example: e5f6a7b8
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: e5f6a7b8
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                reason: sends a message
+                status: approved
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: run-107
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/runs/{runId}/tool-check:
+    post:
+      operationId: checkToolCall
+      tags: [ approvals ]
+      summary: Ask whether Claude may make a call
+      description: Called by the drafts-only hook before every connector call. **If the hook gets anything but a
+        clear `allow`, it blocks the call.** The run token must belong to this run. A blocked call that could
+        be approved is saved as `pending`, once per identical call.
+      x-duet-caller: hook
+      security: [ { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ToolCheck" }
+            example:
+              tool: mcp__slack__send_message
+              input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+      responses:
+        "200":
+          description: The verdict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolVerdict" }
+              example:
+                decision: block
+                message: This needs the user's approval, so it was not run. It is queued as approval a1b2c3d4. Don't retry it
+                  or work around it.
+                approvalId: a1b2c3d4
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -1571,6 +1748,12 @@ components:
       required: true
       schema: { type: string }
       example: run-101
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema: { type: string }
+      example: a1b2c3d4
     RelatedId:
       name: relatedId
       in: path
@@ -2284,3 +2467,25 @@ components:
         decidedAt: { type: [ string, "null" ], format: date-time }
         usedAt: { type: [ string, "null" ], format: date-time }
         runId: { type: [ string, "null" ], description: "The run that is sending it, or did." }
+    Rejection:
+      type: object
+      description: Why not.
+      properties:
+        note:
+          type: string
+          description: Sent to Claude so it can revise. Leave out to just reject.
+    ToolCheck:
+      type: object
+      description: A call Claude is about to make.
+      required: [ tool, input ]
+      properties: { tool: { type: string }, input: { type: object, additionalProperties: true } }
+    ToolVerdict:
+      type: object
+      description: Whether Claude may make the call.
+      required: [ decision, message, approvalId ]
+      properties:
+        decision: { type: string, enum: [ allow, block ] }
+        message: { type: string, description: Shown to Claude. }
+        approvalId:
+          type: [ string, "null" ]
+          description: The approval it is waiting on, if it can be approved.

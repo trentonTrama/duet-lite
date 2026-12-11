@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/runs/:runId/tool-check"
+  method: POST
+  headers:
+    Content-Type: application/json
+    Authorization: Bearer {{runToken}}
+  pathVariables:
+    - key: runId
+      value: run-101
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "tool": "mcp__slack__send_message",
+        "input": {
+          "channel": "#team-offsite",
+          "text": "Here are the three venues we liked."
+        }
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the TODO a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

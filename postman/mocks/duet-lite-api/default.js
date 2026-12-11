@@ -497,6 +497,14 @@ const __SHAPE_26 = {"fill":{"lessonsRun":{"id":"run-105","taskId":18,"kind":"les
 const __SCHEMA_27 = {"type":"object","properties":{"notes":{"type":"string"},"wantsLessons":{"type":"boolean","default":true}}};
 const __SCHEMA_28 = {"type":"object","properties":{"lessonsRun":{}},"required":["lessonsRun"]};
 const __CONTRACT_29 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"taskId","schema":{"type":"integer"},"group":1}],"body":{"type":"object","properties":{"content":{"type":"string"},"lastSeenAt":{"type":"string","nullable":true,"format":"date-time"}},"required":["content"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404","409"]};
+const __CONTRACT_30 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"authorization","scheme":"bearer"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
+const __SHAPE_31 = {"fill":{"decision":"block","message":"This needs the user's approval, so it was not run. It is queued as approval a1b2c3d4. Don't retry it or work around it.","approvalId":"a1b2c3d4"}};
+const __SCHEMA_32 = {"type":"object","properties":{"tool":{"type":"string"},"input":{"type":"object"}},"required":["tool","input"]};
+const __SCHEMA_33 = {"type":"object","properties":{"decision":{"type":"string","enum":["allow","block"]},"message":{"type":"string"},"approvalId":{"type":"string","nullable":true}},"required":["decision","message","approvalId"]};
+const __CONTRACT_34 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"codes":["403","404","409"]};
+const __CONTRACT_35 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"note":{"type":"string"}}},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404","409"]};
+const __SHAPE_36 = {"fill":{"id":"e5f6a7b8","taskId":18,"tool":"mcp__slack__send_message","input":{"channel":"#team-offsite","text":"Venue vote closes Friday."},"reason":"sends a message","status":"approved","createdAt":"2026-12-10T14:00:00Z","decidedAt":"2026-12-11T10:00:00Z","usedAt":null,"runId":"run-107"}};
+const __SCHEMA_37 = {"type":"object","properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"tool":{"type":"string"},"input":{"type":"object"},"reason":{"type":"string"},"status":{"type":"string","enum":["pending","approved","used","failed","rejected"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":"string","nullable":true,"format":"date-time"},"usedAt":{"type":"string","nullable":true,"format":"date-time"},"runId":{"type":"string","nullable":true}},"required":["id","taskId","tool","input","reason","status","createdAt","decidedAt","usedAt","runId"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -1012,6 +1020,23 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify([{"url":"https://example.com/venues","text":null,"sources":[{"type":"comment","commentId":"c-1003","artifactName":null,"createdAt":"2026-12-10T15:00:01Z"}]}]));
   }
 
+  // @stateful UNMAPPED GET /api/tasks/:taskId/approvals — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/tasks/:taskId/approvals
+  if (req.method === 'GET' && /^\/api\/tasks\/([^/]+)\/approvals$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The approvals" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":"a1b2c3d4","taskId":18,"tool":"mcp__slack__send_message","input":{"channel":"#team-offsite","text":"Here are the three venues we liked."},"reason":"sends a message","status":"pending","createdAt":"2026-12-10T14:00:00Z","decidedAt":null,"usedAt":null,"runId":null},{"id":"e5f6a7b8","taskId":18,"tool":"mcp__slack__send_message","input":{"channel":"#team-offsite","text":"Venue vote closes Friday."},"reason":"sends a message","status":"failed","createdAt":"2026-12-10T14:00:00Z","decidedAt":"2026-12-10T13:00:00Z","usedAt":null,"runId":"run-97"}]));
+  }
+
   // @stateful UNMAPPED GET /api/questions — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
 
   // @endpoint GET /api/questions
@@ -1054,6 +1079,122 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({"text":"{\"type\":\"system\",\"subtype\":\"init\"}\n{\"type\":\"assistant\"}\n","isTruncated":false}));
   }
 
+  // @endpoint POST /api/runs/:runId/tool-check
+  // @stateful CREATE /api/runs/:runId/tool-check
+  if (req.method === 'POST' && /^\/api\/runs\/([^/]+)\/tool-check$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_30, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    const problems = __bodyProblems(body, __SCHEMA_32, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_30, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_33);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_33, true);
+    entity = __filled(entity, __SHAPE_31);
+    await pm.state.set(key, entity);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_31)));
+  }
+
+  // @stateful UNMAPPED POST /api/approvals/:approvalId/approve — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/approvals/:approvalId/approve
+  if (req.method === 'POST' && /^\/api\/approvals\/([^/]+)\/approve$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_34, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "It changed, or was already dealt with" — when x-mock-response-code: 409
+    if (requestedStatusCode === '409') {
+      res.writeHead(409, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}));
+    }
+
+    // "The approval" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"a1b2c3d4","taskId":18,"tool":"mcp__slack__send_message","input":{"channel":"#team-offsite","text":"Here are the three venues we liked."},"reason":"sends a message","status":"approved","createdAt":"2026-12-10T14:00:00Z","decidedAt":"2026-12-11T10:00:00Z","usedAt":null,"runId":"run-106"}));
+  }
+
+  // @stateful UNMAPPED POST /api/approvals/:approvalId/reject — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/approvals/:approvalId/reject
+  if (req.method === 'POST' && /^\/api\/approvals\/([^/]+)\/reject$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_35, null)) { return; }
+    if (await __checkBody(req, res, __CONTRACT_35)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "It changed, or was already dealt with" — when x-mock-response-code: 409
+    if (requestedStatusCode === '409') {
+      res.writeHead(409, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}));
+    }
+
+    // "The approval" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"a1b2c3d4","taskId":18,"tool":"mcp__slack__send_message","input":{"channel":"#team-offsite","text":"Here are the three venues we liked."},"reason":"sends a message","status":"rejected","createdAt":"2026-12-10T14:00:00Z","decidedAt":"2026-12-11T10:00:00Z","usedAt":null,"runId":null}));
+  }
+
+  // @endpoint POST /api/approvals/:approvalId/retry
+  // @stateful CREATE /api/approvals/:approvalId/retry
+  if (req.method === 'POST' && /^\/api\/approvals\/([^/]+)\/retry$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_11, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_37);
+    if (fields['id'] != null && (await pm.state.has(__entityKey(base, fields['id'])))) {
+      return __fail(res, __CONTRACT_11, 409, 'A record with id ' + fields['id'] + ' already exists');
+    }
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'string', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_37, true);
+    entity = __filled(entity, __SHAPE_36);
+    await pm.state.set(key, entity);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_36)));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -1071,9 +1212,14 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/tasks\/([^/]+)\/artifacts$/.test(pathname)) { allow.add('GET'); }
   if (/^\/api\/tasks\/([^/]+)\/artifacts\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PUT'); allow.add('DELETE'); }
   if (/^\/api\/tasks\/([^/]+)\/links$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/tasks\/([^/]+)\/approvals$/.test(pathname)) { allow.add('GET'); }
   if (pathname === '/api/questions') { allow.add('GET'); }
   if (/^\/api\/runs\/([^/]+)$/.test(pathname)) { allow.add('GET'); }
   if (/^\/api\/runs\/([^/]+)\/log$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/runs\/([^/]+)\/tool-check$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/approvals\/([^/]+)\/approve$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/approvals\/([^/]+)\/reject$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/approvals\/([^/]+)\/retry$/.test(pathname)) { allow.add('POST'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });

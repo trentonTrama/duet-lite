@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Approve a call
+
+  Starts a run that may make this exact call, once. If the run doesn't make it, the approval becomes `failed` and can't be used. 409 if it was already decided.
+url: "{{baseUrl}}/api/approvals/:approvalId/approve"
+method: POST
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: approvalId
+    value: a1b2c3d4
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Approval","definitions":{"Approval":{"type":"object","required":["id","taskId","tool","input","reason","status","createdAt","decidedAt","usedAt","runId"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"tool":{"type":"string"},"input":{"type":"object","additionalProperties":true},"reason":{"type":"string"},"status":{"type":"string","enum":["pending","approved","used","failed","rejected"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":["string","null"],"format":"date-time"},"usedAt":{"type":["string","null"],"format":"date-time"},"runId":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/approveCall.resources/examples
+order: 2000

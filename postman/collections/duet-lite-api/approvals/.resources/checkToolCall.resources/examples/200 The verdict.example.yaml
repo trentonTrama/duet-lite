@@ -1,0 +1,36 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/runs/:runId/tool-check"
+  method: POST
+  headers:
+    Content-Type: application/json
+    Authorization: Bearer {{runToken}}
+  pathVariables:
+    - key: runId
+      value: run-101
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "tool": "mcp__slack__send_message",
+        "input": {
+          "channel": "#team-offsite",
+          "text": "Here are the three venues we liked."
+        }
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "block",
+        "message": "This needs the user's approval, so it was not run. It is queued as approval a1b2c3d4. Don't retry it or work around it.",
+        "approvalId": "a1b2c3d4"
+      }
+order: 1000

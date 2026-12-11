@@ -1,0 +1,20 @@
+$kind: http-request
+description: List a TODO's approvals
+url: "{{baseUrl}}/api/tasks/:taskId/approvals"
+method: GET
+headers: {}
+pathVariables:
+  - key: taskId
+    value: "18"
+    disabled: false
+    description: The TODO's number.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Approval"},"definitions":{"Approval":{"type":"object","required":["id","taskId","tool","input","reason","status","createdAt","decidedAt","usedAt","runId"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"tool":{"type":"string"},"input":{"type":"object","additionalProperties":true},"reason":{"type":"string"},"status":{"type":"string","enum":["pending","approved","used","failed","rejected"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":["string","null"],"format":"date-time"},"usedAt":{"type":["string","null"],"format":"date-time"},"runId":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/listApprovals.resources/examples
+order: 1000

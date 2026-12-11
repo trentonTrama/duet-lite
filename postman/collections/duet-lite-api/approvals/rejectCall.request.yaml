@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Reject a call
+
+  Nothing is sent. 409 if it was already decided.
+url: "{{baseUrl}}/api/approvals/:approvalId/reject"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: approvalId
+    value: a1b2c3d4
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "note": "Say it's a shortlist, not a decision."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Approval","definitions":{"Approval":{"type":"object","required":["id","taskId","tool","input","reason","status","createdAt","decidedAt","usedAt","runId"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"tool":{"type":"string"},"input":{"type":"object","additionalProperties":true},"reason":{"type":"string"},"status":{"type":"string","enum":["pending","approved","used","failed","rejected"]},"createdAt":{"type":"string","format":"date-time"},"decidedAt":{"type":["string","null"],"format":"date-time"},"usedAt":{"type":["string","null"],"format":"date-time"},"runId":{"type":["string","null"]}}}}});
+      });
+examples: ./.resources/rejectCall.resources/examples
+order: 3000
