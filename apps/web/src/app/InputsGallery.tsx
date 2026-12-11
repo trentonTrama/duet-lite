@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 import { Field, Input, Select, Textarea } from '../components/ui/index.ts';
 import { GallerySection } from './GallerySection.tsx';
 
@@ -26,7 +26,7 @@ export function InputsGallery() {
           <Input size="sm" placeholder="Small" />
         </Field>
         <Field label="Disabled">
-          <Input disabled defaultValue="Can’t change this" />
+          <Input disabled defaultValue="Can’t change this" leading={<Lock />} />
         </Field>
         <Field label="Notes" className="col-span-2">
           <Textarea placeholder="Anything Claude should know before it starts" />

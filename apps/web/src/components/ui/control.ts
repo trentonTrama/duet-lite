@@ -14,12 +14,15 @@ export const press = 'active:translate-y-px active:shadow-none active:inset-shad
 
 // A field's edge is all that shows it's there, so it needs 3:1 against the paper (WCAG 1.4.11).
 // `border-default` is 1.5:1 and `border-strong` 2.2:1; `ink-400` is 3:1 on paper-0 and paper-1.
-const edge = 'border-ink-400 hover:border-ink-500';
+// A disabled field doesn't darken on hover, since it won't respond, and an invalid one stays red.
+// Both are said here rather than left to the order Tailwind writes its variants in.
+const edge = 'border-ink-400 enabled:not-aria-invalid:hover:border-ink-500';
 
 // A text field: paper fill with the letterpress inset. The ring shows on any focus, a click
 // included, since that's where typing goes. An invalid field stays red when hovered or focused.
+// `peer`, so an icon placed after it can fade with it when it's disabled.
 export const fieldBox = [
-  `w-full rounded-sm border bg-paper-0 text-strong inset-shadow-press ${edge} outline-none`,
+  `peer w-full rounded-sm border bg-paper-0 text-strong inset-shadow-press ${edge} outline-none`,
   '[transition:var(--transition-control)] placeholder:text-muted',
   'focus:border-accent-400 focus:ring-3 focus:ring-focus aria-invalid:border-danger-500',
   'disabled:cursor-not-allowed disabled:bg-paper-2 disabled:opacity-50',

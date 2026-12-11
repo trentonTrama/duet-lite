@@ -5,6 +5,8 @@ type FieldState = { id: string; noteId: string | undefined; invalid: boolean; re
 const FieldContext = createContext<FieldState | null>(null);
 
 export type FieldProps = {
+  /** The control's id. A Field names its control by id, so set it here, not on the control. */
+  id?: string;
   label: ReactNode;
   /** A line under the control. An `error` takes its place and marks the control invalid. */
   hint?: ReactNode;
@@ -15,8 +17,17 @@ export type FieldProps = {
 };
 
 /** A label, the one Input, Textarea or Select it names, and a hint or error that describes it. */
-export function Field({ label, hint, error, required = false, className, children }: FieldProps) {
-  const id = useId();
+export function Field({
+  id: ownId,
+  label,
+  hint,
+  error,
+  required = false,
+  className,
+  children,
+}: FieldProps) {
+  const generated = useId();
+  const id = ownId ?? generated;
   const invalid = Boolean(error);
   const note = invalid ? error : hint;
   const noteId = note ? `${id}-note` : undefined;
@@ -35,6 +46,9 @@ export function Field({ label, hint, error, required = false, className, childre
       {note && (
         <p
           id={noteId}
+          // An error that appears after a submit or a blur is read out at once, not only when the
+          // field is next focused.
+          role={invalid ? 'alert' : undefined}
           className={cn(
             'font-mono text-2xs tracking-wide',
             invalid ? 'text-danger-600' : 'text-muted',
@@ -55,15 +69,16 @@ type ControlProps = {
 };
 
 /**
- * The attributes that tie a control to the Field around it, if there is one. A control's own
- * props win, and its own description is kept beside the Field's.
+ * The attributes that tie a control to the Field around it, if there is one. Inside a Field its id
+ * wins, since the label points at it; otherwise the control's own props win, and its own
+ * description is kept beside the Field's.
  */
 export function useFieldControl({ id, required, invalid, ...own }: ControlProps) {
   const field = use(FieldContext);
   const isInvalid = invalid ?? field?.invalid ?? false;
   const describedBy = [field?.noteId, own['aria-describedby']].filter(Boolean).join(' ');
   return {
-    id: id ?? field?.id,
+    id: field?.id ?? id,
     required: required ?? field?.required,
     'aria-invalid': isInvalid || undefined,
     'aria-describedby': describedBy || undefined,

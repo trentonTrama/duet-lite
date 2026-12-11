@@ -48,6 +48,30 @@ describe('Field', () => {
     expect(select.required).toBe(true);
   });
 
+  it('keeps its label when given an id, and its control can’t break the link', () => {
+    render(
+      <Field id="cwd" label="Working folder">
+        <Input id="other" />
+      </Field>,
+    );
+    expect(screen.getByLabelText('Working folder').id).toBe('cwd');
+  });
+
+  it('reads out an error as it appears, but not a hint', () => {
+    const { rerender } = render(
+      <Field label="Folder" hint="Where Claude works">
+        <Input />
+      </Field>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    rerender(
+      <Field label="Folder" error="That folder doesn’t exist">
+        <Input />
+      </Field>,
+    );
+    expect(screen.getByRole('alert').textContent).toBe('That folder doesn’t exist');
+  });
+
   it('keeps a description the control brings itself', () => {
     render(
       <>

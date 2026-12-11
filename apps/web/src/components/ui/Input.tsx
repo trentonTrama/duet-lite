@@ -9,8 +9,9 @@ export const fieldSizes = cva('', {
   defaultVariants: { size: 'md' },
 });
 
+// After the input in the DOM, whichever side they sit on, so they can fade with it.
 const affix =
-  'pointer-events-none absolute flex text-muted [&_svg]:size-4 [&_svg]:shrink-0 top-1/2 -translate-y-1/2';
+  'pointer-events-none absolute flex text-muted [&_svg]:size-4 [&_svg]:shrink-0 top-1/2 -translate-y-1/2 peer-disabled:opacity-50';
 
 export type InputProps = Omit<ComponentProps<'input'>, 'size'> &
   VariantProps<typeof fieldSizes> & {
@@ -48,12 +49,12 @@ export function Input({
   if (!leading && !trailing) return input;
   return (
     <div className="relative">
+      {input}
       {leading && (
         <span aria-hidden className={cn(affix, 'left-3')}>
           {leading}
         </span>
       )}
-      {input}
       {trailing && (
         <span aria-hidden className={cn(affix, 'right-3')}>
           {trailing}

@@ -53,8 +53,8 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 **Color**
 - Paper for surfaces: `paper-1` for the app and sidebar, `paper-0` for the thread and cards, `paper-2` for wells and the
   document drawer. Slate ink for text and lines.
-- **One vermilion element per view:** the main action (Send, for example), focus rings, links and the current item's
-  dot. Never a status, never a large area.
+- **One vermilion element per view:** the main action (Send, for example), focus rings, links, the current item's dot
+  and a required field's star. Never a status, never a large area.
 - Statuses use the inky semantic hues through `states.ts`: info while something runs, warning while it waits on the
   user, danger when it failed or is blocked, success when it's done.
 - No color outside the tokens. If something needs one, add a token in a PR first.
@@ -69,13 +69,14 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
   `text-muted`.
 - The edge of a field has to be seen too, 3:1 (WCAG 1.4.11), and `border-default` (1.5:1) and `border-strong` (2.2:1)
   aren't enough. A field's border is `ink-400`, 3:1 on `paper-0` and `paper-1`, so it's darker than the source design
-  system's.
+  system's. `test/contrast.test.ts` checks the edges too.
 
 | Text | On |
 |---|---|
 | White (`text-on-accent`) | `accent-400`, `accent-500`, `accent-600`, `danger-500`, `danger-600` |
 | `text-link` (`accent-500`), `text-strong`, `text-body` | `paper-0`, `paper-1`, `paper-2` |
 | `text-muted` | `paper-0`, `paper-1` only: on `paper-2` it's 4.2:1 |
+| `danger-600` (a field's error) | `paper-0`, `paper-1` |
 | `accent-600` (a selected tag) | `accent-100`, `accent-050` |
 | Each tone's `600` (badges), and `ink-700` for neutral | That tone's `100` wash, and `ink-050` for neutral |
 
@@ -112,7 +113,7 @@ variants follow the design system's own:
 | Badge | Tones `neutral`, `success`, `warning`, `danger`, `info`, with an optional dot. Uppercase mono |
 | Tag, ToggleTag | Pill chip. `Tag` is only shown, such as a conversation's tags; `ToggleTag` turns on and off, such as a filter, and `selected` uses the accent wash |
 | Card | `default` (hairline and shadow), `sunk` (inset well), `outlined`, `flat` |
-| Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. `required` adds a vermilion star |
+| Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. An error is read out as it appears. `required` adds a vermilion star. Set an `id` on the Field, not the control |
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
 | Checkbox, Radio, Switch | Letterpress inset, mono description |
 | Dialog, Toast, Tooltip, Tabs | Dialog over an ink scrim; Tabs `underline` or `pills` |
