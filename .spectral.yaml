@@ -1,0 +1,50 @@
+# House rules for the API spec. `npm run contract:lint`
+extends: spectral:oas
+rules:
+  # Not a public API, and every operation has a summary instead.
+  info-contact: off
+  info-license: off
+  operation-description: off
+
+  duet-paths-under-api:
+    description: Every path starts with /api/.
+    given: $.paths
+    severity: error
+    then: { field: "@key", function: pattern, functionOptions: { match: "^/api/" } }
+  duet-operation-id:
+    description: operationId is camelCase, starting with a verb.
+    given: $.paths[*][get,put,post,patch,delete].operationId
+    severity: error
+    then: { function: casing, functionOptions: { type: camel } }
+  duet-summary:
+    description: Every operation has a summary.
+    given: $.paths[*][get,put,post,patch,delete]
+    severity: error
+    then: { field: summary, function: truthy }
+  duet-caller:
+    description: Every operation says who may call it.
+    given: $.paths[*][get,put,post,patch,delete]
+    severity: error
+    then:
+      - { field: x-duet-caller, function: truthy }
+      - { field: x-duet-caller, function: enumeration, functionOptions: { values: [any, ui, run, hook] } }
+  duet-writes-need-a-token:
+    description: Only reads may be open to any caller.
+    given: $.paths[*][put,post,patch,delete].x-duet-caller
+    severity: error
+    then: { function: enumeration, functionOptions: { values: [ui, run, hook] } }
+  duet-one-success:
+    description: One success response each. Postman's mock serves only the first.
+    given: $.paths[*][get,put,post,patch,delete].responses
+    severity: error
+    then: { function: xor, functionOptions: { properties: ["200", "201", "202", "204"] } }
+  duet-json-examples:
+    description: Every JSON body has an example. The mock serves them.
+    given: $.paths..content[application/json]
+    severity: error
+    then: { field: example, function: defined }
+  duet-describe-schemas:
+    description: Every schema that isn't just a list of values says what it is.
+    given: $.components.schemas[?(!@.enum)]
+    severity: error
+    then: { field: description, function: truthy }

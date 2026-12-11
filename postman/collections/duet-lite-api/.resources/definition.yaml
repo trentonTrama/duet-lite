@@ -1,0 +1,6 @@
+$kind: collection
+description: Generated from the spec by `npm run contract`. Change the spec instead.
+variables:
+  baseUrl: http://localhost:4010
+  appToken: mock
+  runToken: mock

@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: duet-lite API
+  version: 1.0.0
+  description: >-
+    The API between duet-lite's app, its server and Claude's runs. How to change it: docs/postman.md.
+
+
+    **Who may call what.** `x-duet-caller` on each operation says:
+
+
+    - `any`: no token. Reads only, because live events and images can't send one from a browser.
+
+    - `ui`: the app, with `X-Duet-Token`.
+
+    - `run`: the app, or one of Claude's runs with its own token.
+
+    - `hook`: the drafts-only hook, with the token of the run it's guarding.
+
+
+    **Conventions.** IDs the user sees are integers. Dates are UTC. A missing value is `null`, never left out.
+    In a response, `default` is the value something new starts with. Slow work returns 202 and reports through
+    `/api/events`.
+
+
+    **Errors.** Any call can also fail with 403 (wrong host or another website), 413 (over 8 MB), 415 (not
+    JSON), 500, or 501 (not built yet), in the same shape.
+servers:
+  - { url: http://localhost:4010, description: Mock (npm run mock) }
+  - { url: http://localhost:4320, description: Backend in development }
+tags:
+  - { name: meta, description: "Is it running, and how is it set up." }
+  - { name: events, description: "Live updates, so nothing has to poll." }
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      tags: [ meta ]
+      summary: Check that the server is up
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: It is up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+              example: { status: ok, version: 1.0.0 }
+  /api/app:
+    get:
+      operationId: getAppInfo
+      tags: [ meta ]
+      summary: Read how duet-lite is set up
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The setup
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppInfo" }
+              example:
+                userName: sam
+                dataFolder: /Users/sam/.duet-lite
+                defaultCwd: /Users/sam/work
+                permissionMode: auto
+                isClaudeFound: true
+  /api/events:
+    get:
+      operationId: streamEvents
+      tags: [ events ]
+      summary: Follow live updates
+      description: >-
+        A server-sent event stream that stays open. Each message's `data` is one `ServerEvent` as JSON, and
+        its `event` name is the same as `type`. An event is sent after its change is saved. The server sends a
+        comment line every 30 seconds to keep the connection open.
+
+
+        Postman's mock can't stream, so `npm run mock` serves this one separately on port 4011.
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The stream
+          content: { text/event-stream: { schema: { $ref: "#/components/schemas/ServerEvent" } } }
+components:
+  securitySchemes:
+    appToken:
+      type: apiKey
+      in: header
+      name: X-Duet-Token
+      description: New each time the server starts. Never given to a run.
+    runToken:
+      type: http
+      scheme: bearer
+      description: One per run. Stops working when the run ends.
+  schemas:
+    Health:
+      type: object
+      description: Whether the server is up, and which version it is.
+      required: [ status, version ]
+      properties: { status: { type: string, const: ok }, version: { type: string } }
+    AppInfo:
+      type: object
+      description: How this copy of duet-lite is set up.
+      required: [ userName, dataFolder, defaultCwd, permissionMode, isClaudeFound ]
+      properties:
+        userName:
+          type: string
+          description: Shown as the author of the user's comments.
+        dataFolder: { type: string }
+        defaultCwd:
+          type: string
+          description: Where Claude works when a TODO doesn't say.
+        permissionMode: { type: string, description: Passed to the `claude` CLI. }
+        isClaudeFound: { type: boolean, description: Whether the `claude` CLI is installed. }
+    ChangedEvent:
+      type: object
+      description: Something was saved. Read it again.
+      required: [ type, resource, id, taskId ]
+      properties:
+        type: { type: string, const: changed }
+        resource:
+          type: string
+          enum:
+            [
+              task,
+              comment,
+              plan,
+              run,
+              artifact,
+              approval,
+              project,
+              meeting,
+              meeting-sync,
+              schedule,
+              action,
+              memory
+            ]
+        id:
+          type: [ string, "null" ]
+          description: What changed, as text even when it's a number. Null if it could be several.
+        taskId: { type: [ integer, "null" ], description: "The TODO it belongs to, if any." }
+    RunEvent:
+      type: object
+      description: "A run started, moved on or stopped. Comes often: it carries what it needs, so there's nothing to
+        read again."
+      required: [ type, run ]
+      properties: { type: { type: string, const: run }, run: { $ref: "#/components/schemas/RunBrief" } }
+    RunFinishedEvent:
+      type: object
+      description: A run ended. Enough for a notification.
+      required:
+        [
+          type,
+          runId,
+          taskId,
+          taskTitle,
+          commentId,
+          isError,
+          scheduleId,
+          scheduleTitle,
+          artifactNames,
+          snippet
+        ]
+      properties:
+        type: { type: string, const: run-finished }
+        runId: { type: string }
+        taskId: { type: integer }
+        taskTitle: { type: string }
+        commentId: { type: [ string, "null" ], description: The comment to open. }
+        isError: { type: boolean }
+        scheduleId: { type: [ integer, "null" ] }
+        scheduleTitle: { type: [ string, "null" ] }
+        artifactNames: { type: array, items: { type: string } }
+        snippet: { type: string, description: The start of what Claude said. }
+    ServerEvent:
+      description: One message on the event stream.
+      oneOf:
+        - { $ref: "#/components/schemas/ChangedEvent" }
+        - { $ref: "#/components/schemas/RunEvent" }
+        - { $ref: "#/components/schemas/RunFinishedEvent" }
+      discriminator:
+        propertyName: type
+        mapping:
+          changed: "#/components/schemas/ChangedEvent"
+          run: "#/components/schemas/RunEvent"
+          run-finished: "#/components/schemas/RunFinishedEvent"
+    RunKind:
+      type: string
+      description: What a run is for. `start` is Claude's first look at a TODO, `fresh` moves it to a new session,
+        and `approved-call` makes one call the user approved.
+      enum: [ start, plan, comment, plan-check, compact, fresh, lessons, approved-call, agenda, prep, debrief ]
+    RunStatus:
+      type: string
+      description: "`stopped` is by the user. `interrupted` means duet-lite quit while it ran."
+      enum: [ queued, running, done, failed, stopped, interrupted ]
+    RunBrief:
+      type: object
+      description: A run, in short.
+      required: [ id, taskId, kind, status, activity, queuedCount, startedAt ]
+      properties:
+        id: { type: string }
+        taskId: { type: integer }
+        kind: { $ref: "#/components/schemas/RunKind" }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        activity:
+          type: [ string, "null" ]
+          description: What Claude is doing, such as "Searching the web…".
+        queuedCount:
+          type: integer
+          description: How many more runs are waiting on this TODO.
+        startedAt: { type: [ string, "null" ], format: date-time }

@@ -1,0 +1,20 @@
+version: 1
+id: bee7702e-425e-4d71-8ca2-1abc597db804
+name: duet-lite-api
+slug: duet-lite-api
+protocol: http
+port: 4010
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true
+generatedFrom:
+  type: spec
+  mode: stateful
+  path: ../../specs/duet-lite-api.yaml
+  specHash: sha256:cb42b2529454e849f5073ed9b935fc19adfaad6e65aeea62c3019ccfdbaa70dc
+  handlerHash: sha256:f1b3bef60e5331c3b5618b7b5943989554749e8394041165c398f240a88ed0f2
+  generator:
+    engine: cli-offline
+    version: 1.97.2

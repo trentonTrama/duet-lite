@@ -1,0 +1,21 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/app"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "userName": "sam",
+        "dataFolder": "/Users/sam/.duet-lite",
+        "defaultCwd": "/Users/sam/work",
+        "permissionMode": "auto",
+        "isClaudeFound": true
+      }
+order: 1000

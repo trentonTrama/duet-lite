@@ -12,3 +12,7 @@ data/
 .claude/launch.json
 node_modules/
 dist/
+
+# Written by the Postman app: your own workspace's id and globals
+.postman/
+postman/globals/

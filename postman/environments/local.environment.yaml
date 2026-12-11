@@ -1,0 +1,6 @@
+# Not secrets: the mock takes any token. Pass real ones in when running against a server.
+name: local
+values:
+  - { key: baseUrl, value: "http://localhost:4010", enabled: true }
+  - { key: appToken, value: mock, enabled: true }
+  - { key: runToken, value: mock, enabled: true }

@@ -3,7 +3,6 @@
   "workspaces": {
     ".": {
       "entry": [
-        "server.js",
         "electron/*.{js,cjs}",
         "hooks/*.js",
         "test/**/*.{js,mjs}",
