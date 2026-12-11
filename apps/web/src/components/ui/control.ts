@@ -2,7 +2,7 @@
 // Tailwind's ring, which stacks with the shadow, so a resting shadow and a press don't hide it.
 export const focusable = [
   '[transition:var(--transition-control)] outline-none select-none',
-  'focus-visible:ring-3 focus-visible:ring-accent/35',
+  'focus-visible:ring-3 focus-visible:ring-focus',
   'disabled:pointer-events-none disabled:opacity-50',
 ].join(' ');
 
