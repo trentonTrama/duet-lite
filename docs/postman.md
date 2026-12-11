@@ -1,7 +1,7 @@
 # Postman in duet-lite
 
 How the API contract is linted and tested, and what the spike for
-[workstream B](https://github.com/trentonTrama/duet-lite/issues/2) found. The command line is all local: no Postman
+[the first contract workstream](https://github.com/trentonTrama/duet-lite/issues/2) found. The command line is all local: no Postman
 login, no API key, no cloud workspace.
 
 Tested 2026-12-10 with Postman CLI 1.97.2 and Spectral 6.17.1, on macOS (arm64) and in GitHub Actions (Ubuntu,
@@ -30,7 +30,7 @@ Use a throwaway server, **never your real one**: the requests create and delete 
 d=$(mktemp -d) && PORT=4391 DUET_DATA="$d" DUET_CWD="$d" DUET_CLAUDE_BIN="$PWD/test/fixtures/fake-claude.mjs" DUET_CHROME=0 DUET_PLAN_SYNC=0 DUET_MEETINGS_AUTO_SYNC=0 node server.js
 ```
 
-Then, with the token from the `?token=` link it prints (the folder arrives with the next item in issue 2):
+Then, with the token from the `?token=` link it prints (the folder arrives with [issue 12](https://github.com/trentonTrama/duet-lite/issues/12)):
 
 ```bash
 postman collection run postman/collections/duet-lite-api -e postman/environments/local.environment.yaml --env-var "uiToken=<token>" --no-report-events
@@ -108,7 +108,7 @@ refuse (exit 8), even when all you did was add an unrelated operation.
 
 Both write `.postman/workflows.yaml`, which links the spec to the generated collection. We don't use it.
 
-## The plan's open points (§6)
+## What the spike settled
 
 | Question | Answer |
 |---|---|
