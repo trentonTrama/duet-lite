@@ -1,5 +1,14 @@
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { expect, test } from 'vitest';
-import { MIGRATIONS, SCHEMA, migrationProblems, parseNameStatus } from '../scripts/migrations.ts';
+import {
+  MIGRATIONS,
+  SCHEMA,
+  databaseDiffers,
+  migrationProblems,
+  parseNameStatus,
+} from '../scripts/migrations.ts';
 
 const migration = (name: string) => `${MIGRATIONS}${name}/migration.sql`;
 const schemaFile = `${SCHEMA}tasks.prisma`;
@@ -53,4 +62,35 @@ test('a migration that is on main never changes', () => {
 test('changes that do not touch the database are fine', () => {
   expect(migrationProblems([{ status: 'changed', path: 'apps/server/src/main.ts' }])).toEqual([]);
   expect(migrationProblems([])).toEqual([]);
+});
+
+test("a schema change that doesn't reach the database needs no migration", () => {
+  const changed = [{ status: 'changed', path: schemaFile }] as const;
+  expect(migrationProblems([...changed], () => false)).toEqual([]);
+  expect(migrationProblems([...changed], () => true)).toHaveLength(1);
+});
+
+test('Prisma tells a change to the database from one that only changes the generator', () => {
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const copy = () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'duet-schema-'));
+    cpSync(path.join(root, SCHEMA), folder, { recursive: true });
+    return folder;
+  };
+  const edit = (folder: string, file: string, change: (text: string) => string) => {
+    writeFileSync(path.join(folder, file), change(readFileSync(path.join(folder, file), 'utf8')));
+  };
+  const main = copy();
+
+  const generatorOnly = copy();
+  edit(generatorOnly, 'main.prisma', (text) =>
+    text.replace('importFileExtension    = "ts"', 'importFileExtension    = "js"'),
+  );
+  expect(databaseDiffers(root, main, generatorOnly)).toBe(false);
+
+  const newColumn = copy();
+  edit(newColumn, 'main.prisma', (text) =>
+    text.replace('model BlockedTool {', 'model BlockedTool {\n  note String @default("")'),
+  );
+  expect(databaseDiffers(root, main, newColumn)).toBe(true);
 });

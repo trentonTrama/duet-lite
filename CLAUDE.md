@@ -81,7 +81,7 @@ Break one of these only if the issue says to.
   one that fixes it.
 - Never `prisma db push`, `prisma migrate reset` or hand-written SQL against a real data folder. The server applies
   migrations itself, with `prisma migrate deploy`, after backing up the database.
-- `npm run db:check` fails if the schema changed without a migration, a migration on `main` changed, or the migrations
+- `npm run db:check` fails if the schema changes the database without a migration, a migration on `main` changed, or the migrations
   don't build exactly the schema.
 
 **It's public**
