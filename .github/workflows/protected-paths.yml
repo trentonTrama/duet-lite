@@ -1,0 +1,38 @@
+# Labels PRs that touch safety-critical files, so a person reviews and merges them (see CLAUDE.md).
+name: Protected paths
+
+# pull_request_target can add labels. It must never check out or run the PR's code.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          # The old app's guard and approvals sit inside big files, so any change to those files counts.
+          PROTECTED: >-
+            ^(hooks/|claude-policy\.md$|server\.js$|electron/main\.js$|public/index\.html$|test/(hook|policy|api-security)\.test\.js$
+            |apps/server/hooks/
+            |apps/server/src/http/(guard|token)
+            |apps/server/src/modules/approvals/
+            |apps/server/src/runner/(policy|token|args)
+            |\.github/workflows/protected-paths\.yml$)
+        run: |
+          pattern=$(printf '%s' "$PROTECTED" | tr -d ' \n')
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
+          if grep -qE "$pattern" files.txt; then
+            gh api --method POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-human-security-review' > /dev/null
+            echo "Protected files changed:"
+            grep -E "$pattern" files.txt
+          else
+            echo "No protected files changed."
+          fi
