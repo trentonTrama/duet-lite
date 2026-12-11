@@ -1,8 +1,10 @@
 import type { Config } from '../../config.ts';
-import { notBuilt, type Handlers } from '../../http/handlers.ts';
+import type { Database } from '../../db/database.ts';
+import type { Handlers } from '../../http/handlers.ts';
 import { appInfo, health } from './app.service.ts';
+import { changeSettings, readSettings } from './settings.service.ts';
 
-export function appRoutes(config: Config) {
+export function appRoutes(config: Config, db: Database) {
   return {
     getHealth: (_request, reply) => {
       reply.code(200).send(health());
@@ -10,8 +12,11 @@ export function appRoutes(config: Config) {
     getAppInfo: (_request, reply) => {
       reply.code(200).send(appInfo(config));
     },
-    // Settings are kept in the database, which comes next in #34.
-    getSettings: notBuilt,
-    updateSettings: notBuilt,
+    getSettings: async (_request, reply) => {
+      reply.code(200).send(await readSettings(db));
+    },
+    updateSettings: async (request, reply) => {
+      reply.code(200).send(await changeSettings(db, request.body));
+    },
   } satisfies Handlers;
 }

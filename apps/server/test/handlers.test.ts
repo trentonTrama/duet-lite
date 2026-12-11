@@ -4,6 +4,7 @@ import { notBuilt, resolveHandlers, type Handlers } from '../src/http/handlers.t
 import { operationsOf, readSpec } from '../src/http/spec.ts';
 import { NOT_BUILT_TAGS, routes } from '../src/routes.ts';
 import { loadConfig } from '../src/config.ts';
+import type { Database } from '../src/db/database.ts';
 
 const operations = [
   { operationId: 'getHealth', tag: 'app' },
@@ -16,7 +17,8 @@ const asHandlers = (value: Record<string, unknown>) => value as Handlers;
 test('every operation in the spec has a handler or is marked as not built', () => {
   const resolved = resolveHandlers(
     operationsOf(readSpec()),
-    routes(loadConfig({})),
+    // Building the handlers doesn't touch the database.
+    routes(loadConfig({}), {} as Database),
     NOT_BUILT_TAGS,
   );
   expect(resolved.size).toBe(operationsOf(readSpec()).length);

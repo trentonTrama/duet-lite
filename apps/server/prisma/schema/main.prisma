@@ -11,8 +11,13 @@
 // The schema is split by area, one file each, so workstreams changing different areas don't collide.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../../src/generated/prisma"
+  provider               = "prisma-client"
+  output                 = "../../src/generated/prisma"
+  // Node runs the server's TypeScript as it is, so the client is TypeScript with .ts imports.
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
 }
 
 datasource db {

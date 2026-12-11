@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
+import type { Database } from '../db/database.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
 import { registerGuard, requireCaller } from './guard.ts';
@@ -13,11 +14,12 @@ const BODY_LIMIT = 8 * 1024 * 1024;
 
 export async function buildServer(
   config: Config,
+  db: Database,
   { logger = false, tokens = new Tokens() } = {},
 ): Promise<FastifyInstance> {
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
-  const handlers = resolveHandlers(operationsOf(spec), routes(config), NOT_BUILT_TAGS);
+  const handlers = resolveHandlers(operationsOf(spec), routes(config, db), NOT_BUILT_TAGS);
   const callerRules = callerRulesOf(spec);
 
   const app = Fastify({ logger, bodyLimit: BODY_LIMIT, frameworkErrors: answerFrameworkError });
