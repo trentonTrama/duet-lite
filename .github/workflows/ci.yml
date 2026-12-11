@@ -25,3 +25,20 @@ jobs:
       # No install scripts: they only download Electron, which no check needs.
       - run: npm ci --ignore-scripts
       - run: npm run check
+
+  # Runs the Postman collection against the mock. Everything else about the contract is in `check`.
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # --ignore-scripts matters: see docs/postman.md.
+      - run: npm install -g --ignore-scripts postman-cli@1.97.2
+      - run: postman spec lint postman/specs/duet-lite-api.yaml --issueType syntax
+      - run: postman collection lint postman/collections/duet-lite-api
+      - run: npm run contract:test
