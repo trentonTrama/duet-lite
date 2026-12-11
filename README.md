@@ -15,6 +15,8 @@ npm run typecheck       # type-check the JavaScript with tsc (no build step)
 
 Requires the `claude` CLI, signed in (`claude` → `/login`).
 
+Changing the code? Start with [CLAUDE.md](CLAUDE.md).
+
 ## Desktop app
 
 - The app runs the server inside itself and shows the UI in its own window. Links open in your browser.
