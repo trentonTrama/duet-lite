@@ -10,8 +10,9 @@ Electron window or a browser. [README.md](README.md) is the user guide;
 ## Commands
 
 ```bash
-npm ci            # dev dependencies (Electron); the server and the tests run without them
+npm ci            # dev dependencies (Electron, TypeScript); the server and the tests run without them
 npm test          # node:test; offline, a fake `claude` stands in for the CLI. Must be green before a PR
+npm run typecheck # tsc over the plain JS; nothing is emitted. CI runs it, and it must be green too
 npm start         # Electron app, real data in ./data, real `claude`
 npm run server    # same in a browser, on http://localhost:4317
 npm run package   # build the .app (it carries its own copy of the server)
@@ -89,6 +90,8 @@ Break one of these only if the issue says to.
 **How it's built**
 - **Zero runtime dependencies** and **no build step**: Node built-ins and browser JS only, no `.ts` source, no framework.
   Dev dependencies are fine.
+- `npm run typecheck` checks every JS file outside `public/`, except those starting with `// @ts-nocheck` (type errors
+  from before). Don't add that line to get green; remove it when you fix a file.
 - In the UI, text from files, the API or Claude goes through `esc()` or `md()` before it reaches `innerHTML`.
 - Comments say *why*. Commit messages say what changes for the user.
 
@@ -121,7 +124,7 @@ Work comes from the [workstream issues](https://github.com/trentonTrama/duet-lit
 
 **Every PR**
 
-6. Run every check that exists and make it green: `npm test`, and lint, typecheck, Postman and UI smoke as they land.
+6. Run every check that exists and make it green: `npm test`, `npm run typecheck`, and lint, Postman and UI smoke as they land.
    Never skip, delete or weaken a test. If one has to change, say why in the PR and add `needs-human`.
 7. The description links the issue and item, and says what changed, how you checked it (commands, screenshots), and
    which docs you updated. Labels: `ws:<letter>`, `touches:*`, and `needs-human-security-review` for protected paths.
