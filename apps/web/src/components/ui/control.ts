@@ -1,7 +1,9 @@
 // What every control shares: the token transition and the 3px vermilion focus ring. The ring is
 // Tailwind's ring, which stacks with the shadow, so a resting shadow and a press don't hide it.
+// Tailwind 4 moves a press with `translate`, which the token's `transform` doesn't cover, so it's
+// added here to ease too.
 export const focusable = [
-  '[transition:var(--transition-control)] outline-none select-none',
+  '[transition:var(--transition-control),translate_var(--dur-fast)_var(--ease-press)] outline-none select-none',
   'focus-visible:ring-3 focus-visible:ring-focus',
   'disabled:pointer-events-none disabled:opacity-50',
 ].join(' ');

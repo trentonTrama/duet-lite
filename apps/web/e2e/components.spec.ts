@@ -48,7 +48,30 @@ test('a pressed control keeps its focus ring', async ({ page }) => {
   const send = page.getByRole('button', { name: 'Send' });
   await expect(send).toBeFocused();
   await page.keyboard.down(' ');
-  // The 3px ring, next to the letterpress inset that replaces the resting shadow.
-  await expect(send).toHaveCSS('box-shadow', /inset.* 0px 0px 0px 3px/);
+  // The 3px ring in accent-500 at 75%, next to the letterpress inset that replaces the resting
+  // shadow. The color counts: a ring that lost it would still be a 3px shadow.
+  await expect(send).toHaveCSS(
+    'box-shadow',
+    /inset.*color\(srgb 0\.73\d* 0\.21\d* 0\.07\d* \/ 0\.75\) 0px 0px 0px 3px/,
+  );
   await page.keyboard.up(' ');
+});
+
+test('a link in a sentence matches its text and is underlined', async ({ page }) => {
+  await page.goto('/#/ui');
+  const link = page.getByRole('button', { name: 'Try again' });
+  const line = await link.evaluate((el) =>
+    el.parentElement ? getComputedStyle(el.parentElement).fontSize : '',
+  );
+  await expect(link).toHaveCSS('font-size', line);
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+  await expect(link).toHaveCSS('white-space', 'normal');
+});
+
+test('a press eases its move as well as its colors', async ({ page }) => {
+  await page.goto('/#/ui');
+  await expect(page.getByRole('button', { name: 'Send' })).toHaveCSS(
+    'transition-property',
+    /\btranslate\b/,
+  );
 });

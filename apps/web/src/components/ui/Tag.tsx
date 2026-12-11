@@ -6,11 +6,14 @@ const shape = 'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 tex
 const look = (selected: boolean) =>
   selected ? 'border-accent-300 bg-accent-100 text-accent-600' : 'border-border bg-card text-body';
 
-export type TagProps = ComponentProps<'span'> & { selected?: boolean };
+export type TagProps = ComponentProps<'span'>;
 
-/** A pill that's only shown, such as a conversation's tags. */
-export function Tag({ selected = false, className, ...props }: TagProps) {
-  return <span className={cn(shape, look(selected), className)} {...props} />;
+/**
+ * A pill that's only shown, such as a conversation's tags. It has no selected look: a span can't
+ * tell a screen reader it's selected, so that would be color alone. Use ToggleTag for that.
+ */
+export function Tag({ className, ...props }: TagProps) {
+  return <span className={cn(shape, look(false), className)} {...props} />;
 }
 
 export type ToggleTagProps = Omit<ComponentProps<'button'>, 'aria-pressed'> & {

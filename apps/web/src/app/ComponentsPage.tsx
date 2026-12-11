@@ -33,8 +33,12 @@ export function ComponentsPage() {
         <Button>Secondary</Button>
         <Button variant="ghost">Ghost</Button>
         <Button variant="danger">Delete</Button>
-        <Button variant="link">Link</Button>
         <Button disabled>Disabled</Button>
+      </Section>
+      <Section title="Links">
+        <p className="text-md text-body">
+          Can’t reach the API. <Button variant="link">Try again</Button> or check the server.
+        </p>
       </Section>
       <Section title="Sizes">
         <Button size="sm">Small</Button>

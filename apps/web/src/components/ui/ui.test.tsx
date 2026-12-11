@@ -16,6 +16,16 @@ describe('Button', () => {
     render(<Button type="submit">Save</Button>);
     expect(screen.getByRole('button', { name: 'Save' }).getAttribute('type')).toBe('submit');
   });
+
+  it('as a link, is underlined text that takes the size of its line', () => {
+    render(<Button variant="link">Open</Button>);
+    const classes = screen.getByRole('button', { name: 'Open' }).className.split(' ');
+    expect(classes).toContain('underline');
+    for (const boxed of ['h-10', 'px-4', 'text-sm', 'whitespace-nowrap', 'inline-flex'])
+      expect(classes).not.toContain(boxed);
+    for (const pressed of ['active:translate-y-px', 'active:inset-shadow-press'])
+      expect(classes).not.toContain(pressed);
+  });
 });
 
 describe('IconButton', () => {
@@ -55,15 +65,6 @@ describe('Tag', () => {
     render(<Tag>Design</Tag>);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Design').tagName).toBe('SPAN');
-  });
-});
-
-describe('Button', () => {
-  it('as a link, has no size, padding or press to fight its own classes', () => {
-    render(<Button variant="link">Open</Button>);
-    const classes = screen.getByRole('button', { name: 'Open' }).className.split(' ');
-    for (const sized of ['h-10', 'px-4', 'active:translate-y-px', 'active:inset-shadow-press'])
-      expect(classes).not.toContain(sized);
   });
 });
 
