@@ -9,12 +9,14 @@ import { registerGuard } from '../src/http/guard.ts';
 import { buildServer } from '../src/http/server.ts';
 import { callerRulesOf, readSpec } from '../src/http/spec.ts';
 import { Tokens } from '../src/http/tokens.ts';
+import { testDatabase } from './database.ts';
 
 const tokens = new Tokens();
 const runToken = tokens.startRun(7);
 const endedRunToken = tokens.startRun(8);
 tokens.endRun(8);
-const app = await buildServer(loadConfig({ DUET_DATA: '/tmp/duet-guard-test' }), { tokens });
+const { folder, config, db } = testDatabase();
+const app = await buildServer(config, db, { tokens });
 afterAll(() => app.close());
 
 const asApp = { 'x-duet-token': tokens.app };
@@ -30,8 +32,8 @@ async function expectStatus(options: InjectOptions, status: number, code?: strin
   if (code) expect(zError.parse(response.json()).error.code).toBe(code);
 }
 
-// Operations that aren't built yet answer 501 once a caller gets past the guard, so 403 against 501 shows
-// what the guard decided.
+// Past the guard, changing the settings answers 200 and operations that aren't built yet answer 501, so 403
+// against those shows what the guard decided.
 const settings = {
   method: 'PATCH',
   url: '/api/settings',
@@ -110,7 +112,7 @@ test('refuses other websites', async () => {
 test('accepts the app’s own page', async () => {
   for (const origin of ['http://localhost:4320', 'http://127.0.0.1:4320']) {
     const headers = { ...asApp, origin, 'sec-fetch-site': 'same-origin' };
-    await expectStatus({ ...settings, headers }, 501);
+    await expectStatus({ ...settings, headers }, 200);
   }
   await expectStatus(
     { method: 'GET', url: '/api/health', headers: { 'sec-fetch-site': 'none' } },
@@ -120,18 +122,15 @@ test('accepts the app’s own page', async () => {
 
 test('accepts Vite’s page only when DUET_DEV_ORIGIN names it, and never in production', async () => {
   const origin = 'http://127.0.0.1:5173';
-  const dev = await buildServer(
-    loadConfig({ DUET_DATA: '/tmp/duet-guard-test', DUET_DEV_ORIGIN: origin }),
-    {
-      tokens,
-    },
-  );
+  const dev = await buildServer(loadConfig({ DUET_DATA: folder, DUET_DEV_ORIGIN: origin }), db, {
+    tokens,
+  });
   const fromVite = { ...settings, headers: { host: 'localhost:4320', ...asApp, origin } };
-  expect((await dev.inject(fromVite)).statusCode).toBe(501);
+  expect((await dev.inject(fromVite)).statusCode).toBe(200);
   await dev.close();
 
   const env = {
-    DUET_DATA: '/tmp/duet-guard-test',
+    DUET_DATA: folder,
     DUET_DEV_ORIGIN: origin,
     NODE_ENV: 'production',
   };
@@ -158,7 +157,12 @@ test('requires JSON for writes that carry a body', async () => {
 });
 
 test('only the app can approve, delete or change settings', async () => {
-  for (const request of [settings, approve, { method: 'DELETE', url: '/api/tasks/1' } as const]) {
+  const requests = [
+    [settings, 200],
+    [approve, 501],
+    [{ method: 'DELETE', url: '/api/tasks/1' } as const, 501],
+  ] as const;
+  for (const [request, allowed] of requests) {
     await expectStatus(request, 403, 'forbidden');
     await expectStatus({ ...request, headers: asRun }, 403, 'forbidden');
     await expectStatus(
@@ -171,7 +175,7 @@ test('only the app can approve, delete or change settings', async () => {
       403,
       'forbidden',
     );
-    await expectStatus({ ...request, headers: asApp }, 501);
+    await expectStatus({ ...request, headers: asApp }, allowed);
   }
 });
 
