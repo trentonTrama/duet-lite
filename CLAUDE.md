@@ -5,9 +5,13 @@
 
 A local task tracker where each TODO is a Claude Code CLI session. **It is being rebuilt from scratch**, in three issues:
 
-1. [API contract and Postman mocks](https://github.com/trentonTrama/duet-lite/issues/12) (`ws:contract`). First.
-2. [Backend](https://github.com/trentonTrama/duet-lite/issues/13) (`ws:backend`). Fastify, Prisma, SQLite.
-3. [Frontend](https://github.com/trentonTrama/duet-lite/issues/14) (`ws:frontend`). React, wrapped in Electron.
+1. [API contract and Postman mocks](https://github.com/trentonTrama/duet-lite/issues/12) (`ws:contract`). **Done.**
+2. [Backend](https://github.com/trentonTrama/duet-lite/issues/13) (`ws:backend`). Fastify, Prisma, SQLite. Split into
+   workstreams, its sub-issues [#34](https://github.com/trentonTrama/duet-lite/issues/34) to
+   [#40](https://github.com/trentonTrama/duet-lite/issues/40). Work from those; #34 goes first.
+3. [Frontend](https://github.com/trentonTrama/duet-lite/issues/14) (`ws:frontend`). React, wrapped in Electron. Split into
+   workstreams, its sub-issues [#42](https://github.com/trentonTrama/duet-lite/issues/42) to
+   [#49](https://github.com/trentonTrama/duet-lite/issues/49). Work from those; #42 goes first.
 
 The **old app** still runs from the repo root and is what the user uses every day. [README.md](README.md) describes it,
 and doubles as the feature list for the new one.
@@ -66,6 +70,16 @@ Break one of these only if the issue says to.
 - Prompts are code: changing the wording changes behavior, so treat it like a logic change.
 - Comments say *why*. Commit messages say what changes for the user.
 
+**Changing the database**
+- Prisma Migrate is the only way the schema changes. Change `apps/server/prisma/schema.prisma`, run
+  `npx prisma migrate dev --name <what-changed>` in `apps/server`, and commit the migration in the same PR.
+- Never edit, delete or rename a migration that's on `main`: it may already have run on the user's database. Add a new
+  one that fixes it.
+- Never `prisma db push`, `prisma migrate reset` or hand-written SQL against a real data folder. The server applies
+  migrations itself, with `prisma migrate deploy`, after backing up the database.
+- `npm run db:check` fails if the schema changed without a migration, a migration on `main` changed, or the migrations
+  don't build exactly the schema.
+
 **It's public**
 - Use invented names, meetings and messages in examples, tests and seeds. Never the user's own.
 - Postman stays local: no cloud workspace, login or API key.
@@ -106,8 +120,9 @@ npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
+npm run db:check   # the database schema and its migrations agree
 npm run package    # build the old app's .app
 ```
 
 `npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code
-(Knip), the API spec and all tests. CI also runs `npm run contract:test`, which needs the Postman CLI. The old app's code is only type-checked and tested.
+(Knip), the API spec, the database migrations and all tests. CI also runs `npm run contract:test`, which needs the Postman CLI. The old app's code is only type-checked and tested.
