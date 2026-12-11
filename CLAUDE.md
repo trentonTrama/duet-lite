@@ -71,7 +71,8 @@ Break one of these only if the issue says to.
 
 ## Protected paths
 
-A PR touching any of these gets the `needs-human-security-review` label, and a human merges it:
+A PR touching any of these gets the `needs-human-security-review` label, and a human merges it. CI adds the label by file
+path (`.github/workflows/protected-paths.yml`); add it yourself if it misses one:
 - the drafts-only hook and policy: `hooks/**`, `claude-policy.md`, `apps/server/hooks/**`
 - who may call the API: the request guard and tokens
 - approvals
