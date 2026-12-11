@@ -22,7 +22,7 @@ async function readUntil(response: Response, wanted: string[]): Promise<string> 
   const decoder = new TextDecoder();
   let text = '';
   for await (const chunk of response.body ?? []) {
-    text += decoder.decode(chunk as Uint8Array, { stream: true });
+    text += decoder.decode(chunk, { stream: true });
     if (wanted.every((part) => text.includes(part))) break;
   }
   return text;

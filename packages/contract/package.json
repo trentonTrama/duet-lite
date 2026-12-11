@@ -3,7 +3,21 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/generated/index.ts",
+    "./types": "./src/generated/types.gen.ts",
+    "./client": "./src/client.ts",
+    "./zod": "./src/generated/zod.gen.ts",
+    "./react-query": "./src/generated/@tanstack/react-query.gen.ts",
+    "./fastify": "./src/generated/fastify.gen.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.7",
+    "zod": "4.6.7"
+  },
   "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "fastify": "5.12.9",
     "yaml": "2.9.1"
   }
 }

@@ -12,5 +12,9 @@
     },
     "apps/*": {},
     "packages/*": {}
-  }
+  },
+  "ignoreIssues": {
+    "packages/contract/src/generated/**": ["duplicates", "exports", "types"]
+  },
+  "ignoreBinaries": ["diff"]
 }
