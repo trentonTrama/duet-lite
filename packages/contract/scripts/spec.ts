@@ -25,6 +25,7 @@ type RawOperation = {
   summary: string;
   description?: string;
   'x-duet-caller': Caller;
+  security: Record<string, string[]>[];
   parameters?: (Parameter | Ref)[];
   requestBody?: { content: Media };
   responses: Record<string, Response | Ref>;

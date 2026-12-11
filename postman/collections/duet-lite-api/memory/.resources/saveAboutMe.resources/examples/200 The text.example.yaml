@@ -1,0 +1,25 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/memory/about-me"
+  method: PUT
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "text": "I run the events team. Keep things short."
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "text": "I run the events team. Keep things short."
+      }
+order: 1000

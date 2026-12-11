@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read a run
+url: "{{baseUrl}}/api/runs/:runId"
+method: GET
+headers: {}
+pathVariables:
+  - key: runId
+    value: run-101
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Run","definitions":{"Run":{"type":"object","required":["id","taskId","kind","status","activity","queuedCount","trigger","scheduleId","createdAt","startedAt","finishedAt","sessionId","costUsd","error","environment"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"activity":{"type":["string","null"]},"queuedCount":{"type":"integer"},"trigger":{"type":"string","enum":["user","claude","schedule","system"]},"scheduleId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"startedAt":{"type":["string","null"],"format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"},"sessionId":{"type":["string","null"]},"costUsd":{"type":["number","null"]},"error":{"type":["string","null"]},"environment":{"oneOf":[{"$ref":"#/definitions/RunEnvironment"},{"type":"null"}]}}},"RunKind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"RunEnvironment":{"type":"object","required":["mcpServers","mcpToolCount","skillCount","plugins","permissionMode"],"properties":{"mcpServers":{"type":"array","items":{"type":"object","required":["name","status"],"properties":{"name":{"type":"string"},"status":{"type":"string"}}}},"mcpToolCount":{"type":"integer"},"skillCount":{"type":"integer"},"plugins":{"type":"array","items":{"type":"string"}},"permissionMode":{"type":"string"}}}}});
+      });
+examples: ./.resources/getRun.resources/examples
+order: 4000

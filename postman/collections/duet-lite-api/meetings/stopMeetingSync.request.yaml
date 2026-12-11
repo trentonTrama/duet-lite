@@ -1,0 +1,16 @@
+$kind: http-request
+description: Stop the sync
+url: "{{baseUrl}}/api/meetings/sync/stop"
+method: POST
+headers:
+  X-Duet-Token: "{{appToken}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/StopResult","definitions":{"StopResult":{"type":"object","required":["stopped"],"properties":{"stopped":{"type":"boolean"}}}}});
+      });
+examples: ./.resources/stopMeetingSync.resources/examples
+order: 5000

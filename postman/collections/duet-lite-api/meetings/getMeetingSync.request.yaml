@@ -1,0 +1,15 @@
+$kind: http-request
+description: See how the calendar sync is going
+url: "{{baseUrl}}/api/meetings/sync"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/MeetingSync","definitions":{"MeetingSync":{"type":"object","required":["isRunning","activity","startedAt","finishedAt","error","note","autoSyncMinutes","weeks"],"properties":{"isRunning":{"type":"boolean"},"activity":{"type":["string","null"]},"startedAt":{"type":["string","null"],"format":"date-time"},"finishedAt":{"type":["string","null"],"format":"date-time"},"error":{"type":["string","null"]},"note":{"type":["string","null"]},"autoSyncMinutes":{"type":"integer"},"weeks":{"type":"array","items":{"$ref":"#/definitions/SyncedWeek"}}}},"SyncedWeek":{"type":"object","required":["from","syncedAt"],"properties":{"from":{"type":"string","format":"date-time"},"syncedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/getMeetingSync.resources/examples
+order: 3000

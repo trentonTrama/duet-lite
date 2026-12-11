@@ -1,0 +1,51 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/approvals"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: taskId
+      value: "18"
+      disabled: false
+      description: The TODO's number.
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": "a1b2c3d4",
+          "taskId": 18,
+          "tool": "mcp__slack__send_message",
+          "input": {
+            "channel": "#team-offsite",
+            "text": "Here are the three venues we liked."
+          },
+          "reason": "sends a message",
+          "status": "pending",
+          "createdAt": "2026-12-10T14:00:00Z",
+          "decidedAt": null,
+          "usedAt": null,
+          "runId": null
+        },
+        {
+          "id": "e5f6a7b8",
+          "taskId": 18,
+          "tool": "mcp__slack__send_message",
+          "input": {
+            "channel": "#team-offsite",
+            "text": "Venue vote closes Friday."
+          },
+          "reason": "sends a message",
+          "status": "failed",
+          "createdAt": "2026-12-10T14:00:00Z",
+          "decidedAt": "2026-12-10T13:00:00Z",
+          "usedAt": null,
+          "runId": "run-97"
+        }
+      ]
+order: 1000

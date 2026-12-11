@@ -1,0 +1,23 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/runs/stop"
+  method: POST
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "13"
+      disabled: false
+      description: The TODO's number.
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "stopped": true
+      }
+order: 1000

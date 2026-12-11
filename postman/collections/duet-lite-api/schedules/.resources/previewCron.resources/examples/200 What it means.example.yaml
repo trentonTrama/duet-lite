@@ -1,0 +1,24 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/cron?expression=0%209%20*%20*%201"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "isValid": true,
+        "description": "Every Monday at 9:00 AM",
+        "nextRuns": [
+          "2026-12-14T14:00:00Z",
+          "2026-12-21T14:00:00Z",
+          "2026-12-28T14:00:00Z"
+        ],
+        "error": null
+      }
+order: 1000

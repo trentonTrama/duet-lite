@@ -1,0 +1,21 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/memory/settings"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "isAutoSaveOn": true,
+        "budgetChars": 12000,
+        "sentChars": 310,
+        "sentCount": 1,
+        "totalCount": 1
+      }
+order: 1000

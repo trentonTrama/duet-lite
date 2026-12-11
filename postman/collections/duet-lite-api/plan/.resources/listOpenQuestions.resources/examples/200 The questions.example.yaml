@@ -1,0 +1,49 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/questions"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "taskId": 12,
+          "taskTitle": "Plan the team offsite",
+          "rootTaskId": 12,
+          "rootTaskTitle": "Plan the team offsite",
+          "question": {
+            "line": 10,
+            "raw": "- [ ] **[?]** What is the budget per person? — options: $500 | $800",
+            "text": "What is the budget per person?",
+            "options": [
+              "$500",
+              "$800"
+            ],
+            "isAnswered": false,
+            "isDismissed": false,
+            "answer": null
+          }
+        },
+        {
+          "taskId": 12,
+          "taskTitle": "Plan the team offsite",
+          "rootTaskId": 12,
+          "rootTaskTitle": "Plan the team offsite",
+          "question": {
+            "line": 11,
+            "raw": "- [ ] **[?]** Should partners be invited?",
+            "text": "Should partners be invited?",
+            "options": [],
+            "isAnswered": false,
+            "isDismissed": false,
+            "answer": null
+          }
+        }
+      ]
+order: 1000

@@ -31,6 +31,25 @@ servers:
 tags:
   - { name: meta, description: "Is it running, and how is it set up." }
   - { name: events, description: "Live updates, so nothing has to poll." }
+  - name: tasks
+    description: TODOs. Meeting conversations and scheduled runs are tasks too.
+  - { name: comments, description: Messages in a TODO's threads. }
+  - name: plan
+    description: A TODO's action plan and its open questions. Both are read from `action-plan.md`, which Claude
+      also edits.
+  - name: runs
+    description: Claude at work. One run per TODO at a time; the rest wait.
+  - name: artifacts
+    description: Files Claude and the user keep with a TODO, and the links found in it.
+  - name: approvals
+    description: Slack and Jira calls that need the user's yes, every time.
+  - name: projects
+    description: Groups of TODOs for a larger piece of work.
+  - name: meetings
+    description: The user's calendar, and Claude's work before and after each meeting.
+  - { name: schedules, description: Prompts that run on their own. }
+  - { name: actions, description: One-click prompts. }
+  - { name: memory, description: What Claude knows about the user. }
 paths:
   /api/health:
     get:
@@ -83,6 +102,3033 @@ paths:
         "200":
           description: The stream
           content: { text/event-stream: { schema: { $ref: "#/components/schemas/ServerEvent" } } }
+  /api/tasks:
+    get:
+      operationId: listTasks
+      tags: [ tasks ]
+      summary: List every TODO
+      description: All of them, including closed ones, meeting conversations and scheduled runs. The app does the
+        filtering.
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The TODOs
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TaskSummary" } }
+              example:
+                - id: 12
+                  title: Plan the team offsite
+                  isTitlePending: false
+                  kind: todo
+                  status: in-progress
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 3
+                  meetingId: null
+                  fromMeetingId: mtg-planning-1
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: [ 18 ]
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 1
+                  commentCount: 4
+                  artifactCount: 2
+                  openQuestionCount: 2
+                  pendingApprovalCount: 0
+                  hasPlan: true
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: I compared dates and drafted the agenda. Two questions for you.
+                  activeRun: null
+                - id: 13
+                  title: Compare three venues
+                  isTitlePending: false
+                  kind: todo
+                  status: in-progress
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 0
+                  artifactCount: 0
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: null
+                  activeRun:
+                    id: run-101
+                    taskId: 13
+                    kind: start
+                    status: running
+                    activity: Searching the web…
+                    queuedCount: 0
+                    startedAt: "2026-12-11T09:30:00Z"
+                - id: 14
+                  title: Draft the invitation email
+                  isTitlePending: false
+                  kind: todo
+                  status: done
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: 12
+                  projectId: 3
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 2
+                  artifactCount: 2
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: true
+                  hasFailedRun: false
+                  snippet: The draft is in invitation.md.
+                  activeRun: null
+                - id: 15
+                  title: Summarize the customer survey
+                  isTitlePending: false
+                  kind: todo
+                  status: open
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 4
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 1
+                  commentCount: 1
+                  artifactCount: 0
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: true
+                  snippet: Claude couldn't finish this one.
+                  activeRun: null
+                - id: 16
+                  title: Offsite planning
+                  isTitlePending: false
+                  kind: meeting
+                  status: open
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 3
+                  meetingId: mtg-planning-1
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 2
+                  artifactCount: 4
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: Agreed on two days in March. One action item is yours.
+                  activeRun: null
+                - id: 17
+                  title: Weekly digest · Dec 7, 9:00 AM
+                  isTitlePending: false
+                  kind: scheduled
+                  status: open
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: null
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: 2
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 1
+                  artifactCount: 1
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: Three things changed this week.
+                  activeRun: null
+                - id: 18
+                  title: Share the venue shortlist with the team
+                  isTitlePending: false
+                  kind: todo
+                  status: open
+                  claudeEnabled: true
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: 3
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: [ 12 ]
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 1
+                  artifactCount: 0
+                  openQuestionCount: 0
+                  pendingApprovalCount: 1
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: The Slack message is waiting for your approval.
+                  activeRun: null
+                - id: 19
+                  title: Book a dentist appointment
+                  isTitlePending: false
+                  kind: todo
+                  status: dismissed
+                  claudeEnabled: false
+                  cwd: /Users/sam/work
+                  parentId: null
+                  projectId: null
+                  meetingId: null
+                  fromMeetingId: null
+                  mentionedInMeetingIds: []
+                  scheduleId: null
+                  actionId: null
+                  relatedIds: []
+                  createdAt: "2026-12-07T09:00:00Z"
+                  updatedAt: "2026-12-10T16:20:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                  unreadCount: 0
+                  commentCount: 0
+                  artifactCount: 0
+                  openQuestionCount: 0
+                  pendingApprovalCount: 0
+                  hasPlan: false
+                  hasLessons: false
+                  hasFailedRun: false
+                  snippet: null
+                  activeRun: null
+    post:
+      operationId: createTask
+      tags: [ tasks ]
+      summary: Add a TODO
+      description: "Claude starts planning it, unless `claudeEnabled` is false. To stop Claude adding TODOs without
+        end, some that a run creates are made with Claude off: past 8 sub-TODOs of one TODO, past 12 from one
+        meeting, or from a sub-TODO."
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TaskCreate" }
+            example:
+              title: Order team t-shirts
+              description: One per person, sizes in the sheet.
+              projectId: 3
+      responses:
+        "201":
+          description: The TODO
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedTask" }
+              example:
+                id: 20
+                title: Order team t-shirts
+                isTitlePending: false
+                kind: todo
+                status: open
+                claudeEnabled: true
+                cwd: /Users/sam/work
+                parentId: null
+                projectId: 3
+                meetingId: null
+                fromMeetingId: null
+                mentionedInMeetingIds: []
+                scheduleId: null
+                actionId: null
+                relatedIds: []
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+                lastActivityAt: "2026-12-11T10:00:00Z"
+                unreadCount: 0
+                commentCount: 0
+                artifactCount: 0
+                openQuestionCount: 0
+                pendingApprovalCount: 0
+                hasPlan: false
+                hasLessons: false
+                hasFailedRun: false
+                snippet: null
+                activeRun: null
+                description: One per person, sizes in the sheet.
+                sessionId: null
+                contextTokens: null
+                isContextEstimated: false
+                previousSessionIds: []
+                lastReadAt: null
+                lastRunEnvironment: null
+                artifactsPath: /Users/sam/.duet-lite/tasks/20/artifacts
+                lessons: null
+                plan: null
+                comments: []
+                artifacts: []
+                approvals: []
+                isExisting: false
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/tasks/{taskId}:
+    get:
+      operationId: getTask
+      tags: [ tasks ]
+      summary: Read one TODO with its threads, plan and artifacts
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The TODO
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskDetail" }
+              example:
+                id: 12
+                title: Plan the team offsite
+                isTitlePending: false
+                kind: todo
+                status: in-progress
+                claudeEnabled: true
+                cwd: /Users/sam/work
+                parentId: null
+                projectId: 3
+                meetingId: null
+                fromMeetingId: mtg-planning-1
+                mentionedInMeetingIds: []
+                scheduleId: null
+                actionId: null
+                relatedIds: [ 18 ]
+                createdAt: "2026-12-07T09:00:00Z"
+                updatedAt: "2026-12-10T16:20:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                unreadCount: 1
+                commentCount: 4
+                artifactCount: 2
+                openQuestionCount: 2
+                pendingApprovalCount: 0
+                hasPlan: true
+                hasLessons: false
+                hasFailedRun: false
+                snippet: I compared dates and drafted the agenda. Two questions for you.
+                activeRun: null
+                description: Two days, about 20 people, in March.
+                sessionId: sess-12
+                contextTokens: 48200
+                isContextEstimated: false
+                previousSessionIds: []
+                lastReadAt: "2026-12-10T15:30:00Z"
+                lastRunEnvironment:
+                  mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                  mcpToolCount: 42
+                  skillCount: 6
+                  plugins: []
+                  permissionMode: auto
+                artifactsPath: /Users/sam/.duet-lite/tasks/12/artifacts
+                lessons: null
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [ ] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                      text: What is the budget per person?
+                      options: [ $500, $800 ]
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                comments:
+                  - id: c-1001
+                    taskId: 12
+                    parentId: null
+                    title: Dates
+                    author: claude
+                    body: March 9–10 works for everyone but Priya, who is back on the 10th.
+                    createdAt: "2026-12-10T15:00:00Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: 0.12
+                    artifactChanges: [ { name: action-plan.md, change: new } ]
+                  - id: c-1003
+                    taskId: 12
+                    parentId: null
+                    title: Agenda draft
+                    author: claude
+                    body: "I drafted a two-day agenda in `agenda.md`. Venue ideas: https://example.com/venues"
+                    createdAt: "2026-12-10T15:00:01Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: [ { name: agenda.md, change: new } ]
+                  - id: c-1002
+                    taskId: 12
+                    parentId: c-1001
+                    title: null
+                    author: user
+                    body: Could we do March 10–11 instead?
+                    createdAt: "2026-12-10T15:20:00Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: []
+                  - id: c-1004
+                    taskId: 12
+                    parentId: null
+                    title: null
+                    author: user
+                    body: Make the first session shorter.
+                    createdAt: "2026-12-10T16:20:00Z"
+                    document:
+                      name: agenda.md
+                      section: Day one
+                      quote: 9:00–12:00 Roadmap review
+                      isItem: false
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: []
+                artifacts:
+                  - name: action-plan.md
+                    size: 412
+                    modifiedAt: "2026-12-10T16:00:00Z"
+                    isText: true
+                    mediaType: text/markdown
+                  - name: agenda.md
+                    size: 1280
+                    modifiedAt: "2026-12-10T15:00:00Z"
+                    isText: true
+                    mediaType: text/markdown
+                approvals: []
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateTask
+      tags: [ tasks ]
+      summary: Change a TODO
+      description: To finish one with notes or lessons, use `wrapUpTask`. Finishing a sub-TODO tells its parent.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/TaskUpdate" }, example: { status: blocked } }
+      responses:
+        "200":
+          description: The TODO
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskDetail" }
+              example:
+                id: 12
+                title: Plan the team offsite
+                isTitlePending: false
+                kind: todo
+                status: blocked
+                claudeEnabled: true
+                cwd: /Users/sam/work
+                parentId: null
+                projectId: 3
+                meetingId: null
+                fromMeetingId: mtg-planning-1
+                mentionedInMeetingIds: []
+                scheduleId: null
+                actionId: null
+                relatedIds: [ 18 ]
+                createdAt: "2026-12-07T09:00:00Z"
+                updatedAt: "2026-12-10T16:20:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                unreadCount: 1
+                commentCount: 4
+                artifactCount: 2
+                openQuestionCount: 2
+                pendingApprovalCount: 0
+                hasPlan: true
+                hasLessons: false
+                hasFailedRun: false
+                snippet: I compared dates and drafted the agenda. Two questions for you.
+                activeRun: null
+                description: Two days, about 20 people, in March.
+                sessionId: sess-12
+                contextTokens: 48200
+                isContextEstimated: false
+                previousSessionIds: []
+                lastReadAt: "2026-12-10T15:30:00Z"
+                lastRunEnvironment:
+                  mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                  mcpToolCount: 42
+                  skillCount: 6
+                  plugins: []
+                  permissionMode: auto
+                artifactsPath: /Users/sam/.duet-lite/tasks/12/artifacts
+                lessons: null
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [ ] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                      text: What is the budget per person?
+                      options: [ $500, $800 ]
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                comments:
+                  - id: c-1001
+                    taskId: 12
+                    parentId: null
+                    title: Dates
+                    author: claude
+                    body: March 9–10 works for everyone but Priya, who is back on the 10th.
+                    createdAt: "2026-12-10T15:00:00Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: 0.12
+                    artifactChanges: [ { name: action-plan.md, change: new } ]
+                  - id: c-1003
+                    taskId: 12
+                    parentId: null
+                    title: Agenda draft
+                    author: claude
+                    body: "I drafted a two-day agenda in `agenda.md`. Venue ideas: https://example.com/venues"
+                    createdAt: "2026-12-10T15:00:01Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: [ { name: agenda.md, change: new } ]
+                  - id: c-1002
+                    taskId: 12
+                    parentId: c-1001
+                    title: null
+                    author: user
+                    body: Could we do March 10–11 instead?
+                    createdAt: "2026-12-10T15:20:00Z"
+                    document: null
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: []
+                  - id: c-1004
+                    taskId: 12
+                    parentId: null
+                    title: null
+                    author: user
+                    body: Make the first session shorter.
+                    createdAt: "2026-12-10T16:20:00Z"
+                    document:
+                      name: agenda.md
+                      section: Day one
+                      quote: 9:00–12:00 Roadmap review
+                      isItem: false
+                    isNote: false
+                    isSystem: false
+                    isError: false
+                    isWrapUp: false
+                    approvalId: null
+                    costUsd: null
+                    artifactChanges: []
+                artifacts:
+                  - name: action-plan.md
+                    size: 412
+                    modifiedAt: "2026-12-10T16:00:00Z"
+                    isText: true
+                    mediaType: text/markdown
+                  - name: agenda.md
+                    size: 1280
+                    modifiedAt: "2026-12-10T15:00:00Z"
+                    isText: true
+                    mediaType: text/markdown
+                approvals: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteTask
+      tags: [ tasks ]
+      summary: Delete a TODO
+      description: Stops Claude and moves its files to the trash. Its sub-TODOs stay and become top-level. A
+        meeting's conversation can't be deleted (409).
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 19
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/tasks/{taskId}/read:
+    put:
+      operationId: setTaskRead
+      tags: [ tasks ]
+      summary: Mark a TODO read or unread
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ReadState" }, example: { isRead: true } }
+      responses:
+        "200":
+          description: The TODO
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskSummary" }
+              example:
+                id: 12
+                title: Plan the team offsite
+                isTitlePending: false
+                kind: todo
+                status: in-progress
+                claudeEnabled: true
+                cwd: /Users/sam/work
+                parentId: null
+                projectId: 3
+                meetingId: null
+                fromMeetingId: mtg-planning-1
+                mentionedInMeetingIds: []
+                scheduleId: null
+                actionId: null
+                relatedIds: [ 18 ]
+                createdAt: "2026-12-07T09:00:00Z"
+                updatedAt: "2026-12-10T16:20:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                unreadCount: 0
+                commentCount: 4
+                artifactCount: 2
+                openQuestionCount: 2
+                pendingApprovalCount: 0
+                hasPlan: true
+                hasLessons: false
+                hasFailedRun: false
+                snippet: I compared dates and drafted the agenda. Two questions for you.
+                activeRun: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/related/{relatedId}:
+    put:
+      operationId: linkTasks
+      tags: [ tasks ]
+      summary: Link two TODOs as related
+      description: Shows on both. Meetings can't be linked this way, nor a TODO to itself (400).
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - { $ref: "#/components/parameters/RelatedId" }
+      responses:
+        "204": { description: Linked }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: unlinkTasks
+      tags: [ tasks ]
+      summary: Unlink two TODOs
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - { $ref: "#/components/parameters/RelatedId" }
+      responses:
+        "204": { description: Unlinked }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/comments:
+    post:
+      operationId: createComment
+      tags: [ comments ]
+      summary: Add a comment or reply
+      description: Claude answers in the same thread, unless `askClaude` is false or Claude is off for this TODO.
+        The author comes from who is calling, never from the request.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CommentCreate" }
+            example: { body: Could we do March 10–11 instead?, parentId: c-1001 }
+      responses:
+        "201":
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Comment" }
+              example:
+                id: c-1002
+                taskId: 12
+                parentId: c-1001
+                title: null
+                author: user
+                body: Could we do March 10–11 instead?
+                createdAt: "2026-12-10T15:20:00Z"
+                document: null
+                isNote: false
+                isSystem: false
+                isError: false
+                isWrapUp: false
+                approvalId: null
+                costUsd: null
+                artifactChanges: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/plan/steps:
+    post:
+      operationId: updatePlanStep
+      tags: [ plan ]
+      summary: Act on a step of the plan
+      description: "409 if the step is no longer in the plan: read it again."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanStepAction" }
+            example:
+              line: 3
+              text: "**[Me]** Pick the dates → @@ Dates"
+              isDone: true
+              action: continue
+              note: March 9–10.
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanResult" }
+              example:
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [x] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                      text: What is the budget per person?
+                      options: [ $500, $800 ]
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                run:
+                  id: run-103
+                  taskId: 12
+                  kind: comment
+                  status: running
+                  activity: Thinking…
+                  queuedCount: 0
+                  startedAt: "2026-12-11T09:30:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/tasks/{taskId}/plan/answers:
+    post:
+      operationId: answerQuestion
+      tags: [ plan ]
+      summary: Answer or dismiss a question
+      description: "Answers sent while Claude is busy reach it together. 409 if the question is no longer in the
+        plan: read it again."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuestionAnswer" }
+            example:
+              line: 10
+              raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+              answer: $800
+              mode: send
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlanResult" }
+              example:
+                plan:
+                  markdown: |
+                    Agree on a two-day offsite everyone can join.
+
+                    - [x] **[Claude ✓]** Compare dates
+                    - [ ] **[Me]** Pick the dates → @@ Dates
+                      - March 9–10 or March 10–11
+                    - [ ] **[Claude]** Draft the invitation
+                    - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                    ## Open questions
+
+                    - [x] **[?]** What is the budget per person? — answer: $800
+                    - [ ] **[?]** Should partners be invited?
+                  updatedAt: "2026-12-10T16:00:00Z"
+                  lastAutoChange: null
+                  steps:
+                    - line: 2
+                      text: "**[Claude ✓]** Compare dates"
+                      label: Compare dates
+                      owner: claude
+                      isDone: true
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 3
+                      text: "**[Me]** Pick the dates → @@ Dates"
+                      label: Pick the dates
+                      owner: me
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: Dates
+                      details: "- March 9–10 or March 10–11"
+                    - line: 5
+                      text: "**[Claude]** Draft the invitation"
+                      label: Draft the invitation
+                      owner: claude
+                      isDone: false
+                      waitingOn: null
+                      threadTitle: null
+                      details: ""
+                    - line: 6
+                      text: "**[Waiting]** Book the venue — waiting on: budget approved"
+                      label: Book the venue
+                      owner: waiting
+                      isDone: false
+                      waitingOn: budget approved
+                      threadTitle: null
+                      details: ""
+                  questions:
+                    - line: 10
+                      raw: "- [x] **[?]** What is the budget per person? — answer: $800"
+                      text: What is the budget per person?
+                      options: []
+                      isAnswered: true
+                      isDismissed: false
+                      answer: $800
+                    - line: 11
+                      raw: "- [ ] **[?]** Should partners be invited?"
+                      text: Should partners be invited?
+                      options: []
+                      isAnswered: false
+                      isDismissed: false
+                      answer: null
+                run:
+                  id: run-103
+                  taskId: 12
+                  kind: comment
+                  status: running
+                  activity: Thinking…
+                  queuedCount: 0
+                  startedAt: "2026-12-11T09:30:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/questions:
+    get:
+      operationId: listOpenQuestions
+      tags: [ plan ]
+      summary: List every open question
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: query
+          description: "Only this TODO's family: its top-level TODO and all the sub-TODOs."
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The questions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OpenQuestion" } }
+              example:
+                - taskId: 12
+                  taskTitle: Plan the team offsite
+                  rootTaskId: 12
+                  rootTaskTitle: Plan the team offsite
+                  question:
+                    line: 10
+                    raw: "- [ ] **[?]** What is the budget per person? — options: $500 | $800"
+                    text: What is the budget per person?
+                    options: [ $500, $800 ]
+                    isAnswered: false
+                    isDismissed: false
+                    answer: null
+                - taskId: 12
+                  taskTitle: Plan the team offsite
+                  rootTaskId: 12
+                  rootTaskTitle: Plan the team offsite
+                  question:
+                    line: 11
+                    raw: "- [ ] **[?]** Should partners be invited?"
+                    text: Should partners be invited?
+                    options: []
+                    isAnswered: false
+                    isDismissed: false
+                    answer: null
+  /api/tasks/{taskId}/runs:
+    get:
+      operationId: listRuns
+      tags: [ runs ]
+      summary: List a TODO's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: run-98
+                  taskId: 12
+                  kind: plan
+                  status: done
+                  activity: null
+                  queuedCount: 0
+                  trigger: user
+                  scheduleId: null
+                  createdAt: "2026-12-10T14:55:00Z"
+                  startedAt: "2026-12-10T14:55:01Z"
+                  finishedAt: "2026-12-10T15:00:01Z"
+                  sessionId: sess-12
+                  costUsd: 0.12
+                  error: null
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: startRun
+      tags: [ runs ]
+      summary: Start a run
+      description: If Claude is busy with this TODO, the run waits its turn. Comments and plan steps start their own runs.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RunCreate" }, example: { kind: plan } }
+      responses:
+        "202":
+          description: The run, started or waiting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-104
+                taskId: 12
+                kind: plan
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/runs/stop:
+    post:
+      operationId: stopRuns
+      tags: [ runs ]
+      summary: Stop Claude on a TODO
+      description: Also drops the runs waiting behind it.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 13
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/StopResult" }, example: { stopped: true } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/runs/{runId}:
+    get:
+      operationId: getRun
+      tags: [ runs ]
+      summary: Read a run
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-101
+                taskId: 13
+                kind: start
+                status: running
+                activity: Searching the web…
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T09:29:58Z"
+                startedAt: "2026-12-11T09:30:00Z"
+                finishedAt: null
+                sessionId: sess-13
+                costUsd: null
+                error: null
+                environment:
+                  mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                  mcpToolCount: 42
+                  skillCount: 6
+                  plugins: []
+                  permissionMode: auto
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/runs/{runId}/log:
+    get:
+      operationId: getRunLog
+      tags: [ runs ]
+      summary: Read what a run wrote
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      responses:
+        "200":
+          description: The log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RunLog" }
+              example:
+                text: |
+                  {"type":"system","subtype":"init"}
+                  {"type":"assistant"}
+                isTruncated: false
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/wrap-up:
+    post:
+      operationId: wrapUpTask
+      tags: [ runs ]
+      summary: Finish a TODO
+      description: Marks it done, keeps the notes, and has Claude write lessons learned.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 18
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WrapUp" }
+            example: { notes: Everyone voted for the lake house., wantsLessons: true }
+      responses:
+        "200":
+          description: The lessons run, or null if there isn't one
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WrapUpResult" }
+              example:
+                lessonsRun:
+                  id: run-105
+                  taskId: 18
+                  kind: lessons
+                  status: queued
+                  activity: null
+                  queuedCount: 0
+                  trigger: user
+                  scheduleId: null
+                  createdAt: "2026-12-11T10:00:00Z"
+                  startedAt: null
+                  finishedAt: null
+                  sessionId: null
+                  costUsd: null
+                  error: null
+                  environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/artifacts:
+    get:
+      operationId: listArtifacts
+      tags: [ artifacts ]
+      summary: List a TODO's artifacts
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The artifacts, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Artifact" } }
+              example:
+                - name: action-plan.md
+                  size: 412
+                  modifiedAt: "2026-12-10T16:00:00Z"
+                  isText: true
+                  mediaType: text/markdown
+                - name: agenda.md
+                  size: 1280
+                  modifiedAt: "2026-12-10T15:00:00Z"
+                  isText: true
+                  mediaType: text/markdown
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/artifacts/{name}:
+    get:
+      operationId: readArtifact
+      tags: [ artifacts ]
+      summary: Read an artifact
+      description: "The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and
+        a policy that stops it running scripts, so an HTML artifact can't act as the app."
+      x-duet-caller: any
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - { $ref: "#/components/parameters/ArtifactName" }
+      responses:
+        "200":
+          description: The file
+          content:
+            text/markdown:
+              schema: { type: string }
+              example: |
+                Agree on a two-day offsite everyone can join.
+
+                - [x] **[Claude ✓]** Compare dates
+                - [ ] **[Me]** Pick the dates → @@ Dates
+                  - March 9–10 or March 10–11
+                - [ ] **[Claude]** Draft the invitation
+                - [ ] **[Waiting]** Book the venue — waiting on: budget approved
+
+                ## Open questions
+
+                - [ ] **[?]** What is the budget per person? — options: $500 | $800
+                - [ ] **[?]** Should partners be invited?
+            application/octet-stream: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: saveArtifact
+      tags: [ artifacts ]
+      summary: Create or change an artifact
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { $ref: "#/components/parameters/TaskId" }
+        - name: name
+          in: path
+          required: true
+          description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+          schema: { type: string }
+          example: agenda.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ArtifactSave" }
+            example:
+              content: |
+                # Agenda
+
+                1. **Roadmap review** (90 min)
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Artifact" }
+              example:
+                name: agenda.md
+                size: 43
+                modifiedAt: "2026-12-11T10:00:00Z"
+                isText: true
+                mediaType: text/markdown
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteArtifact
+      tags: [ artifacts ]
+      summary: Delete an artifact
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 14
+        - name: name
+          in: path
+          required: true
+          description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+          schema: { type: string }
+          example: notes.md
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/links:
+    get:
+      operationId: listLinks
+      tags: [ artifacts ]
+      summary: List the links in a TODO
+      description: From its description, comments and text artifacts.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The links, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Link" } }
+              example:
+                - url: https://example.com/venues
+                  text: null
+                  sources:
+                    - type: comment
+                      commentId: c-1003
+                      artifactName: null
+                      createdAt: "2026-12-10T15:00:01Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/approvals:
+    get:
+      operationId: listApprovals
+      tags: [ approvals ]
+      summary: List a TODO's approvals
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 18
+      responses:
+        "200":
+          description: The approvals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Approval" } }
+              example:
+                - id: a1b2c3d4
+                  taskId: 18
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                  reason: sends a message
+                  status: pending
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: null
+                  usedAt: null
+                  runId: null
+                - id: e5f6a7b8
+                  taskId: 18
+                  tool: mcp__slack__send_message
+                  input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                  reason: sends a message
+                  status: failed
+                  createdAt: "2026-12-10T14:00:00Z"
+                  decidedAt: "2026-12-10T13:00:00Z"
+                  usedAt: null
+                  runId: run-97
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/approvals/{approvalId}/approve:
+    post:
+      operationId: approveCall
+      tags: [ approvals ]
+      summary: Approve a call
+      description: Starts a run that may make this exact call, once. If the run doesn't make it, the approval
+        becomes `failed` and can't be used. 409 if it was already decided.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ApprovalId" } ]
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: a1b2c3d4
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                reason: sends a message
+                status: approved
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: run-106
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/{approvalId}/reject:
+    post:
+      operationId: rejectCall
+      tags: [ approvals ]
+      summary: Reject a call
+      description: Nothing is sent. 409 if it was already decided.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ApprovalId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Rejection" }
+            example: { note: "Say it's a shortlist, not a decision." }
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: a1b2c3d4
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+                reason: sends a message
+                status: rejected
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/approvals/{approvalId}/retry:
+    post:
+      operationId: retryCall
+      tags: [ approvals ]
+      summary: Try a failed call again
+      description: A fresh approval of the same call. 409 unless it `failed`.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string }
+          example: e5f6a7b8
+      responses:
+        "200":
+          description: The approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Approval" }
+              example:
+                id: e5f6a7b8
+                taskId: 18
+                tool: mcp__slack__send_message
+                input: { channel: "#team-offsite", text: Venue vote closes Friday. }
+                reason: sends a message
+                status: approved
+                createdAt: "2026-12-10T14:00:00Z"
+                decidedAt: "2026-12-11T10:00:00Z"
+                usedAt: null
+                runId: run-107
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/runs/{runId}/tool-check:
+    post:
+      operationId: checkToolCall
+      tags: [ approvals ]
+      summary: Ask whether Claude may make a call
+      description: Called by the drafts-only hook before every connector call. **If the hook gets anything but a
+        clear `allow`, it blocks the call.** The run token must belong to this run. A blocked call that could
+        be approved is saved as `pending`, once per identical call.
+      x-duet-caller: hook
+      security: [ { runToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ToolCheck" }
+            example:
+              tool: mcp__slack__send_message
+              input: { channel: "#team-offsite", text: Here are the three venues we liked. }
+      responses:
+        "200":
+          description: The verdict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ToolVerdict" }
+              example:
+                decision: block
+                message: This needs the user's approval, so it was not run. It is queued as approval a1b2c3d4. Don't retry it
+                  or work around it.
+                approvalId: a1b2c3d4
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects:
+    get:
+      operationId: listProjects
+      tags: [ projects ]
+      summary: List projects
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The projects
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Project" } }
+              example:
+                - id: 3
+                  key: OFF
+                  title: Team offsite
+                  status: active
+                  brief: Two days in March for about 20 people. Sam decides.
+                  cwd: null
+                  contextFolder: /Users/sam/Documents/offsite
+                  counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-05T09:00:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 4
+                  key: KB
+                  title: Knowledge base refresh
+                  status: paused
+                  brief: ""
+                  cwd: null
+                  contextFolder: null
+                  counts: { total: 1, open: 1, done: 0, unread: 1, running: 0 }
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-05T09:00:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+    post:
+      operationId: createProject
+      tags: [ projects ]
+      summary: Add a project
+      description: 409 if the key is taken. 400 if a folder doesn't exist.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectCreate" }
+            example: { title: Website launch, brief: Live by June. }
+      responses:
+        "201":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 5
+                key: WEBSI
+                title: Website launch
+                status: active
+                brief: Live by June.
+                cwd: null
+                contextFolder: null
+                counts: { total: 0, open: 0, done: 0, unread: 0, running: 0 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [ projects ]
+      summary: Read a project
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 3
+                key: OFF
+                title: Team offsite
+                status: active
+                brief: Two days in March for about 20 people. Sam decides.
+                cwd: null
+                contextFolder: /Users/sam/Documents/offsite
+                counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context:
+                  isMissing: false
+                  isTruncated: false
+                  files: [ { path: last-year/recap.md, size: 5210, modifiedAt: "2026-03-20T12:00:00Z" } ]
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateProject
+      tags: [ projects ]
+      summary: Change a project
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectUpdate" }
+            example: { brief: Two days in March for about 20 people. Budget is $800 each. }
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 3
+                key: OFF
+                title: Team offsite
+                status: active
+                brief: Two days in March for about 20 people. Budget is $800 each.
+                cwd: null
+                contextFolder: /Users/sam/Documents/offsite
+                counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context:
+                  isMissing: false
+                  isTruncated: false
+                  files: [ { path: last-year/recap.md, size: 5210, modifiedAt: "2026-03-20T12:00:00Z" } ]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteProject
+      tags: [ projects ]
+      summary: Delete a project
+      description: Its TODOs stay; they just leave the project.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 4
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects/{projectId}/context-file:
+    get:
+      operationId: readContextFile
+      tags: [ projects ]
+      summary: Preview a file in the context folder
+      x-duet-caller: any
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+        - name: path
+          in: query
+          required: true
+          description: From the project's list of files.
+          schema: { type: string }
+          example: last-year/recap.md
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContextFileContent" }
+              example:
+                path: last-year/recap.md
+                size: 5210
+                modifiedAt: "2026-03-20T12:00:00Z"
+                text: |
+                  # Last year's offsite
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings:
+    get:
+      operationId: listMeetings
+      tags: [ meetings ]
+      summary: List meetings
+      description: All of them if no filters are given.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: from
+          in: query
+          description: Starting at or after.
+          schema: { type: string, format: date-time }
+          example: "2026-12-07T00:00:00Z"
+        - name: to
+          in: query
+          description: Starting before.
+          schema: { type: string, format: date-time }
+          example: "2026-12-21T00:00:00Z"
+        - { name: projectId, in: query, schema: { type: integer } }
+        - { name: seriesId, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: The meetings, earliest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meeting" } }
+              example:
+                - id: mtg-planning-1
+                  title: Offsite planning
+                  startsAt: "2026-12-08T15:00:00Z"
+                  endsAt: "2026-12-08T15:30:00Z"
+                  isAllDay: false
+                  source: calendar
+                  isCancelled: false
+                  seriesId: series-planning
+                  projectId: 3
+                  projectSource: series
+                  suggestedProjectId: null
+                  taskId: 16
+                  documents: [ agenda, summary, transcript, raw-transcript ]
+                  unreadCount: 0
+                  activeRun: null
+                  recording:
+                    id: rec-1
+                    source: zoom
+                    hasTranscript: true
+                    url: https://example.com/recordings/1
+                - id: mtg-coffee
+                  title: Coffee with Priya
+                  startsAt: "2026-12-10T18:00:00Z"
+                  endsAt: "2026-12-10T18:30:00Z"
+                  isAllDay: false
+                  source: manual
+                  isCancelled: false
+                  seriesId: null
+                  projectId: null
+                  projectSource: null
+                  suggestedProjectId: null
+                  taskId: null
+                  documents: []
+                  unreadCount: 0
+                  activeRun: null
+                  recording: null
+                - id: mtg-planning-2
+                  title: Offsite planning
+                  startsAt: "2026-12-15T15:00:00Z"
+                  endsAt: "2026-12-15T15:30:00Z"
+                  isAllDay: false
+                  source: calendar
+                  isCancelled: false
+                  seriesId: series-planning
+                  projectId: 3
+                  projectSource: series
+                  suggestedProjectId: null
+                  taskId: null
+                  documents: []
+                  unreadCount: 0
+                  activeRun: null
+                  recording: null
+    post:
+      operationId: createMeeting
+      tags: [ meetings ]
+      summary: Add a meeting by hand
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingCreate" }
+            example:
+              title: Walk through the lake house
+              startsAt: "2026-12-16T17:00:00Z"
+              endsAt: "2026-12-16T18:00:00Z"
+              projectId: 3
+      responses:
+        "201":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-walk
+                title: Walk through the lake house
+                startsAt: "2026-12-16T17:00:00Z"
+                endsAt: "2026-12-16T18:00:00Z"
+                isAllDay: false
+                source: manual
+                isCancelled: false
+                seriesId: null
+                projectId: 3
+                projectSource: meeting
+                suggestedProjectId: null
+                taskId: null
+                documents: []
+                unreadCount: 0
+                activeRun: null
+                recording: null
+                attendees: []
+                organizer: null
+                location: null
+                joinUrl: null
+                description: null
+                agenda: null
+                prep: null
+                summary: null
+                tasks: []
+                series: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/sync:
+    get:
+      operationId: getMeetingSync
+      tags: [ meetings ]
+      summary: See how the calendar sync is going
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The sync
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingSync" }
+              example:
+                isRunning: false
+                activity: null
+                startedAt: "2026-12-11T08:00:00Z"
+                finishedAt: "2026-12-11T08:01:10Z"
+                error: null
+                note: 2 new, 1 updated, 0 removed, 1 recording
+                autoSyncMinutes: 60
+                weeks: [ { from: "2026-12-07T05:00:00Z", syncedAt: "2026-12-11T08:01:10Z" } ]
+    post:
+      operationId: startMeetingSync
+      tags: [ meetings ]
+      summary: Sync the calendar and recordings
+      description: Claude reads the user's calendar and meeting recorders. If a sync is already running, returns that one.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SyncRequest" }
+            example: { from: "2026-12-07T05:00:00Z", to: "2026-12-14T05:00:00Z" }
+      responses:
+        "202":
+          description: The sync
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingSync" }
+              example:
+                isRunning: true
+                activity: Reading your calendar and recordings…
+                startedAt: "2026-12-11T10:00:00Z"
+                finishedAt: null
+                error: null
+                note: null
+                autoSyncMinutes: 60
+                weeks: [ { from: "2026-12-07T05:00:00Z", syncedAt: "2026-12-11T08:01:10Z" } ]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/sync/stop:
+    post:
+      operationId: stopMeetingSync
+      tags: [ meetings ]
+      summary: Stop the sync
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/StopResult" }, example: { stopped: true } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/meetings/{meetingId}:
+    get:
+      operationId: getMeeting
+      tags: [ meetings ]
+      summary: Read a meeting
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-planning-1
+                title: Offsite planning
+                startsAt: "2026-12-08T15:00:00Z"
+                endsAt: "2026-12-08T15:30:00Z"
+                isAllDay: false
+                source: calendar
+                isCancelled: false
+                seriesId: series-planning
+                projectId: 3
+                projectSource: series
+                suggestedProjectId: null
+                taskId: 16
+                documents: [ agenda, summary, transcript, raw-transcript ]
+                unreadCount: 0
+                activeRun: null
+                recording:
+                  id: rec-1
+                  source: zoom
+                  hasTranscript: true
+                  url: https://example.com/recordings/1
+                attendees:
+                  - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                  - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                organizer: Sam Rivera
+                location: null
+                joinUrl: https://example.com/join/1
+                description: Pick dates and a shortlist of venues.
+                agenda: |
+                  1. **Dates** (15 min)
+                  2. **Venues** (10 min)
+                prep: null
+                summary: |
+                  Two days in March. Sam will plan it.
+                tasks:
+                  - id: 12
+                    title: Plan the team offsite
+                    status: in-progress
+                    unreadCount: 1
+                    isRepeat: false
+                series:
+                  - id: mtg-planning-2
+                    title: Offsite planning
+                    startsAt: "2026-12-15T15:00:00Z"
+                    endsAt: "2026-12-15T15:30:00Z"
+                    isAllDay: false
+                    source: calendar
+                    isCancelled: false
+                    seriesId: series-planning
+                    projectId: 3
+                    projectSource: series
+                    suggestedProjectId: null
+                    taskId: null
+                    documents: []
+                    unreadCount: 0
+                    activeRun: null
+                    recording: null
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteMeeting
+      tags: [ meetings ]
+      summary: Delete a meeting added by hand
+      description: "409 for any other: those follow the calendar."
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-coffee
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/meetings/{meetingId}/project:
+    put:
+      operationId: setMeetingProject
+      tags: [ meetings ]
+      summary: Set a meeting's project
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingProject" }
+            example: { projectId: 3, isWholeSeries: true }
+      responses:
+        "200":
+          description: The meeting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingDetail" }
+              example:
+                id: mtg-planning-1
+                title: Offsite planning
+                startsAt: "2026-12-08T15:00:00Z"
+                endsAt: "2026-12-08T15:30:00Z"
+                isAllDay: false
+                source: calendar
+                isCancelled: false
+                seriesId: series-planning
+                projectId: 3
+                projectSource: series
+                suggestedProjectId: null
+                taskId: 16
+                documents: [ agenda, summary, transcript, raw-transcript ]
+                unreadCount: 0
+                activeRun: null
+                recording:
+                  id: rec-1
+                  source: zoom
+                  hasTranscript: true
+                  url: https://example.com/recordings/1
+                attendees:
+                  - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                  - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                organizer: Sam Rivera
+                location: null
+                joinUrl: https://example.com/join/1
+                description: Pick dates and a shortlist of venues.
+                agenda: |
+                  1. **Dates** (15 min)
+                  2. **Venues** (10 min)
+                prep: null
+                summary: |
+                  Two days in March. Sam will plan it.
+                tasks:
+                  - id: 12
+                    title: Plan the team offsite
+                    status: in-progress
+                    unreadCount: 1
+                    isRepeat: false
+                series:
+                  - id: mtg-planning-2
+                    title: Offsite planning
+                    startsAt: "2026-12-15T15:00:00Z"
+                    endsAt: "2026-12-15T15:30:00Z"
+                    isAllDay: false
+                    source: calendar
+                    isCancelled: false
+                    seriesId: series-planning
+                    projectId: 3
+                    projectSource: series
+                    suggestedProjectId: null
+                    taskId: null
+                    documents: []
+                    unreadCount: 0
+                    activeRun: null
+                    recording: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/conversation:
+    post:
+      operationId: openMeetingConversation
+      tags: [ meetings ]
+      summary: Open a meeting's conversation
+      description: Starts one if there isn't one yet.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The conversation
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/MeetingConversation" }, example: { taskId: 16 } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/agenda:
+    post:
+      operationId: draftAgenda
+      tags: [ meetings ]
+      summary: Have Claude draft or change the agenda
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-planning-2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgendaRequest" }
+            example: { instructions: Fit it in 25 minutes. }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-108
+                taskId: 16
+                kind: agenda
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/prep:
+    post:
+      operationId: prepareMeeting
+      tags: [ meetings ]
+      summary: Have Claude prepare for a meeting
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema: { type: string }
+          example: mtg-planning-2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrepRequest" }
+            example: { notes: Focus on cost. }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-109
+                taskId: 16
+                kind: prep
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/debrief:
+    post:
+      operationId: summarizeMeeting
+      tags: [ meetings ]
+      summary: Have Claude summarize a meeting
+      description: Claude gets the transcript, cleans it up, writes the summary and adds the user's action items as TODOs.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/DebriefRequest" }, example: {} }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-110
+                taskId: 16
+                kind: debrief
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/meetings/{meetingId}/questions:
+    post:
+      operationId: askAboutMeeting
+      tags: [ meetings ]
+      summary: Ask Claude about a meeting
+      description: Claude answers in the meeting's conversation.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingQuestion" }
+            example: { question: What did I commit to? }
+      responses:
+        "202":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-111
+                taskId: 16
+                kind: comment
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules:
+    get:
+      operationId: listSchedules
+      tags: [ schedules ]
+      summary: List schedules
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The schedules
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Schedule" } }
+              example:
+                - id: 2
+                  title: Weekly digest
+                  cron: 0 9 * * 1
+                  cronDescription: Every Monday at 9:00 AM
+                  cronError: null
+                  isEnabled: true
+                  target: new-task
+                  taskId: null
+                  cwd: /Users/sam/work
+                  prompt: Summarize what changed this week.
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                  lastRunAt: "2026-12-07T14:00:00Z"
+                  lastError: null
+                  nextRunAt: "2026-12-14T14:00:00Z"
+                - id: 5
+                  title: Daily check-in
+                  cron: 30 8 * * 1-5
+                  cronDescription: Every weekday at 8:30 AM
+                  cronError: null
+                  isEnabled: false
+                  target: thread
+                  taskId: 12
+                  cwd: /Users/sam/work
+                  prompt: Anything new on this?
+                  createdAt: "2026-11-01T09:00:00Z"
+                  updatedAt: "2026-11-01T09:00:00Z"
+                  lastRunAt: null
+                  lastError: null
+                  nextRunAt: null
+    post:
+      operationId: createSchedule
+      tags: [ schedules ]
+      summary: Add a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScheduleCreate" }
+            example: { title: Friday review, cron: 0 16 * * 5, prompt: What did I finish this week? }
+      responses:
+        "201":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 6
+                title: Friday review
+                cron: 0 16 * * 5
+                cronDescription: Every Friday at 4:00 PM
+                cronError: null
+                isEnabled: true
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: What did I finish this week?
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: null
+                lastError: null
+                nextRunAt: "2026-12-11T21:00:00Z"
+                history: []
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/schedules/{scheduleId}:
+    get:
+      operationId: getSchedule
+      tags: [ schedules ]
+      summary: Read a schedule and its history
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 2
+                title: Weekly digest
+                cron: 0 9 * * 1
+                cronDescription: Every Monday at 9:00 AM
+                cronError: null
+                isEnabled: true
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: Summarize what changed this week.
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: "2026-12-07T14:00:00Z"
+                lastError: null
+                nextRunAt: "2026-12-14T14:00:00Z"
+                history:
+                  - id: sr-2
+                    at: "2026-12-07T14:00:00Z"
+                    trigger: scheduled
+                    taskId: 17
+                    taskTitle: Weekly digest · Dec 7, 9:00 AM
+                    taskStatus: open
+                    commentId: null
+                    isRunning: false
+                    error: null
+                  - id: sr-1
+                    at: "2026-11-30T14:00:00Z"
+                    trigger: catch-up
+                    taskId: null
+                    taskTitle: null
+                    taskStatus: null
+                    commentId: null
+                    isRunning: false
+                    error: working directory does not exist
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateSchedule
+      tags: [ schedules ]
+      summary: Change a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ScheduleUpdate" }, example: { isEnabled: false } }
+      responses:
+        "200":
+          description: The schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleDetail" }
+              example:
+                id: 2
+                title: Weekly digest
+                cron: 0 9 * * 1
+                cronDescription: Every Monday at 9:00 AM
+                cronError: null
+                isEnabled: false
+                target: new-task
+                taskId: null
+                cwd: /Users/sam/work
+                prompt: Summarize what changed this week.
+                createdAt: "2026-11-01T09:00:00Z"
+                updatedAt: "2026-11-01T09:00:00Z"
+                lastRunAt: "2026-12-07T14:00:00Z"
+                lastError: null
+                nextRunAt: null
+                history:
+                  - id: sr-2
+                    at: "2026-12-07T14:00:00Z"
+                    trigger: scheduled
+                    taskId: 17
+                    taskTitle: Weekly digest · Dec 7, 9:00 AM
+                    taskStatus: open
+                    commentId: null
+                    isRunning: false
+                    error: null
+                  - id: sr-1
+                    at: "2026-11-30T14:00:00Z"
+                    trigger: catch-up
+                    taskId: null
+                    taskTitle: null
+                    taskStatus: null
+                    commentId: null
+                    isRunning: false
+                    error: working directory does not exist
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteSchedule
+      tags: [ schedules ]
+      summary: Delete a schedule
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: scheduleId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 5
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/schedules/{scheduleId}/run:
+    post:
+      operationId: runSchedule
+      tags: [ schedules ]
+      summary: Run a schedule now
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ScheduleId" } ]
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScheduleRun" }
+              example:
+                id: sr-3
+                at: "2026-12-11T10:00:00Z"
+                trigger: manual
+                taskId: 20
+                taskTitle: Weekly digest · Dec 11, 10:00 AM
+                taskStatus: open
+                commentId: null
+                isRunning: true
+                error: null
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/cron:
+    get:
+      operationId: previewCron
+      tags: [ schedules ]
+      summary: Preview a cron expression
+      description: An expression that makes no sense is still a 200, with `isValid` false.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: expression
+          in: query
+          required: true
+          description: Five fields.
+          schema: { type: string }
+          example: 0 9 * * 1
+      responses:
+        "200":
+          description: What it means
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CronPreview" }
+              example:
+                isValid: true
+                description: Every Monday at 9:00 AM
+                nextRuns: [ "2026-12-14T14:00:00Z", "2026-12-21T14:00:00Z", "2026-12-28T14:00:00Z" ]
+                error: null
+  /api/actions:
+    get:
+      operationId: listActions
+      tags: [ actions ]
+      summary: List actions
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The actions
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Action" } }
+              example:
+                - id: 1
+                  title: After a meeting
+                  icon: 📝
+                  place: new-task
+                  question: Which meeting?
+                  prompt: Wrap up the meeting I just had.
+                  cwd: null
+                - id: 2
+                  title: Draft a reply
+                  icon: ✉️
+                  place: task
+                  question: Anything the reply must say?
+                  prompt: Draft the next message I should send.
+                  cwd: null
+                - id: 3
+                  title: Dig deeper
+                  icon: 🔎
+                  place: task
+                  question: null
+                  prompt: Research this more deeply.
+                  cwd: null
+    post:
+      operationId: createAction
+      tags: [ actions ]
+      summary: Add an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionCreate" }
+            example:
+              title: Plan my day
+              icon: ☀️
+              place: new-task
+              prompt: What should I work on today?
+      responses:
+        "201":
+          description: The action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Action" }
+              example:
+                id: 4
+                title: Plan my day
+                icon: ☀️
+                place: new-task
+                question: null
+                prompt: What should I work on today?
+                cwd: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/actions/{actionId}:
+    patch:
+      operationId: updateAction
+      tags: [ actions ]
+      summary: Change an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ActionId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/ActionUpdate" }, example: { question: null } }
+      responses:
+        "200":
+          description: The action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Action" }
+              example:
+                id: 1
+                title: After a meeting
+                icon: 📝
+                place: new-task
+                question: null
+                prompt: Wrap up the meeting I just had.
+                cwd: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteAction
+      tags: [ actions ]
+      summary: Delete an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - { name: actionId, in: path, required: true, schema: { type: integer }, example: 3 }
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/actions/{actionId}/run:
+    post:
+      operationId: runAction
+      tags: [ actions ]
+      summary: Run an action
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ActionId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionRun" }
+            example: { details: The offsite planning call }
+      responses:
+        "200":
+          description: Where it ran
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/ActionResult" }, example: { taskId: 20 } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/memories:
+    get:
+      operationId: listMemories
+      tags: [ memory ]
+      summary: List or search memories
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Words that must all appear.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The memories
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Memory" } }
+              example:
+                - id: 21
+                  title: Prefers short emails
+                  kind: preference
+                  body: Three sentences at most.
+                  projectId: null
+                  isPinned: true
+                  status: active
+                  author: user
+                  fromTaskId: null
+                  isReviewed: true
+                  createdAt: "2026-10-01T09:00:00Z"
+                  updatedAt: "2026-10-01T09:00:00Z"
+                - id: 22
+                  title: Priya Shah (operations)
+                  kind: person
+                  body: Approves travel spending. Back on March 10.
+                  projectId: 3
+                  isPinned: false
+                  status: active
+                  author: claude
+                  fromTaskId: 12
+                  isReviewed: false
+                  createdAt: "2026-12-10T15:00:00Z"
+                  updatedAt: "2026-12-10T15:00:00Z"
+                - id: 23
+                  title: Old office address
+                  kind: fact
+                  body: 12 Example Street.
+                  projectId: null
+                  isPinned: false
+                  status: archived
+                  author: user
+                  fromTaskId: null
+                  isReviewed: true
+                  createdAt: "2026-10-01T09:00:00Z"
+                  updatedAt: "2026-10-01T09:00:00Z"
+    post:
+      operationId: createMemory
+      tags: [ memory ]
+      summary: Save a memory
+      description: If an active memory has the same title and project, that one is updated instead. Anything that
+        looks like a password or key is refused (400). A run gets a 403 when auto-save is off, and what it
+        saves is marked for review.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryCreate" }
+            example: { title: Offsite budget, kind: fact, body: $800 per person., projectId: 3 }
+      responses:
+        "201":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 24
+                title: Offsite budget
+                kind: fact
+                body: $800 per person.
+                projectId: 3
+                isPinned: false
+                status: active
+                author: user
+                fromTaskId: null
+                isReviewed: true
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memories/{memoryId}:
+    get:
+      operationId: getMemory
+      tags: [ memory ]
+      summary: Read a memory
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MemoryId" } ]
+      responses:
+        "200":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 21
+                title: Prefers short emails
+                kind: preference
+                body: Three sentences at most.
+                projectId: null
+                isPinned: true
+                status: active
+                author: user
+                fromTaskId: null
+                isReviewed: true
+                createdAt: "2026-10-01T09:00:00Z"
+                updatedAt: "2026-10-01T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateMemory
+      tags: [ memory ]
+      summary: Change a memory
+      description: A run's change is marked for review, and a run can't set `isReviewed`.
+      x-duet-caller: run
+      security: [ { appToken: [] }, { runToken: [] } ]
+      parameters:
+        - name: memoryId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 22
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/MemoryUpdate" }, example: { isReviewed: true } }
+      responses:
+        "200":
+          description: The memory
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Memory" }
+              example:
+                id: 22
+                title: Priya Shah (operations)
+                kind: person
+                body: Approves travel spending. Back on March 10.
+                projectId: 3
+                isPinned: false
+                status: active
+                author: claude
+                fromTaskId: 12
+                isReviewed: true
+                createdAt: "2026-12-10T15:00:00Z"
+                updatedAt: "2026-12-10T15:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteMemory
+      tags: [ memory ]
+      summary: Delete a memory
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: memoryId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 23
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/memory/settings:
+    get:
+      operationId: getMemorySettings
+      tags: [ memory ]
+      summary: Read the memory settings
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemorySettings" }
+              example: { isAutoSaveOn: true, budgetChars: 12000, sentChars: 310, sentCount: 1, totalCount: 1 }
+    patch:
+      operationId: updateMemorySettings
+      tags: [ memory ]
+      summary: Change the memory settings
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemorySettingsUpdate" }
+            example: { isAutoSaveOn: false }
+      responses:
+        "200":
+          description: The settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemorySettings" }
+              example: { isAutoSaveOn: false, budgetChars: 12000, sentChars: 310, sentCount: 1, totalCount: 1 }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memory/about-me:
+    get:
+      operationId: getAboutMe
+      tags: [ memory ]
+      summary: Read "About me"
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AboutMe" }
+              example: { text: I run the events team. Keep things short. }
+    put:
+      operationId: saveAboutMe
+      tags: [ memory ]
+      summary: Save "About me"
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AboutMe" }
+            example: { text: I run the events team. Keep things short. }
+      responses:
+        "200":
+          description: The text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AboutMe" }
+              example: { text: I run the events team. Keep things short. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /api/memory/preview:
+    get:
+      operationId: previewMemory
+      tags: [ memory ]
+      summary: See what Claude gets
+      description: For a TODO outside any project, if neither is given.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: taskId
+          in: query
+          description: For this TODO.
+          schema: { type: integer }
+        - name: projectId
+          in: query
+          description: For a TODO in this project.
+          schema: { type: integer }
+          example: 3
+      responses:
+        "200":
+          description: What it gets
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryPreview" }
+              example:
+                text: |
+                  ## About the user
+
+                  I run the events team. Keep things short.
+
+                  ## Memory
+
+                  - Prefers short emails: Three sentences at most.
+                  - Priya Shah (operations): Approves travel spending.
+                includedIds: [ 21, 22 ]
+                totalCount: 2
 components:
   securitySchemes:
     appToken:
@@ -94,7 +3140,112 @@ components:
       type: http
       scheme: bearer
       description: One per run. Stops working when the run ends.
+  parameters:
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      description: The TODO's number.
+      schema: { type: integer }
+      example: 12
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 3
+    MeetingId:
+      name: meetingId
+      in: path
+      required: true
+      schema: { type: string }
+      example: mtg-planning-1
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 2
+    ActionId: { name: actionId, in: path, required: true, schema: { type: integer }, example: 1 }
+    MemoryId:
+      name: memoryId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 21
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string }
+      example: run-101
+    ApprovalId:
+      name: approvalId
+      in: path
+      required: true
+      schema: { type: string }
+      example: a1b2c3d4
+    RelatedId:
+      name: relatedId
+      in: path
+      required: true
+      description: The other TODO's number.
+      schema: { type: integer }
+      example: 18
+    ArtifactName:
+      name: name
+      in: path
+      required: true
+      description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+      schema: { type: string }
+      example: action-plan.md
+  responses:
+    BadRequest:
+      description: Something in the request is wrong
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: bad_request, message: Give the TODO a title or a description., details: {} }
+    Forbidden:
+      description: The caller may not do this
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: forbidden, message: Only the duet-lite app can do this., details: {} }
+    NotFound:
+      description: There is no such thing
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: { code: not_found, message: That no longer exists., details: {} } }
+    Conflict:
+      description: It changed, or was already dealt with
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error:
+              code: conflict
+              message: That changed while you were looking at it. Reload and try again.
+              details: {}
   schemas:
+    Error:
+      type: object
+      description: What went wrong.
+      required: [ error ]
+      properties:
+        error:
+          type: object
+          required: [ code, message, details ]
+          properties:
+            code:
+              type: string
+              description: For code to check.
+              enum: [ bad_request, forbidden, not_found, conflict, too_large, not_json, not_built, internal ]
+            message: { type: string, description: Safe to show the user. }
+            details: { type: object, additionalProperties: true }
     Health:
       type: object
       description: Whether the server is up, and which version it is.
@@ -211,3 +3362,1118 @@ components:
           type: integer
           description: How many more runs are waiting on this TODO.
         startedAt: { type: [ string, "null" ], format: date-time }
+    TaskStatus:
+      type: string
+      description: "`done` and `dismissed` are closed."
+      enum: [ open, in-progress, blocked, done, dismissed ]
+    TaskSummary:
+      type: object
+      description: A TODO, as shown in a list.
+      required:
+        [
+          id,
+          title,
+          isTitlePending,
+          kind,
+          status,
+          claudeEnabled,
+          cwd,
+          parentId,
+          projectId,
+          meetingId,
+          fromMeetingId,
+          mentionedInMeetingIds,
+          scheduleId,
+          actionId,
+          relatedIds,
+          createdAt,
+          updatedAt,
+          lastActivityAt,
+          unreadCount,
+          commentCount,
+          artifactCount,
+          openQuestionCount,
+          pendingApprovalCount,
+          hasPlan,
+          hasLessons,
+          hasFailedRun,
+          snippet,
+          activeRun
+        ]
+      properties:
+        id:
+          type: integer
+          description: The number the user sees. Never reused.
+          readOnly: true
+        title: { type: string, default: "" }
+        isTitlePending: { type: boolean, description: Claude is still naming it., default: false }
+        kind:
+          type: string
+          description: "`meeting` is a conversation about a meeting, kept out of the TODO list."
+          enum: [ todo, meeting, scheduled ]
+          default: todo
+        status: { $ref: "#/components/schemas/TaskStatus", default: open }
+        claudeEnabled: { type: boolean, description: Whether Claude answers comments here., default: true }
+        cwd: { type: string, description: The folder Claude works in., default: "" }
+        parentId:
+          type: [ integer, "null" ]
+          description: The TODO this is a sub-TODO of. One level deep.
+          default: null
+        projectId: { type: [ integer, "null" ], default: null }
+        meetingId:
+          type: [ string, "null" ]
+          description: The meeting this is the conversation about.
+          default: null
+        fromMeetingId:
+          type: [ string, "null" ]
+          description: The meeting this was an action item from.
+          default: null
+        mentionedInMeetingIds:
+          type: array
+          description: Later meetings that brought it up again.
+          items: { type: string }
+          default: []
+        scheduleId:
+          type: [ integer, "null" ]
+          description: The schedule that created it.
+          default: null
+        actionId: { type: [ integer, "null" ], description: The action that created it., default: null }
+        relatedIds: { type: array, items: { type: integer }, default: [] }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        lastActivityAt: { type: string, format: date-time, readOnly: true }
+        unreadCount:
+          type: integer
+          description: Messages from Claude or a schedule since the user last looked.
+          default: 0
+        commentCount: { type: integer, default: 0 }
+        artifactCount: { type: integer, default: 0 }
+        openQuestionCount: { type: integer, default: 0 }
+        pendingApprovalCount: { type: integer, default: 0 }
+        hasPlan: { type: boolean, default: false }
+        hasLessons: { type: boolean, default: false }
+        hasFailedRun: { type: boolean, description: The latest run failed., default: false }
+        snippet:
+          type: [ string, "null" ]
+          description: The start of Claude's latest message.
+          default: null
+        activeRun: { oneOf: [ { $ref: "#/components/schemas/RunBrief" }, { type: "null" } ], default: null }
+    RunEnvironment:
+      type: object
+      description: What a run had to work with.
+      required: [ mcpServers, mcpToolCount, skillCount, plugins, permissionMode ]
+      properties:
+        mcpServers:
+          type: array
+          items:
+            type: object
+            required: [ name, status ]
+            properties: { name: { type: string }, status: { type: string } }
+        mcpToolCount: { type: integer }
+        skillCount: { type: integer }
+        plugins: { type: array, items: { type: string } }
+        permissionMode: { type: string }
+    TaskDetail:
+      description: Everything about a TODO.
+      allOf:
+        - { $ref: "#/components/schemas/TaskSummary" }
+        - type: object
+          required:
+            [
+              description,
+              sessionId,
+              contextTokens,
+              isContextEstimated,
+              previousSessionIds,
+              lastReadAt,
+              lastRunEnvironment,
+              artifactsPath,
+              lessons,
+              plan,
+              comments,
+              artifacts,
+              approvals
+            ]
+          properties:
+            description: { type: string, description: Markdown., default: "" }
+            sessionId:
+              type: [ string, "null" ]
+              description: The Claude session. Null until Claude first runs.
+              default: null
+            contextTokens: { type: [ integer, "null" ], description: How full the session is., default: null }
+            isContextEstimated: { type: boolean, description: True right after compacting., default: false }
+            previousSessionIds: { type: array, items: { type: string }, default: [] }
+            lastReadAt: { type: [ string, "null" ], format: date-time, default: null }
+            lastRunEnvironment:
+              oneOf: [ { $ref: "#/components/schemas/RunEnvironment" }, { type: "null" } ]
+              default: null
+            artifactsPath: { type: string, description: The artifacts folder on disk., default: "" }
+            lessons:
+              type: [ string, "null" ]
+              description: Markdown, from lessons-learned.md.
+              default: null
+            plan: { oneOf: [ { $ref: "#/components/schemas/Plan" }, { type: "null" } ], default: null }
+            comments:
+              type: array
+              description: Oldest first.
+              items: { $ref: "#/components/schemas/Comment" }
+              default: []
+            artifacts: { type: array, items: { $ref: "#/components/schemas/Artifact" }, default: [] }
+            approvals:
+              type: array
+              description: Waiting or in progress, and any settled in the last day.
+              items: { $ref: "#/components/schemas/Approval" }
+              default: []
+    CreatedTask:
+      description: The new TODO, or the one that was already there.
+      allOf:
+        - { $ref: "#/components/schemas/TaskDetail" }
+        - type: object
+          required: [ isExisting ]
+          properties:
+            isExisting:
+              type: boolean
+              description: "True when a meeting's action item matched a TODO the user already had. Nothing new was made: the
+                meeting was noted on that TODO."
+              default: false
+    TaskCreate:
+      type: object
+      description: Needs a title or a description.
+      properties:
+        title:
+          type: string
+          description: If left out, Claude names it from the description.
+        description: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        claudeEnabled: { type: boolean, description: Whether Claude plans it., default: true }
+        cwd: { type: string, description: "App only: ignored from a run." }
+        projectId:
+          type: [ integer, "null" ]
+          description: Defaults to the project of `fromTaskId`.
+        fromTaskId:
+          type: [ integer, "null" ]
+          description: The TODO or meeting conversation it came from. From a TODO it becomes a sub-TODO; from a meeting,
+            a TODO that remembers the meeting.
+        relatedIds: { type: array, items: { type: integer } }
+        isRepeat:
+          type: boolean
+          description: Make it even if it matches a closed TODO.
+          default: false
+    TaskUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        title: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        claudeEnabled: { type: boolean }
+        projectId: { type: [ integer, "null" ] }
+    ReadState:
+      type: object
+      description: Whether the user has seen it.
+      required: [ isRead ]
+      properties:
+        isRead:
+          type: boolean
+          description: False makes the latest message unread again.
+    DocumentPlace:
+      type: object
+      description: A place in an artifact.
+      required: [ name, section, quote, isItem ]
+      properties:
+        name: { type: string, description: The artifact. }
+        section:
+          type: [ string, "null" ]
+          description: A heading, or an agenda item's title. Null for the whole document.
+        quote: { type: [ string, "null" ], description: The passage. }
+        isItem:
+          type: boolean
+          description: It's on one item of a list, such as an agenda. Claude changes only that item.
+    ArtifactChange:
+      type: object
+      description: A file a reply touched.
+      required: [ name, change ]
+      properties: { name: { type: string }, change: { type: string, enum: [ new, updated ] } }
+    Comment:
+      type: object
+      description: A message. One without a `parentId` starts a thread.
+      required:
+        [
+          id,
+          taskId,
+          parentId,
+          title,
+          author,
+          body,
+          createdAt,
+          document,
+          isNote,
+          isSystem,
+          isError,
+          isWrapUp,
+          approvalId,
+          costUsd,
+          artifactChanges
+        ]
+      properties:
+        id: { type: string, readOnly: true }
+        taskId: { type: integer, default: 0 }
+        parentId:
+          type: [ string, "null" ]
+          description: The thread it's in. One level deep.
+          default: null
+        title:
+          type: [ string, "null" ]
+          description: The thread's title, if Claude gave it one.
+          default: null
+        author: { type: string, enum: [ user, claude, scheduler ], default: user }
+        body: { type: string, description: Markdown., default: "" }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        document:
+          oneOf: [ { $ref: "#/components/schemas/DocumentPlace" }, { type: "null" } ]
+          default: null
+        isNote: { type: boolean, description: Claude wasn't asked to answer., default: false }
+        isSystem:
+          type: boolean
+          description: Posted by duet-lite, such as "Compacted the conversation".
+          default: false
+        isError: { type: boolean, default: false }
+        isWrapUp: { type: boolean, description: The user's closing notes., default: false }
+        approvalId: { type: [ string, "null" ], description: The approval it reports on., default: null }
+        costUsd: { type: [ number, "null" ], default: null }
+        artifactChanges: { type: array, items: { $ref: "#/components/schemas/ArtifactChange" }, default: [] }
+    CommentCreate:
+      type: object
+      description: A message to add.
+      required: [ body ]
+      properties:
+        body: { type: string, description: Markdown. Can't be blank. }
+        parentId: { type: [ string, "null" ], description: Leave out to start a thread. }
+        document:
+          type: [ object, "null" ]
+          description: The place it's about.
+          required: [ name ]
+          properties:
+            name: { type: string }
+            section: { type: [ string, "null" ] }
+            quote: { type: [ string, "null" ] }
+            isItem: { type: boolean }
+        askClaude:
+          type: boolean
+          description: False saves it as a note Claude doesn't answer.
+          default: true
+        meetingTaskId:
+          type: [ integer, "null" ]
+          description: "For a run following up a meeting: the meeting's conversation, so the TODO links back to it."
+    PlanStep:
+      type: object
+      description: A line in the plan's checklist.
+      required: [ line, text, label, owner, isDone, waitingOn, threadTitle, details ]
+      properties:
+        line: { type: integer, description: "Where it is in the file, from 0." }
+        text:
+          type: string
+          description: The line without its checkbox. Send it back when acting on the step.
+        label: { type: string, description: "The text to show, without tags." }
+        owner:
+          type: [ string, "null" ]
+          enum: [ claude, me, waiting, null ]
+          description: Who does it. `waiting` is Claude, once something happens.
+        isDone: { type: boolean }
+        waitingOn: { type: [ string, "null" ] }
+        threadTitle: { type: [ string, "null" ], description: The thread it's about. }
+        details: { type: string, description: Markdown. The indented lines under it. }
+    Question:
+      type: object
+      description: Something Claude needs to know.
+      required: [ line, raw, text, options, isAnswered, isDismissed, answer ]
+      properties:
+        line: { type: integer }
+        raw:
+          type: string
+          description: The whole line. Send it back when answering.
+        text: { type: string }
+        options: { type: array, description: Suggested answers., items: { type: string } }
+        isAnswered: { type: boolean, description: Also true when dismissed. }
+        isDismissed: { type: boolean }
+        answer: { type: [ string, "null" ] }
+    Plan:
+      type: object
+      description: A TODO's action plan.
+      required: [ markdown, updatedAt, lastAutoChange, steps, questions ]
+      properties:
+        markdown: { type: string, description: The whole file. }
+        updatedAt: { type: string, format: date-time }
+        lastAutoChange:
+          type: [ object, "null" ]
+          description: What Claude's own check of the plan last changed.
+          required: [ summary, at ]
+          properties: { summary: { type: string }, at: { type: string, format: date-time } }
+        steps: { type: array, items: { $ref: "#/components/schemas/PlanStep" } }
+        questions: { type: array, items: { $ref: "#/components/schemas/Question" } }
+    PlanResult:
+      type: object
+      description: The plan after a change, and what Claude is now doing about it.
+      required: [ plan, run ]
+      properties:
+        plan: { $ref: "#/components/schemas/Plan" }
+        run: { oneOf: [ { $ref: "#/components/schemas/RunBrief" }, { type: "null" } ] }
+    PlanStepAction:
+      type: object
+      description: What to do with a step.
+      required: [ line, text ]
+      properties:
+        line: { type: integer }
+        text:
+          type: string
+          description: As it was when shown. If the plan has changed since, it's found by this.
+        isDone: { type: boolean, description: Tick or untick it. }
+        action:
+          type: string
+          description: "`continue`: the user did it, so carry on. `run`: Claude does it now. `ready`: what it waited on
+            has happened. `ask`: a question about it, in `note`. Leave out to only tick it."
+          enum: [ continue, run, ready, ask ]
+        note: { type: string }
+        threadId:
+          type: [ string, "null" ]
+          description: Where to post it. Leave out for a new thread.
+    QuestionAnswer:
+      type: object
+      description: An answer to a question.
+      required: [ line, raw, mode ]
+      properties:
+        line: { type: integer }
+        raw: { type: string }
+        answer: { type: string, description: Needed unless dismissing. }
+        mode:
+          type: string
+          description: "`send` tells Claude. `apply` only writes it in the plan. `dismiss` strikes the question out, and
+            Claude isn't told."
+          enum: [ send, apply, dismiss ]
+    OpenQuestion:
+      type: object
+      description: An open question and where it's from.
+      required: [ taskId, taskTitle, rootTaskId, rootTaskTitle, question ]
+      properties:
+        taskId: { type: integer }
+        taskTitle: { type: string }
+        rootTaskId: { type: integer, description: "The top-level TODO, to group by." }
+        rootTaskTitle: { type: string }
+        question: { $ref: "#/components/schemas/Question" }
+    Run:
+      type: object
+      description: One `claude` process, past, present or waiting.
+      required:
+        [
+          id,
+          taskId,
+          kind,
+          status,
+          activity,
+          queuedCount,
+          trigger,
+          scheduleId,
+          createdAt,
+          startedAt,
+          finishedAt,
+          sessionId,
+          costUsd,
+          error,
+          environment
+        ]
+      properties:
+        id: { type: string }
+        taskId: { type: integer }
+        kind: { $ref: "#/components/schemas/RunKind" }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        activity: { type: [ string, "null" ] }
+        queuedCount: { type: integer }
+        trigger:
+          type: string
+          description: What started it. `system` is duet-lite, such as a plan check.
+          enum: [ user, claude, schedule, system ]
+        scheduleId: { type: [ integer, "null" ] }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [ string, "null" ], format: date-time }
+        finishedAt: { type: [ string, "null" ], format: date-time }
+        sessionId: { type: [ string, "null" ] }
+        costUsd: { type: [ number, "null" ] }
+        error: { type: [ string, "null" ] }
+        environment: { oneOf: [ { $ref: "#/components/schemas/RunEnvironment" }, { type: "null" } ] }
+    RunCreate:
+      type: object
+      description: A run to start.
+      required: [ kind ]
+      properties:
+        kind:
+          type: string
+          description: "`plan` makes or redoes the plan. `compact` shortens the session. `fresh` starts a new session
+            from a handoff summary."
+          enum: [ plan, compact, fresh ]
+    RunLog:
+      type: object
+      description: What a run wrote.
+      required: [ text, isTruncated ]
+      properties:
+        text:
+          type: string
+          description: The CLI's output. The start is cut if it's long.
+        isTruncated: { type: boolean }
+    StopResult:
+      type: object
+      description: Whether there was anything to stop.
+      required: [ stopped ]
+      properties: { stopped: { type: boolean } }
+    WrapUp:
+      type: object
+      description: How to finish a TODO.
+      properties:
+        notes: { type: string, description: Kept as a comment. }
+        wantsLessons:
+          type: boolean
+          description: Have Claude write lessons learned, if it worked on this.
+          default: true
+    WrapUpResult:
+      type: object
+      description: What finishing a TODO started.
+      required: [ lessonsRun ]
+      properties: { lessonsRun: { oneOf: [ { $ref: "#/components/schemas/Run" }, { type: "null" } ] } }
+    Artifact:
+      type: object
+      description: A file in a TODO's artifacts folder.
+      required: [ name, size, modifiedAt, isText, mediaType ]
+      properties:
+        name: { type: string, description: May include a subfolder. }
+        size: { type: integer, description: In bytes. }
+        modifiedAt: { type: string, format: date-time }
+        isText: { type: boolean, description: Whether it can be edited. }
+        mediaType: { type: string }
+    ArtifactSave:
+      type: object
+      description: A text file to save.
+      required: [ content ]
+      properties:
+        content: { type: string }
+        lastSeenAt:
+          type: [ string, "null" ]
+          description: The `modifiedAt` the edit started from. If the file has changed since, nothing is saved (409).
+            Leave out to overwrite.
+          format: date-time
+    LinkSource:
+      type: object
+      description: Where a link was found.
+      required: [ type, commentId, artifactName, createdAt ]
+      properties:
+        type: { type: string, enum: [ description, comment, artifact ] }
+        commentId: { type: [ string, "null" ] }
+        artifactName: { type: [ string, "null" ] }
+        createdAt: { type: [ string, "null" ], format: date-time }
+    Link:
+      type: object
+      description: A web address mentioned in a TODO.
+      required: [ url, text, sources ]
+      properties:
+        url: { type: string }
+        text: { type: [ string, "null" ], description: "What it was called, if anything." }
+        sources: { type: array, items: { $ref: "#/components/schemas/LinkSource" } }
+    Approval:
+      type: object
+      description: One exact call Claude wants to make.
+      required: [ id, taskId, tool, input, reason, status, createdAt, decidedAt, usedAt, runId ]
+      properties:
+        id: { type: string }
+        taskId: { type: integer }
+        tool: { type: string }
+        input:
+          type: object
+          description: Exactly what would be sent. Show all of it.
+          additionalProperties: true
+        reason: { type: string, description: Why it needs approval. }
+        status:
+          type: string
+          description: "`approved`: a run is sending it. `used`: it was sent. `failed`: the run didn't make that exact
+            call, so it needs a new yes."
+          enum: [ pending, approved, used, failed, rejected ]
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: [ string, "null" ], format: date-time }
+        usedAt: { type: [ string, "null" ], format: date-time }
+        runId: { type: [ string, "null" ], description: "The run that is sending it, or did." }
+    Rejection:
+      type: object
+      description: Why not.
+      properties:
+        note:
+          type: string
+          description: Sent to Claude so it can revise. Leave out to just reject.
+    ToolCheck:
+      type: object
+      description: A call Claude is about to make.
+      required: [ tool, input ]
+      properties: { tool: { type: string }, input: { type: object, additionalProperties: true } }
+    ToolVerdict:
+      type: object
+      description: Whether Claude may make the call.
+      required: [ decision, message, approvalId ]
+      properties:
+        decision: { type: string, enum: [ allow, block ] }
+        message: { type: string, description: Shown to Claude. }
+        approvalId:
+          type: [ string, "null" ]
+          description: The approval it is waiting on, if it can be approved.
+    TaskCounts:
+      type: object
+      description: How many TODOs a project has.
+      required: [ total, open, done, unread, running ]
+      properties:
+        total: { type: integer, default: 0 }
+        open: { type: integer, default: 0 }
+        done: { type: integer, default: 0 }
+        unread: { type: integer, default: 0 }
+        running: { type: integer, default: 0 }
+    ProjectStatus: { type: string, enum: [ active, paused, done ] }
+    Project:
+      type: object
+      description: A project.
+      required: [ id, key, title, status, brief, cwd, contextFolder, counts, createdAt, updatedAt, lastActivityAt ]
+      properties:
+        id: { type: integer, readOnly: true }
+        key: { type: string, description: "Short badge, such as ACME. Unique.", default: NEW }
+        title: { type: string, default: "" }
+        status: { $ref: "#/components/schemas/ProjectStatus", default: active }
+        brief:
+          type: string
+          description: Markdown. Claude gets it on every TODO in the project.
+          default: ""
+        cwd: { type: [ string, "null" ], description: The folder Claude works in., default: null }
+        contextFolder:
+          type: [ string, "null" ]
+          description: A folder of reference material Claude can read.
+          default: null
+        counts:
+          $ref: "#/components/schemas/TaskCounts"
+          default: { total: 0, open: 0, done: 0, unread: 0, running: 0 }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        lastActivityAt: { type: string, format: date-time, readOnly: true }
+    ContextFile:
+      type: object
+      description: A file in a context folder.
+      required: [ path, size, modifiedAt ]
+      properties:
+        path: { type: string }
+        size: { type: integer }
+        modifiedAt: { type: [ string, "null" ], format: date-time }
+    ContextFolder:
+      type: object
+      description: What's in a project's context folder.
+      required: [ isMissing, isTruncated, files ]
+      properties:
+        isMissing: { type: boolean, description: It was moved or deleted. }
+        isTruncated: { type: boolean, description: There were too many files to list. }
+        files: { type: array, items: { $ref: "#/components/schemas/ContextFile" } }
+    ProjectDetail:
+      description: A project and its context folder.
+      allOf:
+        - { $ref: "#/components/schemas/Project" }
+        - type: object
+          required: [ context ]
+          properties:
+            context:
+              oneOf: [ { $ref: "#/components/schemas/ContextFolder" }, { type: "null" } ]
+              default: null
+    ContextFileContent:
+      type: object
+      description: A file from a context folder.
+      required: [ path, size, modifiedAt, text ]
+      properties:
+        path: { type: string }
+        size: { type: integer }
+        modifiedAt: { type: string, format: date-time }
+        text: { type: [ string, "null" ], description: Null if it isn't text or is over 1 MB. }
+    ProjectCreate:
+      type: object
+      description: A project to add.
+      required: [ title ]
+      properties:
+        key:
+          type: string
+          description: 2–10 letters or digits, starting with a letter. Made from the title if left out.
+          pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
+        title: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        brief: { type: string }
+        cwd: { type: [ string, "null" ] }
+        contextFolder: { type: [ string, "null" ] }
+    ProjectUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        key:
+          type: string
+          description: 2–10 letters or digits, starting with a letter. Made from the title if left out.
+          pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
+        title: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        brief: { type: string }
+        cwd: { type: [ string, "null" ] }
+        contextFolder: { type: [ string, "null" ] }
+    Recording:
+      type: object
+      description: A recording found by sync.
+      required: [ id, source, hasTranscript, url ]
+      properties:
+        id: { type: string }
+        source: { type: string, description: Such as zoom. }
+        hasTranscript: { type: [ boolean, "null" ], description: Null if unknown. }
+        url: { type: [ string, "null" ] }
+    Attendee:
+      type: object
+      description: Someone invited.
+      required: [ name, email, isSelf, response ]
+      properties:
+        name: { type: [ string, "null" ] }
+        email: { type: [ string, "null" ] }
+        isSelf: { type: boolean }
+        response: { type: [ string, "null" ] }
+    MeetingDocument:
+      type: string
+      description: "Each is an artifact of the meeting's conversation: `agenda.md`, `prep.md`, `summary.md`,
+        `transcript.md` and `transcript-raw.md`."
+      enum: [ agenda, prep, summary, transcript, raw-transcript ]
+    Meeting:
+      type: object
+      description: A meeting, as shown in the calendar.
+      required:
+        [
+          id,
+          title,
+          startsAt,
+          endsAt,
+          isAllDay,
+          source,
+          isCancelled,
+          seriesId,
+          projectId,
+          projectSource,
+          suggestedProjectId,
+          taskId,
+          documents,
+          unreadCount,
+          activeRun,
+          recording
+        ]
+      properties:
+        id: { type: string, readOnly: true }
+        title: { type: string, default: "" }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        isAllDay: { type: boolean, default: false }
+        source:
+          type: string
+          description: "`recording` has no calendar event. `manual` was added by the user."
+          enum: [ calendar, recording, manual ]
+          default: manual
+        isCancelled:
+          type: boolean
+          description: Gone from the calendar, kept because it has a conversation.
+          default: false
+        seriesId: { type: [ string, "null" ], default: null }
+        projectId: { type: [ integer, "null" ], default: null }
+        projectSource:
+          type: [ string, "null" ]
+          enum: [ meeting, series, null ]
+          description: Whether the project was set on this meeting or its series.
+          default: null
+        suggestedProjectId: { type: [ integer, "null" ], default: null }
+        taskId:
+          type: [ integer, "null" ]
+          description: Its conversation, once there is one.
+          default: null
+        documents: { type: array, items: { $ref: "#/components/schemas/MeetingDocument" }, default: [] }
+        unreadCount: { type: integer, default: 0 }
+        activeRun: { oneOf: [ { $ref: "#/components/schemas/RunBrief" }, { type: "null" } ], default: null }
+        recording: { oneOf: [ { $ref: "#/components/schemas/Recording" }, { type: "null" } ], default: null }
+    MeetingTask:
+      type: object
+      description: A TODO that came from a meeting.
+      required: [ id, title, status, unreadCount, isRepeat ]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        unreadCount: { type: integer }
+        isRepeat:
+          type: boolean
+          description: The user already had it, and the meeting brought it up again.
+    MeetingDetail:
+      description: Everything about a meeting.
+      allOf:
+        - { $ref: "#/components/schemas/Meeting" }
+        - type: object
+          required: [ attendees, organizer, location, joinUrl, description, agenda, prep, summary, tasks, series ]
+          properties:
+            attendees: { type: array, items: { $ref: "#/components/schemas/Attendee" }, default: [] }
+            organizer: { type: [ string, "null" ], default: null }
+            location: { type: [ string, "null" ], default: null }
+            joinUrl: { type: [ string, "null" ], default: null }
+            description: { type: [ string, "null" ], description: The invite., default: null }
+            agenda: { type: [ string, "null" ], description: Markdown., default: null }
+            prep: { type: [ string, "null" ], description: Markdown., default: null }
+            summary:
+              type: [ string, "null" ]
+              description: Markdown. Transcripts can be huge, so read those as artifacts.
+              default: null
+            tasks: { type: array, items: { $ref: "#/components/schemas/MeetingTask" }, default: [] }
+            series:
+              type: array
+              description: The others in its series, newest first.
+              items: { $ref: "#/components/schemas/Meeting" }
+              default: []
+    MeetingCreate:
+      type: object
+      description: A meeting that isn't on a calendar.
+      required: [ title, startsAt ]
+      properties:
+        title: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt:
+          type: [ string, "null" ]
+          description: 30 minutes after it starts, if left out.
+          format: date-time
+        attendees:
+          type: array
+          items:
+            type: object
+            description: At least one of these.
+            properties: { name: { type: string }, email: { type: string } }
+        projectId: { type: [ integer, "null" ] }
+        description: { type: [ string, "null" ] }
+    MeetingProject:
+      type: object
+      description: The project a meeting belongs to.
+      required: [ projectId ]
+      properties:
+        projectId: { type: [ integer, "null" ] }
+        isWholeSeries:
+          type: boolean
+          description: Also every other meeting in its series, future ones included, except any the user set separately.
+          default: false
+    MeetingSync:
+      type: object
+      description: How the calendar sync is going.
+      required: [ isRunning, activity, startedAt, finishedAt, error, note, autoSyncMinutes, weeks ]
+      properties:
+        isRunning: { type: boolean }
+        activity: { type: [ string, "null" ] }
+        startedAt: { type: [ string, "null" ], format: date-time }
+        finishedAt: { type: [ string, "null" ], format: date-time }
+        error: { type: [ string, "null" ] }
+        note: { type: [ string, "null" ], description: 'What it found, such as "3 new, 1 updated".' }
+        autoSyncMinutes:
+          type: integer
+          description: A week older than this syncs again when opened. 0 turns it off.
+        weeks: { type: array, items: { $ref: "#/components/schemas/SyncedWeek" } }
+    SyncedWeek:
+      type: object
+      description: A stretch of the calendar that has been synced.
+      required: [ from, syncedAt ]
+      properties:
+        from: { type: string, format: date-time }
+        syncedAt: { type: string, format: date-time }
+    SyncRequest:
+      type: object
+      description: What to sync. At most two months.
+      required: [ from, to ]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+    AgendaRequest:
+      type: object
+      description: How to draft or change the agenda.
+      properties:
+        instructions:
+          type: string
+          description: What to change. Leave out for a first draft.
+    PrepRequest:
+      type: object
+      description: How to prepare.
+      properties: { notes: { type: string } }
+    DebriefRequest:
+      type: object
+      description: What to summarize.
+      properties:
+        transcript:
+          type: string
+          description: Pasted by the user. If left out, Claude uses the saved one or looks for a recording.
+        notes: { type: string }
+    MeetingQuestion:
+      type: object
+      description: A question about a meeting.
+      required: [ question ]
+      properties: { question: { type: string } }
+    MeetingConversation:
+      type: object
+      description: A meeting's conversation.
+      required: [ taskId ]
+      properties: { taskId: { type: integer } }
+    ScheduleTarget:
+      type: string
+      description: "`new-task` makes a TODO each time. `thread` posts in the same one."
+      enum: [ new-task, thread ]
+    Schedule:
+      type: object
+      description: A schedule.
+      required:
+        [
+          id,
+          title,
+          cron,
+          cronDescription,
+          cronError,
+          isEnabled,
+          target,
+          taskId,
+          cwd,
+          prompt,
+          createdAt,
+          updatedAt,
+          lastRunAt,
+          lastError,
+          nextRunAt
+        ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        cron: { type: string, description: "Five fields, local time.", default: "" }
+        cronDescription:
+          type: string
+          description: In words, such as "Every weekday at 9:00 AM".
+          default: ""
+        cronError: { type: [ string, "null" ], description: Why it can't run., default: null }
+        isEnabled: { type: boolean, default: true }
+        target: { $ref: "#/components/schemas/ScheduleTarget", default: new-task }
+        taskId:
+          type: [ integer, "null" ]
+          description: "For `thread`: where it posts."
+          default: null
+        cwd: { type: string, default: "" }
+        prompt: { type: string, default: "" }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        lastRunAt: { type: [ string, "null" ], format: date-time, default: null }
+        lastError: { type: [ string, "null" ], default: null }
+        nextRunAt: { type: [ string, "null" ], format: date-time, default: null }
+    ScheduleRun:
+      type: object
+      description: One time a schedule ran.
+      required: [ id, at, trigger, taskId, taskTitle, taskStatus, commentId, isRunning, error ]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        trigger:
+          type: string
+          description: "`catch-up` was missed while duet-lite was closed."
+          enum: [ scheduled, manual, catch-up ]
+        taskId: { type: [ integer, "null" ], description: Null if it failed. }
+        taskTitle: { type: [ string, "null" ] }
+        taskStatus: { oneOf: [ { $ref: "#/components/schemas/TaskStatus" }, { type: "null" } ] }
+        commentId: { type: [ string, "null" ] }
+        isRunning: { type: boolean }
+        error: { type: [ string, "null" ] }
+    ScheduleDetail:
+      description: A schedule and its latest runs.
+      allOf:
+        - { $ref: "#/components/schemas/Schedule" }
+        - type: object
+          required: [ history ]
+          properties:
+            history:
+              type: array
+              description: The latest 25, newest first.
+              items: { $ref: "#/components/schemas/ScheduleRun" }
+              default: []
+    ScheduleCreate:
+      type: object
+      description: A schedule to add.
+      required: [ title, cron, prompt ]
+      properties:
+        title: { type: string }
+        cron: { type: string }
+        prompt: { type: string }
+        target: { $ref: "#/components/schemas/ScheduleTarget" }
+        taskId: { type: [ integer, "null" ], description: Needed for `thread`. }
+        cwd: { type: string }
+        isEnabled: { type: boolean }
+    ScheduleUpdate:
+      type: object
+      description: Only what's sent is changed. Changing the timing, or turning it on, counts from now.
+      properties:
+        title: { type: string }
+        cron: { type: string }
+        prompt: { type: string }
+        target: { $ref: "#/components/schemas/ScheduleTarget" }
+        taskId: { type: [ integer, "null" ], description: Needed for `thread`. }
+        cwd: { type: string }
+        isEnabled: { type: boolean }
+    CronPreview:
+      type: object
+      description: What a cron expression means.
+      required: [ isValid, description, nextRuns, error ]
+      properties:
+        isValid: { type: boolean }
+        description: { type: [ string, "null" ] }
+        nextRuns:
+          type: array
+          description: The next three.
+          items: { type: string, format: date-time }
+        error: { type: [ string, "null" ] }
+    ActionPlace:
+      type: string
+      description: "`new-task` makes a TODO. `task` posts in the open one."
+      enum: [ new-task, task ]
+    Action:
+      type: object
+      description: An action.
+      required: [ id, title, icon, place, question, prompt, cwd ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        icon: { type: string, description: An emoji., default: ⚡ }
+        place: { $ref: "#/components/schemas/ActionPlace", default: new-task }
+        question: { type: [ string, "null" ], description: Asked before it runs., default: null }
+        prompt: { type: string, default: "" }
+        cwd: { type: [ string, "null" ], default: null }
+    ActionCreate:
+      type: object
+      description: An action to add.
+      required: [ title, prompt ]
+      properties:
+        title: { type: string }
+        icon: { type: string }
+        place: { $ref: "#/components/schemas/ActionPlace" }
+        question: { type: [ string, "null" ] }
+        prompt: { type: string }
+        cwd: { type: [ string, "null" ] }
+    ActionUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        title: { type: string }
+        icon: { type: string }
+        place: { $ref: "#/components/schemas/ActionPlace" }
+        question: { type: [ string, "null" ] }
+        prompt: { type: string }
+        cwd: { type: [ string, "null" ] }
+    ActionRun:
+      type: object
+      description: How to run an action.
+      properties:
+        taskId: { type: [ integer, "null" ], description: Needed when its place is `task`. }
+        details: { type: string, description: The answer to its question. }
+        projectId: { type: [ integer, "null" ] }
+    ActionResult:
+      type: object
+      description: Where an action ran.
+      required: [ taskId ]
+      properties: { taskId: { type: integer, description: The TODO it made or posted in. } }
+    MemoryKind: { type: string, enum: [ person, preference, fact, process, lesson ] }
+    MemoryStatus:
+      type: string
+      description: "`archived` is kept but not sent to Claude."
+      enum: [ active, archived ]
+    Memory:
+      type: object
+      description: One thing worth remembering.
+      required:
+        [
+          id,
+          title,
+          kind,
+          body,
+          projectId,
+          isPinned,
+          status,
+          author,
+          fromTaskId,
+          isReviewed,
+          createdAt,
+          updatedAt
+        ]
+      properties:
+        id: { type: integer, readOnly: true }
+        title: { type: string, default: "" }
+        kind: { $ref: "#/components/schemas/MemoryKind", default: fact }
+        body: { type: string, default: "" }
+        projectId:
+          type: [ integer, "null" ]
+          description: If set, only that project's TODOs get it.
+          default: null
+        isPinned: { type: boolean, description: Sent even when memory is full., default: false }
+        status: { $ref: "#/components/schemas/MemoryStatus", default: active }
+        author: { type: string, enum: [ user, claude ], default: user }
+        fromTaskId: { type: [ integer, "null" ], default: null }
+        isReviewed:
+          type: boolean
+          description: False when Claude saved or changed it and the user hasn't looked.
+          default: true
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    MemoryCreate:
+      type: object
+      description: Something to remember.
+      required: [ title ]
+      properties:
+        title: { type: string, description: At most 120 characters., maxLength: 120 }
+        body: { type: string, description: "At most 4,000 characters.", maxLength: 4000 }
+        kind: { $ref: "#/components/schemas/MemoryKind" }
+        projectId: { type: [ integer, "null" ] }
+        isPinned: { type: boolean }
+        fromTaskId: { type: [ integer, "null" ] }
+    MemoryUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        title: { type: string, maxLength: 120 }
+        body: { type: string, maxLength: 4000 }
+        kind: { $ref: "#/components/schemas/MemoryKind" }
+        projectId: { type: [ integer, "null" ] }
+        isPinned: { type: boolean }
+        status: { $ref: "#/components/schemas/MemoryStatus" }
+        isReviewed: { type: boolean }
+        fromTaskId: { type: [ integer, "null" ] }
+    MemorySettings:
+      type: object
+      description: Memory settings, and how much of it Claude gets.
+      required: [ isAutoSaveOn, budgetChars, sentChars, sentCount, totalCount ]
+      properties:
+        isAutoSaveOn:
+          type: boolean
+          description: Whether Claude may save memories itself.
+        budgetChars: { type: integer, description: The most memory sent with each run. }
+        sentChars: { type: integer }
+        sentCount: { type: integer }
+        totalCount: { type: integer }
+    MemorySettingsUpdate:
+      type: object
+      description: What to change.
+      required: [ isAutoSaveOn ]
+      properties: { isAutoSaveOn: { type: boolean } }
+    AboutMe:
+      type: object
+      description: What the user tells Claude up front.
+      required: [ text ]
+      properties:
+        text:
+          type: string
+          description: Markdown. At most 20,000 characters.
+          maxLength: 20000
+    MemoryPreview:
+      type: object
+      description: Exactly what Claude would get.
+      required: [ text, includedIds, totalCount ]
+      properties:
+        text: { type: string }
+        includedIds: { type: array, items: { type: integer } }
+        totalCount:
+          type: integer
+          description: How many apply, including any that didn't fit.

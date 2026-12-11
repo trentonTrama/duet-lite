@@ -1,0 +1,24 @@
+$kind: http-request
+description: |-
+  Open a meeting's conversation
+
+  Starts one if there isn't one yet.
+url: "{{baseUrl}}/api/meetings/:meetingId/conversation"
+method: POST
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: meetingId
+    value: mtg-planning-1
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/MeetingConversation","definitions":{"MeetingConversation":{"type":"object","required":["taskId"],"properties":{"taskId":{"type":"integer"}}}}});
+      });
+examples: ./.resources/openMeetingConversation.resources/examples
+order: 8000

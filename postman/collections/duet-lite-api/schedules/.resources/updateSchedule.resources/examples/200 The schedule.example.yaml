@@ -1,0 +1,68 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules/:scheduleId"
+  method: PATCH
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: scheduleId
+      value: "2"
+      disabled: false
+      description: ""
+  body:
+    type: json
+    content: |-
+      {
+        "isEnabled": false
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 2,
+        "title": "Weekly digest",
+        "cron": "0 9 * * 1",
+        "cronDescription": "Every Monday at 9:00 AM",
+        "cronError": null,
+        "isEnabled": false,
+        "target": "new-task",
+        "taskId": null,
+        "cwd": "/Users/sam/work",
+        "prompt": "Summarize what changed this week.",
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z",
+        "lastRunAt": "2026-12-07T14:00:00Z",
+        "lastError": null,
+        "nextRunAt": null,
+        "history": [
+          {
+            "id": "sr-2",
+            "at": "2026-12-07T14:00:00Z",
+            "trigger": "scheduled",
+            "taskId": 17,
+            "taskTitle": "Weekly digest · Dec 7, 9:00 AM",
+            "taskStatus": "open",
+            "commentId": null,
+            "isRunning": false,
+            "error": null
+          },
+          {
+            "id": "sr-1",
+            "at": "2026-11-30T14:00:00Z",
+            "trigger": "catch-up",
+            "taskId": null,
+            "taskTitle": null,
+            "taskStatus": null,
+            "commentId": null,
+            "isRunning": false,
+            "error": "working directory does not exist"
+          }
+        ]
+      }
+order: 1000

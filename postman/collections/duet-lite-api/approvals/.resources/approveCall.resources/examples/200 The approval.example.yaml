@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/approvals/:approvalId/approve"
+  method: POST
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: approvalId
+      value: a1b2c3d4
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "a1b2c3d4",
+        "taskId": 18,
+        "tool": "mcp__slack__send_message",
+        "input": {
+          "channel": "#team-offsite",
+          "text": "Here are the three venues we liked."
+        },
+        "reason": "sends a message",
+        "status": "approved",
+        "createdAt": "2026-12-10T14:00:00Z",
+        "decidedAt": "2026-12-11T10:00:00Z",
+        "usedAt": null,
+        "runId": "run-106"
+      }
+order: 1000

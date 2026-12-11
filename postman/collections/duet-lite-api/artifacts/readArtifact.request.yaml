@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Read an artifact
+
+  The file itself, with its own media type. Always sent with `X-Content-Type-Options: nosniff` and a policy that stops it running scripts, so an HTML artifact can't act as the app.
+url: "{{baseUrl}}/api/tasks/:taskId/artifacts/:name"
+method: GET
+headers: {}
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: The TODO's number.
+  - key: name
+    value: action-plan.md
+    disabled: false
+    description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 200', () => pm.response.to.have.status(200));
+examples: ./.resources/readArtifact.resources/examples
+order: 2000

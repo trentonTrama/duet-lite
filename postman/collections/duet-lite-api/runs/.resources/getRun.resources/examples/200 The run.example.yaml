@@ -1,0 +1,51 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/runs/:runId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: runId
+      value: run-101
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "run-101",
+        "taskId": 13,
+        "kind": "start",
+        "status": "running",
+        "activity": "Searching the web…",
+        "queuedCount": 0,
+        "trigger": "user",
+        "scheduleId": null,
+        "createdAt": "2026-12-11T09:29:58Z",
+        "startedAt": "2026-12-11T09:30:00Z",
+        "finishedAt": null,
+        "sessionId": "sess-13",
+        "costUsd": null,
+        "error": null,
+        "environment": {
+          "mcpServers": [
+            {
+              "name": "Calendar",
+              "status": "connected"
+            },
+            {
+              "name": "Slack",
+              "status": "connected"
+            }
+          ],
+          "mcpToolCount": 42,
+          "skillCount": 6,
+          "plugins": [],
+          "permissionMode": "auto"
+        }
+      }
+order: 1000

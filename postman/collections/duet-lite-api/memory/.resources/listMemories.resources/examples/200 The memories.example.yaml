@@ -1,0 +1,58 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/memories"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 21,
+          "title": "Prefers short emails",
+          "kind": "preference",
+          "body": "Three sentences at most.",
+          "projectId": null,
+          "isPinned": true,
+          "status": "active",
+          "author": "user",
+          "fromTaskId": null,
+          "isReviewed": true,
+          "createdAt": "2026-10-01T09:00:00Z",
+          "updatedAt": "2026-10-01T09:00:00Z"
+        },
+        {
+          "id": 22,
+          "title": "Priya Shah (operations)",
+          "kind": "person",
+          "body": "Approves travel spending. Back on March 10.",
+          "projectId": 3,
+          "isPinned": false,
+          "status": "active",
+          "author": "claude",
+          "fromTaskId": 12,
+          "isReviewed": false,
+          "createdAt": "2026-12-10T15:00:00Z",
+          "updatedAt": "2026-12-10T15:00:00Z"
+        },
+        {
+          "id": 23,
+          "title": "Old office address",
+          "kind": "fact",
+          "body": "12 Example Street.",
+          "projectId": null,
+          "isPinned": false,
+          "status": "archived",
+          "author": "user",
+          "fromTaskId": null,
+          "isReviewed": true,
+          "createdAt": "2026-10-01T09:00:00Z",
+          "updatedAt": "2026-10-01T09:00:00Z"
+        }
+      ]
+order: 1000

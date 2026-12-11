@@ -1,0 +1,38 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/artifacts/:name"
+  method: PUT
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "12"
+      disabled: false
+      description: The TODO's number.
+    - key: name
+      value: agenda.md
+      disabled: false
+      description: "File name in the TODO's artifacts folder. Encode it, slashes included: `notes%2Fday-1.md`."
+  body:
+    type: json
+    content: |-
+      {
+        "content": "# Agenda\n\n1. **Roadmap review** (90 min)\n"
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "conflict",
+          "message": "That changed while you were looking at it. Reload and try again.",
+          "details": {}
+        }
+      }
+order: 5000

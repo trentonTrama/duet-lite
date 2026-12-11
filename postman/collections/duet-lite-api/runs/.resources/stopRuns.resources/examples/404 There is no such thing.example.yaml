@@ -1,0 +1,27 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/runs/stop"
+  method: POST
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "13"
+      disabled: false
+      description: The TODO's number.
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "not_found",
+          "message": "That no longer exists.",
+          "details": {}
+        }
+      }
+order: 3000

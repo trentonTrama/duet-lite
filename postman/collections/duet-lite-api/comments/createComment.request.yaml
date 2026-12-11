@@ -1,0 +1,32 @@
+$kind: http-request
+description: |-
+  Add a comment or reply
+
+  Claude answers in the same thread, unless `askClaude` is false or Claude is off for this TODO. The author comes from who is calling, never from the request.
+url: "{{baseUrl}}/api/tasks/:taskId/comments"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: taskId
+    value: "12"
+    disabled: false
+    description: The TODO's number.
+body:
+  type: json
+  content: |-
+    {
+      "body": "Could we do March 10–11 instead?",
+      "parentId": "c-1001"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Comment","definitions":{"Comment":{"type":"object","required":["id","taskId","parentId","title","author","body","createdAt","document","isNote","isSystem","isError","isWrapUp","approvalId","costUsd","artifactChanges"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"parentId":{"type":["string","null"]},"title":{"type":["string","null"]},"author":{"type":"string","enum":["user","claude","scheduler"]},"body":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"document":{"oneOf":[{"$ref":"#/definitions/DocumentPlace"},{"type":"null"}]},"isNote":{"type":"boolean"},"isSystem":{"type":"boolean"},"isError":{"type":"boolean"},"isWrapUp":{"type":"boolean"},"approvalId":{"type":["string","null"]},"costUsd":{"type":["number","null"]},"artifactChanges":{"type":"array","items":{"$ref":"#/definitions/ArtifactChange"}}}},"DocumentPlace":{"type":"object","required":["name","section","quote","isItem"],"properties":{"name":{"type":"string"},"section":{"type":["string","null"]},"quote":{"type":["string","null"]},"isItem":{"type":"boolean"}}},"ArtifactChange":{"type":"object","required":["name","change"],"properties":{"name":{"type":"string"},"change":{"type":"string","enum":["new","updated"]}}}}});
+      });
+examples: ./.resources/createComment.resources/examples
+order: 1000

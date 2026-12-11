@@ -1,0 +1,42 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Friday review",
+        "cron": "0 16 * * 5",
+        "prompt": "What did I finish this week?"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 6,
+        "title": "Friday review",
+        "cron": "0 16 * * 5",
+        "cronDescription": "Every Friday at 4:00 PM",
+        "cronError": null,
+        "isEnabled": true,
+        "target": "new-task",
+        "taskId": null,
+        "cwd": "/Users/sam/work",
+        "prompt": "What did I finish this week?",
+        "createdAt": "2026-11-01T09:00:00Z",
+        "updatedAt": "2026-11-01T09:00:00Z",
+        "lastRunAt": null,
+        "lastError": null,
+        "nextRunAt": "2026-12-11T21:00:00Z",
+        "history": []
+      }
+order: 1000

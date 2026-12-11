@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  Add a project
+
+  409 if the key is taken. 400 if a folder doesn't exist.
+url: "{{baseUrl}}/api/projects"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "title": "Website launch",
+      "brief": "Live by June."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ProjectDetail","definitions":{"ProjectDetail":{"allOf":[{"$ref":"#/definitions/Project"},{"type":"object","required":["context"],"properties":{"context":{"oneOf":[{"$ref":"#/definitions/ContextFolder"},{"type":"null"}]}}}]},"Project":{"type":"object","required":["id","key","title","status","brief","cwd","contextFolder","counts","createdAt","updatedAt","lastActivityAt"],"properties":{"id":{"type":"integer"},"key":{"type":"string"},"title":{"type":"string"},"status":{"$ref":"#/definitions/ProjectStatus"},"brief":{"type":"string"},"cwd":{"type":["string","null"]},"contextFolder":{"type":["string","null"]},"counts":{"$ref":"#/definitions/TaskCounts"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastActivityAt":{"type":"string","format":"date-time"}}},"ProjectStatus":{"type":"string","enum":["active","paused","done"]},"TaskCounts":{"type":"object","required":["total","open","done","unread","running"],"properties":{"total":{"type":"integer"},"open":{"type":"integer"},"done":{"type":"integer"},"unread":{"type":"integer"},"running":{"type":"integer"}}},"ContextFolder":{"type":"object","required":["isMissing","isTruncated","files"],"properties":{"isMissing":{"type":"boolean"},"isTruncated":{"type":"boolean"},"files":{"type":"array","items":{"$ref":"#/definitions/ContextFile"}}}},"ContextFile":{"type":"object","required":["path","size","modifiedAt"],"properties":{"path":{"type":"string"},"size":{"type":"integer"},"modifiedAt":{"type":["string","null"],"format":"date-time"}}}}});
+      });
+examples: ./.resources/createProject.resources/examples
+order: 2000

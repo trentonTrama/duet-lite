@@ -1,0 +1,28 @@
+$kind: http-request
+description: Change a schedule
+url: "{{baseUrl}}/api/schedules/:scheduleId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: scheduleId
+    value: "2"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "isEnabled": false
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ScheduleDetail","definitions":{"ScheduleDetail":{"allOf":[{"$ref":"#/definitions/Schedule"},{"type":"object","required":["history"],"properties":{"history":{"type":"array","items":{"$ref":"#/definitions/ScheduleRun"}}}}]},"Schedule":{"type":"object","required":["id","title","cron","cronDescription","cronError","isEnabled","target","taskId","cwd","prompt","createdAt","updatedAt","lastRunAt","lastError","nextRunAt"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"cron":{"type":"string"},"cronDescription":{"type":"string"},"cronError":{"type":["string","null"]},"isEnabled":{"type":"boolean"},"target":{"$ref":"#/definitions/ScheduleTarget"},"taskId":{"type":["integer","null"]},"cwd":{"type":"string"},"prompt":{"type":"string"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"},"lastRunAt":{"type":["string","null"],"format":"date-time"},"lastError":{"type":["string","null"]},"nextRunAt":{"type":["string","null"],"format":"date-time"}}},"ScheduleTarget":{"type":"string","enum":["new-task","thread"]},"ScheduleRun":{"type":"object","required":["id","at","trigger","taskId","taskTitle","taskStatus","commentId","isRunning","error"],"properties":{"id":{"type":"string"},"at":{"type":"string","format":"date-time"},"trigger":{"type":"string","enum":["scheduled","manual","catch-up"]},"taskId":{"type":["integer","null"]},"taskTitle":{"type":["string","null"]},"taskStatus":{"oneOf":[{"$ref":"#/definitions/TaskStatus"},{"type":"null"}]},"commentId":{"type":["string","null"]},"isRunning":{"type":"boolean"},"error":{"type":["string","null"]}}},"TaskStatus":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]}}});
+      });
+examples: ./.resources/updateSchedule.resources/examples
+order: 4000

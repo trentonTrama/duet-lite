@@ -1,0 +1,19 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/schedules/:scheduleId"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: scheduleId
+      value: "5"
+      disabled: false
+      description: ""
+response:
+  statusCode: 204
+  statusText: No Content
+  headers: {}
+  body:
+    type: text
+    content: ""
+order: 1000

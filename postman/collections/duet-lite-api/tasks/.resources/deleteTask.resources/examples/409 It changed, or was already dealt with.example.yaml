@@ -1,0 +1,27 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId"
+  method: DELETE
+  headers:
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "19"
+      disabled: false
+      description: The TODO's number.
+response:
+  statusCode: 409
+  statusText: Conflict
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "conflict",
+          "message": "That changed while you were looking at it. Reload and try again.",
+          "details": {}
+        }
+      }
+order: 4000

@@ -1,0 +1,26 @@
+$kind: http-request
+description: Add a meeting by hand
+url: "{{baseUrl}}/api/meetings"
+method: POST
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+body:
+  type: json
+  content: |-
+    {
+      "title": "Walk through the lake house",
+      "startsAt": "2026-12-16T17:00:00Z",
+      "endsAt": "2026-12-16T18:00:00Z",
+      "projectId": 3
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 201', () => pm.response.to.have.status(201));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/MeetingDetail","definitions":{"MeetingDetail":{"allOf":[{"$ref":"#/definitions/Meeting"},{"type":"object","required":["attendees","organizer","location","joinUrl","description","agenda","prep","summary","tasks","series"],"properties":{"attendees":{"type":"array","items":{"$ref":"#/definitions/Attendee"}},"organizer":{"type":["string","null"]},"location":{"type":["string","null"]},"joinUrl":{"type":["string","null"]},"description":{"type":["string","null"]},"agenda":{"type":["string","null"]},"prep":{"type":["string","null"]},"summary":{"type":["string","null"]},"tasks":{"type":"array","items":{"$ref":"#/definitions/MeetingTask"}},"series":{"type":"array","items":{"$ref":"#/definitions/Meeting"}}}}]},"Meeting":{"type":"object","required":["id","title","startsAt","endsAt","isAllDay","source","isCancelled","seriesId","projectId","projectSource","suggestedProjectId","taskId","documents","unreadCount","activeRun","recording"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"startsAt":{"type":"string","format":"date-time"},"endsAt":{"type":"string","format":"date-time"},"isAllDay":{"type":"boolean"},"source":{"type":"string","enum":["calendar","recording","manual"]},"isCancelled":{"type":"boolean"},"seriesId":{"type":["string","null"]},"projectId":{"type":["integer","null"]},"projectSource":{"type":["string","null"],"enum":["meeting","series",null]},"suggestedProjectId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"documents":{"type":"array","items":{"$ref":"#/definitions/MeetingDocument"}},"unreadCount":{"type":"integer"},"activeRun":{"oneOf":[{"$ref":"#/definitions/RunBrief"},{"type":"null"}]},"recording":{"oneOf":[{"$ref":"#/definitions/Recording"},{"type":"null"}]}}},"MeetingDocument":{"type":"string","enum":["agenda","prep","summary","transcript","raw-transcript"]},"RunBrief":{"type":"object","required":["id","taskId","kind","status","activity","queuedCount","startedAt"],"properties":{"id":{"type":"string"},"taskId":{"type":"integer"},"kind":{"$ref":"#/definitions/RunKind"},"status":{"$ref":"#/definitions/RunStatus"},"activity":{"type":["string","null"]},"queuedCount":{"type":"integer"},"startedAt":{"type":["string","null"],"format":"date-time"}}},"RunKind":{"type":"string","enum":["start","plan","comment","plan-check","compact","fresh","lessons","approved-call","agenda","prep","debrief"]},"RunStatus":{"type":"string","enum":["queued","running","done","failed","stopped","interrupted"]},"Recording":{"type":"object","required":["id","source","hasTranscript","url"],"properties":{"id":{"type":"string"},"source":{"type":"string"},"hasTranscript":{"type":["boolean","null"]},"url":{"type":["string","null"]}}},"Attendee":{"type":"object","required":["name","email","isSelf","response"],"properties":{"name":{"type":["string","null"]},"email":{"type":["string","null"]},"isSelf":{"type":"boolean"},"response":{"type":["string","null"]}}},"MeetingTask":{"type":"object","required":["id","title","status","unreadCount","isRepeat"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"status":{"$ref":"#/definitions/TaskStatus"},"unreadCount":{"type":"integer"},"isRepeat":{"type":"boolean"}}},"TaskStatus":{"type":"string","enum":["open","in-progress","blocked","done","dismissed"]}}});
+      });
+examples: ./.resources/createMeeting.resources/examples
+order: 2000

@@ -1,0 +1,53 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/meetings"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  body:
+    type: json
+    content: |-
+      {
+        "title": "Walk through the lake house",
+        "startsAt": "2026-12-16T17:00:00Z",
+        "endsAt": "2026-12-16T18:00:00Z",
+        "projectId": 3
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "mtg-walk",
+        "title": "Walk through the lake house",
+        "startsAt": "2026-12-16T17:00:00Z",
+        "endsAt": "2026-12-16T18:00:00Z",
+        "isAllDay": false,
+        "source": "manual",
+        "isCancelled": false,
+        "seriesId": null,
+        "projectId": 3,
+        "projectSource": "meeting",
+        "suggestedProjectId": null,
+        "taskId": null,
+        "documents": [],
+        "unreadCount": 0,
+        "activeRun": null,
+        "recording": null,
+        "attendees": [],
+        "organizer": null,
+        "location": null,
+        "joinUrl": null,
+        "description": null,
+        "agenda": null,
+        "prep": null,
+        "summary": null,
+        "tasks": [],
+        "series": []
+      }
+order: 1000

@@ -1,0 +1,20 @@
+$kind: http-request
+description: Read what a run wrote
+url: "{{baseUrl}}/api/runs/:runId/log"
+method: GET
+headers: {}
+pathVariables:
+  - key: runId
+    value: run-101
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/RunLog","definitions":{"RunLog":{"type":"object","required":["text","isTruncated"],"properties":{"text":{"type":"string"},"isTruncated":{"type":"boolean"}}}}});
+      });
+examples: ./.resources/getRunLog.resources/examples
+order: 5000
