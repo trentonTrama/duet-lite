@@ -43,6 +43,8 @@ tags:
     description: Files Claude and the user keep with a TODO, and the links found in it.
   - name: approvals
     description: Slack and Jira calls that need the user's yes, every time.
+  - name: projects
+    description: Groups of TODOs for a larger piece of work.
 paths:
   /api/health:
     get:
@@ -1723,6 +1725,193 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects:
+    get:
+      operationId: listProjects
+      tags: [ projects ]
+      summary: List projects
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The projects
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Project" } }
+              example:
+                - id: 3
+                  key: OFF
+                  title: Team offsite
+                  status: active
+                  brief: Two days in March for about 20 people. Sam decides.
+                  cwd: null
+                  contextFolder: /Users/sam/Documents/offsite
+                  counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-05T09:00:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+                - id: 4
+                  key: KB
+                  title: Knowledge base refresh
+                  status: paused
+                  brief: ""
+                  cwd: null
+                  contextFolder: null
+                  counts: { total: 1, open: 1, done: 0, unread: 1, running: 0 }
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-05T09:00:00Z"
+                  lastActivityAt: "2026-12-10T16:20:00Z"
+    post:
+      operationId: createProject
+      tags: [ projects ]
+      summary: Add a project
+      description: 409 if the key is taken. 400 if a folder doesn't exist.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectCreate" }
+            example: { title: Website launch, brief: Live by June. }
+      responses:
+        "201":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 5
+                key: WEBSI
+                title: Website launch
+                status: active
+                brief: Live by June.
+                cwd: null
+                contextFolder: null
+                counts: { total: 0, open: 0, done: 0, unread: 0, running: 0 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [ projects ]
+      summary: Read a project
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 3
+                key: OFF
+                title: Team offsite
+                status: active
+                brief: Two days in March for about 20 people. Sam decides.
+                cwd: null
+                contextFolder: /Users/sam/Documents/offsite
+                counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context:
+                  isMissing: false
+                  isTruncated: false
+                  files: [ { path: last-year/recap.md, size: 5210, modifiedAt: "2026-03-20T12:00:00Z" } ]
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateProject
+      tags: [ projects ]
+      summary: Change a project
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/ProjectId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectUpdate" }
+            example: { brief: Two days in March for about 20 people. Budget is $800 each. }
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectDetail" }
+              example:
+                id: 3
+                key: OFF
+                title: Team offsite
+                status: active
+                brief: Two days in March for about 20 people. Budget is $800 each.
+                cwd: null
+                contextFolder: /Users/sam/Documents/offsite
+                counts: { total: 4, open: 3, done: 1, unread: 1, running: 1 }
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-05T09:00:00Z"
+                lastActivityAt: "2026-12-10T16:20:00Z"
+                context:
+                  isMissing: false
+                  isTruncated: false
+                  files: [ { path: last-year/recap.md, size: 5210, modifiedAt: "2026-03-20T12:00:00Z" } ]
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deleteProject
+      tags: [ projects ]
+      summary: Delete a project
+      description: Its TODOs stay; they just leave the project.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 4
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/projects/{projectId}/context-file:
+    get:
+      operationId: readContextFile
+      tags: [ projects ]
+      summary: Preview a file in the context folder
+      x-duet-caller: any
+      security: []
+      parameters:
+        - { $ref: "#/components/parameters/ProjectId" }
+        - name: path
+          in: query
+          required: true
+          description: From the project's list of files.
+          schema: { type: string }
+          example: last-year/recap.md
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContextFileContent" }
+              example:
+                path: last-year/recap.md
+                size: 5210
+                modifiedAt: "2026-03-20T12:00:00Z"
+                text: |
+                  # Last year's offsite
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -1742,6 +1931,12 @@ components:
       description: The TODO's number.
       schema: { type: integer }
       example: 12
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: integer }
+      example: 3
     RunId:
       name: runId
       in: path
@@ -2489,3 +2684,100 @@ components:
         approvalId:
           type: [ string, "null" ]
           description: The approval it is waiting on, if it can be approved.
+    TaskCounts:
+      type: object
+      description: How many TODOs a project has.
+      required: [ total, open, done, unread, running ]
+      properties:
+        total: { type: integer, default: 0 }
+        open: { type: integer, default: 0 }
+        done: { type: integer, default: 0 }
+        unread: { type: integer, default: 0 }
+        running: { type: integer, default: 0 }
+    ProjectStatus: { type: string, enum: [ active, paused, done ] }
+    Project:
+      type: object
+      description: A project.
+      required: [ id, key, title, status, brief, cwd, contextFolder, counts, createdAt, updatedAt, lastActivityAt ]
+      properties:
+        id: { type: integer, readOnly: true }
+        key: { type: string, description: "Short badge, such as ACME. Unique.", default: NEW }
+        title: { type: string, default: "" }
+        status: { $ref: "#/components/schemas/ProjectStatus", default: active }
+        brief:
+          type: string
+          description: Markdown. Claude gets it on every TODO in the project.
+          default: ""
+        cwd: { type: [ string, "null" ], description: The folder Claude works in., default: null }
+        contextFolder:
+          type: [ string, "null" ]
+          description: A folder of reference material Claude can read.
+          default: null
+        counts:
+          $ref: "#/components/schemas/TaskCounts"
+          default: { total: 0, open: 0, done: 0, unread: 0, running: 0 }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        lastActivityAt: { type: string, format: date-time, readOnly: true }
+    ContextFile:
+      type: object
+      description: A file in a context folder.
+      required: [ path, size, modifiedAt ]
+      properties:
+        path: { type: string }
+        size: { type: integer }
+        modifiedAt: { type: [ string, "null" ], format: date-time }
+    ContextFolder:
+      type: object
+      description: What's in a project's context folder.
+      required: [ isMissing, isTruncated, files ]
+      properties:
+        isMissing: { type: boolean, description: It was moved or deleted. }
+        isTruncated: { type: boolean, description: There were too many files to list. }
+        files: { type: array, items: { $ref: "#/components/schemas/ContextFile" } }
+    ProjectDetail:
+      description: A project and its context folder.
+      allOf:
+        - { $ref: "#/components/schemas/Project" }
+        - type: object
+          required: [ context ]
+          properties:
+            context:
+              oneOf: [ { $ref: "#/components/schemas/ContextFolder" }, { type: "null" } ]
+              default: null
+    ContextFileContent:
+      type: object
+      description: A file from a context folder.
+      required: [ path, size, modifiedAt, text ]
+      properties:
+        path: { type: string }
+        size: { type: integer }
+        modifiedAt: { type: string, format: date-time }
+        text: { type: [ string, "null" ], description: Null if it isn't text or is over 1 MB. }
+    ProjectCreate:
+      type: object
+      description: A project to add.
+      required: [ title ]
+      properties:
+        key:
+          type: string
+          description: 2–10 letters or digits, starting with a letter. Made from the title if left out.
+          pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
+        title: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        brief: { type: string }
+        cwd: { type: [ string, "null" ] }
+        contextFolder: { type: [ string, "null" ] }
+    ProjectUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        key:
+          type: string
+          description: 2–10 letters or digits, starting with a letter. Made from the title if left out.
+          pattern: ^[A-Za-z][A-Za-z0-9]{1,9}$
+        title: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        brief: { type: string }
+        cwd: { type: [ string, "null" ] }
+        contextFolder: { type: [ string, "null" ] }

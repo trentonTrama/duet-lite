@@ -1,0 +1,26 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/projects/:projectId/context-file?path=last-year%2Frecap.md"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: ""
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "error": {
+          "code": "bad_request",
+          "message": "Give the TODO a title or a description.",
+          "details": {}
+        }
+      }
+order: 2000

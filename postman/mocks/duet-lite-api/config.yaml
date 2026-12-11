@@ -13,8 +13,8 @@ generatedFrom:
   type: spec
   mode: stateful
   path: ../../specs/duet-lite-api.yaml
-  specHash: sha256:af98931ea3319cac16a97f1cc6feed49cbd0de97f3701af16a47069149643f4e
-  handlerHash: sha256:b1fba4555e625cf6fc7195aa3ba8a26484a4414ad068d9c7ff4619386c360f02
+  specHash: sha256:da1c2280eb37b7958bb28516b72488728567ed5c0853183f6dc5eb266279f075
+  handlerHash: sha256:b4d641600e964cc770bf58fef122be3ae2658d2307226cc6c7f2de5e4bf908f0
   generator:
     engine: cli-offline
     version: 1.97.2

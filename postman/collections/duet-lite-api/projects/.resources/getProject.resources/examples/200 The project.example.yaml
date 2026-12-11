@@ -1,0 +1,49 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/projects/:projectId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: projectId
+      value: "3"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 3,
+        "key": "OFF",
+        "title": "Team offsite",
+        "status": "active",
+        "brief": "Two days in March for about 20 people. Sam decides.",
+        "cwd": null,
+        "contextFolder": "/Users/sam/Documents/offsite",
+        "counts": {
+          "total": 4,
+          "open": 3,
+          "done": 1,
+          "unread": 1,
+          "running": 1
+        },
+        "createdAt": "2026-12-01T09:00:00Z",
+        "updatedAt": "2026-12-05T09:00:00Z",
+        "lastActivityAt": "2026-12-10T16:20:00Z",
+        "context": {
+          "isMissing": false,
+          "isTruncated": false,
+          "files": [
+            {
+              "path": "last-year/recap.md",
+              "size": 5210,
+              "modifiedAt": "2026-03-20T12:00:00Z"
+            }
+          ]
+        }
+      }
+order: 1000
