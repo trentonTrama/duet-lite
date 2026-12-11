@@ -1,0 +1,15 @@
+$kind: http-request
+description: Read how duet-lite is set up
+url: "{{baseUrl}}/api/app"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/AppInfo","definitions":{"AppInfo":{"type":"object","required":["userName","dataFolder","defaultCwd","permissionMode","isClaudeFound"],"properties":{"userName":{"type":"string"},"dataFolder":{"type":"string"},"defaultCwd":{"type":"string"},"permissionMode":{"type":"string"},"isClaudeFound":{"type":"boolean"}}}}});
+      });
+examples: ./.resources/getAppInfo.resources/examples
+order: 2000

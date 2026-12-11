@@ -1,0 +1,15 @@
+$kind: http-request
+description: Check that the server is up
+url: "{{baseUrl}}/api/health"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Health","definitions":{"Health":{"type":"object","required":["status","version"],"properties":{"status":{"type":"string","const":"ok"},"version":{"type":"string"}}}}});
+      });
+examples: ./.resources/getHealth.resources/examples
+order: 1000
