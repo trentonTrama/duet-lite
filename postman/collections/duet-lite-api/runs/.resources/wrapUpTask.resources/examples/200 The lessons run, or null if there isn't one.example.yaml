@@ -1,0 +1,47 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/tasks/:taskId/wrap-up"
+  method: POST
+  headers:
+    Content-Type: application/json
+    X-Duet-Token: "{{appToken}}"
+  pathVariables:
+    - key: taskId
+      value: "18"
+      disabled: false
+      description: The TODO's number.
+  body:
+    type: json
+    content: |-
+      {
+        "notes": "Everyone voted for the lake house.",
+        "wantsLessons": true
+      }
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "lessonsRun": {
+          "id": "run-105",
+          "taskId": 18,
+          "kind": "lessons",
+          "status": "queued",
+          "activity": null,
+          "queuedCount": 0,
+          "trigger": "user",
+          "scheduleId": null,
+          "createdAt": "2026-12-11T10:00:00Z",
+          "startedAt": null,
+          "finishedAt": null,
+          "sessionId": null,
+          "costUsd": null,
+          "error": null,
+          "environment": null
+        }
+      }
+order: 1000

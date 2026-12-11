@@ -37,6 +37,8 @@ tags:
   - name: plan
     description: A TODO's action plan and its open questions. Both are read from `action-plan.md`, which Claude
       also edits.
+  - name: runs
+    description: Claude at work. One run per TODO at a time; the rest wait.
 paths:
   /api/health:
     get:
@@ -1198,6 +1200,204 @@ paths:
                     isAnswered: false
                     isDismissed: false
                     answer: null
+  /api/tasks/{taskId}/runs:
+    get:
+      operationId: listRuns
+      tags: [ runs ]
+      summary: List a TODO's runs
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      responses:
+        "200":
+          description: The runs, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Run" } }
+              example:
+                - id: run-98
+                  taskId: 12
+                  kind: plan
+                  status: done
+                  activity: null
+                  queuedCount: 0
+                  trigger: user
+                  scheduleId: null
+                  createdAt: "2026-12-10T14:55:00Z"
+                  startedAt: "2026-12-10T14:55:01Z"
+                  finishedAt: "2026-12-10T15:00:01Z"
+                  sessionId: sess-12
+                  costUsd: 0.12
+                  error: null
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: startRun
+      tags: [ runs ]
+      summary: Start a run
+      description: If Claude is busy with this TODO, the run waits its turn. Comments and plan steps start their own runs.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/TaskId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RunCreate" }, example: { kind: plan } }
+      responses:
+        "202":
+          description: The run, started or waiting
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-104
+                taskId: 12
+                kind: plan
+                status: queued
+                activity: null
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T10:00:00Z"
+                startedAt: null
+                finishedAt: null
+                sessionId: null
+                costUsd: null
+                error: null
+                environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/runs/stop:
+    post:
+      operationId: stopRuns
+      tags: [ runs ]
+      summary: Stop Claude on a TODO
+      description: Also drops the runs waiting behind it.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 13
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/StopResult" }, example: { stopped: true } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/runs/{runId}:
+    get:
+      operationId: getRun
+      tags: [ runs ]
+      summary: Read a run
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run-101
+                taskId: 13
+                kind: start
+                status: running
+                activity: Searching the web…
+                queuedCount: 0
+                trigger: user
+                scheduleId: null
+                createdAt: "2026-12-11T09:29:58Z"
+                startedAt: "2026-12-11T09:30:00Z"
+                finishedAt: null
+                sessionId: sess-13
+                costUsd: null
+                error: null
+                environment:
+                  mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                  mcpToolCount: 42
+                  skillCount: 6
+                  plugins: []
+                  permissionMode: auto
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/runs/{runId}/log:
+    get:
+      operationId: getRunLog
+      tags: [ runs ]
+      summary: Read what a run wrote
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/RunId" } ]
+      responses:
+        "200":
+          description: The log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RunLog" }
+              example:
+                text: |
+                  {"type":"system","subtype":"init"}
+                  {"type":"assistant"}
+                isTruncated: false
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/tasks/{taskId}/wrap-up:
+    post:
+      operationId: wrapUpTask
+      tags: [ runs ]
+      summary: Finish a TODO
+      description: Marks it done, keeps the notes, and has Claude write lessons learned.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          description: The TODO's number.
+          schema: { type: integer }
+          example: 18
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WrapUp" }
+            example: { notes: Everyone voted for the lake house., wantsLessons: true }
+      responses:
+        "200":
+          description: The lessons run, or null if there isn't one
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WrapUpResult" }
+              example:
+                lessonsRun:
+                  id: run-105
+                  taskId: 18
+                  kind: lessons
+                  status: queued
+                  activity: null
+                  queuedCount: 0
+                  trigger: user
+                  scheduleId: null
+                  createdAt: "2026-12-11T10:00:00Z"
+                  startedAt: null
+                  finishedAt: null
+                  sessionId: null
+                  costUsd: null
+                  error: null
+                  environment: null
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -1217,6 +1417,12 @@ components:
       description: The TODO's number.
       schema: { type: integer }
       example: 12
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string }
+      example: run-101
     RelatedId:
       name: relatedId
       in: path
@@ -1785,6 +1991,84 @@ components:
         rootTaskId: { type: integer, description: "The top-level TODO, to group by." }
         rootTaskTitle: { type: string }
         question: { $ref: "#/components/schemas/Question" }
+    Run:
+      type: object
+      description: One `claude` process, past, present or waiting.
+      required:
+        [
+          id,
+          taskId,
+          kind,
+          status,
+          activity,
+          queuedCount,
+          trigger,
+          scheduleId,
+          createdAt,
+          startedAt,
+          finishedAt,
+          sessionId,
+          costUsd,
+          error,
+          environment
+        ]
+      properties:
+        id: { type: string }
+        taskId: { type: integer }
+        kind: { $ref: "#/components/schemas/RunKind" }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        activity: { type: [ string, "null" ] }
+        queuedCount: { type: integer }
+        trigger:
+          type: string
+          description: What started it. `system` is duet-lite, such as a plan check.
+          enum: [ user, claude, schedule, system ]
+        scheduleId: { type: [ integer, "null" ] }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [ string, "null" ], format: date-time }
+        finishedAt: { type: [ string, "null" ], format: date-time }
+        sessionId: { type: [ string, "null" ] }
+        costUsd: { type: [ number, "null" ] }
+        error: { type: [ string, "null" ] }
+        environment: { oneOf: [ { $ref: "#/components/schemas/RunEnvironment" }, { type: "null" } ] }
+    RunCreate:
+      type: object
+      description: A run to start.
+      required: [ kind ]
+      properties:
+        kind:
+          type: string
+          description: "`plan` makes or redoes the plan. `compact` shortens the session. `fresh` starts a new session
+            from a handoff summary."
+          enum: [ plan, compact, fresh ]
+    RunLog:
+      type: object
+      description: What a run wrote.
+      required: [ text, isTruncated ]
+      properties:
+        text:
+          type: string
+          description: The CLI's output. The start is cut if it's long.
+        isTruncated: { type: boolean }
+    StopResult:
+      type: object
+      description: Whether there was anything to stop.
+      required: [ stopped ]
+      properties: { stopped: { type: boolean } }
+    WrapUp:
+      type: object
+      description: How to finish a TODO.
+      properties:
+        notes: { type: string, description: Kept as a comment. }
+        wantsLessons:
+          type: boolean
+          description: Have Claude write lessons learned, if it worked on this.
+          default: true
+    WrapUpResult:
+      type: object
+      description: What finishing a TODO started.
+      required: [ lessonsRun ]
+      properties: { lessonsRun: { oneOf: [ { $ref: "#/components/schemas/Run" }, { type: "null" } ] } }
     Artifact:
       type: object
       description: A file in a TODO's artifacts folder.

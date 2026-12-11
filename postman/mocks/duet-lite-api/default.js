@@ -492,6 +492,10 @@ const __SCHEMA_21 = {"type":"object","properties":{"line":{"type":"integer"},"te
 const __SCHEMA_22 = {"type":"object","properties":{"plan":{"type":"object","properties":{"markdown":{"type":"string"},"updatedAt":{"type":"string","format":"date-time"},"lastAutoChange":{"type":"object","nullable":true,"properties":{"summary":{"type":"string"},"at":{"type":"string","format":"date-time"}},"required":["summary","at"]},"steps":{"type":"array","items":{"type":"object","properties":{"line":{"type":"integer"},"text":{"type":"string"},"label":{"type":"string"},"owner":{"type":"string","nullable":true,"enum":["claude","me","waiting",null]},"isDone":{"type":"boolean"},"waitingOn":{"type":"string","nullable":true},"threadTitle":{"type":"string","nullable":true},"details":{"type":"string"}},"required":["line","text","label","owner","isDone","waitingOn","threadTitle","details"]}},"questions":{"type":"array","items":{"type":"object","properties":{"line":{"type":"integer"},"raw":{"type":"string"},"text":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"isAnswered":{"type":"boolean"},"isDismissed":{"type":"boolean"},"answer":{"type":"string","nullable":true}},"required":["line","raw","text","options","isAnswered","isDismissed","answer"]}}},"required":["markdown","updatedAt","lastAutoChange","steps","questions"]},"run":{}},"required":["plan","run"]};
 const __SHAPE_23 = {"fill":{"plan":{"markdown":"Agree on a two-day offsite everyone can join.\n\n- [x] **[Claude ✓]** Compare dates\n- [ ] **[Me]** Pick the dates → @@ Dates\n  - March 9–10 or March 10–11\n- [ ] **[Claude]** Draft the invitation\n- [ ] **[Waiting]** Book the venue — waiting on: budget approved\n\n## Open questions\n\n- [x] **[?]** What is the budget per person? — answer: $800\n- [ ] **[?]** Should partners be invited?\n","updatedAt":"2026-12-10T16:00:00Z","lastAutoChange":null,"steps":[{"line":2,"text":"**[Claude ✓]** Compare dates","label":"Compare dates","owner":"claude","isDone":true,"waitingOn":null,"threadTitle":null,"details":""},{"line":3,"text":"**[Me]** Pick the dates → @@ Dates","label":"Pick the dates","owner":"me","isDone":false,"waitingOn":null,"threadTitle":"Dates","details":"- March 9–10 or March 10–11"},{"line":5,"text":"**[Claude]** Draft the invitation","label":"Draft the invitation","owner":"claude","isDone":false,"waitingOn":null,"threadTitle":null,"details":""},{"line":6,"text":"**[Waiting]** Book the venue — waiting on: budget approved","label":"Book the venue","owner":"waiting","isDone":false,"waitingOn":"budget approved","threadTitle":null,"details":""}],"questions":[{"line":10,"raw":"- [x] **[?]** What is the budget per person? — answer: $800","text":"What is the budget per person?","options":[],"isAnswered":true,"isDismissed":false,"answer":"$800"},{"line":11,"raw":"- [ ] **[?]** Should partners be invited?","text":"Should partners be invited?","options":[],"isAnswered":false,"isDismissed":false,"answer":null}]},"run":{"id":"run-103","taskId":12,"kind":"comment","status":"running","activity":"Thinking…","queuedCount":0,"startedAt":"2026-12-11T09:30:00Z"}}};
 const __SCHEMA_24 = {"type":"object","properties":{"line":{"type":"integer"},"raw":{"type":"string"},"answer":{"type":"string"},"mode":{"type":"string","enum":["send","apply","dismiss"]}},"required":["line","raw","mode"]};
+const __CONTRACT_25 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"taskId","schema":{"type":"integer"},"group":1}],"body":{"type":"object","properties":{"kind":{"type":"string","enum":["plan","compact","fresh"]}},"required":["kind"]},"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}}},"codes":["400","403","404"]};
+const __SHAPE_26 = {"fill":{"lessonsRun":{"id":"run-105","taskId":18,"kind":"lessons","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}}};
+const __SCHEMA_27 = {"type":"object","properties":{"notes":{"type":"string"},"wantsLessons":{"type":"boolean","default":true}}};
+const __SCHEMA_28 = {"type":"object","properties":{"lessonsRun":{}},"required":["lessonsRun"]};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -794,12 +798,147 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify(__shape(entity, __SHAPE_23)));
   }
 
+  // @stateful UNMAPPED GET /api/tasks/:taskId/runs — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/tasks/:taskId/runs
+  if (req.method === 'GET' && /^\/api\/tasks\/([^/]+)\/runs$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The runs, newest first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":"run-98","taskId":12,"kind":"plan","status":"done","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-10T14:55:00Z","startedAt":"2026-12-10T14:55:01Z","finishedAt":"2026-12-10T15:00:01Z","sessionId":"sess-12","costUsd":0.12,"error":null,"environment":{"mcpServers":[{"name":"Calendar","status":"connected"},{"name":"Slack","status":"connected"}],"mcpToolCount":42,"skillCount":6,"plugins":[],"permissionMode":"auto"}}]));
+  }
+
+  // @stateful UNMAPPED POST /api/tasks/:taskId/runs — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint POST /api/tasks/:taskId/runs
+  if (req.method === 'POST' && /^\/api\/tasks\/([^/]+)\/runs$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_25, /^\/api\/tasks\/([^/]+)\/runs$/.exec(pathname))) { return; }
+    if (await __checkBody(req, res, __CONTRACT_25)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "Something in the request is wrong" — when x-mock-response-code: 400
+    if (requestedStatusCode === '400') {
+      res.writeHead(400, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"bad_request","message":"Give the TODO a title or a description.","details":{}}}));
+    }
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The run, started or waiting" — default
+    res.writeHead(202, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"run-104","taskId":12,"kind":"plan","status":"queued","activity":null,"queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T10:00:00Z","startedAt":null,"finishedAt":null,"sessionId":null,"costUsd":null,"error":null,"environment":null}));
+  }
+
+  // @stateful UNMAPPED POST /api/tasks/:taskId/runs/stop — not CRUD-shaped (RPC / bulk / non-standard); served from the static example below.
+
+  // @endpoint POST /api/tasks/:taskId/runs/stop
+  if (req.method === 'POST' && /^\/api\/tasks\/([^/]+)\/runs\/stop$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_14, null)) { return; }
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "The caller may not do this" — when x-mock-response-code: 403
+    if (requestedStatusCode === '403') {
+      res.writeHead(403, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}));
+    }
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "Done" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"stopped":true}));
+  }
+
+  // @endpoint POST /api/tasks/:taskId/wrap-up
+  // @stateful CREATE /api/tasks/:taskId/wrap-up
+  if (req.method === 'POST' && /^\/api\/tasks\/([^/]+)\/wrap-up$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_8, /^\/api\/tasks\/([^/]+)\/wrap-up$/.exec(pathname))) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/tasks', 'id', __SEED_1);
+    if (!(await pm.state.has(__itemKey(pathname.slice(0, pathname.lastIndexOf('/')))))) {
+      return __fail(res, __CONTRACT_8, 404, 'Not found');
+    }
+    const problems = __bodyProblems(body, __SCHEMA_27, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_8, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_28);
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_28, true);
+    entity = __filled(entity, __SHAPE_26);
+    await pm.state.set(key, entity);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_26)));
+  }
+
   // @stateful UNMAPPED GET /api/questions — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
 
   // @endpoint GET /api/questions
   if (req.method === 'GET' && pathname === '/api/questions') {
     res.writeHead(200, {"Content-Type":"application/json"});
     return res.end(JSON.stringify([{"taskId":12,"taskTitle":"Plan the team offsite","rootTaskId":12,"rootTaskTitle":"Plan the team offsite","question":{"line":10,"raw":"- [ ] **[?]** What is the budget per person? — options: $500 | $800","text":"What is the budget per person?","options":["$500","$800"],"isAnswered":false,"isDismissed":false,"answer":null}},{"taskId":12,"taskTitle":"Plan the team offsite","rootTaskId":12,"rootTaskTitle":"Plan the team offsite","question":{"line":11,"raw":"- [ ] **[?]** Should partners be invited?","text":"Should partners be invited?","options":[],"isAnswered":false,"isDismissed":false,"answer":null}}]));
+  }
+
+  // @stateful UNMAPPED GET /api/runs/:runId — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/runs/:runId
+  if (req.method === 'GET' && /^\/api\/runs\/([^/]+)$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The run" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"id":"run-101","taskId":13,"kind":"start","status":"running","activity":"Searching the web…","queuedCount":0,"trigger":"user","scheduleId":null,"createdAt":"2026-12-11T09:29:58Z","startedAt":"2026-12-11T09:30:00Z","finishedAt":null,"sessionId":"sess-13","costUsd":null,"error":null,"environment":{"mcpServers":[{"name":"Calendar","status":"connected"},{"name":"Slack","status":"connected"}],"mcpToolCount":42,"skillCount":6,"plugins":[],"permissionMode":"auto"}}));
+  }
+
+  // @stateful UNMAPPED GET /api/runs/:runId/log — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/runs/:runId/log
+  if (req.method === 'GET' && /^\/api\/runs\/([^/]+)\/log$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The log" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"text":"{\"type\":\"system\",\"subtype\":\"init\"}\n{\"type\":\"assistant\"}\n","isTruncated":false}));
   }
 
   const allow = new Set();
@@ -813,7 +952,12 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/tasks\/([^/]+)\/comments$/.test(pathname)) { allow.add('POST'); }
   if (/^\/api\/tasks\/([^/]+)\/plan\/steps$/.test(pathname)) { allow.add('POST'); }
   if (/^\/api\/tasks\/([^/]+)\/plan\/answers$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/runs$/.test(pathname)) { allow.add('GET'); allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/runs\/stop$/.test(pathname)) { allow.add('POST'); }
+  if (/^\/api\/tasks\/([^/]+)\/wrap-up$/.test(pathname)) { allow.add('POST'); }
   if (pathname === '/api/questions') { allow.add('GET'); }
+  if (/^\/api\/runs\/([^/]+)$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/runs\/([^/]+)\/log$/.test(pathname)) { allow.add('GET'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });
