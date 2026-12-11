@@ -30,6 +30,13 @@ module.exports = {
       to: { path: '^apps/' },
     },
     {
+      name: 'the-design-system-depends-on-nothing-here',
+      comment: 'It may read the contract’s types, and nothing in apps/.',
+      severity: 'error',
+      from: { path: '^packages/design-system/' },
+      to: { path: '^apps/' },
+    },
+    {
       name: 'new-code-does-not-use-the-old-app',
       comment: 'Copy what you need; the old app gets deleted.',
       severity: 'error',

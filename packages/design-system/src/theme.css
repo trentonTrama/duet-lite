@@ -1,0 +1,122 @@
+/* Tailwind 4 theme made from the design system's tokens, so utilities such as `bg-paper-0`, `text-muted`,
+   `rounded-md` and `shadow-sm` mean the design system's values. Load it after styles.css: docs/design-system.md */
+
+/* Drop Tailwind's own palette, sizes, radii and shadows, so nothing outside the design system can be used. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --spacing: 0.25rem;
+}
+
+/* Names that differ from the tokens' own: these point at the tokens. */
+@theme inline {
+  --color-paper-0: var(--paper-0);
+  --color-paper-1: var(--paper-1);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+
+  --color-ink-050: var(--ink-050);
+  --color-ink-100: var(--ink-100);
+  --color-ink-200: var(--ink-200);
+  --color-ink-300: var(--ink-300);
+  --color-ink-400: var(--ink-400);
+  --color-ink-500: var(--ink-500);
+  --color-ink-600: var(--ink-600);
+  --color-ink-700: var(--ink-700);
+  --color-ink-800: var(--ink-800);
+  --color-ink-900: var(--ink-900);
+
+  --color-accent-050: var(--accent-050);
+  --color-accent-100: var(--accent-100);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+
+  --color-success-100: var(--success-100);
+  --color-success-500: var(--success-500);
+  --color-success-600: var(--success-600);
+  --color-warning-100: var(--warning-100);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-danger-100: var(--danger-100);
+  --color-danger-500: var(--danger-500);
+  --color-danger-600: var(--danger-600);
+  --color-info-100: var(--info-100);
+  --color-info-500: var(--info-500);
+  --color-info-600: var(--info-600);
+
+  /* Roles. Prefer these to the scales above. */
+  --color-app: var(--bg-app);
+  --color-card: var(--surface-card);
+  --color-sunk: var(--surface-sunk);
+  --color-well: var(--surface-well);
+  --color-strong: var(--text-strong);
+  --color-body: var(--text-body);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-link: var(--text-link);
+  --color-on-accent: var(--text-on-accent);
+  --color-border: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-press: var(--accent-press);
+
+  --text-3xs: var(--fs-3xs);
+  --text-2xs: var(--fs-2xs);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
+  --text-5xl: var(--fs-5xl);
+
+  --leading-tight: var(--lh-tight);
+  --leading-snug: var(--lh-snug);
+  --leading-normal: var(--lh-normal);
+  --leading-relaxed: var(--lh-relaxed);
+
+  --tracking-tight: var(--ls-tight);
+  --tracking-snug: var(--ls-snug);
+  --tracking-normal: var(--ls-normal);
+  --tracking-wide: var(--ls-wide);
+  --tracking-caps: var(--ls-caps);
+
+  --inset-shadow-press: var(--shadow-inset);
+}
+
+/* Names Tailwind shares with the tokens. A theme value can't point at a variable of its own name, so these repeat
+   the tokens' values; test/tokens.test.ts fails if they drift apart. */
+@theme {
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', 'Menlo', monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-full: 999px;
+
+  --shadow-xs: 0 1px 1px rgba(var(--shadow-color) / 0.05);
+  --shadow-sm:
+    0 1px 2px rgba(var(--shadow-color) / 0.06), 0 1px 1px rgba(var(--shadow-color) / 0.04);
+  --shadow-md:
+    0 2px 4px rgba(var(--shadow-color) / 0.06), 0 4px 10px rgba(var(--shadow-color) / 0.06);
+  --shadow-lg:
+    0 4px 8px rgba(var(--shadow-color) / 0.07), 0 12px 28px rgba(var(--shadow-color) / 0.1);
+  --shadow-xl:
+    0 8px 16px rgba(var(--shadow-color) / 0.1), 0 24px 56px rgba(var(--shadow-color) / 0.14);
+
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.45, 0.05, 0.25, 1);
+  --ease-press: cubic-bezier(0.34, 0.8, 0.4, 1);
+}

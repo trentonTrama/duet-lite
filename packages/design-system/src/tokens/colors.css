@@ -1,0 +1,69 @@
+/* Trenton Trama — Color tokens
+   Warm paper base · cool slate ink neutrals · one sharp vermilion accent.
+   Palette leans on the riso/craft-press feel of a printed booklet. */
+
+:root {
+  /* ---- Paper (warm surfaces) ---- */
+  --paper-0: #fcfaf5; /* lightest — floating cards, popovers */
+  --paper-1: #f5f1e8; /* base canvas / app background */
+  --paper-2: #ede7d9; /* recessed wells, table stripes */
+  --paper-3: #e3dbc9; /* deep recess, gutters */
+
+  /* ---- Ink (cool slate neutrals) ---- */
+  --ink-900: #1b1f24; /* primary text, near-black */
+  --ink-800: #2a2f36;
+  --ink-700: #3a4149; /* strong text */
+  --ink-600: #4e565f;
+  --ink-500: #656e78; /* secondary text */
+  --ink-400: #838c96; /* muted text, placeholders */
+  --ink-300: #a6adb6; /* disabled text, hairlines on dark */
+  --ink-200: #c7ccd2; /* borders */
+  --ink-100: #dee2e6; /* subtle borders, dividers */
+  --ink-050: #eceef1; /* faint fills */
+
+  /* ---- Accent (sharp vermilion) ---- */
+  --accent-600: #c43c18; /* pressed */
+  --accent-500: #e8481f; /* primary accent */
+  --accent-400: #f26a44; /* hover / lighter */
+  --accent-300: #f8a488; /* tint */
+  --accent-100: #fbe0d6; /* wash */
+  --accent-050: #fdf0ea; /* faintest wash */
+
+  /* ---- Semantic hues (inky, slightly desaturated) ---- */
+  --success-600: #2e6b4a;
+  --success-500: #3e8a60;
+  --success-100: #dcebe2;
+  --warning-600: #a6701e;
+  --warning-500: #c98a2b;
+  --warning-100: #f4e8cf;
+  --danger-600: #a32e22;
+  --danger-500: #c4362a;
+  --danger-100: #f3d9d5;
+  --info-600: #23507f;
+  --info-500: #2f66a3;
+  --info-100: #d8e4f0;
+
+  /* ---- Semantic aliases ---- */
+  --bg-app: var(--paper-1);
+  --bg-canvas: var(--paper-0);
+  --surface-card: var(--paper-0);
+  --surface-sunk: var(--paper-2);
+  --surface-well: var(--paper-3);
+
+  --text-strong: var(--ink-900);
+  --text-body: var(--ink-700);
+  --text-muted: var(--ink-500);
+  --text-faint: var(--ink-400);
+  --text-on-accent: #ffffff;
+  --text-link: var(--accent-500);
+
+  --border-strong: var(--ink-300);
+  --border-default: var(--ink-200);
+  --border-subtle: var(--ink-100);
+
+  --accent: var(--accent-500);
+  --accent-hover: var(--accent-400);
+  --accent-press: var(--accent-600);
+
+  --focus-ring: var(--accent-500);
+}

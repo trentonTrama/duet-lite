@@ -1,0 +1,46 @@
+/* Trenton Trama — Typography tokens
+   Space Grotesk (grotesque sans) + IBM Plex Mono (technical mono). */
+
+:root {
+  /* ---- Families ---- */
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', 'Menlo', monospace;
+  --font-display: var(--font-sans);
+
+  /* ---- Weights ---- */
+  --fw-regular: 400; /* @kind other */
+  --fw-medium: 500; /* @kind other */
+  --fw-semibold: 600; /* @kind other */
+  --fw-bold: 700; /* @kind other */
+
+  /* ---- Type scale (1.25 major-third-ish, tuned) ---- */
+  --fs-3xs: 0.6875rem; /* 11px — mono micro-labels */
+  --fs-2xs: 0.75rem; /* 12px — mono labels, meta */
+  --fs-xs: 0.8125rem; /* 13px — captions, dense UI */
+  --fs-sm: 0.875rem; /* 14px — secondary body, controls */
+  --fs-md: 1rem; /* 16px — base body */
+  --fs-lg: 1.125rem; /* 18px — lead body */
+  --fs-xl: 1.375rem; /* 22px — card titles */
+  --fs-2xl: 1.75rem; /* 28px — section headings */
+  --fs-3xl: 2.25rem; /* 36px — page titles */
+  --fs-4xl: 3rem; /* 48px — display */
+  --fs-5xl: 4rem; /* 64px — hero display */
+
+  /* ---- Line heights ---- */
+  --lh-tight: 1.05; /* @kind other */
+  --lh-snug: 1.2; /* @kind other */
+  --lh-normal: 1.5; /* @kind other */
+  --lh-relaxed: 1.65; /* @kind other */
+
+  /* ---- Letter spacing ---- */
+  --ls-tight: -0.02em; /* @kind other */
+  --ls-snug: -0.01em; /* @kind other */
+  --ls-normal: 0; /* @kind other */
+  --ls-wide: 0.04em; /* @kind other */
+  --ls-caps: 0.12em; /* @kind other */
+
+  /* ---- Semantic roles ---- */
+  --text-eyebrow-family: var(--font-mono);
+  --text-eyebrow-size: var(--fs-2xs);
+  --text-eyebrow-spacing: var(--ls-caps);
+}
