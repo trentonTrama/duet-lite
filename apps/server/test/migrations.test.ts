@@ -93,4 +93,4 @@ test('Prisma tells a change to the database from one that only changes the gener
     text.replace('model BlockedTool {', 'model BlockedTool {\n  note String @default("")'),
   );
   expect(databaseDiffers(root, main, newColumn)).toBe(true);
-});
+}, 30_000); // Four runs of the Prisma CLI, which take over 5 seconds on CI.
