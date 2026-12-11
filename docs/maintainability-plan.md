@@ -102,9 +102,9 @@ public/                 # index.html (markup), app.css, js/ (native ES modules p
 postman/                # Postman Native Git folder: the API's source of truth
   specs/duet-lite-api.yaml    # OpenAPI 3.1: every route, schemas, examples, x-duet-caller: ui | run
   collections/                # duet-lite-api (one folder per tag), security, run-api
-  environments/local.yaml     # baseUrl, uiToken (filled in at run time; never a real secret)
-.postman/               # only what the Postman app needs to open the folder locally; no cloud binding
-.spectral.yaml          # house rules for the spec, checked by `postman spec lint`
+  environments/local.environment.yaml  # baseUrl, uiToken (filled in at run time; never a real secret)
+.postman/               # written by the Postman app (your own workspace's id); not committed
+.spectral.yaml          # house rules for the spec, checked by Spectral
 types/api.d.ts          # GENERATED from the spec, for JSDoc types
 hooks/                  # unchanged location; protected
 test/                   # node:test unit tests, fake-claude, seed data, Playwright smoke
@@ -143,19 +143,13 @@ CLAUDE.md               # agent guide: map, commands, invariants, protected path
 
 **CI job (API):** start the server with fake `claude`, seed data and a fixed port, read the token from its
 output, then:
-`postman spec lint postman/specs/duet-lite-api.yaml` (with the Spectral ruleset),
-`postman collection run postman/collections/<name>` with the `local` environment and the token passed in, JUnit report
-as a CI artifact.
+`postman spec lint postman/specs/duet-lite-api.yaml --issueType syntax`,
+`spectral lint` with `.spectral.yaml` (Postman's own ruleset lint needs a login), and
+`postman collection run postman/collections/<name>` with the `local` environment and the token passed in. Results are
+the exit code, the log and the run's `*summary.yaml` as a CI artifact (no JUnit: the CLI doesn't support it for YAML
+collections). Commands: [postman.md](postman.md).
 
-**To confirm in the spike (issue B, first item).** Postman's docs weren't reachable from the planning session, so
-these come from search results:
-- the exact Native Git layout and file formats (search says `postman/` holds collections, environments and specs as YAML, and `.postman/resources.yaml` holds the workspace binding);
-- whether `postman collection run <local path>` works without `postman login` / `POSTMAN_API_KEY`;
-- flag names for environment variables and reporters;
-- whether the CLI can generate a collection from a spec, or we generate it in the app / through the Postman API and commit the result;
-- that a person can open `postman/` in the Postman app **without syncing to the cloud** and edit the YAML spec in the
-  spec editor, and which `.postman/` files to commit or ignore (decision: local only, YAML spec);
-- what `postman workspace prepare | lint` need locally (no `push`: local only).
+**Spike done (issue B, first item).** What it settled, and how to run everything, is in [postman.md](postman.md).
 
 ## 7. Issues (one per workstream)
 
