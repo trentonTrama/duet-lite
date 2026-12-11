@@ -10,7 +10,7 @@
     "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|apps|packages|postman|node_modules|\\\\.claude)($|/)\"",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run typecheck:new && npm run boundaries && npm run unused && npm run contract:lint && npm run contract:check && npm run test:new && npm test",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run typecheck:new && npm run boundaries && npm run unused && npm run contract:lint && npm run contract:check && npm run db:check && npm run test:new && npm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
@@ -22,7 +22,8 @@
     "contract": "node packages/contract/scripts/generate-code.ts && node packages/contract/scripts/build-collection.ts && node packages/contract/scripts/build-mock.ts",
     "contract:check": "node packages/contract/scripts/generate-code.ts --check && node packages/contract/scripts/build-collection.ts --check && node packages/contract/scripts/check-mock.ts",
     "contract:lint": "spectral lint postman/specs/duet-lite-api.yaml --ruleset .spectral.yaml --fail-severity=warn",
-    "contract:test": "node packages/contract/scripts/test-contract.ts"
+    "contract:test": "node packages/contract/scripts/test-contract.ts",
+    "db:check": "node apps/server/scripts/check-migrations.ts"
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
