@@ -59,8 +59,11 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
   (`accent-500` #bc3713).
 
 **Contrast**
-- All text reaches WCAG AA, 4.5:1, and `test/contrast.test.ts` checks the pairs below. A component that puts text on
-  a new surface adds its pair there.
+- Text people need to read reaches WCAG AA, 4.5:1, and the focus ring 3:1 on every paper, WCAG's minimum for an
+  indicator. `test/contrast.test.ts` checks the pairs below; a component that puts text on a new surface adds its
+  pair there.
+- `text-faint` (`ink-400`) is 3:1, so it's for disabled text and decoration only. Placeholders and hints use
+  `text-muted`.
 
 | Text | On |
 |---|---|

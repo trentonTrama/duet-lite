@@ -66,6 +66,8 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-press: var(--accent-press);
+  /* The focus ring, for `ring-focus`. */
+  --color-focus: var(--ring-color);
 
   --text-3xs: var(--fs-3xs);
   --text-2xs: var(--fs-2xs);

@@ -15,7 +15,7 @@
   --ink-700: #3a4149; /* strong text */
   --ink-600: #4e565f;
   --ink-500: #656e78; /* secondary text */
-  --ink-400: #838c96; /* muted text, placeholders */
+  --ink-400: #838c96; /* disabled text and decoration only: 3:1, too faint to read */
   --ink-300: #a6adb6; /* disabled text, hairlines on dark */
   --ink-200: #c7ccd2; /* borders */
   --ink-100: #dee2e6; /* subtle borders, dividers */
@@ -27,7 +27,7 @@
   --accent-600: #a33314; /* pressed; text on the 100 wash */
   --accent-500: #bc3713; /* primary accent */
   --accent-400: #d53f15; /* hover / lighter */
-  --accent-300: #f8a488; /* tint */
+  --accent-300: #ef886c; /* tint: borders on the wash, a step lighter than 400 */
   --accent-100: #fbe0d6; /* wash */
   --accent-050: #fdf0ea; /* faintest wash */
 
@@ -56,7 +56,7 @@
   --text-strong: var(--ink-900);
   --text-body: var(--ink-700);
   --text-muted: var(--ink-500);
-  --text-faint: var(--ink-400);
+  --text-faint: var(--ink-400); /* disabled and decoration only; placeholders are --text-muted */
   --text-on-accent: #ffffff;
   --text-link: var(--accent-500);
 
