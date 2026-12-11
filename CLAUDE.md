@@ -23,6 +23,7 @@ and doubles as the feature list for the new one.
 | `postman/` | The API contract: spec, collection, mocks. How to run it: [docs/postman.md](docs/postman.md) |
 | `docs/data-model.md` | What duet-lite keeps, and how it fits together. **Read it before any feature** |
 | `packages/contract/` | Types, validators and API client **generated** from the spec. Never edit by hand |
+| `packages/design-system/` | The new frontend's look (Trenton Trama): tokens, Tailwind theme, how each API status looks. [docs/design-system.md](docs/design-system.md) |
 | `apps/server/` | New backend |
 | `apps/web/` | New frontend, runs in a browser |
 | `apps/desktop/` | Electron wrapper around `apps/web` |
@@ -66,6 +67,9 @@ Break one of these only if the issue says to.
 **How it's built**
 - TypeScript in strict mode, **version 6.0.x**: the code generator crashes on 7.
 - `apps/web` and `apps/server` never import each other. Both may import `packages/contract`.
+- The new frontend looks like the design system in `packages/design-system`: no color, font, radius or shadow outside
+  its tokens, one vermilion action per view, and statuses from its `states.ts`. Where an issue says to match today's
+  look, keep today's layout, wording and shortcuts and take the look from [docs/design-system.md](docs/design-system.md).
 - A source file stays under 400 lines, generated files excepted.
 - Prompts are code: changing the wording changes behavior, so treat it like a logic change.
 - Comments say *why*. Commit messages say what changes for the user.

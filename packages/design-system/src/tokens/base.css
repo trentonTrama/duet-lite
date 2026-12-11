@@ -1,0 +1,74 @@
+/* Trenton Trama — Base layer
+   Applies the brand defaults so a consumer linking styles.css gets the
+   paper canvas, ink text, and grotesque type for free. Also provides a
+   subtle, print-like paper grain via layered gradients (no image asset). */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-app);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Reusable paper-grain texture. Add class="tt-paper" (or use the
+   --tt-paper-texture var as a background layer) to evoke printed stock. */
+.tt-paper,
+:root {
+  --tt-paper-texture:
+    radial-gradient(rgba(27, 31, 36, 0.02) 0.5px, transparent 0.6px),
+    radial-gradient(rgba(27, 31, 36, 0.018) 0.5px, transparent 0.6px); /* @kind other */
+}
+.tt-paper {
+  background-color: var(--paper-1);
+  background-image: var(--tt-paper-texture);
+  background-size:
+    4px 4px,
+    7px 7px;
+  background-position:
+    0 0,
+    2px 3px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--text-strong);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-tight);
+  line-height: var(--lh-snug);
+  margin: 0;
+}
+
+/* Mono kicker / eyebrow helper */
+.tt-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+a {
+  color: var(--text-link);
+  text-underline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-100);
+  color: var(--accent-600);
+}

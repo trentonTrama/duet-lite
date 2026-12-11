@@ -11,7 +11,10 @@
       "project": ["*.js"]
     },
     "apps/*": {},
-    "packages/*": {}
+    "packages/*": {},
+    "packages/design-system": {
+      "ignoreDependencies": ["@fontsource/*"]
+    }
   },
   "ignoreIssues": {
     "packages/contract/src/generated/**": ["duplicates", "exports", "types"]

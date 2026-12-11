@@ -1,0 +1,11 @@
+/* Trenton Trama — the design system's tokens and base layer.
+   An @import list only: keep rules in the token files. How to load it: docs/design-system.md */
+
+@import './tokens/fonts.css';
+@import './tokens/colors.css';
+@import './tokens/typography.css';
+@import './tokens/spacing.css';
+@import './tokens/radii.css';
+@import './tokens/elevation.css';
+@import './tokens/motion.css';
+@import './tokens/base.css';

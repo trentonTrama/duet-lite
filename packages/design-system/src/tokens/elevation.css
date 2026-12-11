@@ -1,0 +1,29 @@
+/* Trenton Trama — Elevation tokens
+   Soft, low, ink-tinted shadows — paper resting on paper, never floating glass.
+   Most surfaces pair a hairline border WITH a shadow. */
+
+:root {
+  --shadow-color: 26 31 36; /* --ink-900 as rgb, for alpha shadows */
+
+  /* Resting on the page */
+  --shadow-xs: 0 1px 1px rgba(var(--shadow-color) / 0.05);
+  --shadow-sm:
+    0 1px 2px rgba(var(--shadow-color) / 0.06), 0 1px 1px rgba(var(--shadow-color) / 0.04);
+  /* Cards */
+  --shadow-md:
+    0 2px 4px rgba(var(--shadow-color) / 0.06), 0 4px 10px rgba(var(--shadow-color) / 0.06);
+  /* Popovers, dropdowns */
+  --shadow-lg:
+    0 4px 8px rgba(var(--shadow-color) / 0.07), 0 12px 28px rgba(var(--shadow-color) / 0.1);
+  /* Dialogs, sheets */
+  --shadow-xl:
+    0 8px 16px rgba(var(--shadow-color) / 0.1), 0 24px 56px rgba(var(--shadow-color) / 0.14);
+
+  /* Pressed / letterpress inset — used on active controls & wells */
+  --shadow-inset: inset 0 1px 2px rgba(var(--shadow-color) / 0.1);
+
+  /* Focus ring */
+  --ring-width: 3px;
+  --ring: 0 0 0 var(--ring-width) rgba(232 72 31 / 0.35);
+  --ring-offset: 0 0 0 2px var(--paper-0), 0 0 0 5px rgba(232 72 31 / 0.45);
+}

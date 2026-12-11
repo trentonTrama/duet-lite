@@ -1,0 +1,16 @@
+{
+  "name": "@duet-lite/design-system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./theme.css": "./src/theme.css"
+  },
+  "dependencies": {
+    "@duet-lite/contract": "0.0.0",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/space-grotesk": "5.3.1"
+  }
+}
