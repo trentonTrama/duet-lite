@@ -23,6 +23,7 @@ jobs:
             ^(hooks/|claude-policy\.md$|server\.js$|electron/main\.js$|public/index\.html$|test/(hook|policy|api-security)\.test\.js$
             |apps/server/hooks/
             |apps/server/src/http/(guard|token)
+            |apps/server/test/(guard|token)
             |apps/server/src/modules/approvals/
             |apps/server/src/runner/(policy|token|args)
             |\.github/workflows/protected-paths\.yml$)

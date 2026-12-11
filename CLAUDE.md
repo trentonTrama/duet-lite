@@ -123,7 +123,7 @@ npm run check      # everything CI runs. Must pass before a PR
 npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
 npm run dev:web    # the new frontend on 5173, against the mock (started if it isn't running)
-npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA)
+npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
 npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium

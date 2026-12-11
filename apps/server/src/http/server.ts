@@ -1,33 +1,39 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
+import { registerGuard, requireCaller } from './guard.ts';
 import { resolveHandlers } from './handlers.ts';
-import { operationsOf, readSpec } from './spec.ts';
+import { callerRulesOf, operationsOf, readSpec } from './spec.ts';
+import { Tokens } from './tokens.ts';
 
 /** The spec's limit for any request. */
 const BODY_LIMIT = 8 * 1024 * 1024;
 
 export async function buildServer(
   config: Config,
-  { logger = false } = {},
+  { logger = false, tokens = new Tokens() } = {},
 ): Promise<FastifyInstance> {
   const spec = readSpec();
-  // Before Fastify starts, so a missing handler stops the server instead of failing one request later.
+  // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(operationsOf(spec), routes(config), NOT_BUILT_TAGS);
+  const callerRules = callerRulesOf(spec);
 
   const app = Fastify({ logger, bodyLimit: BODY_LIMIT, frameworkErrors: answerFrameworkError });
   // Fastify reads text/plain bodies too. The API takes JSON only, so anything else gets 415: a text/plain POST is
   // also what another website's form can send without asking first.
   app.removeContentTypeParser('text/plain');
   registerErrorHandlers(app);
+  registerGuard(app, { port: config.port, devOrigin: config.devOrigin, tokens });
   await app.register(openapiGlue, {
     specification: spec,
     operationResolver: (operationId: string) => {
       const handler = handlers.get(operationId);
-      if (!handler) throw new Error(`No handler for ${operationId}`);
-      return handler;
+      const rule = callerRules.get(operationId);
+      if (!handler || !rule) throw new Error(`No handler or caller rule for ${operationId}`);
+      // Glue adds these to the route it makes from the spec, which already has its method and URL.
+      return { handler, onRequest: requireCaller(rule) } as RouteOptions;
     },
   });
   return app;

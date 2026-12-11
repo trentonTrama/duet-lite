@@ -1,13 +1,14 @@
 import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance, type InjectOptions } from 'fastify';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { zAppInfo, zError, zHealth } from '@duet-lite/contract/zod';
 import { loadConfig } from '../src/config.ts';
 import { ApiError, registerErrorHandlers } from '../src/http/errors.ts';
 import { buildServer } from '../src/http/server.ts';
-import { operationsOf, readSpec } from '../src/http/spec.ts';
+import { callerRulesOf, operationsOf, readSpec } from '../src/http/spec.ts';
+import { Tokens } from '../src/http/tokens.ts';
 
 const folder = mkdtempSync(path.join(tmpdir(), 'duet-server-'));
 const claude = path.join(folder, 'claude');
@@ -19,7 +20,26 @@ const config = loadConfig({
   DUET_CWD: '/work',
   DUET_CLAUDE_BIN: claude,
 });
-const app = await buildServer(config);
+const tokens = new Tokens();
+const runToken = tokens.startRun(7);
+const app = await buildServer(config, { tokens });
+
+type As = 'app' | 'run' | 'anyone';
+const credentials = (as: As): Record<string, string> =>
+  as === 'app'
+    ? { 'x-duet-token': tokens.app }
+    : as === 'run'
+      ? { authorization: `Bearer ${runToken}` }
+      : {};
+
+/** A request from the app on this computer, unless `as` says otherwise. */
+function call(options: InjectOptions & { as?: As }, server: FastifyInstance = app) {
+  const { as = 'app', headers, ...rest } = options;
+  return server.inject({
+    ...rest,
+    headers: { host: 'localhost:4320', ...credentials(as), ...headers },
+  });
+}
 
 beforeAll(() => app.ready());
 afterAll(() => app.close());
@@ -34,13 +54,13 @@ function expectError(
 }
 
 test('says it is up', async () => {
-  const response = await app.inject({ method: 'GET', url: '/api/health' });
+  const response = await call({ method: 'GET', url: '/api/health' });
   expect(response.statusCode).toBe(200);
   expect(zHealth.parse(response.json())).toEqual({ status: 'ok', version: '0.0.0' });
 });
 
 test('says how it is set up', async () => {
-  const response = await app.inject({ method: 'GET', url: '/api/app' });
+  const response = await call({ method: 'GET', url: '/api/app' });
   expect(response.statusCode).toBe(200);
   expect(zAppInfo.parse(response.json())).toEqual({
     userName: 'sam',
@@ -53,7 +73,7 @@ test('says how it is set up', async () => {
 
 test("says when the claude CLI isn't installed", async () => {
   const other = await buildServer({ ...config, claudeBin: 'no-such-claude', searchPath: folder });
-  const response = await other.inject({ method: 'GET', url: '/api/app' });
+  const response = await call({ method: 'GET', url: '/api/app' }, other);
   expect(zAppInfo.parse(response.json()).isClaudeFound).toBe(false);
   await other.close();
 });
@@ -77,7 +97,8 @@ test('answers 501 for every operation not built yet', async () => {
   const requests = Object.entries(paths).flatMap(([url, methods]) =>
     Object.entries(methods)
       .filter(([, { operationId }]) => !built.has(operationId))
-      .map(([method, { parameters = [], requestBody }]) => ({
+      .map(([method, { operationId, parameters = [], requestBody }]) => ({
+        operationId,
         method: method.toUpperCase() as 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
         url: url.replace(/\{[^}]+\}/g, '1'),
         // Requests are checked before the handler runs, so send the spec's examples.
@@ -92,15 +113,17 @@ test('answers 501 for every operation not built yet', async () => {
       })),
   );
   expect(requests.length).toBe(operationsOf(readSpec()).length - built.size);
+  const rules = callerRulesOf(readSpec());
+  const asFor = { any: 'anyone', ui: 'app', run: 'run', hook: 'run' } as const;
   for (const request of requests) {
-    const response = await app.inject(request);
+    const response = await call({ ...request, as: asFor[rules.get(request.operationId) ?? 'ui'] });
     expect(response.statusCode, `${request.method} ${request.url}: ${response.body}`).toBe(501);
     expect(zError.parse(response.json()).error.code).toBe('not_built');
   }
 });
 
 test('checks requests against the spec', async () => {
-  const badId = await app.inject({ method: 'GET', url: '/api/tasks/abc' });
+  const badId = await call({ method: 'GET', url: '/api/tasks/abc' });
   expectError(badId, 400, 'bad_request');
   expect(zError.parse(badId.json()).error.message).toMatch(/taskId/);
 
@@ -109,14 +132,14 @@ test('checks requests against the spec', async () => {
     url: '/api/settings',
     payload: { calendarSyncMinutes: -1 },
   } as const;
-  expectError(await app.inject(badBody), 400, 'bad_request');
+  expectError(await call(badBody), 400, 'bad_request');
 });
 
 test('answers bad requests in the spec’s error shape', async () => {
-  expectError(await app.inject({ method: 'GET', url: '/nothing-here' }), 404, 'not_found');
+  expectError(await call({ method: 'GET', url: '/nothing-here' }), 404, 'not_found');
   const json = { 'content-type': 'application/json' };
   expectError(
-    await app.inject({
+    await call({
       method: 'PATCH',
       url: '/api/settings',
       headers: json,
@@ -126,7 +149,7 @@ test('answers bad requests in the spec’s error shape', async () => {
     'bad_request',
   );
   expectError(
-    await app.inject({
+    await call({
       method: 'PATCH',
       url: '/api/settings',
       headers: { 'content-type': 'application/xml' },
@@ -142,11 +165,11 @@ test('answers bad requests in the spec’s error shape', async () => {
     headers: { 'content-type': 'text/plain' },
     payload: 'x',
   } as const;
-  expectError(await app.inject(asText), 415, 'not_json');
-  expectError(await app.inject({ method: 'GET', url: '/api/%zz' }), 400, 'bad_request');
+  expectError(await call(asText), 415, 'not_json');
+  expectError(await call({ method: 'GET', url: '/api/%zz' }), 400, 'bad_request');
   const huge = JSON.stringify({ aboutMe: 'x'.repeat(9 * 1024 * 1024) });
   expectError(
-    await app.inject({ method: 'PATCH', url: '/api/settings', headers: json, payload: huge }),
+    await call({ method: 'PATCH', url: '/api/settings', headers: json, payload: huge }),
     413,
     'too_large',
   );
