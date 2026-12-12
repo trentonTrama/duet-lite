@@ -129,6 +129,7 @@ npm run test:new   # tests for the new code; `npm test` is the old app's
 npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium
 npm run db:check   # the database schema and its migrations agree
 npm run db:migrate # after changing the schema: makes a migration and applies it to .dev-data/ (or DUET_DATA)
+npm run db:seed    # fills an empty .dev-data/ (or DUET_DATA) with the spec's examples. Development only
 npm run package    # build the old app's .app
 ```
 
