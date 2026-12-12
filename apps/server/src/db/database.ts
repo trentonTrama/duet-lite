@@ -32,11 +32,14 @@ export function migrateDatabase(config: Config, now = new Date()): { backup: str
     // prisma.config.ts reads the same config from another folder, so it gets the folders already resolved: the
     // database from DUET_DATA even when it was a default, and DUET_WEB, which it checks, even when it was relative.
     // CHECKPOINT_DISABLE: the Prisma CLI otherwise reports to Prisma's servers.
+    // ELECTRON_RUN_AS_NODE: in the packaged app process.execPath is Electron, which without it would open another
+    // copy of the app instead of running the CLI. Plain Node ignores it.
     env: {
       ...process.env,
       DUET_DATA: config.dataFolder,
       DUET_WEB: config.webFolder ?? '',
       CHECKPOINT_DISABLE: '1',
+      ELECTRON_RUN_AS_NODE: '1',
     },
   });
   if (result.status !== 0) {

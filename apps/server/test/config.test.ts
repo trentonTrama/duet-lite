@@ -28,6 +28,7 @@ test('reads every setting from the environment', () => {
       DUET_PERMISSION_MODE: 'default',
       DUET_CLAUDE_BIN: '/opt/claude',
       DUET_WEB: web,
+      DUET_EXIT_WITH_STDIN: '1',
       PATH: '/bin',
     },
     '/work',
@@ -42,12 +43,14 @@ test('reads every setting from the environment', () => {
     searchPath: '/bin',
     devOrigin: null,
     webFolder: web,
+    exitWithStdin: true,
   });
 });
 
-test('serves no frontend unless told to', () => {
+test('serves no frontend and outlives standard input unless told to', () => {
   const config = loadConfig({}, '/work');
   expect(config.webFolder).toBeNull();
+  expect(config.exitWithStdin).toBe(false);
 });
 
 test('refuses a frontend folder that was never built', () => {

@@ -1,9 +1,15 @@
 // Starts the server: `npm run dev:server` in development, `npm run start:server` to try it as the desktop app runs it.
+//
+// The desktop app runs this file with its own Node (ELECTRON_RUN_AS_NODE=1), with DUET_DATA, DUET_WEB (the built
+// frontend), NODE_ENV=production and DUET_EXIT_WITH_STDIN=1, and standard input a pipe it keeps open. It waits for
+// the line `Open duet-lite: <address>` and loads that address. To stop the server it sends SIGTERM; if it crashes
+// instead, the pipe closes and the server stops itself.
 import { mkdirSync } from 'node:fs';
 import { loadConfig } from './config.ts';
 import { migrateDatabase, openDatabase } from './db/database.ts';
 import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
+import { stopper, stopWhenAsked } from './shutdown.ts';
 
 const config = loadConfig();
 mkdirSync(config.dataFolder, { recursive: true });
@@ -11,14 +17,22 @@ mkdirSync(config.dataFolder, { recursive: true });
 const { backup } = migrateDatabase(config);
 if (backup) process.stdout.write(`Updated the database. The copy from before is in ${backup}\n`);
 const tokens = new Tokens();
-const app = await buildServer(config, openDatabase(config), { logger: true, tokens });
-// This computer only: nothing else on the network may reach duet-lite.
-await app.listen({ host: '127.0.0.1', port: config.port });
-// To the terminal only, not the log: a log may end up in a file a run can read.
-process.stdout.write(
-  `App token (X-Duet-Token), for the app or the Postman collection: ${tokens.app}\n`,
-);
-// Last, once it's listening: the desktop app waits for this line and opens its address.
-if (config.webFolder) {
-  process.stdout.write(`Open duet-lite: http://127.0.0.1:${config.port}/?token=${tokens.app}\n`);
+const db = openDatabase(config);
+const app = await buildServer(config, db, { logger: true, tokens });
+const say = (message: string) => process.stdout.write(`${message}\n`);
+// Before listening, so a stop that comes while it starts up still closes the database.
+stopWhenAsked(stopper({ app, db, exit: (code) => process.exit(code), say }), config);
+
+try {
+  // This computer only: nothing else on the network may reach duet-lite.
+  await app.listen({ host: '127.0.0.1', port: config.port });
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+  say(`Port ${config.port} is already in use. Is duet-lite already running?`);
+  await db.$disconnect();
+  process.exit(1);
 }
+// To the terminal only, not the log: a log may end up in a file a run can read.
+say(`App token (X-Duet-Token), for the app or the Postman collection: ${tokens.app}`);
+// Last, once it's listening: the desktop app waits for this line and opens its address.
+if (config.webFolder) say(`Open duet-lite: http://127.0.0.1:${config.port}/?token=${tokens.app}`);
