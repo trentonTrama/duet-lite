@@ -85,8 +85,7 @@ function AgentRow({ agent }: { agent: Agent }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="flex items-baseline gap-2 text-md">
-            {agent.name}
-            <span className="font-mono text-2xs text-muted">@{agent.handle}</span>
+            {agent.name} <span className="font-mono text-2xs text-muted">@{agent.handle}</span>
           </h2>
           {agent.description && <p className="mt-0.5 text-sm text-body">{agent.description}</p>}
         </div>

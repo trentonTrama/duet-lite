@@ -55,7 +55,7 @@ describe('the agents page', () => {
       },
     });
     expect(
-      await screen.findByRole('heading', { level: 2, name: /^Researcher\s*@researcher$/ }),
+      await screen.findByRole('heading', { level: 2, name: 'Researcher @researcher' }),
     ).toBeTruthy();
     expect(screen.getByText('Finds things out.', { selector: 'p' })).toBeTruthy();
     expect(
