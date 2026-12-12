@@ -65,7 +65,11 @@ export function MeetingList() {
       ) : filter ? (
         <Filtered meetings={meetings.data} onProject={filter.kind === 'project'} />
       ) : (
-        <Week meetings={inWeek(meetings.data, week)} week={week} synced={Boolean(sync.last)} />
+        <Week
+          meetings={inWeek(meetings.data, week)}
+          week={week}
+          synced={!sync.syncs.isSuccess || Boolean(sync.last)}
+        />
       )}
     </div>
   );
@@ -113,6 +117,7 @@ function ListHeading({
   );
 }
 
+// `synced` is true until the syncs say otherwise, so the hint to sync never shows by mistake.
 function Week({ meetings, week, synced }: { meetings: Meeting[]; week: Date; synced: boolean }) {
   const days = [...Array(7).keys()]
     .map((i) => addDays(week, i))

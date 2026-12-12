@@ -65,7 +65,8 @@ export function useSync(week: Date, auto: boolean) {
     !autoSynced.has(week.getTime()) &&
     isStale(last, minutes);
   useEffect(() => {
-    if (!due) return;
+    // Checked again here: StrictMode runs an effect twice from the same render.
+    if (!due || autoSynced.has(week.getTime())) return;
     autoSynced.add(week.getTime());
     // On its own, a failure isn't worth a toast: the status line says so.
     start.mutate({ body: range });

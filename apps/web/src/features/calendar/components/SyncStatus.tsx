@@ -30,6 +30,15 @@ export function SyncLine({ sync }: { sync: Sync }) {
   const { running, failed, last } = sync;
   let line;
   if (sync.syncs.isPending) line = null;
+  else if (sync.syncs.isError)
+    line = (
+      <>
+        <span>Couldn’t load the syncs.</span>
+        <Button variant="link" onClick={() => void sync.syncs.refetch()}>
+          Try again
+        </Button>
+      </>
+    );
   else if (running) {
     const look = syncStatusLook.running;
     line = (

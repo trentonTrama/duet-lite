@@ -134,3 +134,14 @@ test('Add meeting asks for a title, then adds it and opens it', async ({ page })
     description: null,
   });
 });
+
+test('syncs that can’t be loaded say so, not that the week never synced', async ({ page }) => {
+  await noAutoSync(page);
+  await page.route('**/api/calendar-syncs', (route) =>
+    route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'x' } } }),
+  );
+  await page.goto('/#/c?w=2027-03-01');
+  const line = sidebar(page).getByRole('status', { name: 'Sync' });
+  await expect(line).toHaveText(/Couldn’t load the syncs\./, { timeout: 15_000 });
+  await expect(sidebar(page).getByText('No meetings this week.', { exact: true })).toBeVisible();
+});
