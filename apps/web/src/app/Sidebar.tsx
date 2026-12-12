@@ -1,5 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
+import { MemoryList } from '../features/memory/index.ts';
 import { ProjectList } from '../features/projects/index.ts';
 import { ScheduleList } from '../features/schedules/index.ts';
 
@@ -18,6 +19,7 @@ const sections = [
 const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
   '/p': ProjectList,
   '/s': ScheduleList,
+  '/mem': MemoryList,
 };
 
 /**

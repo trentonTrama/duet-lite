@@ -1,0 +1,159 @@
+import type { Memory } from '@duet-lite/contract/types';
+import { Link } from '@tanstack/react-router';
+import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Button, buttonVariants, Dialog, useToast } from '../../../components/ui/index.ts';
+import { apiErrorMessage } from '../../../lib/apiError.ts';
+import { useDeleteMemory, useUpdateMemory } from '../hooks/useMemoryChanges.ts';
+import { kindLabel } from '../kinds.ts';
+
+/**
+ * To review, as today: what Claude saved or changed and no one has looked at, each with Keep,
+ * Edit and Delete, and Keep all for the lot.
+ */
+export function ReviewQueue({ memories }: { memories: Memory[] }) {
+  const update = useUpdateMemory();
+  const toast = useToast();
+  const [deleting, setDeleting] = useState<Memory | null>(null);
+  const keep = (memory: Memory) =>
+    update.mutateAsync({ path: { memoryId: memory.id }, body: { isReviewed: true } });
+  const keepAll = () => {
+    // One call each: the API reviews one memory at a time.
+    Promise.all(memories.map(keep)).then(
+      () => {
+        toast('Kept them all');
+      },
+      (error: unknown) => {
+        toast(apiErrorMessage(error, 'Couldn’t keep them all.'));
+      },
+    );
+  };
+  if (memories.length === 0) return null;
+  return (
+    <section aria-labelledby="to-review" className="mt-4">
+      <div className="flex items-center gap-3">
+        <h3 id="to-review" className="font-medium text-strong">
+          To review
+        </h3>
+        <span className="text-sm text-muted">{memories.length} saved by Claude</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          disabled={update.isPending}
+          onClick={keepAll}
+        >
+          Keep all
+        </Button>
+      </div>
+      <ul aria-label="To review" className="mt-2 flex flex-col divide-y divide-border-subtle">
+        {memories.map((memory) => (
+          <li key={memory.id} className="flex flex-wrap items-start gap-3 py-2.5">
+            <Link
+              to="/mem/$memoryId"
+              params={{ memoryId: String(memory.id) }}
+              className="min-w-0 flex-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-focus"
+            >
+              <strong className="font-medium text-strong">{memory.title}</strong>{' '}
+              <span className="text-muted">
+                {kindLabel[memory.kind]}
+                {memory.taskId === null ? '' : ` · from #${String(memory.taskId)}`}
+              </span>
+              <span className="mt-0.5 line-clamp-2 block text-muted">{memory.body}</span>
+            </Link>
+            <span className="flex gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Looks right"
+                disabled={update.isPending}
+                onClick={() => {
+                  keep(memory).catch((error: unknown) => {
+                    toast(apiErrorMessage(error, 'Couldn’t keep it.'));
+                  });
+                }}
+              >
+                <Check aria-hidden /> Keep
+              </Button>
+              <Link
+                to="/mem/$memoryId"
+                params={{ memoryId: String(memory.id) }}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                aria-label={`Edit ${memory.title}`}
+              >
+                Edit
+              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Delete ${memory.title}`}
+                onClick={() => {
+                  setDeleting(memory);
+                }}
+              >
+                Delete
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <DeleteMemory
+        memory={deleting}
+        onDone={() => {
+          setDeleting(null);
+        }}
+      />
+    </section>
+  );
+}
+
+/** Delete, after asking, as today. */
+function DeleteMemory({
+  memory,
+  onDone,
+  onDeleted,
+}: {
+  memory: Memory | null;
+  onDone: () => void;
+  onDeleted?: () => void;
+}) {
+  const remove = useDeleteMemory();
+  const toast = useToast();
+  return (
+    <Dialog
+      open={memory !== null}
+      onOpenChange={(open) => {
+        if (!open) onDone();
+      }}
+      title={`Delete the memory “${memory?.title ?? ''}”?`}
+      description="Claude stops getting it. This can’t be undone; Archive keeps it without sending it."
+      footer={
+        <>
+          <Button onClick={onDone}>Cancel</Button>
+          <Button
+            variant="danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (!memory) return;
+              remove.mutate(
+                { path: { memoryId: memory.id } },
+                {
+                  onSuccess: () => {
+                    toast('Memory deleted');
+                    onDone();
+                    onDeleted?.();
+                  },
+                  onError: (error) => {
+                    toast(apiErrorMessage(error, 'Couldn’t delete it.'));
+                  },
+                },
+              );
+            }}
+          >
+            Delete memory
+          </Button>
+        </>
+      }
+    />
+  );
+}

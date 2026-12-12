@@ -68,6 +68,17 @@ export const scheduleStateLook = {
   broken: look('danger', 'Can’t run'),
 } satisfies Record<ScheduleState, StatusLook>;
 
+/**
+ * How a memory is marked in lists: `new` when Claude saved or changed it and it isn't reviewed
+ * (`isReviewed` false), `archived` when it's kept but not sent. An active, reviewed one isn't marked.
+ */
+export type MemoryState = 'new' | 'archived';
+
+export const memoryStateLook = {
+  new: look('info', 'New'),
+  archived: look('neutral', 'Archived'),
+} satisfies Record<MemoryState, StatusLook>;
+
 export const actionItemStatusLook = {
   open: look('neutral', 'Open'),
   done: look('success', 'Done'),

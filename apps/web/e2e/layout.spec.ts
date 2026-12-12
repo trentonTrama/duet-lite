@@ -22,7 +22,7 @@ const pages: [string, string][] = [
   ['#/s/new', 'New schedule'],
   ['#/s/2', 'Weekly digest'],
   ['#/prompts', 'Prompts'],
-  ['#/mem', 'Memory'],
+  ['#/mem', 'Context & memory'],
   ['#/mem/new', 'New memory'],
   ['#/mem/3', 'Memory'],
   ['#/settings', 'Settings'],
