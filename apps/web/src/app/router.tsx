@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
+import { PromptsPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { Layout } from './Layout.tsx';
@@ -60,7 +61,7 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: '/s', component: SchedulesPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/s/new', component: NewSchedulePage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/s/$scheduleId', component: SchedulePage }),
-  page('/prompts', () => 'Prompts'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/prompts', component: PromptsPage }),
   page('/mem', () => 'Memory'),
   page('/mem/new', () => 'New memory'),
   page('/mem/$memoryId', () => 'Memory'),
