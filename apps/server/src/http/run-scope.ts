@@ -12,7 +12,10 @@ import type { FastifyRequest } from 'fastify';
 import type { Database } from '../db/database.ts';
 import { ApiError } from './errors.ts';
 
-/** What a change belongs to. Leave out what it doesn't belong to. */
+/**
+ * What a change belongs to. Leave out what it doesn't belong to: any one id matching the run's is enough, so an
+ * extra id widens what a run may change. A task that came out of a conversation doesn't belong to it.
+ */
 export interface Owner {
   taskId?: number | null;
   meetingId?: number | null;
