@@ -1,4 +1,4 @@
-// Starts the server: `npm run dev:server`.
+// Starts the server: `npm run dev:server` in development, `npm run start:server` to try it as the desktop app runs it.
 import { mkdirSync } from 'node:fs';
 import { loadConfig } from './config.ts';
 import { migrateDatabase, openDatabase } from './db/database.ts';
@@ -18,3 +18,7 @@ await app.listen({ host: '127.0.0.1', port: config.port });
 process.stdout.write(
   `App token (X-Duet-Token), for the app or the Postman collection: ${tokens.app}\n`,
 );
+// Last, once it's listening: the desktop app waits for this line and opens its address.
+if (config.webFolder) {
+  process.stdout.write(`Open duet-lite: http://127.0.0.1:${config.port}/?token=${tokens.app}\n`);
+}
