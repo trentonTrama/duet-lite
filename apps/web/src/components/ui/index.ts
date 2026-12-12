@@ -6,6 +6,7 @@ export { Dialog } from './Dialog.tsx';
 export { Field } from './Field.tsx';
 export { IconButton } from './IconButton.tsx';
 export { Input } from './Input.tsx';
+export { Markdown } from './Markdown.tsx';
 export { Menu, MenuItem, MenuSeparator } from './Menu.tsx';
 export { Radio, RadioGroup } from './Radio.tsx';
 export { Select } from './Select.tsx';

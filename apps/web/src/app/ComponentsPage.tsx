@@ -8,6 +8,7 @@ import { InputsGallery } from './InputsGallery.tsx';
 import { OverlaysGallery } from './OverlaysGallery.tsx';
 import { HintsGallery } from './HintsGallery.tsx';
 import { TabsGallery } from './TabsGallery.tsx';
+import { MarkdownGallery } from './MarkdownGallery.tsx';
 
 // Every shared component in each of its variants, to check the look in one place. Until the
 // layout lands it's reached at `#/ui`.
@@ -90,6 +91,7 @@ export function ComponentsPage() {
       <OverlaysGallery />
       <HintsGallery />
       <TabsGallery />
+      <MarkdownGallery />
     </main>
   );
 }
