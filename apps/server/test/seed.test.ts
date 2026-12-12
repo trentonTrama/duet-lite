@@ -30,6 +30,20 @@ const TABLES: Record<string, (id: number) => Promise<Row>> = {
   Memory: (id) => db.memory.findUnique({ where: { id } }),
 };
 
+// What the API works out rather than stores, and what the database keeps elsewhere (a conversation's agents and
+// tags): every other field in an example must be a column.
+const NOT_COLUMNS = [
+  'counts',
+  'isUnread',
+  'snippet',
+  'activeRunId',
+  'lastRunStatus',
+  'cronDescription',
+  'cronError',
+  'agentIds',
+  'tags',
+];
+
 // What the calendar said, unless the user changed it: what the API will answer with.
 function asTheUserSees(row: Row): Row {
   if (!row) return row;
@@ -52,10 +66,14 @@ test.each(Object.keys(TABLES))(
     for (const example of examples) {
       const row = await TABLES[schema]?.(example.id);
       expect(row, `${schema} ${example.id}`).toBeTruthy();
-      const stored = Object.keys(example).filter((key) => row && key in row);
-      const fromRow = Object.fromEntries(stored.map((key) => [key, comparable(row?.[key])]));
+      const keys = Object.keys(example).filter((key) => !NOT_COLUMNS.includes(key));
+      expect(
+        keys.filter((key) => !(row && key in row)),
+        `${schema} ${example.id}`,
+      ).toEqual([]);
+      const fromRow = Object.fromEntries(keys.map((key) => [key, comparable(row?.[key])]));
       expect(fromRow, `${schema} ${example.id}`).toEqual(
-        Object.fromEntries(stored.map((key) => [key, example[key]])),
+        Object.fromEntries(keys.map((key) => [key, example[key]])),
       );
     }
   },
@@ -94,4 +112,14 @@ test('refuses a database that already has data, and changes nothing', async () =
   const before = await db.task.count();
   await expect(seedDatabase(db)).rejects.toThrow(/already has data/);
   expect(await db.task.count()).toBe(before);
+});
+
+test('refuses a database that has only settings, and keeps them', async () => {
+  const { db: other } = testDatabase();
+  await other.settings.create({ data: { aboutMe: 'I run the choir.' } });
+  await expect(seedDatabase(other)).rejects.toThrow(/already has data/);
+  expect(await other.settings.findUnique({ where: { id: 1 } })).toMatchObject({
+    aboutMe: 'I run the choir.',
+  });
+  expect(await other.agent.count()).toBe(0);
 });

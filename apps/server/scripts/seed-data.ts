@@ -13,12 +13,15 @@ type Media = { schema?: { $ref?: string; items?: { $ref?: string } }; example?: 
 type Operation = { responses: Record<string, { content?: Record<string, Media> }> };
 type Spec = { paths: Record<string, Record<string, Operation>> };
 
+let spec: Spec | undefined;
+
 /**
  * Every record the spec's GET examples show for a schema, such as Task, without repeats: a task in a list and the
  * same task on its own are one record. The same records the mock serves (packages/contract/scripts/mock-spec.ts).
  */
 export function examplesOf<T>(schema: string): T[] {
-  const spec = parse(readFileSync(SPEC_FILE, 'utf8')) as Spec;
+  // Parsed once: it's large, and the seed asks for every schema inside one transaction, which has a time limit.
+  spec ??= parse(readFileSync(SPEC_FILE, 'utf8')) as Spec;
   const records = new Map<string, T>();
   for (const methods of Object.values(spec.paths)) {
     const media = methods.get?.responses['200']?.content?.['application/json'];
@@ -63,13 +66,29 @@ const justBefore = (time: string) => new Date(Date.parse(time) - 60_000);
 
 /** Adds the examples to an empty database. Throws if it has anything in it: the ids would collide. */
 export async function seedDatabase(db: Database): Promise<void> {
+  // Every table the seed writes to, settings included: it must never overwrite or mix with someone's data.
   const counts = await Promise.all([
+    db.settings.count(),
     db.agent.count(),
     db.project.count(),
+    db.prompt.count(),
+    db.schedule.count(),
     db.task.count(),
-    db.meeting.count(),
-    db.conversation.count(),
+    db.taskLink.count(),
+    db.planStep.count(),
+    db.question.count(),
     db.memory.count(),
+    db.document.count(),
+    db.conversation.count(),
+    db.message.count(),
+    db.meetingSeries.count(),
+    db.meeting.count(),
+    db.calendarSync.count(),
+    db.agenda.count(),
+    db.agendaItem.count(),
+    db.actionItem.count(),
+    db.run.count(),
+    db.approval.count(),
   ]);
   if (counts.some((count) => count > 0)) {
     throw new Error(
@@ -88,7 +107,7 @@ export async function seedDatabase(db: Database): Promise<void> {
 
 async function seedSettingsAndPeople(db: Database) {
   const [settings] = examplesOf<Api.Settings>('Settings');
-  if (settings) await db.settings.upsert({ where: { id: 1 }, create: settings, update: settings });
+  if (settings) await db.settings.create({ data: settings });
   await db.agent.createMany({
     data: examplesOf<Api.Agent>('Agent').map((agent) => ({
       ...agent,
@@ -145,13 +164,14 @@ async function seedWork(db: Database) {
       tags.map((tag) => ({ ...tag, conversationId: id })),
     ),
   });
-  for (const { id, conversationId, updatedAt } of [...tasks, ...schedules]) {
-    if (conversationId === null) continue;
-    // With its time from the example: Prisma would otherwise set updatedAt to now.
-    const update = { where: { id }, data: { conversationId, updatedAt } };
-    await (tasks.some((task) => task.id === id)
-      ? db.task.update(update)
-      : db.schedule.update(update));
+  // With its time from the example: Prisma would otherwise set updatedAt to now.
+  for (const { id, conversationId, updatedAt } of tasks) {
+    if (conversationId !== null)
+      await db.task.update({ where: { id }, data: { conversationId, updatedAt } });
+  }
+  for (const { id, conversationId, updatedAt } of schedules) {
+    if (conversationId !== null)
+      await db.schedule.update({ where: { id }, data: { conversationId, updatedAt } });
   }
 
   await db.memory.createMany({ data: examplesOf<Api.Memory>('Memory') });
