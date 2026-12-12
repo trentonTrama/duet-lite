@@ -61,3 +61,23 @@ test('meetings that can’t be loaded say so, and can be tried again', async ({ 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('link', { name: /Coffee with Priya/ })).toBeVisible();
 });
+
+test('every all-day meeting shows along the top of its day', async ({ page }) => {
+  await page.route('**/api/meetings?*', async (route) => {
+    const response = await route.fetch();
+    const [first] = (await response.json()) as Record<string, unknown>[];
+    const allDay = (id: number, title: string) => ({
+      ...first,
+      id,
+      title,
+      isAllDay: true,
+      startsAt: '2026-12-09T05:00:00Z',
+      endsAt: '2026-12-10T05:00:00Z',
+    });
+    await route.fulfill({ json: [allDay(91, 'Team offsite'), allDay(92, 'Office closed')] });
+  });
+  await page.goto('/#/c');
+  const wednesday = page.getByRole('region', { name: 'Wednesday 9 December' });
+  await expect(wednesday.getByRole('link', { name: /Team offsite/ })).toBeVisible();
+  await expect(wednesday.getByRole('link', { name: /Office closed/ })).toBeVisible();
+});

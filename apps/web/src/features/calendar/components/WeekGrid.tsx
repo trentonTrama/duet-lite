@@ -1,5 +1,6 @@
 import type { Meeting } from '@duet-lite/contract/types';
 import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { cn } from '../../../lib/cn.ts';
 import { addDays, sameDay, time } from '../dates.ts';
 import type { CalendarSearch } from '../useCalendar.ts';
@@ -7,6 +8,7 @@ import { useProjects } from '../useCalendarTitle.ts';
 import { MeetingMarks } from './MeetingMarks.tsx';
 
 const HOUR = 44; // px, as today's grid
+const ALL_DAY_ROW = 28; // px, one all-day meeting's row
 
 const hours = (date: Date) => date.getHours() + date.getMinutes() / 60;
 
@@ -23,17 +25,45 @@ export function hourRange(meetings: Meeting[]): [number, number] {
   return [first, Math.min(24, Math.max(last, first + 1))];
 }
 
-/** Side by side when they overlap: each meeting's lane, and how many lanes there are. */
-export function lanes(meetings: Meeting[]): { lane: Map<number, number>; count: number } {
-  const ends: string[] = [];
-  const lane = new Map<number, number>();
-  for (const m of [...meetings].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
-    let free = ends.findIndex((end) => end <= m.startsAt);
-    if (free < 0) free = ends.push('') - 1;
-    ends[free] = m.endsAt;
-    lane.set(m.id, free);
+/**
+ * Side by side when they overlap: each meeting's lane, and how many lanes its group of
+ * overlapping meetings needs. A meeting that overlaps nothing keeps the whole width.
+ */
+export function lanes(meetings: Meeting[]): Map<number, { lane: number; of: number }> {
+  const placed = new Map<number, { lane: number; of: number }>();
+  const span = (m: Meeting) => [Date.parse(m.startsAt), Date.parse(m.endsAt)] as const;
+  let group: { id: number; lane: number }[] = [];
+  let ends: number[] = [];
+  const close = () => {
+    for (const { id, lane } of group) placed.set(id, { lane, of: ends.length });
+    group = [];
+    ends = [];
+  };
+  for (const m of [...meetings].sort((a, b) => span(a)[0] - span(b)[0])) {
+    const [start, end] = span(m);
+    // Everything before has ended: a new group starts.
+    if (ends.length > 0 && ends.every((e) => e <= start)) close();
+    let free = ends.findIndex((e) => e <= start);
+    if (free < 0) free = ends.push(0) - 1;
+    ends[free] = end;
+    group.push({ id: m.id, lane: free });
   }
-  return { lane, count: Math.max(1, ends.length) };
+  close();
+  return placed;
+}
+
+/** The time now, again each minute, so the now line and what's past keep up. */
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return now;
 }
 
 /**
@@ -56,7 +86,14 @@ export function WeekGrid({
     .map((i) => addDays(week, i))
     .filter((date, i) => i < 5 || meetings.some((m) => sameDay(new Date(m.startsAt), date)));
   const { byId } = useProjects();
-  const now = new Date();
+  const now = useNow();
+  // One height for every column's all-day row, so the hours stay lined up across the week.
+  const allDayRows = Math.max(
+    1,
+    ...days.map(
+      (date) => meetings.filter((m) => m.isAllDay && sameDay(new Date(m.startsAt), date)).length,
+    ),
+  );
 
   const event = (m: Meeting, style: React.CSSProperties, short: boolean) => (
     <Link
@@ -94,7 +131,7 @@ export function WeekGrid({
       className="grid min-w-[560px] gap-px"
       style={{ gridTemplateColumns: `48px repeat(${days.length}, minmax(0, 1fr))` }}
     >
-      <div aria-hidden className="pt-15">
+      <div aria-hidden style={{ paddingTop: 32 + allDayRows * ALL_DAY_ROW }}>
         <div className="relative" style={{ height }}>
           {[...Array(last - first).keys()].map((i) => (
             <span
@@ -111,7 +148,7 @@ export function WeekGrid({
         const today = sameDay(date, now);
         const mine = timed.filter((m) => sameDay(new Date(m.startsAt), date));
         const allDay = meetings.filter((m) => m.isAllDay && sameDay(new Date(m.startsAt), date));
-        const { lane, count } = lanes(mine);
+        const lane = lanes(mine);
         const nowTop = (hours(now) - first) * HOUR;
         return (
           <section
@@ -133,8 +170,10 @@ export function WeekGrid({
                 {date.getDate()}
               </b>
             </h2>
-            <div className="flex h-7 flex-col gap-0.5 overflow-hidden">
-              {allDay.map((m) => event(m, { position: 'static' }, true))}
+            <div className="flex flex-col gap-0.5" style={{ height: allDayRows * ALL_DAY_ROW }}>
+              {allDay.map((m) =>
+                event(m, { position: 'static', height: ALL_DAY_ROW - 2, flexShrink: 0 }, true),
+              )}
             </div>
             <div
               className={cn('relative border-l border-border-subtle', today && 'bg-paper-1')}
@@ -161,10 +200,10 @@ export function WeekGrid({
                 const top = (hours(start) - first) * HOUR;
                 const span = sameDay(start, end) ? hours(end) - hours(start) : last - hours(start);
                 const h = Math.max(18, span * HOUR - 2);
-                const at = lane.get(m.id) ?? 0;
+                const { lane: at, of } = lane.get(m.id) ?? { lane: 0, of: 1 };
                 return event(
                   m,
-                  { top, height: h, left: `${(at / count) * 100}%`, width: `${100 / count}%` },
+                  { top, height: h, left: `${(at / of) * 100}%`, width: `${100 / of}%` },
                   h < 36,
                 );
               })}

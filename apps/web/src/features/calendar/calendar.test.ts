@@ -95,12 +95,26 @@ describe('the week grid', () => {
   });
 
   it('puts meetings that overlap side by side, and reuses a lane once it’s free', () => {
-    const { lane, count } = lanes([
+    const placed = lanes([
       meeting(1, at(8, 9), at(8, 10)),
       meeting(2, at(8, 9, 30), at(8, 10, 30)),
       meeting(3, at(8, 10), at(8, 11)),
+      meeting(4, at(8, 15), at(8, 16)),
     ]);
-    expect(count).toBe(2);
-    expect([lane.get(1), lane.get(2), lane.get(3)]).toEqual([0, 1, 0]);
+    expect([1, 2, 3].map((id) => placed.get(id))).toEqual([
+      { lane: 0, of: 2 },
+      { lane: 1, of: 2 },
+      { lane: 0, of: 2 },
+    ]);
+    // Overlapping nothing, it keeps the whole width.
+    expect(placed.get(4)).toEqual({ lane: 0, of: 1 });
+  });
+
+  it('compares times, not how they’re written', () => {
+    const placed = lanes([
+      meeting(1, '2026-12-08T15:00:00Z', '2026-12-08T16:00:00Z'),
+      meeting(2, '2026-12-08T10:30:00-05:00', '2026-12-08T11:30:00-05:00'),
+    ]);
+    expect(placed.get(2)).toEqual({ lane: 1, of: 2 });
   });
 });
