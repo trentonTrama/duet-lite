@@ -197,4 +197,51 @@ describe('Menu', () => {
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole('menu')).toBeNull();
   });
+
+  it('Tab puts focus back on its button first, so the browser moves on from there', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('starts ArrowUp at the last item from a clicked disabled one', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    item('Move').focus();
+    fireEvent.keyDown(item('Move'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(item('Delete'));
+  });
+
+  it("keeps Escape to itself, so a page's own Escape doesn't act on it", () => {
+    const pageEscape = vi.fn();
+    document.addEventListener('keydown', pageEscape);
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'Escape' });
+    document.removeEventListener('keydown', pageEscape);
+    expect(pageEscape).not.toHaveBeenCalled();
+  });
+
+  it('focuses itself when nothing in it can be chosen, so Escape still closes it', () => {
+    render(
+      <Menu trigger={(props) => <Button {...props}>Actions</Button>}>
+        <MenuItem disabled onSelect={() => undefined}>
+          Move
+        </MenuItem>
+      </Menu>,
+    );
+    fireEvent.click(trigger());
+    expect(document.activeElement).toBe(screen.getByRole('menu'));
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('closes when the page scrolls, which would leave it behind its button', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.scroll(document);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
 });

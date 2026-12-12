@@ -3,9 +3,11 @@ import {
   use,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
@@ -30,6 +32,9 @@ export type MenuProps = {
   children: ReactNode;
 };
 
+// Between the button and the menu, in px.
+const gap = 4;
+
 const CloseMenu = createContext<() => void>(() => undefined);
 
 const enabledItems = (menu: HTMLElement | null) =>
@@ -44,6 +49,7 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
   const [open, setOpen] = useState(false);
   // Which item to focus once the menu has rendered: the first, or the last after an ArrowUp.
   const [start, setStart] = useState<'first' | 'last'>('first');
+  const [place, setPlace] = useState<CSSProperties>({});
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -58,17 +64,42 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
     if (refocus) button.current?.focus();
   };
 
+  // Placed `fixed` from the button, so a scrolling list or a dialog's body doesn't clip it. Below
+  // the button, or above it when there's no room below.
+  useLayoutEffect(() => {
+    if (!open || !button.current || !menu.current) return;
+    const at = button.current.getBoundingClientRect();
+    const height = menu.current.offsetHeight;
+    const below = at.bottom + gap + height <= window.innerHeight || at.top < height + gap;
+    setPlace({
+      ...(below ? { top: at.bottom + gap } : { bottom: window.innerHeight - at.top + gap }),
+      ...(align === 'end'
+        ? { right: document.documentElement.clientWidth - at.right }
+        : { left: at.left }),
+    });
+  }, [open, align]);
+
   useEffect(() => {
     if (!open) return;
     const items = enabledItems(menu.current);
-    (start === 'first' ? items[0] : items.at(-1))?.focus();
-    // A press anywhere else closes it, without taking focus from what was pressed.
+    // With nothing to choose, the menu itself takes focus, so Escape still reaches it.
+    const first = start === 'first' ? items[0] : items.at(-1);
+    (first ?? menu.current)?.focus();
+    // A press anywhere else closes it, without taking focus from what was pressed. So does a
+    // scroll or a resize, which would leave it behind its button.
     const outside = (event: PointerEvent) => {
       if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
     };
+    const away = (event: Event) => {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    };
     document.addEventListener('pointerdown', outside);
+    window.addEventListener('scroll', away, true);
+    window.addEventListener('resize', away);
     return () => {
       document.removeEventListener('pointerdown', outside);
+      window.removeEventListener('scroll', away, true);
+      window.removeEventListener('resize', away);
     };
   }, [open, start]);
 
@@ -86,16 +117,22 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
       event.preventDefault();
       items.at(index % items.length)?.focus();
     };
+    // From no item (the menu itself, or a disabled item that was clicked), the arrows start at
+    // the ends.
     if (event.key === 'ArrowDown') focus(current + 1);
-    else if (event.key === 'ArrowUp') focus(current - 1);
+    else if (event.key === 'ArrowUp') focus(current === -1 ? -1 : current - 1);
     else if (event.key === 'Home') focus(0);
     else if (event.key === 'End') focus(-1);
     else if (event.key === 'Escape') {
+      // Handled here: a page-wide Escape shortcut shouldn't act on the same press.
       event.preventDefault();
+      event.stopPropagation();
       close(true);
     }
-    // Tab leaves the menu for the next control, as it would from the button.
-    else if (event.key === 'Tab') close(false);
+    // Tab leaves the menu for the control after the button, or before it with Shift, as it would
+    // from the button: focus goes back to the button first, so the browser moves on from there
+    // rather than from an item that's about to go.
+    else if (event.key === 'Tab') close(true);
     else if (/^\S$/.test(event.key) && !event.metaKey && !event.ctrlKey && !event.altKey) {
       const letter = event.key.toLowerCase();
       const order = [...items.slice(current + 1), ...items.slice(0, current + 1)];
@@ -127,10 +164,8 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
           role="menu"
           tabIndex={-1}
           onKeyDown={onMenuKey}
-          className={cn(
-            'absolute top-full z-20 mt-1 flex min-w-44 flex-col rounded-md border border-border-subtle bg-card p-1 shadow-lg outline-none',
-            align === 'end' ? 'right-0' : 'left-0',
-          )}
+          style={place}
+          className="fixed z-20 flex min-w-44 flex-col rounded-md border border-border-subtle bg-card p-1 shadow-lg outline-none"
         >
           <CloseMenu
             value={() => {
@@ -145,7 +180,8 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
   );
 }
 
-export type MenuItemProps = Omit<ComponentProps<'button'>, 'onSelect' | 'role'> & {
+// No `onClick`: the item's own runs `onSelect` and closes the menu, and would replace it.
+export type MenuItemProps = Omit<ComponentProps<'button'>, 'onSelect' | 'onClick' | 'role'> & {
   /** What choosing it does. The menu closes after. */
   onSelect: () => void;
   /** `danger` for an item that deletes or can't be undone. */
