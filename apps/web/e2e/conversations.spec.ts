@@ -56,4 +56,5 @@ test('a message is sent with Enter, and shows in the thread', async ({ page, req
   await expect(
     page.getByRole('list', { name: 'Messages' }).getByText('What should we do first?'),
   ).toBeVisible();
+  await request.delete(`/api/conversations/${String(id)}`, { headers: { 'X-Duet-Token': 'e2e' } });
 });

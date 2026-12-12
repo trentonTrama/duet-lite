@@ -20,6 +20,7 @@ export function MessageList({ conversationId }: { conversationId: number }) {
   // Whether the user was reading the end before the latest change, kept up as they scroll.
   const atEnd = useRef(true);
   const count = messages.data?.length;
+  const lastIsYours = messages.data?.at(-1)?.author === 'user';
 
   useEffect(() => {
     const box = scroller(end.current);
@@ -35,10 +36,11 @@ export function MessageList({ conversationId }: { conversationId: number }) {
   }, []);
 
   useEffect(() => {
-    if (count === undefined || (opened.current && !atEnd.current)) return;
+    // Your own new message always shows, so you can see it went.
+    if (count === undefined || (opened.current && !atEnd.current && !lastIsYours)) return;
     opened.current = true;
     end.current?.scrollIntoView({ block: 'end' });
-  }, [count]);
+  }, [count, lastIsYours]);
 
   return (
     <>

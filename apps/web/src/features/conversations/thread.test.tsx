@@ -20,6 +20,7 @@ const thread = [
   }),
   message({ id: 103, kind: 'note', body: 'Keep it under 50 people.' }),
   message({ id: 104, author: 'system', kind: 'status', body: 'Claude was stopped' }),
+  message({ id: 107, author: 'system', kind: 'note', body: 'Moved from TODO #12.' }),
   message({ id: 105, author: 'system', kind: 'error', body: 'Claude couldn’t start.' }),
   message({ id: 106, author: 'agent', agentId: 1, kind: 'wrap-up', body: 'All done.' }),
 ];
@@ -40,11 +41,13 @@ describe('a conversation’s page', () => {
     expect(await screen.findByRole('heading', { name: 'Ideas for a spring event' })).toBeTruthy();
     expect(await screen.findByText('You · @claude · @researcher')).toBeTruthy();
     const list = await screen.findByRole('list', { name: 'Messages' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+    // duet-lite's own note isn't shown as yours.
+    expect(within(list).getByText('duet-lite')).toBeTruthy();
     // An agent's message has its name and handle, and its Markdown is shown.
     expect(within(list).getByText('@researcher')).toBeTruthy();
     expect(within(list).getByText('workshops').tagName).toBe('STRONG');
-    expect(within(list).getByText('Note')).toBeTruthy();
+    expect(within(list).getAllByText('Note')).toHaveLength(2);
     expect(within(list).getByText('Wrap-up')).toBeTruthy();
     expect(within(list).getByText('Claude was stopped')).toBeTruthy();
     expect(within(list).getByText('Claude couldn’t start.').textContent).toBe(
@@ -95,6 +98,15 @@ describe('a conversation’s page', () => {
     );
   });
 
+  it('says an address that isn’t a conversation isn’t there, without asking', async () => {
+    const calls = fakeApi(api());
+    renderAt(<ConversationPage />, '/conversations/abc', '/conversations/$conversationId');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This conversation isn’t here any more.',
+    );
+    expect(calls.some(({ key }) => key.startsWith('GET /api/conversations/'))).toBe(false);
+  });
+
   it('shows the agent that’s answering, and stops it', async () => {
     const calls = fakeApi(
       api({
@@ -108,6 +120,7 @@ describe('a conversation’s page', () => {
     open();
     const bar = await screen.findByRole('status');
     expect(bar.textContent).toContain('Researcher: Searching the web…');
+    expect(within(bar).getByText('Running')).toBeTruthy();
     fireEvent.click(within(bar).getByRole('button', { name: 'Stop' }));
     await waitFor(() => {
       expect(calls).toContainEqual({ key: 'PATCH /api/runs/30', body: { status: 'stopped' } });
@@ -136,6 +149,35 @@ describe('the box to write in', () => {
     });
     await waitFor(() => {
       expect((input as HTMLTextAreaElement).value).toBe('');
+    });
+  });
+
+  it('keeps what was typed while it was sending', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const saved = new Promise((resolve) => {
+      answer = resolve;
+    });
+    fakeApi(
+      api({
+        'POST /api/conversations/5/messages': { status: 201, body: message() },
+      }),
+    );
+    const { client } = await import('@duet-lite/contract/client');
+    const fetch = client.getConfig().fetch as (request: Request) => Promise<Response>;
+    client.setConfig({
+      fetch: async (request: Request) => {
+        if (request.method === 'POST') await saved;
+        return fetch(request);
+      },
+    } as never);
+    open();
+    const input = await box();
+    fireEvent.change(input, { target: { value: 'First' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.change(input, { target: { value: 'First and the next one' } });
+    answer(undefined);
+    await waitFor(() => {
+      expect((input as HTMLTextAreaElement).value).toBe('and the next one');
     });
   });
 

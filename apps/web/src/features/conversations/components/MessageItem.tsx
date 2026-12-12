@@ -26,7 +26,11 @@ export function MessageItem({ message, agent }: { message: Message; agent: Agent
       </li>
     );
   const byAgent = message.author === 'agent';
-  const name = byAgent ? (agent?.name ?? 'An agent') : 'You';
+  const name = byAgent
+    ? (agent?.name ?? 'An agent')
+    : message.author === 'system'
+      ? 'duet-lite'
+      : 'You';
   return (
     <li className="flex gap-3">
       <span

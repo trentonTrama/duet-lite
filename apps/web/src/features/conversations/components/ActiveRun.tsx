@@ -1,4 +1,5 @@
-import { Button } from '../../../components/ui/index.ts';
+import { runStatusLook } from '@duet-lite/design-system';
+import { Badge, Button } from '../../../components/ui/index.ts';
 import { useAgentsById, useRun, useStop } from '../hooks/useThread.ts';
 
 /** While an agent answers: a recessed bar with what it's doing, and Stop. */
@@ -16,7 +17,9 @@ export function ActiveRun({ conversationId, runId }: { conversationId: number; r
       role="status"
       className="flex items-center gap-3 rounded-md bg-sunk px-3 py-2 text-sm text-body inset-shadow-press"
     >
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-info-600" />
+      <Badge tone={runStatusLook[run.data.status].tone} dot={runStatusLook[run.data.status].dot}>
+        {runStatusLook[run.data.status].label}
+      </Badge>
       <span className="min-w-0 flex-1 truncate">
         {run.data.activity ? `${who}: ${doing}` : `${who} ${doing}`}
       </span>

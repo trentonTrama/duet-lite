@@ -15,8 +15,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useToast } from '../../../components/ui/index.ts';
 
-export const useConversation = (conversationId: number) =>
-  useQuery(getConversationOptions({ path: { conversationId } }));
+export const useConversation = (conversationId: number, enabled = true) =>
+  useQuery({ ...getConversationOptions({ path: { conversationId } }), enabled });
 
 export const useMessages = (conversationId: number) =>
   useQuery(listConversationMessagesOptions({ path: { conversationId } }));

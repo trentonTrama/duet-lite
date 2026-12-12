@@ -10,10 +10,12 @@ import { ConversationThread } from './ConversationThread.tsx';
 export function ConversationPage() {
   const { conversationId } = useParams({ from: '/conversations/$conversationId' });
   const id = Number(conversationId);
-  const conversation = useConversation(id);
+  const valid = Number.isInteger(id);
+  const conversation = useConversation(id, valid);
   const agents = useAgentsById();
   useMarkRead(id, conversation.data?.isUnread);
 
+  if (!valid) return <Gone />;
   if (conversation.isPending)
     return (
       <Page title="Conversation">
@@ -21,21 +23,19 @@ export function ConversationPage() {
       </Page>
     );
   if (conversation.isError) {
-    const gone = isNotFound(conversation.error);
+    if (isNotFound(conversation.error)) return <Gone />;
     return (
       <Page title="Conversation">
         <div role="alert" className="mt-2 flex items-center gap-3 text-sm text-danger-600">
-          {gone ? 'This conversation isn’t here any more.' : 'Couldn’t load the conversation.'}
-          {!gone && (
-            <Button
-              size="sm"
-              onClick={() => {
-                void conversation.refetch();
-              }}
-            >
-              Try again
-            </Button>
-          )}
+          Couldn’t load the conversation.
+          <Button
+            size="sm"
+            onClick={() => {
+              void conversation.refetch();
+            }}
+          >
+            Try again
+          </Button>
         </div>
       </Page>
     );
@@ -51,6 +51,16 @@ export function ConversationPage() {
         {['You', ...handles].join(' · ')}
       </p>
       <ConversationThread conversationId={id} />
+    </Page>
+  );
+}
+
+function Gone() {
+  return (
+    <Page title="Conversation">
+      <p role="alert" className="mt-2 text-sm text-danger-600">
+        This conversation isn’t here any more.
+      </p>
     </Page>
   );
 }

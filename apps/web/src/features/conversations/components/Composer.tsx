@@ -8,13 +8,16 @@ import { useSend } from '../hooks/useThread.ts';
  * message is saved, so a failed send or a live update never loses it.
  */
 export function Composer({ conversationId }: { conversationId: number }) {
-  const { draft, setDraft, discard } = useDraft('');
+  const { draft, setDraft } = useDraft('');
   const { send, isSending } = useSend(conversationId);
   const body = draft.trim();
 
   const submit = async () => {
     if (!body || isSending) return;
-    if (await send(body)) discard();
+    const sent = draft;
+    if (!(await send(body))) return;
+    // Only what was sent goes: anything typed while it was sending stays.
+    setDraft((now) => (now.startsWith(sent) ? now.slice(sent.length).trimStart() : now));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Not while an input method is still composing a character.
