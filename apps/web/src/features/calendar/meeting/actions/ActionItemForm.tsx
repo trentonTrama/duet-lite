@@ -22,7 +22,7 @@ export function ActionItemForm({
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
-    if (empty || changes.pending) return;
+    if (empty || changes.pending || !changes.ready) return;
     const body = { title: title.trim(), owner: owner.trim() || null, dueOn: dueOn || null };
     const done = () => {
       setTitle('');
@@ -43,6 +43,9 @@ export function ActionItemForm({
       noValidate
       onSubmit={submit}
       aria-label={item ? `Change ${item.title}` : 'Add an action item'}
+      onKeyDown={(event) => {
+        if (item && event.key === 'Escape') onDone?.();
+      }}
       className="flex flex-wrap items-start gap-2 py-2"
     >
       <Field
@@ -52,6 +55,8 @@ export function ActionItemForm({
       >
         <Input
           size="sm"
+          // Changing one starts in it, where the Change button was.
+          autoFocus={Boolean(item)}
           value={title}
           onChange={(event) => {
             setTitle(event.target.value);
@@ -83,7 +88,7 @@ export function ActionItemForm({
             Cancel
           </Button>
         )}
-        <Button size="sm" type="submit" disabled={changes.pending}>
+        <Button size="sm" type="submit" disabled={changes.pending || !changes.ready}>
           {item ? 'Save' : 'Add'}
         </Button>
       </div>

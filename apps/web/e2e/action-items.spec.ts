@@ -51,6 +51,14 @@ test('an action item is done, dismissed and changed', async ({ page }) => {
     owner: 'Noor',
     dueOn: '2026-12-14',
   });
+  // Esc leaves the form unchanged.
+  await lake.getByRole('button', { name: /^Change/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  expect(changed).toHaveLength(3);
+  // A done item is unticked, not dismissed.
+  const done = section(page).getByRole('listitem').filter({ hasText: 'Write the invitation' });
+  await expect(done.getByRole('button', { name: /^Dismiss/ })).toHaveCount(0);
 });
 
 test('a TODO is made for an action item, in the meeting’s project', async ({ page }) => {
@@ -72,6 +80,12 @@ test('an existing TODO is linked to an action item', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: /^Link a TODO/ });
   await dialog.getByRole('button', { name: 'Link' }).click();
   await expect(dialog.getByText('Pick one first')).toBeVisible();
+  // In progress and blocked TODOs are offered; closed ones aren't.
+  const todo = dialog.getByRole('combobox', { name: 'TODO' });
+  await expect(
+    todo.getByRole('option', { name: '#18 Share the venue shortlist with the team' }),
+  ).toHaveCount(1);
+  await expect(todo.getByRole('option', { name: /^#14 / })).toHaveCount(0);
   await dialog
     .getByRole('combobox', { name: 'TODO' })
     .selectOption({ label: '#16 Find venues for a spring event' });
@@ -117,4 +131,41 @@ test('action items that can’t be loaded say so', async ({ page }) => {
   await expect(section(page).getByText('Couldn’t load the action items.')).toBeVisible({
     timeout: 10_000,
   });
+});
+
+test('a TODO made but not linked says so, instead of offering to make another', async ({
+  page,
+}) => {
+  await answer(page, '**/api/tasks', 'POST', { id: 40 });
+  await page.route('**/api/action-items/2', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 409,
+          json: { error: { code: 'conflict', message: 'Changed elsewhere.' } },
+        })
+      : route.fallback(),
+  );
+  await page.goto('/#/c/1');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  await lake.getByRole('button', { name: /^Make a TODO/ }).click();
+  await expect(page.getByText(/Made TODO #40, but couldn’t link it/)).toBeVisible();
+});
+
+test('nothing is added until the meeting’s agendas are known', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const loaded = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/meetings/1/agendas', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await loaded;
+    return route.fallback();
+  });
+  await page.goto('/#/c/1');
+  const add = section(page)
+    .getByRole('form', { name: 'Add an action item' })
+    .getByRole('button', { name: 'Add' });
+  await expect(add).toBeDisabled();
+  release();
+  await expect(add).toBeEnabled();
 });

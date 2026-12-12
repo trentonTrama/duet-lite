@@ -41,6 +41,8 @@ export function ActionItems({ meeting }: { meeting: Meeting }) {
           ))}
         </ul>
       )}
+      {/* Nothing new is agreed at a cancelled meeting. What it agreed before still stands, so its
+          items can still be done, changed and given TODOs. */}
       {!meeting.isCancelled && <ActionItemForm meeting={meeting} />}
     </section>
   );

@@ -19,7 +19,7 @@ export const useActionItems = (meetingId: number) =>
 export function useActionItemChanges(meeting: Meeting) {
   const client = useQueryClient();
   const toast = useToast();
-  const { agenda } = useAgenda(meeting.id);
+  const { agendas, agenda } = useAgenda(meeting.id);
   const options = {
     // Action items, their agenda, and the tasks a new one may have made.
     onSuccess: () => refresh(client, /actionitems?$|agenda|tasks?$/i),
@@ -31,11 +31,21 @@ export function useActionItemChanges(meeting: Meeting) {
   const addItem = useMutation({ ...createActionItemMutation(), ...options });
   const addAgenda = useMutation({ ...createAgendaMutation(), ...options });
   const addTask = useMutation({ ...createTaskMutation(), ...options });
+  // Its own failure message: the TODO was made, so making another would leave this one behind.
+  const linkNew = useMutation({ ...updateActionItemMutation(), onSuccess: options.onSuccess });
   return {
     change,
-    pending: change.isPending || addItem.isPending || addAgenda.isPending || addTask.isPending,
+    pending:
+      change.isPending ||
+      addItem.isPending ||
+      addAgenda.isPending ||
+      addTask.isPending ||
+      linkNew.isPending,
+    /** Whether the meeting's agendas are known, so adding won't make a second one. */
+    ready: agendas.isSuccess,
     /** Action items belong to an agenda: a meeting without one gets an empty one first. */
     add: async (body: ActionItemCreate) => {
+      if (!agendas.isSuccess) throw new Error('The agenda isn’t loaded yet');
       const agendaId =
         agenda?.id ??
         (await addAgenda.mutateAsync({ path: { meetingId: meeting.id }, body: {} })).id;
@@ -46,8 +56,14 @@ export function useActionItemChanges(meeting: Meeting) {
       const task = await addTask.mutateAsync({
         body: { title, projectId: meeting.projectId },
       });
-      await change.mutateAsync({ path: { actionItemId }, body: { taskId: task.id } });
-      toast(`Made TODO #${String(task.id)}`);
+      const made = `TODO #${String(task.id)}`;
+      try {
+        await linkNew.mutateAsync({ path: { actionItemId }, body: { taskId: task.id } });
+      } catch (error) {
+        toast(`Made ${made}, but couldn’t link it: ${problem(error)} Link it with Link a TODO.`);
+        throw error;
+      }
+      toast(`Made ${made}`);
     },
   };
 }

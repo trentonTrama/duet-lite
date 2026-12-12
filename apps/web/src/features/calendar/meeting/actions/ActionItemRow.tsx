@@ -68,7 +68,6 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
               onClick={() => {
                 changes.makeTask(item.id, item.title).catch(() => undefined);
               }}
-
               aria-label={`Make a TODO for ${item.title}`}
             >
               Make a TODO
@@ -79,7 +78,6 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
               onClick={() => {
                 setLinking(true);
               }}
-
               aria-label={`Link a TODO to ${item.title}`}
             >
               Link a TODO
@@ -97,17 +95,20 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
       >
         Change
       </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={changes.pending}
-        onClick={() => {
-          set(dismissed ? 'open' : 'dismissed');
-        }}
-        aria-label={`${dismissed ? 'Restore' : 'Dismiss'} ${item.title}`}
-      >
-        {dismissed ? 'Restore' : 'Dismiss'}
-      </Button>
+      {/* A done item is unticked, not dismissed: Restore reopens, which would lose that it's done. */}
+      {item.status !== 'done' && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={changes.pending}
+          onClick={() => {
+            set(dismissed ? 'open' : 'dismissed');
+          }}
+          aria-label={`${dismissed ? 'Restore' : 'Dismiss'} ${item.title}`}
+        >
+          {dismissed ? 'Restore' : 'Dismiss'}
+        </Button>
+      )}
       {linking && (
         <LinkTask
           meeting={meeting}
@@ -121,7 +122,7 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
   );
 }
 
-/** Picks an open TODO to get the action item done. */
+/** Picks a TODO that isn't closed to get the action item done. */
 function LinkTask({
   meeting,
   item,
@@ -131,7 +132,11 @@ function LinkTask({
   item: ActionItem;
   onClose: () => void;
 }) {
-  const tasks = useQuery(listTasksOptions({ query: { status: 'open' } }));
+  // Every TODO not closed: in progress and blocked ones are still work to be done.
+  const tasks = useQuery({
+    ...listTasksOptions(),
+    select: (list) => list.filter((task) => task.status !== 'done' && task.status !== 'dismissed'),
+  });
   const [taskId, setTaskId] = useState('');
   const [tried, setTried] = useState(false);
   const changes = useActionItemChanges(meeting);
