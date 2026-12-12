@@ -1,7 +1,7 @@
 import { listQuestionsOptions, listTasksOptions } from '@duet-lite/contract/react-query';
 import type { Question, Task } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Dialog } from '../../../components/ui/index.ts';
@@ -12,7 +12,13 @@ import { StatusDot } from './TaskRow.tsx';
 
 /** The sidebar's "? N open questions" button, as today, with the inbox it opens. */
 export function QuestionInboxButton({ count }: { count: number }) {
-  const [open, setOpen] = useState(false);
+  // Where it was opened: going anywhere else, by a link in it, Back or the address, closes it.
+  const here = useRouterState({ select: (state) => state.location.href });
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === here;
+  const setOpen = (next: boolean) => {
+    setOpenAt(next ? here : null);
+  };
   if (!count && !open) return null;
   return (
     <>
@@ -113,15 +119,7 @@ function QuestionInbox({
       ) : !groups.length ? (
         <p className="m-0 text-sm text-muted">No open questions. 🎉</p>
       ) : (
-        // Going to a TODO from here closes the inbox, whichever link it was. A web link in a
-        // question opens in its own tab, and leaves it open.
-        <div
-          className="flex flex-col gap-4"
-          onClick={(event) => {
-            const link = event.target instanceof Element ? event.target.closest('a') : null;
-            if (link && link.target !== '_blank') close();
-          }}
-        >
+        <div className="flex flex-col gap-4">
           {groups.map(({ root, kids, items }) => (
             <section
               key={root.id}

@@ -97,4 +97,13 @@ describe('Open questions inbox', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('closes when the address changes, by Back or by hand', async () => {
+    const { router } = show(3);
+    await inbox();
+    await router.navigate({ to: '/t/$taskId', params: { taskId: '12' } });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
 });
