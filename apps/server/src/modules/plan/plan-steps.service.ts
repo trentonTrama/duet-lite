@@ -32,7 +32,7 @@ export class PlanStepsService {
     await this.tasks.mustExist(taskId);
     const title = body.title.trim();
     if (!title) throw badRequest('Give the step a title.');
-    await this.checkConversation(body.conversationId);
+    await this.checkConversation(body.conversationId, taskId);
     const { position, ...fields } = body;
     const id = await this.events.afterSave(
       () => repo.createPlanStep(this.db, taskId, position, { ...fields, title }),
@@ -42,44 +42,51 @@ export class PlanStepsService {
   }
 
   async update(id: number, body: PlanStepUpdate): Promise<PlanStep> {
-    await this.find(id);
+    const before = await this.find(id);
     if (body.title !== undefined && !body.title.trim()) throw badRequest('Give the step a title.');
-    await this.checkConversation(body.conversationId);
+    await this.checkConversation(body.conversationId, before.taskId);
     // Only the fields the spec allows: the validator refused anything else, and this keeps `taskId` out.
     const { position, title, notes, assignee, isDone, waitingOn, conversationId } = body;
     const step = await this.events.afterSave(
       () =>
-        repo.updatePlanStep(this.db, id, position, {
-          title: title?.trim(),
-          notes,
-          assignee,
-          isDone,
-          waitingOn,
-          conversationId,
-        }),
-      (saved) => eventsFor('updated', saved.id, saved.taskId),
+        repo.unlessGone(() =>
+          repo.updatePlanStep(this.db, id, position, {
+            title: title?.trim(),
+            notes,
+            assignee,
+            isDone,
+            waitingOn,
+            conversationId,
+          }),
+        ),
+      (saved) => (saved ? eventsFor('updated', saved.id, saved.taskId) : []),
     );
+    if (!step) throw gone();
     return this.get(step.id);
   }
 
   async delete(id: number): Promise<void> {
     await this.find(id);
-    await this.events.afterSave(
-      () => repo.deletePlanStep(this.db, id),
-      (deleted) => eventsFor('deleted', deleted.id, deleted.taskId),
+    const deleted = await this.events.afterSave(
+      () => repo.unlessGone(() => repo.deletePlanStep(this.db, id)),
+      (step) => (step ? eventsFor('deleted', step.id, step.taskId) : []),
     );
+    if (!deleted) throw gone();
   }
 
   private async find(id: number): Promise<Row> {
     const step = await repo.findPlanStep(this.db, id);
-    if (!step) throw new ApiError(404, 'not_found', 'That plan step no longer exists.');
+    if (!step) throw gone();
     return step;
   }
 
-  private async checkConversation(id: number | null | undefined): Promise<void> {
-    if (id != null && !(await repo.conversationExists(this.db, id))) {
-      throw badRequest('That conversation no longer exists.');
-    }
+  /** A step is discussed in one of its own task's conversations. */
+  private async checkConversation(id: number | null | undefined, taskId: number): Promise<void> {
+    if (id == null) return;
+    const conversation = await repo.findConversationTask(this.db, id);
+    if (!conversation) throw badRequest('That conversation no longer exists.');
+    if (conversation.taskId !== taskId)
+      throw badRequest('That conversation is about another task.');
   }
 }
 
@@ -107,4 +114,5 @@ function toPlanStep(row: Row): PlanStep {
   };
 }
 
+const gone = () => new ApiError(404, 'not_found', 'That plan step no longer exists.');
 const badRequest = (message: string) => new ApiError(400, 'bad_request', message);

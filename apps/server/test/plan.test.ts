@@ -94,7 +94,27 @@ test('refuses a step without a title, a missing conversation or task', async () 
   );
   await fails({ method: 'POST', url: '/api/tasks/999/plan-steps', payload: { title: 'x' } }, 404);
   await fails({ method: 'GET', url: '/api/tasks/999/plan-steps' }, 404);
-  const step = await addStep(task.id, { title: 'x' });
+  const other = await addTask('Order food');
+  const elsewhere = await db.conversation.create({ data: { taskId: other.id } });
+  const own = await db.conversation.create({ data: { taskId: task.id } });
+  await fails(
+    {
+      method: 'POST',
+      url: `/api/tasks/${task.id}/plan-steps`,
+      payload: { title: 'x', conversationId: elsewhere.id },
+    },
+    400,
+  );
+  const step = await addStep(task.id, { title: 'x', conversationId: own.id });
+  expect(step.conversationId).toBe(own.id);
+  await fails(
+    {
+      method: 'PATCH',
+      url: `/api/plan-steps/${step.id}`,
+      payload: { conversationId: elsewhere.id },
+    },
+    400,
+  );
   await fails({ method: 'PATCH', url: `/api/plan-steps/${step.id}`, payload: { title: '' } }, 400);
   // A step stays with its task: a taskId in the body is ignored.
   const kept = await ok<PlanStep>({
@@ -178,6 +198,12 @@ test('Claude asks, and the user answers or dismisses', async () => {
     answer: null,
   });
   expect(await answer(partners.id, { status: 'open' })).toMatchObject({ status: 'open' });
+  // Reopened, it's asked again: the old answer goes.
+  await answer(partners.id, { answer: 'Yes' });
+  expect(await answer(partners.id, { status: 'open' })).toMatchObject({
+    status: 'open',
+    answer: null,
+  });
 
   const ids = async (url: string) =>
     (await ok<Question[]>({ method: 'GET', url, as: 'anyone' })).map((q) => q.id);

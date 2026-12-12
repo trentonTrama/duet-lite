@@ -1,6 +1,6 @@
 // The only place plan steps and questions touch the database.
 import type { Database } from '../../db/database.ts';
-import type { Prisma } from '../../generated/prisma/client.ts';
+import { Prisma } from '../../generated/prisma/client.ts';
 
 type Tx = Prisma.TransactionClient;
 type StepFields = Omit<Prisma.PlanStepUncheckedCreateInput, 'taskId' | 'position'>;
@@ -82,8 +82,19 @@ export function deletePlanStep(db: Database, id: number) {
   });
 }
 
-export function conversationExists(db: Database, id: number) {
-  return db.conversation.count({ where: { id } }).then((count) => count > 0);
+export function findConversationTask(db: Database, id: number) {
+  return db.conversation.findUnique({ where: { id }, select: { taskId: true } });
+}
+
+/** Runs a write, answering null if its row was deleted meanwhile (Prisma's P2025). */
+export async function unlessGone<T>(write: () => Promise<T>): Promise<T | null> {
+  try {
+    return await write();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
+      return null;
+    throw error;
+  }
 }
 
 // Questions

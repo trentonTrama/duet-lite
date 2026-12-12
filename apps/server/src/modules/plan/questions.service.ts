@@ -51,28 +51,32 @@ export class QuestionsService {
 
   async update(id: number, body: QuestionUpdate): Promise<Question> {
     const before = await this.find(id);
-    const answer = body.answer === undefined ? before.answer : body.answer?.trim() || null;
     // An answer on its own answers it.
-    const status = body.status ?? (body.answer ? 'answered' : before.status);
+    const status = body.status ?? (body.answer?.trim() ? 'answered' : before.status);
+    // Reopened, it's asked again: the old answer goes unless a new one comes with it.
+    const kept = status === 'open' ? null : before.answer;
+    const answer = body.answer === undefined ? kept : body.answer?.trim() || null;
     if (status === 'answered' && !answer) throw badRequest('Write the answer.');
     const question = await this.events.afterSave(
-      () => repo.updateQuestion(this.db, id, { status, answer }),
-      (saved) => eventsFor('updated', saved),
+      () => repo.unlessGone(() => repo.updateQuestion(this.db, id, { status, answer })),
+      (saved) => (saved ? eventsFor('updated', saved) : []),
     );
+    if (!question) throw gone();
     return toQuestion(question);
   }
 
   async delete(id: number): Promise<void> {
     await this.find(id);
-    await this.events.afterSave(
-      () => repo.deleteQuestion(this.db, id),
-      (deleted) => eventsFor('deleted', deleted),
+    const deleted = await this.events.afterSave(
+      () => repo.unlessGone(() => repo.deleteQuestion(this.db, id)),
+      (question) => (question ? eventsFor('deleted', question) : []),
     );
+    if (!deleted) throw gone();
   }
 
   private async find(id: number): Promise<Row> {
     const question = await repo.findQuestion(this.db, id);
-    if (!question) throw new ApiError(404, 'not_found', 'That question no longer exists.');
+    if (!question) throw gone();
     return question;
   }
 }
@@ -98,4 +102,5 @@ function toQuestion(row: Row): Question {
   };
 }
 
+const gone = () => new ApiError(404, 'not_found', 'That question no longer exists.');
 const badRequest = (message: string) => new ApiError(400, 'bad_request', message);
