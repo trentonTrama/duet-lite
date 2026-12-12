@@ -28,9 +28,11 @@ export async function registerWeb(app: FastifyInstance, folder: string): Promise
         ? reply.sendFile(file, { maxAge: YEAR, immutable: true })
         : reply.header('cache-control', 'no-cache').sendFile(file, { cacheControl: false });
     }
-    // Anything that looks like a file but isn't one is a 404: answering with the page would hand a script tag
-    // HTML. Anything else is one of the app's own addresses, such as /tasks/12, which the page routes itself.
-    if (path.extname(file) !== '') return notFound(reply);
+    // Anything else is one of the app's own addresses, such as /t/12 or an artifact at /t/12/a/plan.md, which the
+    // page routes itself. But a missing script or image is a 404: answering it with the page would hand a script
+    // tag HTML. Only a page load asks for HTML.
+    const wantsPage = (request.headers.accept ?? '').includes('text/html');
+    if (path.extname(file) !== '' && !wantsPage) return notFound(reply);
     return reply
       .header('x-content-type-options', 'nosniff')
       .header('cache-control', 'no-cache')
@@ -43,6 +45,7 @@ function notFound(reply: FastifyReply): FastifyReply {
   return reply;
 }
 
+// The folder is our own build output, trusted like the server's code: a symlink in it is followed.
 const isHidden = (file: string) => file.split(/[/\\]/).some((part) => part.startsWith('.'));
 
 /** Whether `file` is a file in `folder`, not a folder and not outside it. */

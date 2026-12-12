@@ -34,8 +34,8 @@ test('serves the page at its root, never kept stale', async () => {
 });
 
 test("serves the page for the app's own addresses, which it routes itself", async () => {
-  for (const url of ['/tasks/12', '/meetings/3/agenda', '/?token=abc']) {
-    const response = await get(url);
+  for (const url of ['/t/12', '/c/3', '/?token=abc', '/t/12/a/notes/plan.md']) {
+    const response = await get(url, { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' });
     expect(response.statusCode, url).toBe(200);
     expect(response.body, url).toContain('<title>duet-lite</title>');
   }
@@ -52,8 +52,8 @@ test('serves built files, and lets the browser keep the ones named by their cont
   expect(icon.headers['cache-control']).toBe('no-cache');
 });
 
-test('answers a missing file with a 404, not the page', async () => {
-  const response = await get('/assets/missing.js');
+test('answers a missing script or image with a 404, not the page', async () => {
+  const response = await get('/assets/missing.js', { accept: '*/*' });
   expect(response.statusCode).toBe(404);
   expect(response.json()).toMatchObject({ error: { code: 'not_found' } });
 });
