@@ -31,7 +31,8 @@ const fetch = vi.fn(async (request: Request) => {
       { status: 404 },
     );
   if (request.url.endsWith('/api/tasks')) return Response.json([offsite, kid]);
-  if (/\/(subtasks|task-links|plan-steps)$/.test(request.url)) return Response.json([]);
+  if (/\/(subtasks|task-links|plan-steps|questions)(\?|$)/.test(request.url))
+    return Response.json([]);
   return Response.json({ ...offsite, ...(body as object) });
 });
 

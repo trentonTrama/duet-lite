@@ -1,19 +1,10 @@
-import {
-  createMessage,
-  createTaskConversation,
-  createTaskRun,
-  listTaskConversations,
-  updatePlanStep,
-} from '@duet-lite/contract';
+import { createTaskRun, updatePlanStep } from '@duet-lite/contract';
 import type { PlanStep, Task } from '@duet-lite/contract/types';
-import {
-  getTaskQueryKey,
-  listTaskConversationsQueryKey,
-  listTaskPlanStepsQueryKey,
-} from '@duet-lite/contract/react-query';
+import { getTaskQueryKey, listTaskPlanStepsQueryKey } from '@duet-lite/contract/react-query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useToast } from '../../../components/ui/index.ts';
+import { postInTask } from './postInTask.ts';
 import { errorMessage, refreshTaskLists } from './useTaskUpdate.ts';
 
 /**
@@ -70,23 +61,6 @@ export function usePlanActions(task: Task) {
     return { before };
   };
 
-  // A step talks in its own conversation if it has one; otherwise in the TODO's first one, which is
-  // started if there's none yet.
-  const post = async (body: string, conversationId: number | null) => {
-    const options = { throwOnError: true } as const;
-    let target = conversationId;
-    if (target === null) {
-      const { data: all } = await listTaskConversations({ ...options, path });
-      // The first one still in view, else the first.
-      const shown = all.filter((c) => !c.isArchived);
-      const pick = shown.length ? shown : all;
-      target = pick.length ? Math.min(...pick.map((c) => c.id)) : null;
-    }
-    if (target === null) await createTaskConversation({ ...options, path, body: { body } });
-    else await createMessage({ ...options, path: { conversationId: target }, body: { body } });
-    void client.invalidateQueries({ queryKey: listTaskConversationsQueryKey({ path }) });
-  };
-
   const go = useMutation({
     mutationFn: async ({ step, go, note }: { step: PlanStep; go: StepGo; note: string }) => {
       const ticks = go === 'continue' && !step.isDone;
@@ -94,7 +68,13 @@ export function usePlanActions(task: Task) {
       if (ticks) await updatePlanStep({ ...planStepId, body: { isDone: true } });
       try {
         // Ticking your step hands the plan back to the conversation as a whole, as today.
-        await post(stepMessage(step, go, note), go === 'continue' ? null : step.conversationId);
+        // A step talks in its own conversation, if it has one.
+        await postInTask(
+          client,
+          task.id,
+          stepMessage(step, go, note),
+          go === 'continue' ? null : step.conversationId,
+        );
       } catch (error) {
         // Claude wasn't told: untick it, so ticking it again hands it over again.
         if (ticks)

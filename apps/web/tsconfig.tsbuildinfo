@@ -1,0 +1,1 @@
+{"root":["./e2e/app.spec.ts","./e2e/choices.spec.ts","./e2e/components.spec.ts","./e2e/inputs.spec.ts","./e2e/layout.spec.ts","./e2e/live.spec.ts","./e2e/markdown.spec.ts","./e2e/overlays.spec.ts","./e2e/tasks.spec.ts","./scripts/dev-mock.ts","./playwright.config.ts","./vite.config.ts"],"version":"6.0.3"}

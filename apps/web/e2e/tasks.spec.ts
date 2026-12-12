@@ -130,3 +130,19 @@ test('a plan step opened for its details', async ({ page }) => {
   await plan.getByLabel('Notes').press('Escape');
   await expect(plan.getByLabel('Notes')).toHaveCount(0);
 });
+
+test('a TODO’s open questions, and its sub-TODO’s view of them', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const panel = page.getByRole('region', { name: 'Open questions' });
+  await expect(panel.getByText('What is the budget per person?')).toBeVisible();
+  await expect(panel.getByRole('button', { name: '$500' })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('section[aria-label="Open questions"]').analyze())
+      .violations,
+  ).toEqual([]);
+  await page.goto('/#/t/13');
+  await expect(panel).toContainText('with its parent and sibling sub-TODOs');
+  await expect(
+    panel.getByRole('link', { name: '#12 Plan the team offsite' }).first(),
+  ).toBeVisible();
+});
