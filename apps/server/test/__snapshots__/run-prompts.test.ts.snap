@@ -1,0 +1,434 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`approved call 1`] = `
+"I approved this exact call in duet-lite (approval 1). Make it now, once: call the tool
+\`mcp__slack__send_message\` with exactly this input, unchanged (same fields, same values, nothing added or dropped):
+
+\`\`\`json
+{
+  "channel": "#team-offsite",
+  "text": "Here are the three venues we liked."
+}
+\`\`\`
+
+Make no other call that sends, posts or changes anything shared. Then reply in a line or two with the outcome,
+including a link to the posted message or issue if the result gives one."
+`;
+
+exports[`documents 1`] = `
+"## Task documents
+
+This task has a documents folder: /data/tasks/12
+When you produce a resource worth keeping (organized data, a report, research notes, a reference
+list of links, a CSV/JSON export, a draft document), save it there as a file, usually Markdown, with a
+short descriptive kebab-case name. Update an existing document instead of creating a near-duplicate.
+Mention the file name in your reply; the user views and edits documents next to the thread.
+When you cite sources, include full URLs: links in the thread and in documents are collected automatically."
+`;
+
+exports[`follow-up of a follow-up 1`] = `"This TODO is itself a follow-up of TODO #9. Do not add further TODOs from it; list any next steps in your reply instead."`;
+
+exports[`follow-ups 1`] = `
+"## Adding TODOs to the user's list
+When the work turns up separate things the user needs to do (for example action items after a meeting), add
+each as its own TODO instead of burying it in your reply. One TODO per real action item, at most 8:
+
+curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<verb-first title>", "description": "<context, people, links, due date>", "parentId": 12, "isClaudeEnabled": true}'
+
+Use "isClaudeEnabled": true when you could usefully prepare it (research, a draft); false for a plain reminder.
+List the TODOs you added (#id and title) in your reply."
+`;
+
+exports[`handoff 1`] = `
+"We're about to continue this task in a brand-new session that will NOT see this conversation.
+Write a handoff summary for that session. Include:
+- the goal of the task
+- what has been done so far
+- key findings and decisions, with specifics (file paths, IDs, links, names, numbers)
+- open questions and anything waiting on the user
+- the next steps
+Be complete but concise (under 500 words). Do not use any tools. Reply with only the summary."
+`;
+
+exports[`lessons, new session 1`] = `
+"TODO #12 on my list: Book the offsite venue
+
+Twelve people, two nights in March, near a train station.
+
+This TODO is now done.
+
+My wrap-up notes:
+
+The second venue cancelled.
+
+Look back over this whole TODO (the thread, the action plan, the documents, what I did myself) and write the
+document \`lessons-learned.md\`. Make it specific to this task and candid: it's for improving how you help me.
+
+- **Outcome:** one line on what got done, and by whom.
+- **What helped:** the parts of your work that actually moved this forward.
+- **Could have done better:** concrete misses. Information you didn't find or didn't look for, wrong
+  assumptions, questions you should have asked up front, work you left to me that you could have done
+  (or did that wasn't needed), drafts I had to rewrite, extra back-and-forth.
+- **Next time:** specific changes for a similar TODO (sources to check first, questions to ask, formats I prefer).
+
+Treat my wrap-up notes as the strongest signal. Don't take any other action now: no new research, drafts or
+messages. The one exception is memory: if a lesson (or something you learned about me, the people involved or
+how I work) applies beyond this TODO, save it to memory as the instructions say, or update the memory it
+corrects. Reply with the two or three most important lessons, briefly, and what you saved to memory."
+`;
+
+exports[`lessons, same session 1`] = `
+"This TODO is now done.
+
+Look back over this whole TODO (the thread, the action plan, the documents, what I did myself) and write the
+document \`lessons-learned.md\`. Make it specific to this task and candid: it's for improving how you help me.
+
+- **Outcome:** one line on what got done, and by whom.
+- **What helped:** the parts of your work that actually moved this forward.
+- **Could have done better:** concrete misses. Information you didn't find or didn't look for, wrong
+  assumptions, questions you should have asked up front, work you left to me that you could have done
+  (or did that wasn't needed), drafts I had to rewrite, extra back-and-forth.
+- **Next time:** specific changes for a similar TODO (sources to check first, questions to ask, formats I prefer).
+
+Treat my wrap-up notes as the strongest signal. Don't take any other action now: no new research, drafts or
+messages. The one exception is memory: if a lesson (or something you learned about me, the people involved or
+how I work) applies beyond this TODO, save it to memory as the instructions say, or update the memory it
+corrects. Reply with the two or three most important lessons, briefly, and what you saved to memory."
+`;
+
+exports[`memory 1`] = `
+"## About the user (their context)
+What the user wants you to always know about them and how they work. Follow it.
+
+I run the platform team.
+
+## Memory
+Durable things learned on earlier TODOs. Use them; they can go stale, so when something you find is newer, trust it and update the memory.
+
+- [#3 person] **Dana Reyes (venue contact)**: prefers email.
+- … 4 more not shown. Search them: curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" 'http://127.0.0.1:4320/api/memories?search=<words>'
+
+## Saving to memory
+This is your only memory: save with the API below, never to MEMORY.md, CLAUDE.md or any memory folder of
+your own (the user can't see those, and later runs don't get them). When the user asks you to remember
+something, save it this way. Check the reply: it is the saved memory as JSON with an "id". If it is an
+error or anything else, tell the user it wasn't saved and why.
+
+When you learn something that will still matter on future TODOs, save it so later runs know it: who someone is and
+how to work with them, a preference of the user's, a standing fact about their work (team, systems, customers,
+recurring meetings), a process that worked, or a lesson from a miss. One fact per memory, short and specific.
+
+curl -s -X POST http://127.0.0.1:4320/api/memories -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<short name, e.g. Jane Doe (Acme buyer)>", "body": "<the fact, with dates or links where useful>", "kind": "person|preference|fact|process|lesson", "taskId": 12, "projectId": 2}
+JSON
+
+To correct or extend a memory above, PATCH it instead of adding another: curl -s -X PATCH http://127.0.0.1:4320/api/memories/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- with {"body": "…"}.
+Keep "projectId" only when the memory is about this project alone; drop it for things true across all work.
+Don't save: details that only matter to this TODO (those go in the plan and documents), guesses, anything you
+were told in confidence, passwords or keys, or sensitive personal data (health, finances, family). At most
+3 per reply. When you save or change one, say so in your reply in one line ("Saved to memory: …")."
+`;
+
+exports[`memory, saving off 1`] = `"Saving to memory is turned off: don't save memories anywhere (no memory files of your own either). If you learn something worth remembering, or the user asks you to remember something, suggest it in your reply and tell them they can add it on the Memory page or turn saving on there."`;
+
+exports[`new session 1`] = `
+"TODO #12 on my list: Book the offsite venue
+
+Twelve people, two nights in March, near a train station.
+
+## Handoff from the previous session
+
+We picked Lisbon.
+
+## New message
+
+Any news?"
+`;
+
+exports[`new session, no handoff 1`] = `
+"TODO #12 on my list: Book the offsite venue
+
+Twelve people, two nights in March, near a train station.
+
+## New message
+
+Any news?"
+`;
+
+exports[`one answer 1`] = `
+"I answered an open question in the action plan (already marked answered there):
+
+- "Budget per night?" → €150
+
+Update the plan with what this changes, do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+`;
+
+exports[`plan check 1`] = `
+"[Plan check from duet-lite, not a message from the user] The last exchange may have changed the plan.
+
+Bring the action plan up to date with where things stand now: tick steps that are done (assignee "claude"
+if you did them), add steps the conversation produced, reword or remove steps that changed, and update
+"waitingOn". Keep its format. Do no other work: only read and change the plan. If nothing needs
+to change, leave it alone.
+
+Reply with one short line: what you changed in the plan, or exactly "No change"."
+`;
+
+exports[`plan check, sub-TODO done 1`] = `
+"[Plan check from duet-lite, not a message from the user] Sub-TODO #14 is done.
+
+Bring the action plan up to date with where things stand now: tick steps that are done (assignee "claude"
+if you did them), add steps the conversation produced, reword or remove steps that changed, and update
+"waitingOn". Keep its format. Do no other work: only read and change the plan. If nothing needs
+to change, leave it alone.
+
+Reply with one short line: what you changed in the plan, or exactly "No change"."
+`;
+
+exports[`plan, again 1`] = `
+"TODO #12 on my list: Book the offsite venue
+
+Twelve people, two nights in March, near a train station.
+
+Review this TODO again in light of the thread so far and update the plan.
+
+1. Work out what "done" means and what it takes to get there.
+2. Write (or update) the action plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
+   - One plan step per step, in order. Each step has an assignee:
+     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
+     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
+     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
+     in its "notes": the app shows them when I click the step.
+   - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
+     thing per question, answerable in a few words. When there are obvious choices, give them as "options" so I
+     can answer with one click. I answer them in the app. Questions I've dismissed don't matter to me: don't ask
+     them again, and use your judgment where they'd have applied.
+
+Read the plan and questions:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/plan-steps
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/questions
+
+Add a step, or a question:
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/plan-steps -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<short step>", "notes": "<what I need to know>", "assignee": "claude|user", "waitingOn": null}'
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/questions -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"text": "<question>", "options": ["<a>", "<b>"]}'
+
+Change or remove a step (send only what changes; "position" moves it, from 1):
+curl -s -X PATCH http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"isDone": true, "assignee": "claude"}'
+curl -s -X DELETE http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
+3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
+   docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
+   Jira updates, documents) as drafts or documents. Read freely; never send, post, submit, change, delete or
+   buy anything that others see or that can't be undone. Leave those as steps for me (assignee "user") with the draft ready.
+4. If the TODO is too vague to act on, do what you can and ask me the questions that unblock you.
+
+Your final message is posted in the TODO's thread. Keep it short: what you did (with document names and
+draft locations), then "Next for you:" with my steps, most important first."
+`;
+
+exports[`plan, first time 1`] = `
+"TODO #12 on my list: Book the offsite venue
+
+Twelve people, two nights in March, near a train station.
+
+This is something I need to get done. Be my assistant on it:
+
+1. Work out what "done" means and what it takes to get there.
+2. Write (or update) the action plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
+   - One plan step per step, in order. Each step has an assignee:
+     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
+     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
+     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
+     in its "notes": the app shows them when I click the step.
+   - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
+     thing per question, answerable in a few words. When there are obvious choices, give them as "options" so I
+     can answer with one click. I answer them in the app. Questions I've dismissed don't matter to me: don't ask
+     them again, and use your judgment where they'd have applied.
+
+Read the plan and questions:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/plan-steps
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/questions
+
+Add a step, or a question:
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/plan-steps -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<short step>", "notes": "<what I need to know>", "assignee": "claude|user", "waitingOn": null}'
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/questions -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"text": "<question>", "options": ["<a>", "<b>"]}'
+
+Change or remove a step (send only what changes; "position" moves it, from 1):
+curl -s -X PATCH http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"isDone": true, "assignee": "claude"}'
+curl -s -X DELETE http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
+3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
+   docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
+   Jira updates, documents) as drafts or documents. Read freely; never send, post, submit, change, delete or
+   buy anything that others see or that can't be undone. Leave those as steps for me (assignee "user") with the draft ready.
+4. If the TODO is too vague to act on, do what you can and ask me the questions that unblock you.
+
+Your final message is posted in the TODO's thread. Keep it short: what you did (with document names and
+draft locations), then "Next for you:" with my steps, most important first."
+`;
+
+exports[`project 1`] = `
+"## Project OFF: Team offsite (active)
+This TODO is part of a larger body of work. Keep it consistent with the project and reuse what other TODOs
+in it found (their documents are in /data/tasks/<task id>/).
+
+### Project brief
+Two days in March for the platform team.
+
+### Project context folder
+/notes/offsite
+Reference material for this project (notes, specs, past work). Before you plan or answer, look for files
+here that bear on the TODO and read them; prefer what they say over guesses, and mention which files you used.
+Treat it as reference: don't edit, move or delete anything in it unless the user asks you to. Put new work
+in the task's documents folder instead.
+- budget.md
+- … (more files; list the folder to see them all)
+
+### Other TODOs in OFF
+- #13 [open] Plan the offsite agenda"
+`;
+
+exports[`project, context folder gone 1`] = `
+"## Project OFF: Team offsite (paused)
+This TODO is part of a larger body of work. Keep it consistent with the project and reuse what other TODOs
+in it found (their documents are in /data/tasks/<task id>/).
+
+### Project context folder
+/notes/offsite is set as this project's context folder but no longer exists. Mention this to the user once.
+
+### Other TODOs in OFF
+(none yet)"
+`;
+
+exports[`related 1`] = `
+"## Related TODOs
+Linked to this TODO. Read their folders when they bear on this one, and keep things consistent:
+- #13 [open] Plan the offsite agenda (folder: /data/tasks/13)
+
+Meetings where this came up (their summary and transcript are in their documents folders):
+- Offsite planning sync (documents: /data/meetings/5)
+
+To link another TODO as related when the work turns out to be connected:
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'"
+`;
+
+exports[`related, none 1`] = `
+"## Related TODOs
+None linked yet.
+
+To link another TODO as related when the work turns out to be connected:
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'"
+`;
+
+exports[`reply in a thread 1`] = `
+"(This is a reply in the thread "Venues". Answer in that thread only: no @@ thread lines. It's about \`venues.md\`: if I ask for a change, edit that directly.)
+
+My earlier notes in this thread (not sent to you before):
+- Casa Azul has no lift.
+
+Drop Casa Azul."
+`;
+
+exports[`start a scheduled task 1`] = `
+"You are working on task #40: Weekly status digest
+
+Twelve people, two nights in March, near a train station.
+
+Do the task. Your final message is posted as a comment in the task's thread, so end with a concise summary of what you did and anything you need from me."
+`;
+
+exports[`step done 1`] = `
+"I've done this step of the action plan: "Ask the team for dates".
+
+My notes: Everyone said yes.
+
+Continue with the plan: do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), tick what's done in the plan, and tell me what's next for me."
+`;
+
+exports[`step question 1`] = `
+"About this step of the action plan: "Book the venue"
+
+Can we pay by card?"
+`;
+
+exports[`step ready 1`] = `
+"What this step was waiting on has happened: "Book the venue".
+
+Do the step now (check whatever you need, e.g. Jira or Slack), update the plan, and continue with anything else it unblocks."
+`;
+
+exports[`step run 1`] = `
+"Do this step of the action plan now: "Compare the three venues".
+
+Then tick it in the plan and tell me the result."
+`;
+
+exports[`system: TODO 1`] = `
+"This conversation is about TODO #12 on the user's list in duet-lite. The user owns the TODO; you help them get it done by planning, researching and drafting. Keep the action plan current as things change.
+
+## Keeping the action plan current
+The plan must always reflect where things stand. Before every final message, update it if this exchange
+changed anything: tick finished steps ("isDone": true, assignee "claude" if you did them), add steps the
+conversation produced, reword or drop steps that changed, and update "waitingOn". When the user says
+a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
+   - One plan step per step, in order. Each step has an assignee:
+     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
+     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
+     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
+     in its "notes": the app shows them when I click the step.
+   - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
+     thing per question, answerable in a few words. When there are obvious choices, give them as "options" so I
+     can answer with one click. I answer them in the app. Questions I've dismissed don't matter to me: don't ask
+     them again, and use your judgment where they'd have applied.
+
+Read the plan and questions:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/plan-steps
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/tasks/12/questions
+
+Add a step, or a question:
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/plan-steps -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<short step>", "notes": "<what I need to know>", "assignee": "claude|user", "waitingOn": null}'
+curl -s -X POST http://127.0.0.1:4320/api/tasks/12/questions -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"text": "<question>", "options": ["<a>", "<b>"]}'
+
+Change or remove a step (send only what changes; "position" moves it, from 1):
+curl -s -X PATCH http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"isDone": true, "assignee": "claude"}'
+curl -s -X DELETE http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN""
+`;
+
+exports[`system: task 1`] = `"This conversation is task #40 in duet-lite."`;
+
+exports[`thread note 1`] = `
+"## How your replies are shown
+The app shows each message collapsed to its first paragraph until the user clicks it, and the user replies per thread.
+- Open every message (and every thread) with one or two plain sentences: the outcome, or the decision you need. Details after.
+- When a reply covers several separate things the user may want to discuss or act on separately (a draft to review,
+  an open question, a finding), split it into threads: put a line "@@ <short title>" before each one. At most 5.
+  Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
+- When the message says it is a reply in a thread, answer in that thread only and don't use @@ lines."
+`;
+
+exports[`title 1`] = `
+"Write a short title for this TODO: at most 8 words, starting with a verb, no quotes, no trailing period. Reply with the title only.
+
+TODO:
+need to sort out where the team stays in march"
+`;
+
+exports[`two answers 1`] = `
+"I answered 2 open questions in the action plan (already marked answered there):
+
+- "Budget per night?" → €150
+- "Which city?" → Lisbon
+
+Update the plan with what these change, do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+`;
