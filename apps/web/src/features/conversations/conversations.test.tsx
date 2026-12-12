@@ -81,8 +81,12 @@ describe('the conversation list', () => {
       await screen.findByRole('button', { name: 'More for Ideas for a spring event' }),
     );
     fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
-    expect(await screen.findByText('Archived')).toBeTruthy();
-    expect(calls.map(({ key }) => key)).toContain('PATCH /api/conversations/5');
+    expect(await screen.findByText('Conversation archived')).toBeTruthy();
+    expect(calls).toContainEqual({ key: 'PATCH /api/conversations/5', body: { isArchived: true } });
+    // The row's menu is gone with it, so focus stays in the list.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Conversations' }));
+    });
   });
 });
 

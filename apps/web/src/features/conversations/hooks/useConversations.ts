@@ -15,14 +15,15 @@ export function useConversations(isArchived: boolean) {
  * Archives a conversation, or brings it back to the main list. Both lists are read again, so it
  * moves from one to the other without waiting for the live event.
  */
-export function useArchive() {
+export function useArchive(onDone?: () => void) {
   const queryClient = useQueryClient();
   const toast = useToast();
   const mutation = useMutation({
     ...updateConversationMutation(),
     onSuccess: async (conversation) => {
-      toast(conversation.isArchived ? 'Archived' : 'Moved back to the list');
+      toast(conversation.isArchived ? 'Conversation archived' : 'Moved back to the list');
       await queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() });
+      onDone?.();
     },
     onError: () => {
       toast('Couldn’t change it. Try again.');

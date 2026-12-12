@@ -1,7 +1,7 @@
 import type { Conversation } from '@duet-lite/contract/types';
 import { Link } from '@tanstack/react-router';
 import { MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button, IconButton, Menu, MenuItem, ToggleTag } from '../../../components/ui/index.ts';
 import { useArchive, useConversations } from '../hooks/useConversations.ts';
 import { shortWhen } from '../lib/time.ts';
@@ -14,8 +14,16 @@ import { conversationTitle } from '../lib/title.ts';
 export function ConversationList() {
   const [archived, setArchived] = useState(false);
   const conversations = useConversations(archived);
+  // An archived row leaves the list with the menu that had focus, so focus comes back here.
+  const section = useRef<HTMLElement>(null);
+  const refocus = () => section.current?.focus();
   return (
-    <section aria-labelledby="conversation-list" className="flex flex-col">
+    <section
+      ref={section}
+      tabIndex={-1}
+      aria-labelledby="conversation-list"
+      className="flex flex-col outline-none"
+    >
       <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
         <h2
           id="conversation-list"
@@ -53,7 +61,7 @@ export function ConversationList() {
       ) : (
         <ul className="pb-2">
           {conversations.data.map((conversation) => (
-            <Row key={conversation.id} conversation={conversation} />
+            <Row key={conversation.id} conversation={conversation} onMoved={refocus} />
           ))}
         </ul>
       )}
@@ -61,8 +69,8 @@ export function ConversationList() {
   );
 }
 
-function Row({ conversation }: { conversation: Conversation }) {
-  const archive = useArchive();
+function Row({ conversation, onMoved }: { conversation: Conversation; onMoved: () => void }) {
+  const archive = useArchive(onMoved);
   const { id, isUnread, isArchived, snippet, lastMessageAt } = conversation;
   const title = conversationTitle(conversation);
   return (
