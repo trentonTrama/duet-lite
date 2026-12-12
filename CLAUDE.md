@@ -126,6 +126,7 @@ npm run dev:web    # the new frontend on 5173, against the mock (started if it i
 npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
+npm run test:postgres # the server's database tests on Postgres, as CI runs them: see the `postgres` job in ci.yml
 npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium
 npm run db:check   # the database schema and its migrations agree
 npm run db:migrate # after changing the schema: makes a migration and applies it to .dev-data/ (or DUET_DATA)
