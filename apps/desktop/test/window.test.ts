@@ -57,7 +57,7 @@ test('a link out opens in the browser, never in the window', () => {
   expect(openExternal).toHaveBeenCalledWith('https://example.com/docs');
 });
 
-test('another local port, a file or a custom scheme goes nowhere', () => {
+test('other origins leave the window; only web links open in the browser', () => {
   const { call } = fakeContents();
   for (const url of [
     'http://127.0.0.1:4010/',

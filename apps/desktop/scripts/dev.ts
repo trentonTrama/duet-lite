@@ -1,7 +1,7 @@
 // `npm run dev:desktop`: the desktop app in development, with Vite for the page and the real backend
 // on throwaway data. Claude is the fake CLI, so nothing here starts a real, billed run.
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,10 @@ const port = process.env.PORT ?? '4320';
 
 const data = mkdtempSync(path.join(tmpdir(), 'duet-desktop-'));
 console.log(`Throwaway data in ${data}`);
+// Once every child is gone (they keep this process alive until then), so nothing still writes to it.
+process.on('exit', () => {
+  rmSync(data, { recursive: true, force: true });
+});
 
 // Each child leads its own process group, so stopping reaches Vite and Electron themselves, not
 // just the npx wrappers that started them.

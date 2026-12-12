@@ -25,7 +25,7 @@ export class AppWindow {
   show(hash = ''): void {
     const existing = this.#window;
     if (existing && !existing.isDestroyed()) {
-      if (hash) void existing.loadURL(laterPage(this.#options.appUrl, hash));
+      if (hash) open(existing, laterPage(this.#options.appUrl, hash));
       existing.show();
       existing.focus();
       return;
@@ -43,7 +43,7 @@ export class AppWindow {
         nodeIntegrationInSubFrames: false,
         sandbox: true,
         webviewTag: false,
-        // Electron's default, said out loud: the page can't load or run anything from elsewhere.
+        // Electron's default, said out loud: the same-origin policy stays on.
         webSecurity: true,
         allowRunningInsecureContent: false,
       },
@@ -58,12 +58,24 @@ export class AppWindow {
       event.preventDefault();
       window.hide();
     });
-    void window.loadURL(firstPage(this.#options.appUrl, this.#options.token, hash));
+    open(window, firstPage(this.#options.appUrl, this.#options.token, hash));
   }
 
   hide(): void {
     this.#window?.hide();
   }
+}
+
+// A page that fails to load still shows the window, with Chromium's error page, rather than an app
+// that seems not to start. The error is logged without its URL, which can carry the token.
+function open(window: BrowserWindow, url: string): void {
+  window.loadURL(url).catch((error: unknown) => {
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error(
+      `duet-lite couldn't load its page (${typeof code === 'string' ? code : 'unknown error'}).`,
+    );
+    if (!window.isDestroyed()) window.show();
+  });
 }
 
 /** Keeps `contents` on the app's own pages, and sends every other link to the default browser. */

@@ -2,7 +2,7 @@
 // it running, so schedules keep firing. `npm run dev:desktop` runs it in development.
 import { app, dialog } from 'electron';
 import path from 'node:path';
-import { startBackend } from './backend.ts';
+import { startBackend, type Backend } from './backend.ts';
 import { backendEnv, loadDesktopConfig } from './config.ts';
 import { loginShellPath } from './shellPath.ts';
 import { AppWindow } from './window.ts';
@@ -23,37 +23,50 @@ if (!app.requestSingleInstanceLock()) {
 
 async function start(): Promise<void> {
   let quitting = false;
+  // A function, since quitting can begin while start() awaits the backend.
+  const isQuitting = () => quitting;
   app.on('before-quit', () => {
     quitting = true;
   });
   // Stay alive with no window: the schedules keep running. The menu-bar icon brings it back (next PR).
   app.on('window-all-closed', () => {});
 
-  await app.whenReady();
-  const config = loadDesktopConfig(process.env, app.getPath('userData'), app.isPackaged);
-
-  const running = await startBackend({
-    ...config.backend,
-    env: backendEnv(config, process.env, await loginShellPath()),
-    port: config.port,
-    log: (line) => {
-      process.stdout.write(`${line}\n`);
-    },
-  });
-  running.onExit((code) => {
-    if (quitting) return;
-    dialog.showErrorBox('duet-lite stopped', `The backend stopped (exit code ${String(code)}).`);
-    app.exit(1);
-  });
-  // Stop the backend before going: quit waits for it, so it never outlives the app.
+  // Stop the backend before going: quit waits for it, so it never outlives the app. Registered before
+  // it starts, so quitting during a long first migration waits for the start and then stops it.
+  let starting: Promise<Backend | null> = Promise.resolve(null);
   let stopped = false;
   app.on('will-quit', (event) => {
     if (stopped) return;
     event.preventDefault();
-    void running.stop().finally(() => {
-      stopped = true;
-      app.quit();
-    });
+    void starting
+      .catch(() => null)
+      .then((backend) => backend?.stop())
+      .finally(() => {
+        stopped = true;
+        app.quit();
+      });
+  });
+
+  await app.whenReady();
+  const config = loadDesktopConfig(process.env, app.getPath('userData'), app.isPackaged);
+
+  starting = loginShellPath().then((searchPath) =>
+    startBackend({
+      ...config.backend,
+      env: backendEnv(config, process.env, searchPath),
+      port: config.port,
+      log: (line) => {
+        process.stdout.write(`${line}\n`);
+      },
+    }),
+  );
+  const running = await starting;
+  // Quit while it started: will-quit stops it, and there's no window to make.
+  if (!running || isQuitting()) return;
+  running.onExit((code) => {
+    if (quitting) return;
+    dialog.showErrorBox('duet-lite stopped', `The backend stopped (exit code ${String(code)}).`);
+    app.exit(1);
   });
 
   const window = new AppWindow({
