@@ -97,7 +97,16 @@ export class CalendarSyncs {
       if (signal.aborted) return;
       // One transaction, whose events go out once it's saved: a sync that fails halfway changes nothing.
       const result = await this.events.afterSave(
-        () => this.db.$transaction((tx) => applyReading(tx, reading, range), { timeout: 60_000 }),
+        () =>
+          this.db.$transaction(
+            async (tx) => {
+              const applied = await applyReading(tx, reading, range);
+              // Stopped while saving: rolled back, so a stopped sync saves nothing.
+              if (signal.aborted) throw new Error('Stopped.');
+              return applied;
+            },
+            { timeout: 60_000 },
+          ),
         (saved) => saved.changes,
       );
       await this.end(id, {
