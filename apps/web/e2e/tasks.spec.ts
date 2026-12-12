@@ -160,3 +160,18 @@ test('the inbox of every open question, from the sidebar', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/#\/t\/12$/);
 });
+
+test('choosing Done opens the wrap-up', async ({ page }) => {
+  await page.goto('/#/t/12');
+  await page.getByRole('combobox', { name: 'Status' }).selectOption('done');
+  const dialog = page.getByRole('dialog', { name: /^Wrap up #12/ });
+  await expect(dialog.getByRole('textbox', { name: 'Final notes' })).toBeFocused();
+  await expect(dialog.getByRole('checkbox', { name: /lessons learned/ })).toBeVisible();
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('combobox', { name: 'Status' })).not.toHaveValue('done');
+});

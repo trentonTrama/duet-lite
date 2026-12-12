@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 import { TaskDescription } from './TaskDescription.tsx';
 import { RelatedTodos, SubTodos } from './TaskFamily.tsx';
+import { TaskLessons } from './TaskLessons.tsx';
 import { TaskPlan } from './TaskPlan.tsx';
 import { TaskQuestions } from './TaskQuestions.tsx';
 import { TaskHeader } from './TaskHeader.tsx';
@@ -96,6 +97,7 @@ export function TaskPage() {
         }}
       />
       <TaskMeta task={task.data} />
+      <TaskLessons task={task.data} />
       <TaskDescription task={task.data} />
       <TaskQuestions task={task.data} />
       <TaskPlan task={task.data} />

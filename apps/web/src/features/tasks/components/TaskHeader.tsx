@@ -5,6 +5,7 @@ import { Button, Select } from '../../../components/ui/index.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 import { DeleteTask } from './DeleteTask.tsx';
+import { WrapUp } from './WrapUp.tsx';
 
 const statuses = Object.keys(taskStatusLook) as TaskStatus[];
 
@@ -13,10 +14,14 @@ interface TaskHeaderProps {
   onMarkUnread: () => void;
 }
 
-/** Today's top line: `#12`, the title you can edit in place, Mark unread, the status and Delete. */
+/**
+ * Today's top line: `#12`, the title you can edit in place, Mark unread, the status (Done wraps it up)
+ * and Delete.
+ */
 export function TaskHeader({ task, onMarkUnread }: TaskHeaderProps) {
   const { update } = useTaskUpdate(task.id);
   const [deleting, setDeleting] = useState(false);
+  const [wrapping, setWrapping] = useState(false);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <h1 className="m-0 flex min-w-0 flex-1 items-baseline gap-2 text-2xl">
@@ -32,7 +37,10 @@ export function TaskHeader({ task, onMarkUnread }: TaskHeaderProps) {
         aria-label="Status"
         value={task.status}
         onChange={(event) => {
-          update({ status: event.target.value as TaskStatus });
+          const status = event.target.value as TaskStatus;
+          // Done opens the wrap-up first, as today; the menu shows the old status until it's saved.
+          if (status === 'done' && task.status !== 'done') setWrapping(true);
+          else update({ status });
         }}
       >
         {statuses.map((status) => (
@@ -51,6 +59,7 @@ export function TaskHeader({ task, onMarkUnread }: TaskHeaderProps) {
         Delete
       </Button>
       <DeleteTask task={task} open={deleting} onOpenChange={setDeleting} />
+      <WrapUp task={task} open={wrapping} onOpenChange={setWrapping} />
     </div>
   );
 }
