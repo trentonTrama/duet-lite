@@ -4,12 +4,13 @@ import type { Database } from './db/database.ts';
 import type { Events } from './http/events.ts';
 import type { Handlers } from './http/handlers.ts';
 import { appRoutes } from './modules/app/app.routes.ts';
+import { type CalendarReader, noCalendar } from './modules/meetings/calendar.ts';
+import { meetingsRoutes } from './modules/meetings/meetings.routes.ts';
 
 export const NOT_BUILT_TAGS = [
   'projects',
   'tasks',
   'plan',
-  'meetings',
   'agendas',
   'conversations',
   'documents',
@@ -20,6 +21,20 @@ export const NOT_BUILT_TAGS = [
   'memories',
 ] as const;
 
-export function routes(config: Config, db: Database, events: Events): Handlers {
-  return { ...appRoutes(config, db, events), streamEvents: events.stream };
+/** What reaches outside duet-lite, so tests can replace it. */
+export interface Outside {
+  calendar: CalendarReader;
+}
+
+export function routes(
+  config: Config,
+  db: Database,
+  events: Events,
+  outside: Outside = { calendar: noCalendar },
+): Handlers {
+  return {
+    ...appRoutes(config, db, events),
+    ...meetingsRoutes(db, events, outside.calendar),
+    streamEvents: events.stream,
+  };
 }
