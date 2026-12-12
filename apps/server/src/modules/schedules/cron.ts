@@ -110,7 +110,11 @@ function nextRun(cron: Cron, from: Date): Date | null {
       date.setDate(date.getDate() + 1);
       date.setHours(0, 0, 0, 0);
     } else if (!cron.hour.has(date.getHours())) {
-      date.setHours(date.getHours() + 1, 0, 0, 0);
+      const wanted = date.getHours() + 1;
+      date.setHours(wanted, 0, 0, 0);
+      // Daylight saving skipped the hour it wanted, as 2:30 is on the spring-forward day: run as soon as
+      // that hour is over, as cron does, rather than not at all that day.
+      if (wanted < 24 && date.getHours() !== wanted && cron.hour.has(wanted)) return date;
     } else if (!cron.minute.has(date.getMinutes())) {
       date.setMinutes(date.getMinutes() + 1, 0, 0);
     } else {

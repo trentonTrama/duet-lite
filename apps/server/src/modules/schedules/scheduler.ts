@@ -39,6 +39,8 @@ export class Scheduler {
   private readonly tickMs: number;
   private readonly now: () => Date;
   private readonly log: (message: string) => void;
+  /** Schedules already logged as having no agent, so the log says so once, not every tick. */
+  private readonly warned = new Set<number>();
 
   constructor(
     db: Database,
@@ -56,6 +58,7 @@ export class Scheduler {
 
   /** Looks now, which is when a missed time catches up, then every tick. */
   start(): void {
+    if (this.timer) return;
     void this.tick();
     this.timer = setInterval(() => void this.tick(), this.tickMs);
   }
@@ -63,6 +66,7 @@ export class Scheduler {
   /** Stops looking, and waits for a look in progress. */
   async stop(): Promise<void> {
     clearInterval(this.timer);
+    this.timer = undefined;
     await this.ticking;
   }
 
@@ -99,24 +103,29 @@ export class Scheduler {
       return;
     }
     if (due > now) return;
+    // Before using up the time: with no agent to run it, it stays due and runs once there is one.
+    const agentId = await this.claude();
+    if (agentId === null) {
+      if (!this.warned.has(id))
+        this.log(`Schedule ${id} is due, but there is no Claude agent to run it.`);
+      this.warned.add(id);
+      return;
+    }
+    this.warned.delete(id);
     // Moved on before the run starts, and only if no one else did: a slow run or a second look can't start it
     // twice.
     const claimed = await this.events.afterSave(
       async () => {
         const { count } = await this.db.schedule.updateMany({
           where: { id, isEnabled: true, nextRunAt: due },
-          data: { nextRunAt, lastRunAt: now },
+          data: { nextRunAt },
         });
         return count > 0 ? await this.db.schedule.findUnique({ where: { id } }) : null;
       },
       (saved) => (saved ? [scheduleEvent('updated', saved)] : []),
     );
     if (!claimed) return;
-    const agentId = await this.claude();
-    if (agentId === null) {
-      this.log(`Schedule ${id} is due, but there is no Claude agent to run it.`);
-      return;
-    }
+    // If this throws, the time is still used up: the run, not the schedule, is where a failure shows.
     await this.runs.add({
       agentId,
       kind: 'schedule',
@@ -124,6 +133,11 @@ export class Scheduler {
       conversationId: claimed.conversationId,
       trigger: now.getTime() - due.getTime() > CATCH_UP_AFTER_MS ? 'catch-up' : 'schedule',
     });
+    // Only once a run is on its way, so "last ran" is never a time nothing ran.
+    await this.events.afterSave(
+      () => this.db.schedule.update({ where: { id }, data: { lastRunAt: now } }),
+      (saved) => [scheduleEvent('updated', saved)],
+    );
   }
 
   /** Schedules are Claude's to run: the built-in agent. */

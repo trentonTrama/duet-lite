@@ -58,3 +58,12 @@ test('says the common shapes in words', () => {
   expect(describeCron('0 9 1 * *')).toBe('Every month on day 1 at 9:00 AM');
   expect(describeCron('0 9 1 1 *')).toBe('cron: 0 9 1 1 *');
 });
+
+// Only where the clocks change: elsewhere 2:30 on that day exists, and there is nothing to test.
+const springForward = new Date(2027, 2, 14, 0, 0);
+const isGap = new Date(2027, 2, 14, 2, 30).getHours() !== 2;
+test.runIf(isGap)('a time daylight saving skips runs right after the gap, that day', () => {
+  const [first] = readCron('30 2 * * *', springForward).next;
+  expect(first?.getDate()).toBe(14);
+  expect(first?.getHours()).toBe(3);
+});

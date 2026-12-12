@@ -36,7 +36,7 @@ export async function createSchedule(
   const isEnabled = input.isEnabled ?? true;
   const data = {
     title: required(input.title, 'Give the schedule a title.'),
-    instructions: required(input.instructions, 'Say what Claude should do.'),
+    instructions: asWritten(input.instructions, 'Say what Claude should do.'),
     cron,
     conversationId: await existingConversation(db, input.conversationId ?? null),
     cwd: workingFolder(config, input.cwd),
@@ -71,7 +71,7 @@ export async function updateSchedule(
     instructions:
       change.instructions === undefined
         ? undefined
-        : required(change.instructions, 'Say what Claude should do.'),
+        : asWritten(change.instructions, 'Say what Claude should do.'),
     cron,
     conversationId:
       change.conversationId === undefined
@@ -118,6 +118,12 @@ function required(text: string, message: string): string {
   return text.trim();
 }
 
+/** Kept as written, as a prompt's are: Markdown can start with an indented block. */
+function asWritten(text: string, message: string): string {
+  required(text, message);
+  return text;
+}
+
 function validCron(expression: string, now: Date): string {
   const { error } = readCron(expression, now);
   if (error) throw new ApiError(400, 'bad_request', error);
@@ -153,7 +159,8 @@ async function unlessGone<T>(save: () => Promise<T>): Promise<T> {
 }
 
 export function scheduleEvent(change: 'created' | 'updated' | 'deleted', row: Row) {
-  return changed({ change, resource: 'schedule', id: row.id, conversationId: row.conversationId });
+  // Not its conversation's change: a schedule only posts there, it doesn't belong to it.
+  return changed({ change, resource: 'schedule', id: row.id });
 }
 
 /** `cronError` is worked out: a schedule brought in from the old app can hold one that never ran. */

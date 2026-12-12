@@ -269,3 +269,46 @@ test('starts and stops on its own timer', async () => {
   await timed.stop();
   expect(started).toHaveLength(1);
 });
+
+test('with no agent, a due schedule waits, says so once, and runs when there is one', async () => {
+  await db.agent.update({ where: { id: claude.id }, data: { isBuiltIn: false } });
+  const due = new Date(2026, 11, 11, 9, 59);
+  const schedule = await db.schedule.create({
+    data: { title: 'Waits', cron: '0 * * * *', cwd: work, nextRunAt: due },
+  });
+  logged.length = 0;
+  try {
+    await scheduler.tick();
+    await scheduler.tick();
+    expect(started).toEqual([]);
+    expect(logged).toHaveLength(1);
+    expect(await db.schedule.findUnique({ where: { id: schedule.id } })).toMatchObject({
+      nextRunAt: due,
+      lastRunAt: null,
+    });
+  } finally {
+    await db.agent.update({ where: { id: claude.id }, data: { isBuiltIn: true } });
+  }
+  await scheduler.tick();
+  expect(started).toHaveLength(1);
+});
+
+test('a run that can’t be added leaves “last ran” alone', async () => {
+  const failing = { add: () => Promise.reject(new Error('no')) };
+  const quiet = new Scheduler(db, events, failing, { now: () => clock, log: () => undefined });
+  const schedule = await db.schedule.create({
+    data: {
+      title: 'Fails',
+      cron: '0 * * * *',
+      cwd: work,
+      nextRunAt: new Date(2026, 11, 11, 9, 59),
+    },
+  });
+  await quiet.tick();
+  expect((await db.schedule.findUnique({ where: { id: schedule.id } }))?.lastRunAt).toBeNull();
+});
+
+test('keeps instructions as written', async () => {
+  const instructions = '    npm test\n\nThen tell me what failed.';
+  expect((await add({ ...friday, instructions })).json()).toMatchObject({ instructions });
+});
