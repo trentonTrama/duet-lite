@@ -79,3 +79,27 @@ test('a TODO’s sub-TODOs and related TODOs', async ({ page }) => {
   await picker.press('Escape');
   await expect(picker).toHaveCount(0);
 });
+
+test('New TODO opens a form that needs a title or a description', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New TODO' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New TODO' });
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused();
+  await expect(dialog.getByRole('checkbox', { name: /Have Claude plan it/ })).toBeChecked();
+  // Axe measures colors as they are: wait for the fade-in to end.
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole('button', { name: /Create/ }).click();
+  await expect(dialog.getByText('Write a title or a description')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.goto('/#/t/12');
+  await page
+    .getByRole('region', { name: 'Sub-TODOs' })
+    .getByRole('button', { name: '+ Add' })
+    .click();
+  await expect(page.getByRole('dialog', { name: 'New sub-TODO of #12' })).toBeVisible();
+});

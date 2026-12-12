@@ -17,6 +17,7 @@ import { ago, plural } from '../ago.ts';
 import { errorMessage } from '../hooks/useTaskUpdate.ts';
 import { isClosed } from '../taskGroups.ts';
 import { LinkPicker } from './LinkPicker.tsx';
+import { NewTask } from './NewTask.tsx';
 import { Running, StatusDot, UnreadCount } from './TaskRow.tsx';
 
 /** A panel on the TODO's page: a heading, a count, an action, then its rows. */
@@ -76,6 +77,7 @@ function FamilyRow({ task, after }: { task: Task; after?: ReactNode }) {
 /** A top-level TODO's sub-TODOs, as today: each with its status and the gist of its latest message. */
 export function SubTodos({ task }: { task: Task }) {
   const kids = useQuery(listSubtasksOptions({ path: { taskId: task.id } }));
+  const [adding, setAdding] = useState(false);
   if (task.parentId !== null) return null;
   if (kids.isError)
     return (
@@ -86,14 +88,36 @@ export function SubTodos({ task }: { task: Task }) {
         </Button>
       </p>
     );
-  if (!kids.data?.length) return null;
+  if (!kids.data) return null;
+  const add = (label: string) => (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        setAdding(true);
+      }}
+    >
+      {label}
+    </Button>
+  );
+  const form = <NewTask open={adding} onOpenChange={setAdding} parent={task} />;
+  if (!kids.data.length)
+    return (
+      <div className="mt-4">
+        {add('+ Add sub-TODO')}
+        {form}
+      </div>
+    );
   const closed = kids.data.filter(isClosed).length;
   return (
-    <Panel title="Sub-TODOs" count={`${closed}/${kids.data.length} closed`}>
-      {kids.data.map((kid) => (
-        <FamilyRow key={kid.id} task={kid} />
-      ))}
-    </Panel>
+    <>
+      <Panel title="Sub-TODOs" count={`${closed}/${kids.data.length} closed`} action={add('+ Add')}>
+        {kids.data.map((kid) => (
+          <FamilyRow key={kid.id} task={kid} />
+        ))}
+      </Panel>
+      {form}
+    </>
   );
 }
 
