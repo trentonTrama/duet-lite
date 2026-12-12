@@ -144,11 +144,13 @@ test.each([
 });
 
 test('never puts a run’s token in a prompt, only the variable the run has it in', () => {
-  const folder = path.resolve(import.meta.dirname, '../prompts/task');
-  for (const file of readdirSync(folder)) {
-    const text = template(`task/${file.replace(/\.md$/, '')}`);
-    if (text.includes('Authorization')) expect(text, file).toMatch(/Bearer \$DUET_RUN_TOKEN/);
-    expect(text, file).not.toMatch(/x-duet-token/i);
+  for (const area of ['task', 'meeting']) {
+    const folder = path.resolve(import.meta.dirname, '../prompts', area);
+    for (const file of readdirSync(folder)) {
+      const text = template(`${area}/${file.replace(/\.md$/, '')}`);
+      if (text.includes('Authorization')) expect(text, file).toMatch(/Bearer \$DUET_RUN_TOKEN/);
+      expect(text, file).not.toMatch(/x-duet-token/i);
+    }
   }
 });
 

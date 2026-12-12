@@ -1,0 +1,481 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`brief, bare 1`] = `
+"## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+"
+`;
+
+exports[`brief, everything 1`] = `
+"## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+- Organizer: Dana Reyes
+- Location: Room 4
+- Join link: https://example.com/join/5
+- I am: Sam Lee sam@example.com
+- Recording found by sync: zoom id 8812 (meeting 4401), has a transcript
+
+Attendees:
+- Dana Reyes <dana@example.com> — accepted
+- Sam Lee <sam@example.com> (me) — accepted
+
+Invite description:
+Pick dates and a venue.
+
+## Earlier meetings in this series
+### Thu 4 Dec, 10:00–10:30
+We shortlisted Lisbon and Porto.
+TODOs I took from it:
+  - #12 [open] Book the offsite venue
+"
+`;
+
+exports[`calendar sync, future only, no projects 1`] = `
+"[Calendar sync from duet-lite, not a conversation] Collect my meetings and reply with JSON only.
+
+Time zone: Europe/Lisbon. Now: 2026-12-12T09:00:00.000Z.
+
+1. Calendar: list the events on my calendar(s) that start between 2026-12-13T00:00:00.000Z and 2026-12-20T00:00:00.000Z, using my calendar tools
+   (Google Calendar, or whatever calendar you have). Include meetings with other people and blocks I'd prepare
+   for; skip events I declined and cancelled ones.
+2. Recordings: skip (the range is in the future).
+3. Projects: none, leave "project" out.
+
+Read only: change nothing. If a tool isn't available, skip that part and say so in "notes".
+Reply with exactly one JSON object and nothing else:
+{"calendar": [{"id": "event id", "title": "", "start": "ISO 8601 with offset", "end": "", "allDay": false,
+  "attendees": [{"name": "", "email": "", "self": true, "response": "accepted|declined|tentative|needsAction"}],
+  "organizer": "", "seriesId": "recurring event id, if recurring", "location": "", "joinUrl": "",
+  "description": "first 1500 characters", "project": "KEY or omit"}],
+ "recordings": [{"source": "zoom|meet|notion|…", "id": "", "meetingId": "Zoom meeting number if any", "title": "",
+  "start": "", "end": "", "hasTranscript": true, "url": "", "attendees": []}],
+ "tools": {"calendar": "the tool or server you used, or null", "recordings": "… or null"},
+ "notes": "anything I should know: tools missing, partial results"}
+Use null for "calendar" or "recordings" if you couldn't check that source at all (an empty list means none found)."
+`;
+
+exports[`calendar sync, past and future 1`] = `
+"[Calendar sync from duet-lite, not a conversation] Collect my meetings and reply with JSON only.
+
+Time zone: Europe/Lisbon. Now: 2026-12-12T09:00:00.000Z.
+
+1. Calendar: list the events on my calendar(s) that start between 2026-12-08T00:00:00.000Z and 2026-12-20T00:00:00.000Z, using my calendar tools
+   (Google Calendar, or whatever calendar you have). Include meetings with other people and blocks I'd prepare
+   for; skip events I declined and cancelled ones.
+2. Recordings: list meetings recorded between 2026-12-08T00:00:00.000Z and 2026-12-12T09:00:00.000Z in Zoom (cloud recordings, transcripts)
+   and in any other meeting recorder or notes tool you have (Google Meet/Drive transcripts, Notion meeting notes,
+   Gong, Otter, Fireflies, Granola). Don't fetch transcripts, only list them.
+3. Projects: when a calendar event is clearly about one of these projects, set "project" to its key:
+- OFF: Team offsite — Two days in March
+
+Read only: change nothing. If a tool isn't available, skip that part and say so in "notes".
+Reply with exactly one JSON object and nothing else:
+{"calendar": [{"id": "event id", "title": "", "start": "ISO 8601 with offset", "end": "", "allDay": false,
+  "attendees": [{"name": "", "email": "", "self": true, "response": "accepted|declined|tentative|needsAction"}],
+  "organizer": "", "seriesId": "recurring event id, if recurring", "location": "", "joinUrl": "",
+  "description": "first 1500 characters", "project": "KEY or omit"}],
+ "recordings": [{"source": "zoom|meet|notion|…", "id": "", "meetingId": "Zoom meeting number if any", "title": "",
+  "start": "", "end": "", "hasTranscript": true, "url": "", "attendees": []}],
+ "tools": {"calendar": "the tool or server you used, or null", "recordings": "… or null"},
+ "notes": "anything I should know: tools missing, partial results"}
+Use null for "calendar" or "recordings" if you couldn't check that source at all (an empty list means none found)."
+`;
+
+exports[`new agenda 1`] = `
+"Draft an agenda for this meeting and save it in duet-lite.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+- Organizer: Dana Reyes
+- Location: Room 4
+- Join link: https://example.com/join/5
+- I am: Sam Lee sam@example.com
+- Recording found by sync: zoom id 8812 (meeting 4401), has a transcript
+
+Attendees:
+- Dana Reyes <dana@example.com> — accepted
+- Sam Lee <sam@example.com> (me) — accepted
+
+Invite description:
+Pick dates and a venue.
+
+## Earlier meetings in this series
+### Thu 4 Dec, 10:00–10:30
+We shortlisted Lisbon and Porto.
+TODOs I took from it:
+  - #12 [open] Book the offsite venue
+
+My prep notes are in \`prep.md\`: build on them.
+What I want from it: Keep it to 25 minutes
+
+Use the invite, earlier meetings in the series (open action items and unresolved questions carry over), the project
+brief and context folder, and recent Slack, email, Jira and docs. Read only.
+
+What to save, short enough to paste into an invite:
+- **Goal:** one line: what we should leave the meeting with. It's the agenda's "goal".
+- **Items:** each with a short title, how many minutes, and in its "notes" the owner, what to cover, and the
+  outcome wanted (decide, align or inform).
+- Pre-reads (with links) and decisions needed go in the notes of the item they belong to, or in your reply.
+
+Time boxes add up to at most 30 minutes, leaving two or three for wrap-up. Put the most important item first.
+Give every item a short title: I comment on items, and comments attach to the item.
+Don't send it or change the calendar invite.
+
+The agenda and its items, through duet-lite's API:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"goal": "<one line>"}'
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<topic>", "notes": "<owner, what to cover, outcome wanted>", "minutes": 10}'
+curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"notes": "…", "minutes": 5, "position": 1}'
+curl -s -X DELETE http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
+
+Reply in one or two sentences: the goal, and anything you weren't sure about."
+`;
+
+exports[`new agenda, replacing 1`] = `
+"Draft an agenda for this meeting and save it in duet-lite (replace the current one).
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+
+
+Use the invite, earlier meetings in the series (open action items and unresolved questions carry over), the project
+brief and context folder, and recent Slack, email, Jira and docs. Read only.
+
+What to save, short enough to paste into an invite:
+- **Goal:** one line: what we should leave the meeting with. It's the agenda's "goal".
+- **Items:** each with a short title, how many minutes, and in its "notes" the owner, what to cover, and the
+  outcome wanted (decide, align or inform).
+- Pre-reads (with links) and decisions needed go in the notes of the item they belong to, or in your reply.
+
+Time boxes add up to at most 30 minutes, leaving two or three for wrap-up. Put the most important item first.
+Give every item a short title: I comment on items, and comments attach to the item.
+Don't send it or change the calendar invite.
+
+The agenda and its items, through duet-lite's API:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"goal": "<one line>"}'
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<topic>", "notes": "<owner, what to cover, outcome wanted>", "minutes": 10}'
+curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"notes": "…", "minutes": 5, "position": 1}'
+curl -s -X DELETE http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
+
+Reply in one or two sentences: the goal, and anything you weren't sure about."
+`;
+
+exports[`prep 1`] = `
+"Help me prepare for this meeting.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+- Organizer: Dana Reyes
+- Location: Room 4
+- Join link: https://example.com/join/5
+- I am: Sam Lee sam@example.com
+- Recording found by sync: zoom id 8812 (meeting 4401), has a transcript
+
+Attendees:
+- Dana Reyes <dana@example.com> — accepted
+- Sam Lee <sam@example.com> (me) — accepted
+
+Invite description:
+Pick dates and a venue.
+
+## Earlier meetings in this series
+### Thu 4 Dec, 10:00–10:30
+We shortlisted Lisbon and Porto.
+TODOs I took from it:
+  - #12 [open] Book the offsite venue
+
+1. Work out what it's about and where things stand. Use the invite, the earlier meetings in the series (their
+   summaries and the TODOs I took, above), the project brief and context folder if there is one, and recent
+   Slack, email, Jira, docs and calendar context on the topic and the attendees. Read only.
+2. Write the document \`prep.md\` in the meeting's documents folder (replace it if it exists):
+   - **Goal**: one or two lines on why this meeting matters and what I want out of it.
+   - **Where things stand**: the facts I need, with links.
+   - **Open items from last time**: action items and decisions from earlier meetings in the series, and whether they're done.
+   - **People**: who's who and what each likely cares about. Only what helps me.
+   - **Talking points and questions**: what I should raise, most important first.
+   - **Decisions needed**.
+   - **Before the meeting**: anything to read or do first, with links.
+   Leave out sections with nothing useful in them.
+3. Don't write an agenda here: the agenda is kept in duet-lite, which I generate and edit separately.
+   If it exists, read it and point out anything the agenda is missing. If a pre-read message would help, draft it.
+   Draft only: never send it.
+
+Read the agenda and its items:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+
+Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand."
+`;
+
+exports[`question 1`] = `
+"A question about this meeting:
+
+Who owns the budget?
+
+Answer from what was said. Read \`transcript.md\` in the documents folder (the cleaned transcript), and check
+\`transcript-raw.md\` when exact wording matters. Also use \`summary.md\`, the agenda and \`prep.md\` if they exist.
+Answer in a few sentences, then quote the lines that back it up, each with
+the speaker and timestamp. If the transcript doesn't settle it, say so plainly rather than guess. If there's no
+transcript yet, say so, answer from what you have (invite, prep, notes, earlier meetings in the series), and
+suggest "Pull transcript & summarize". Read only unless I ask for a change. Don't split this reply into threads.
+
+Read the agenda and its items:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items"
+`;
+
+exports[`revised agenda 1`] = `
+"Revise the agenda for this meeting.
+
+My request: Move venues first
+
+Read the current agenda and its items first. They may contain my own edits: keep them unless my request says otherwise.
+Keep the same format, and keep the time boxes within the meeting's 30 minutes. Keep each item's title
+unless the request is about it: comments on an item are attached to it. Look things up if the request needs
+it (read only). Change the items in place.
+
+The agenda and its items, through duet-lite's API:
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"goal": "<one line>"}'
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<topic>", "notes": "<owner, what to cover, outcome wanted>", "minutes": 10}'
+curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"notes": "…", "minutes": 5, "position": 1}'
+curl -s -X DELETE http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+
+Reply in one sentence: what you changed."
+`;
+
+exports[`summary, pasted, no TODOs 1`] = `
+"This meeting has happened. Help me follow up on it.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+
+1. **Get the transcript.** I saved what I pasted, exactly as I pasted it, as \`transcript-raw.md\` in the documents folder. Work from that.
+2. **Clean it up** into \`transcript.md\` (replace it if it exists), and leave \`transcript-raw.md\` as it is.
+   - If \`transcript-raw.md\` is a transcript, follow the clean-transcript skill: read /skills/clean-transcript/SKILL.md first and do what it says.
+     For WebVTT captions (a "WEBVTT" header or "00:00:01.000 --> 00:00:04.000" timing lines), its converter is
+     \`node "/skills/clean-transcript/scripts/vtt-to-md.mjs" "<documents folder>/transcript-raw.md" --title "<meeting title>" -o "<documents folder>/transcript.md"\`,
+     then edit \`transcript.md\` in place as the skill says. For any other transcript format, apply the skill's editing
+     rules directly and use its output format. Use the attendee list above to fix names.
+   - If it's only notes or a recorder's summary, copy it to \`transcript.md\` with light tidying, and say at the top
+     that it's notes, not a full transcript.
+3. **Summarize.** Write \`summary.md\` from \`transcript.md\` (replace it if it exists):
+   - **TL;DR**: two or three lines.
+   - **Decisions**.
+   - **Action items**: \`- [ ] Owner: item (due date)\`, one line each.
+   - **Open questions**.
+   - **Discussion**: brief notes by topic.
+   - **Links mentioned**.
+   - **Agenda coverage**: only if the meeting has an agenda (below). Which agenda items were covered, and which weren't.
+4. **Have the summary checked.** Use a subagent (the Agent tool), so the check is done by fresh eyes and not by you.
+   Give it the full paths of \`transcript.md\` and \`summary.md\`, the agenda's items if there is an agenda,
+   and the attendee list. Ask it to read the whole transcript and report, without editing anything:
+   decisions, action items (with owner and due date), commitments, open questions, numbers, dates and links that the
+   summary misses; anything in the summary the transcript doesn't support, or attributes to the wrong person; and
+   agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
+   Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
+   add a section about the review to the summary.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
+   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
+   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
+   then the action item with its "taskId".
+   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
+   I've finished it or dismissed it. Check each item against my TODOs below (there are none right now): open ones, and ones
+   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
+   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
+   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
+   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
+   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
+   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
+   the same deliverable for someone else), link the two TODOs.
+
+   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
+   Adding a TODO, and linking two:
+   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+
+6. If a recap message is expected from me, draft it. Draft only: never send it.
+
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
+you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
+couldn't name, so I can check them."
+`;
+
+exports[`summary, pulled before 1`] = `
+"This meeting has happened. Help me follow up on it.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+
+1. **Get the transcript.** It was pulled before and saved as \`transcript-raw.md\` in the documents folder. Work from that, unless my notes
+   below ask you to pull it again.
+2. **Clean it up** into \`transcript.md\` (replace it if it exists), and leave \`transcript-raw.md\` as it is.
+   - If \`transcript-raw.md\` is a transcript, follow the clean-transcript skill: read /skills/clean-transcript/SKILL.md first and do what it says.
+     For WebVTT captions (a "WEBVTT" header or "00:00:01.000 --> 00:00:04.000" timing lines), its converter is
+     \`node "/skills/clean-transcript/scripts/vtt-to-md.mjs" "<documents folder>/transcript-raw.md" --title "<meeting title>" -o "<documents folder>/transcript.md"\`,
+     then edit \`transcript.md\` in place as the skill says. For any other transcript format, apply the skill's editing
+     rules directly and use its output format. Use the attendee list above to fix names.
+   - If it's only notes or a recorder's summary, copy it to \`transcript.md\` with light tidying, and say at the top
+     that it's notes, not a full transcript.
+3. **Summarize.** Write \`summary.md\` from \`transcript.md\` (replace it if it exists):
+   - **TL;DR**: two or three lines.
+   - **Decisions**.
+   - **Action items**: \`- [ ] Owner: item (due date)\`, one line each.
+   - **Open questions**.
+   - **Discussion**: brief notes by topic.
+   - **Links mentioned**.
+   - **Agenda coverage**: only if the meeting has an agenda (below). Which agenda items were covered, and which weren't.
+4. **Have the summary checked.** Use a subagent (the Agent tool), so the check is done by fresh eyes and not by you.
+   Give it the full paths of \`transcript.md\` and \`summary.md\`, the agenda's items if there is an agenda,
+   and the attendee list. Ask it to read the whole transcript and report, without editing anything:
+   decisions, action items (with owner and due date), commitments, open questions, numbers, dates and links that the
+   summary misses; anything in the summary the transcript doesn't support, or attributes to the wrong person; and
+   agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
+   Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
+   add a section about the review to the summary.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
+   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
+   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
+   then the action item with its "taskId".
+   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
+   I've finished it or dismissed it. Check each item against my TODOs below (there are none right now): open ones, and ones
+   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
+   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
+   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
+   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
+   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
+   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
+   the same deliverable for someone else), link the two TODOs.
+
+   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
+   Adding a TODO, and linking two:
+   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+
+6. If a recap message is expected from me, draft it. Draft only: never send it.
+
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
+you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
+couldn't name, so I can check them."
+`;
+
+exports[`summary, transcript to find 1`] = `
+"This meeting has happened. Help me follow up on it.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+- Organizer: Dana Reyes
+- Location: Room 4
+- Join link: https://example.com/join/5
+- I am: Sam Lee sam@example.com
+- Recording found by sync: zoom id 8812 (meeting 4401), has a transcript
+
+Attendees:
+- Dana Reyes <dana@example.com> — accepted
+- Sam Lee <sam@example.com> (me) — accepted
+
+Invite description:
+Pick dates and a venue.
+
+## Earlier meetings in this series
+### Thu 4 Dec, 10:00–10:30
+We shortlisted Lisbon and Porto.
+TODOs I took from it:
+  - #12 [open] Book the offsite venue
+
+1. **Get the transcript.** Find the transcript, recording or notes. Look in Zoom (cloud recordings, transcripts, AI summaries) and every
+   other meeting recorder or notes tool you have (Google Meet or Drive transcripts, Notion meeting notes, Gong,
+   Otter, Fireflies, Granola, and so on). Match on date, time, title and attendees. Prefer the full transcript
+   (a .vtt caption file is fine) over a summary. Save it exactly as you got it, unedited, as \`transcript-raw.md\` in the
+   documents folder. If there's only a summary or notes, save that instead. If you find nothing, say so in one
+   or two sentences, ask me to paste my notes or the transcript, and stop here.
+2. **Clean it up** into \`transcript.md\` (replace it if it exists), and leave \`transcript-raw.md\` as it is.
+   - If \`transcript-raw.md\` is a transcript, follow the clean-transcript skill: read /skills/clean-transcript/SKILL.md first and do what it says.
+     For WebVTT captions (a "WEBVTT" header or "00:00:01.000 --> 00:00:04.000" timing lines), its converter is
+     \`node "/skills/clean-transcript/scripts/vtt-to-md.mjs" "<documents folder>/transcript-raw.md" --title "<meeting title>" -o "<documents folder>/transcript.md"\`,
+     then edit \`transcript.md\` in place as the skill says. For any other transcript format, apply the skill's editing
+     rules directly and use its output format. Use the attendee list above to fix names.
+   - If it's only notes or a recorder's summary, copy it to \`transcript.md\` with light tidying, and say at the top
+     that it's notes, not a full transcript.
+3. **Summarize.** Write \`summary.md\` from \`transcript.md\` (replace it if it exists):
+   - **TL;DR**: two or three lines.
+   - **Decisions**.
+   - **Action items**: \`- [ ] Owner: item (due date)\`, one line each.
+   - **Open questions**.
+   - **Discussion**: brief notes by topic.
+   - **Links mentioned**.
+   - **Agenda coverage**: only if the meeting has an agenda (below). Which agenda items were covered, and which weren't.
+4. **Have the summary checked.** Use a subagent (the Agent tool), so the check is done by fresh eyes and not by you.
+   Give it the full paths of \`transcript.md\` and \`summary.md\`, the agenda's items if there is an agenda,
+   and the attendee list. Ask it to read the whole transcript and report, without editing anything:
+   decisions, action items (with owner and due date), commitments, open questions, numbers, dates and links that the
+   summary misses; anything in the summary the transcript doesn't support, or attributes to the wrong person; and
+   agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
+   Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
+   add a section about the review to the summary.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
+   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
+   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
+   then the action item with its "taskId".
+   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
+   I've finished it or dismissed it. Check each item against my TODOs below: open ones, and ones
+   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
+   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
+   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
+   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
+   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
+   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
+   the same deliverable for someone else), link the two TODOs.
+
+   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
+   Adding a TODO, and linking two:
+   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+
+   My TODOs (open first, then recently closed):
+   - #12 [open] Book the offsite venue
+6. If a recap message is expected from me, draft it. Draft only: never send it.
+
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
+you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
+couldn't name, so I can check them."
+`;
+
+exports[`system 1`] = `
+"This conversation is about a meeting on the user's calendar, in duet-lite. You help them prepare for it and follow up on it: prep notes, transcript, summary and action items. The agenda and action items are kept in duet-lite; the rest are documents (prep.md, summary.md, transcript.md, transcript-raw.md). When the user asks about what was said or decided, answer from transcript.md (the cleaned transcript; transcript-raw.md is the original) and quote the supporting lines with speaker and timestamp.
+
+## Meeting: Offsite planning sync
+- When: Thu 11 Dec, 10:00–10:30
+"
+`;
