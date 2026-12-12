@@ -73,8 +73,8 @@ export function Links({ owner, artifactHref }: LinksProps) {
   if (list.length === 0)
     return (
       <Notice>
-        No links yet. Any web address in the description, the conversations or an artifact shows up
-        here.
+        No links yet. Any web address in {'taskId' in owner ? 'the description, ' : ''}the
+        conversations or an artifact shows up here.
       </Notice>
     );
 
@@ -82,7 +82,7 @@ export function Links({ owner, artifactHref }: LinksProps) {
     <section aria-label="Links" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex-1 text-sm text-muted">
-          Collected from the description, conversations and artifacts.
+          Collected from {'taskId' in owner ? 'the description, ' : ''}conversations and artifacts.
         </p>
         <Button size="sm" onClick={() => void copy()}>
           Copy as Markdown
@@ -90,7 +90,8 @@ export function Links({ owner, artifactHref }: LinksProps) {
         <Button
           size="sm"
           variant="primary"
-          disabled={create.isPending || save.isPending || documents.isPending}
+          // Whether links.md is there decides between writing over it and making it.
+          disabled={create.isPending || save.isPending || !documents.isSuccess}
           onClick={() => void saveFile()}
         >
           Save as {FILE}
@@ -138,8 +139,8 @@ function Row({
       {opens(link.url) ? (
         <a
           href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
+          // The web opens apart from the app; email opens the mail app, with no tab left behind.
+          {...(/^https?:/i.test(link.url) && { target: '_blank', rel: 'noopener noreferrer' })}
           className="block rounded-xs outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           {title}

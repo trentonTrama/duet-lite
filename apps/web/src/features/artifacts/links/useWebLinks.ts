@@ -56,10 +56,15 @@ export function useWebLinks(owner: ArtifactOwner) {
   });
 }
 
+// In angle brackets, so a `)` or a space in the address can't end the link early; the few
+// characters that would end those are encoded.
+const destination = (url: string) =>
+  `<${url.replace(/[<> ]/g, (char) => encodeURIComponent(char))}>`;
+
 /** The list as Markdown, as today's "Copy as Markdown" and "Save as links.md" write it. */
 export const linksMarkdown = (links: CollectedLink[]) =>
   `# Links\n\n${links
-    .map((link) => `- [${(link.text ?? link.url).replace(/[[\]]/g, '')}](${link.url})`)
+    .map((link) => `- [${(link.text ?? link.url).replace(/[[\]]/g, '')}](${destination(link.url)})`)
     .join('\n')}\n`;
 
 /** `example.com/venues` from `https://www.example.com/venues`, as today's list shows a link. */

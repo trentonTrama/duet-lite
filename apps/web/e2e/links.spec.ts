@@ -19,7 +19,7 @@ test('a TODO’s links show where each came from, and save as links.md', async (
   );
   await page.getByRole('button', { name: 'Save as links.md' }).click();
   expect((await saved).postDataJSON()).toMatchObject({
-    content: '# Links\n\n- [https://example.com/venues](https://example.com/venues)\n',
+    content: '# Links\n\n- [https://example.com/venues](<https://example.com/venues>)\n',
   });
   await expect(page).toHaveURL(/#\/t\/12\/a\/links\.md$/);
 });

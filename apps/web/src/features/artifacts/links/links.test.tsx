@@ -73,7 +73,7 @@ describe('collecting links', () => {
     expect(
       linksMarkdown(collect([link({ text: 'Venues [new]' }), link({ url: 'https://b.example' })])),
     ).toBe(
-      '# Links\n\n- [Venues new](https://example.com/venues)\n- [https://b.example](https://b.example)\n',
+      '# Links\n\n- [Venues new](<https://example.com/venues>)\n- [https://b.example](<https://b.example>)\n',
     );
   });
 });
@@ -100,6 +100,18 @@ describe('the links', () => {
     expect(within(menu).getByText(/from the description/)).toBeTruthy();
   });
 
+  it('keeps a saved link whole when its address has brackets or spaces', () => {
+    expect(linksMarkdown(collect([link({ url: 'https://example.com/Venue_(sports) a<b>' })]))).toBe(
+      '# Links\n\n- [https://example.com/Venue_(sports) a<b>](<https://example.com/Venue_(sports)%20a%3Cb%3E>)\n',
+    );
+  });
+
+  it('opens email without a new tab', async () => {
+    show([link({ url: 'mailto:sam@example.com', text: 'Sam' })]);
+    const sam = await screen.findByRole('link', { name: /Sam/ });
+    expect(sam.hasAttribute('target')).toBe(false);
+  });
+
   it('never makes a link of an address that isn’t the web or email', async () => {
     show([link({ url: 'javascript:alert(1)', text: 'Click' })]);
     expect(await screen.findByText('Click')).toBeTruthy();
@@ -124,7 +136,7 @@ describe('the links', () => {
     const patch = api.calls.find((call) => call.method === 'PATCH');
     expect(patch && said(patch)).toBe('PATCH /api/documents/20');
     expect(await patch?.json()).toEqual({
-      content: '# Links\n\n- [Venues](https://example.com/venues)\n',
+      content: '# Links\n\n- [Venues](<https://example.com/venues>)\n',
     });
   });
 
@@ -134,7 +146,9 @@ describe('the links', () => {
     const api = show([link({ text: 'Venues' })]);
     fireEvent.click(await screen.findByRole('button', { name: 'Copy as Markdown' }));
     await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith('# Links\n\n- [Venues](https://example.com/venues)\n');
+      expect(writeText).toHaveBeenCalledWith(
+        '# Links\n\n- [Venues](<https://example.com/venues>)\n',
+      );
     });
     expect(await screen.findByText('Links copied')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save as links.md' }));
