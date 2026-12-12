@@ -123,6 +123,7 @@ variants follow the design system's own:
 | Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, like today's, for 4s. `ToastProvider` wraps the app once. Read out politely |
 | Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on keyboard focus. Describes the control, replaces its `title`, and Escape hides it |
 | Tabs, TabList, Tab, TabPanel | `underline` for a page's views, marked in ink, not vermilion; `pills`, in a well, for smaller views inside a panel. Each tab shows a panel: a setting that only switches is a RadioGroup or ToggleTags. A `count` beside the label, as today's tabs show. Arrows select as they move |
+| Markdown | The one way to show Markdown from Claude, files or the API: GitHub's flavour, `#12` linked to that TODO as today, and no raw HTML, which shows as text. Links go only to the web, email or the app's own pages; images show their alt text instead of loading |
 
 ## Patterns from the mockups
 
