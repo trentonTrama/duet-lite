@@ -49,7 +49,10 @@ describe('a conversation’s tags', () => {
     const tags = await screen.findByRole('list', { name: 'Tags' });
     const link = await within(tags).findByRole('link', { name: 'Meeting: Venue walkthrough' });
     expect(link.getAttribute('href')).toBe('/c/3');
-    expect(within(tags).getByText('Artifact: #1 · Getting there')).toBeTruthy();
+    // A passage's quote is read out too, not only shown on hover.
+    expect(within(tags).getByText('Artifact: #1 · Getting there').textContent).toBe(
+      'Artifact: #1 · Getting there: “A bus leaves at 8:00”',
+    );
   });
 
   it('takes one off, keeping the others as they were', async () => {

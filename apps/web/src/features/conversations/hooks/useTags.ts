@@ -12,6 +12,10 @@ import {
 import type { ConversationTag } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../../components/ui/index.ts';
+import { isNotFound } from '../lib/errors.ts';
+
+// What a tag points at may be gone: asking again won't bring it back.
+const retry = (count: number, error: unknown) => !isNotFound(error) && count < 3;
 
 /** The kinds a tag can be added for here: the rest are tagged from their own pages. */
 export type Taggable = 'task' | 'meeting' | 'project';
@@ -21,14 +25,17 @@ export function useTagName({ resource, resourceId }: ConversationTag): string | 
   const task = useQuery({
     ...getTaskOptions({ path: { taskId: resourceId } }),
     enabled: resource === 'task',
+    retry,
   });
   const meeting = useQuery({
     ...getMeetingOptions({ path: { meetingId: resourceId } }),
     enabled: resource === 'meeting',
+    retry,
   });
   const project = useQuery({
     ...getProjectOptions({ path: { projectId: resourceId } }),
     enabled: resource === 'project',
+    retry,
   });
   if (resource === 'task') return task.data?.title;
   if (resource === 'meeting') return meeting.data?.title;

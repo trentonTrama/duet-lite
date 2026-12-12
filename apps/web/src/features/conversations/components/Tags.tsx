@@ -24,10 +24,11 @@ export function Tags({ conversation }: { conversation: Conversation }) {
   const { tags } = conversation;
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      <ul aria-label="Tags" className="contents">
-        {tags.map((tag) => (
+      <ul aria-label="Tags" className="flex flex-wrap items-center gap-2">
+        {tags.map((tag, index) => (
           <TagItem
-            key={`${tag.resource}-${String(tag.resourceId)}-${tag.section ?? ''}`}
+            // Two passages of one artifact can share a heading, so the place in the list too.
+            key={`${tag.resource}-${String(tag.resourceId)}-${String(index)}`}
             tag={tag}
             disabled={isSaving}
             onRemove={() => {
@@ -88,7 +89,10 @@ function TagItem({
         {label}
       </Link>
     ) : (
-      <span title={tag.quote ?? undefined}>{label}</span>
+      <span>
+        {label}
+        {tag.quote && <span className="sr-only">: “{tag.quote}”</span>}
+      </span>
     );
   return (
     <li>
@@ -99,7 +103,7 @@ function TagItem({
           aria-label={`Take off ${label}`}
           disabled={disabled}
           onClick={onRemove}
-          className="inline-flex size-5 items-center justify-center rounded-full text-muted outline-none hover:bg-sunk hover:text-strong focus-visible:ring-3 focus-visible:ring-focus [&_svg]:size-3.5"
+          className="inline-flex size-5 items-center justify-center rounded-full text-muted outline-none hover:bg-sunk hover:text-strong focus-visible:ring-3 focus-visible:ring-focus disabled:cursor-not-allowed disabled:text-faint [&_svg]:size-3.5"
         >
           <X aria-hidden />
         </button>
