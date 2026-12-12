@@ -113,7 +113,10 @@ test('deletes one that never wrote, and refuses Claude and agents that have', as
   });
   events.take();
   expect((await call({ method: 'DELETE', url: `/api/agents/${added.id}` })).statusCode).toBe(204);
-  expect(events.take()).toMatchObject([{ change: 'deleted', resource: 'agent', id: added.id }]);
+  expect(events.take()).toMatchObject([
+    { change: 'deleted', resource: 'agent', id: added.id },
+    { change: 'updated', resource: 'conversation', id: 5, conversationId: 5 },
+  ]);
   // It leaves the conversations it was in.
   expect(await db.conversationAgent.count({ where: { agentId: added.id } })).toBe(0);
 

@@ -70,7 +70,8 @@ export function agentsService(db: Database, events: Events) {
 
   return {
     async list(): Promise<Agent[]> {
-      // Every copy starts with Claude: added the first time the agents are read, if it isn't there.
+      // Every copy starts with Claude: added the first time the agents are read, if it isn't there. Nothing
+      // can have shown the agents before then, so there's no one to tell.
       await repo.claudeId();
       return (await repo.list()).map(toAgent);
     },
@@ -110,27 +111,40 @@ export function agentsService(db: Database, events: Events) {
         throw new ApiError(
           409,
           'conflict',
-          'This agent has written messages. Turn it off instead.',
+          'This agent has written messages or done work. Turn it off instead.',
         );
       }
       await events.afterSave(
         async () => {
           try {
-            await repo.remove(id);
+            return await repo.remove(id);
           } catch (error) {
             // A message or run added meanwhile: the schema keeps the agent.
             if (error instanceof Error && 'code' in error && error.code === 'P2003') {
               throw new ApiError(
                 409,
                 'conflict',
-                'This agent has written messages. Turn it off instead.',
+                'This agent has written messages or done work. Turn it off instead.',
               );
             }
             if (isGone(error)) throw notFound();
             throw error;
           }
         },
-        () => eventOf('deleted', id),
+        // The conversations it was in have one agent fewer.
+        (left) => [
+          ...eventOf('deleted', id),
+          ...left.map(({ id: conversationId, taskId, meetingId }) =>
+            changed({
+              change: 'updated',
+              resource: 'conversation',
+              id: conversationId,
+              taskId,
+              meetingId,
+              conversationId,
+            }),
+          ),
+        ],
       );
     },
   };

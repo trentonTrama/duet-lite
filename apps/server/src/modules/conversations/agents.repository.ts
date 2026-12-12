@@ -62,8 +62,17 @@ export function agentsRepository(db: Database) {
       return messages + runs > 0;
     },
 
-    async remove(id: number): Promise<void> {
-      await db.agent.delete({ where: { id } });
+    /** Deletes it, which takes it out of its conversations, and says which those were. */
+    remove(id: number) {
+      return db.$transaction(async (tx) => {
+        const conversations = await tx.conversation.findMany({
+          where: { agents: { some: { agentId: id } } },
+          orderBy: { id: 'asc' },
+          select: { id: true, taskId: true, meetingId: true },
+        });
+        await tx.agent.delete({ where: { id } });
+        return conversations;
+      });
     },
 
     /** Claude's id, adding Claude first if it isn't there yet. */
