@@ -13,6 +13,7 @@ import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/
 import { PromptsPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
+import { calendarRoutes } from '../features/calendar/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { TaskApprovals, TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
 import { Layout } from './Layout.tsx';
@@ -80,8 +81,7 @@ const pages = [
   }),
   createRoute({ getParentRoute: () => rootRoute, path: '/agents', component: AgentsPage }),
   // Calendar and meetings (#47)
-  page('/c', () => 'Calendar'),
-  page('/c/$meetingId', () => 'Meeting'),
+  ...calendarRoutes(rootRoute),
   // Projects, schedules, prompts and memory (#46)
   createRoute({ getParentRoute: () => rootRoute, path: '/p', component: ProjectsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/p/new', component: NewProjectPage }),

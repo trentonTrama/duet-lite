@@ -43,18 +43,24 @@ export async function startNesting(port: number, mockUrl: string): Promise<Serve
     return send(url.pathname + url.search, body);
   };
 
+  // Postman's stateful mock seeds a list on its first use, and requests that arrive together then
+  // fail or lose rows for good (a page fetching two lists at once loses a seeded meeting). So it
+  // gets one request at a time.
+  let queue = Promise.resolve();
   const server = createServer((request, response) => {
-    readBody(request)
-      .then((body) => answer(request, body))
-      .then(async (reply) => {
+    const turn = queue.then(async () => {
+      try {
+        const reply = await answer(request, await readBody(request));
         const type = reply.headers.get('content-type');
+        const content = Buffer.from(await reply.arrayBuffer());
         response.writeHead(reply.status, type ? { 'Content-Type': type } : {});
-        response.end(Buffer.from(await reply.arrayBuffer()));
-      })
-      .catch((error: unknown) => {
+        response.end(content);
+      } catch (error: unknown) {
         response.writeHead(error instanceof SyntaxError ? 400 : 502);
         response.end(`The mock failed: ${String(error)}\n`);
-      });
+      }
+    });
+    queue = turn.catch(() => undefined);
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
