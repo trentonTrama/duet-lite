@@ -129,6 +129,35 @@ test('sends nothing for a change that fails to save, and passes the failure on',
   stream.close();
 });
 
+test('sends what it can for a saved change, and still answers, if describing it fails', async () => {
+  const stream = await openStream();
+  const saved = await events.afterSave(
+    () => Promise.resolve('saved'),
+    () => {
+      throw new Error('No such field.');
+    },
+  );
+  expect(saved).toBe('saved');
+  await events.afterSave(
+    () => Promise.resolve(),
+    () => [projectEvent(5)],
+  );
+  expect(await stream.nextEvent()).toEqual(projectEvent(5));
+  stream.close();
+});
+
+test('stops sending to a stream once the app goes away', async () => {
+  const stream = await openStream();
+  expect(await stream.nextMessage()).toBe(': connected');
+  stream.close();
+  // Its keep-alive and the next event must not write to it: that would be an unhandled error.
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  await events.afterSave(
+    () => Promise.resolve(),
+    () => [projectEvent(6)],
+  );
+});
+
 test('keeps a quiet stream open with a comment line', async () => {
   const stream = await openStream();
   expect(await stream.nextMessage()).toBe(': connected');

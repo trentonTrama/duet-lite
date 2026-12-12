@@ -13,7 +13,8 @@ export type Change = Pick<ChangedEvent, 'change' | 'resource' | 'id'> &
   Partial<Pick<ChangedEvent, 'taskId' | 'meetingId' | 'conversationId'>>;
 
 export class Events {
-  private readonly streams = new Set<ServerResponse>();
+  /** Each open stream, with its keep-alive timer. */
+  private readonly streams = new Map<ServerResponse, NodeJS.Timeout>();
   private readonly heartbeatMs: number;
 
   constructor({ heartbeatMs = HEARTBEAT_MS } = {}) {
@@ -27,12 +28,17 @@ export class Events {
    */
   async afterSave<T>(save: () => Promise<T>, eventsOf: (saved: T) => ServerEvent[]): Promise<T> {
     const saved = await save();
-    for (const event of eventsOf(saved)) this.send(event);
+    // The change is saved: failing to describe it mustn't fail the request, or the caller would retry it.
+    try {
+      for (const event of eventsOf(saved)) this.send(event);
+    } catch (error) {
+      process.stderr.write(`Couldn't send the events for a saved change: ${String(error)}\n`);
+    }
     return saved;
   }
 
   /** The handler for GET /api/events. */
-  readonly stream = (request: FastifyRequest, reply: FastifyReply): void => {
+  readonly stream = (_request: FastifyRequest, reply: FastifyReply): void => {
     // The stream stays open, so Fastify mustn't end it; this answers on the raw response.
     reply.hijack();
     const response = reply.raw;
@@ -42,38 +48,49 @@ export class Events {
       Connection: 'keep-alive',
     });
     response.write(': connected\n\n');
-    this.streams.add(response);
     const heartbeat = setInterval(() => {
       this.write(response, ': keep-alive\n\n');
     }, this.heartbeatMs);
-    request.raw.on('close', () => {
-      clearInterval(heartbeat);
-      this.streams.delete(response);
+    this.streams.set(response, heartbeat);
+    // The response's own close: it fires when the app goes away, however the connection ends.
+    response.on('close', () => {
+      this.drop(response);
+    });
+    // A write to a stream that just went away fails here, not as an unhandled error that stops the server.
+    response.on('error', () => {
+      this.drop(response);
     });
   };
 
   /** Ends every stream, so the server can close: it waits for open connections. */
   close(): void {
-    for (const response of this.streams) response.end();
-    this.streams.clear();
+    for (const response of [...this.streams.keys()]) {
+      this.drop(response);
+      response.end();
+    }
+  }
+
+  private drop(response: ServerResponse): void {
+    clearInterval(this.streams.get(response));
+    this.streams.delete(response);
   }
 
   private send(event: ServerEvent): void {
     const message = `event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`;
-    for (const response of this.streams) this.write(response, message);
+    for (const response of [...this.streams.keys()]) this.write(response, message);
   }
 
   // Never throws: the change is already saved, and its request must still get its answer.
   private write(response: ServerResponse, text: string): void {
-    if (response.writableLength > MAX_BUFFERED) {
+    if (!response.writable || response.writableLength > MAX_BUFFERED) {
+      this.drop(response);
       response.destroy();
-      this.streams.delete(response);
       return;
     }
     try {
       response.write(text);
     } catch {
-      this.streams.delete(response);
+      this.drop(response);
     }
   }
 }
