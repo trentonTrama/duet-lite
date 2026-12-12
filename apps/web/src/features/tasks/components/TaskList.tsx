@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { plural } from '../ago.ts';
+import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';
 import { groupTasks, isClosed, noFilters, totals, type TaskGroup } from '../taskGroups.ts';
 import { TaskFilters } from './TaskFilters.tsx';
@@ -14,10 +15,21 @@ import { QuestionCount, Running, TaskRow, UnreadCount } from './TaskRow.tsx';
 export function TaskList() {
   const tasks = useQuery(listTasksOptions());
   const projects = useQuery(listProjectsOptions());
-  const [project, setProject] = useStored<number | 'all' | 'none'>('duet.projectFilter', 'all');
+  const [stored, setProject] = useStored<number | 'all' | 'none'>('duet.projectFilter', 'all');
+  // A project that's gone would filter to nothing while the picker reads All projects.
+  const project =
+    typeof stored === 'number' && projects.data && !projects.data.some((p) => p.id === stored)
+      ? 'all'
+      : stored;
+  useNow();
   const [rest, setRest] = useState({ status: noFilters.status, text: noFilters.text });
   const filters = { ...rest, project };
-  const [folded, setFolded] = useStored<number[]>('duet.collapsed', []);
+  const [folded, setFoldedAll] = useStored<number[]>('duet.collapsed', []);
+  // Only folds of TODOs that still exist are kept.
+  const setFolded = (ids: number[]) => {
+    const known = new Set(tasks.data?.map((task) => task.id));
+    setFoldedAll(ids.filter((id) => known.has(id)));
+  };
   const { taskId } = useParams({ strict: false });
   const current = taskId === undefined ? undefined : Number(taskId);
 
@@ -42,7 +54,7 @@ export function TaskList() {
       <div className="min-h-0 flex-1 overflow-y-auto" aria-busy={tasks.isPending}>
         {tasks.isPending ? (
           <p className="p-4 text-sm text-muted">Loading TODOs…</p>
-        ) : tasks.isError ? (
+        ) : !tasks.data ? (
           <div role="alert" className="flex flex-col items-start gap-2 p-4 text-sm text-body">
             Couldn’t load your TODOs.
             <Button size="sm" variant="secondary" onClick={() => void tasks.refetch()}>
@@ -59,9 +71,8 @@ export function TaskList() {
               <Group
                 key={group.root.id}
                 group={group}
-                open={
-                  !folded.includes(group.root.id) || group.kids.some((kid) => kid.id === current)
-                }
+                open={!folded.includes(group.root.id)}
+                current={current}
                 onToggle={(open) => {
                   setFolded(
                     open ? folded.filter((id) => id !== group.root.id) : [...folded, group.root.id],
@@ -80,14 +91,18 @@ export function TaskList() {
 interface GroupProps {
   group: TaskGroup;
   open: boolean;
+  /** The open TODO's id. If it's a sub-TODO here, it stays in view even when folded. */
+  current: number | undefined;
   onToggle: (open: boolean) => void;
   keyOf: (projectId: number | null) => string | undefined;
 }
 
-function Group({ group, open, onToggle, keyOf }: GroupProps) {
-  const { root, kids, shown } = group;
+function Group({ group, open, current, onToggle, keyOf }: GroupProps) {
+  const { root, kids } = group;
+  // Folded, only the open sub-TODO stays, so you don't lose your place.
+  const shown = open ? group.shown : group.shown.filter((kid) => kid.id === current);
   const closed = kids.filter(isClosed).length;
-  const hidden = kids.length - shown.length;
+  const hidden = kids.length - group.shown.length;
   return (
     <li className="border-b border-border">
       <TaskRow
@@ -123,7 +138,7 @@ function Group({ group, open, onToggle, keyOf }: GroupProps) {
           )}
         </div>
       )}
-      {open && shown.length > 0 && (
+      {shown.length > 0 && (
         <ul aria-label={`Sub-TODOs of #${root.id}`} className="m-0 list-none p-0 pb-1">
           {shown.map((kid) => (
             <li key={kid.id}>

@@ -148,6 +148,34 @@ describe('TaskList', () => {
     expect(screen.getByRole('link', { name: /#12/ }).textContent).not.toContain('OFF');
   });
 
+  it('forgets a project filter whose project is gone', async () => {
+    localStorage.setItem('duet.projectFilter', '4');
+    show();
+    expect(await screen.findByRole('link', { name: /#15/ })).toBeTruthy();
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Project' }).value).toBe('all');
+  });
+
+  it('keeps the open sub-TODO in view when its parent is folded', async () => {
+    show('/t/13');
+    fireEvent.click(await screen.findByRole('button', { name: '3 sub-TODOs · 1 closed' }));
+    const kids = screen.getByRole('list', { name: 'Sub-TODOs of #12' });
+    expect(
+      within(kids)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([expect.stringContaining('Compare three venues')]);
+  });
+
+  it('keeps showing the list when a refresh fails', async () => {
+    const { client } = show();
+    await screen.findByRole('link', { name: /#12/ });
+    api.setConfig({ fetch: () => Promise.resolve(new Response('{}', { status: 500 })) });
+    await act(() => client.refetchQueries().catch(() => undefined));
+    expect(screen.getByRole('link', { name: /#12/ })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    api.setConfig({ fetch: globalThis.fetch });
+  });
+
   it('says when there are none yet', async () => {
     show('/', []);
     expect(await screen.findByText('No TODOs yet.')).toBeTruthy();
