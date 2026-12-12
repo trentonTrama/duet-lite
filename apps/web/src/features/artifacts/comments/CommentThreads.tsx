@@ -1,5 +1,5 @@
 import type { Conversation, Document } from '@duet-lite/contract/types';
-import { useState, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Button, Textarea } from '../../../components/ui/index.ts';
 import { ago } from '../format.ts';
 import { errorMessage } from '../hooks/useArtifacts.ts';
@@ -13,6 +13,8 @@ export function CommentThreads({
   threads,
   target,
   composing,
+  draft,
+  onDraftChange,
   onCompose,
   onDone,
 }: {
@@ -20,6 +22,9 @@ export function CommentThreads({
   threads: Conversation[];
   target: CommentTarget;
   composing: boolean;
+  /** What's typed in the box, kept by the document so nothing it re-renders can lose it. */
+  draft: string;
+  onDraftChange: (draft: string) => void;
   onCompose: () => void;
   onDone: () => void;
 }) {
@@ -29,7 +34,13 @@ export function CommentThreads({
         <Thread key={thread.id} thread={thread} document={document} />
       ))}
       {composing ? (
-        <Composer document={document} target={target} onDone={onDone} />
+        <Composer
+          document={document}
+          target={target}
+          body={draft}
+          setBody={onDraftChange}
+          onDone={onDone}
+        />
       ) : (
         <div>
           <Button size="sm" variant="ghost" onClick={onCompose}>
@@ -63,14 +74,16 @@ function Thread({ thread, document }: { thread: Conversation; document: Document
 function Composer({
   document,
   target,
+  body,
+  setBody,
   onDone,
 }: {
   document: Document;
   target: CommentTarget;
+  body: string;
+  setBody: (body: string) => void;
   onDone: () => void;
 }) {
-  // Nothing from the server fills this box, so a live update can't touch what's typed.
-  const [body, setBody] = useState('');
   const add = useAddComment(document);
   const where =
     target.quote !== null
@@ -120,7 +133,13 @@ function Composer({
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button size="sm" onClick={onDone}>
+        <Button
+          size="sm"
+          onClick={() => {
+            setBody('');
+            onDone();
+          }}
+        >
           Cancel
         </Button>
         <Button size="sm" variant="primary" onClick={send} disabled={!body.trim() || add.isPending}>

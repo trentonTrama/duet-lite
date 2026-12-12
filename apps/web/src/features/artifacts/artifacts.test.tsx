@@ -58,6 +58,7 @@ describe('ArtifactBody', () => {
         document={doc({ id: 7, name: 'page.html', mediaType: 'text/html' })}
         content="<script>x</script>"
       />,
+      { inRouter: false },
     );
     const frame = container.querySelector('iframe');
     expect(frame?.getAttribute('sandbox')).toBe('');
@@ -69,6 +70,7 @@ describe('ArtifactBody', () => {
   it('shows Markdown without its raw HTML, a table for CSV, and pretty JSON', () => {
     const { container, rerender } = renderWithApi(
       <ArtifactBody document={doc()} content={'# Travel\n\n<b>bold</b>'} />,
+      { inRouter: false },
     );
     expect(screen.getByRole('heading', { name: 'Travel' })).toBeTruthy();
     expect(container.querySelector('b')).toBeNull();
@@ -97,6 +99,7 @@ describe('ArtifactBody', () => {
         document={doc({ id: 3, name: 'map.png', mediaType: 'image/png', isText: false })}
         content=""
       />,
+      { inRouter: false },
     );
     expect(screen.getByRole('img', { name: 'map.png' }).getAttribute('src')).toBe(
       '/api/documents/3/content',
@@ -128,7 +131,7 @@ describe('the list', () => {
         : undefined,
     );
     renderWithApi(<Artifacts owner={{ taskId: 12 }} name={null} href={href} />);
-    expect(screen.getByRole('status').textContent).toBe('Loading artifacts…');
+    expect((await screen.findByRole('status')).textContent).toBe('Loading artifacts…');
     const travel = await screen.findByRole('link', { name: /travel\.md/ });
     expect(travel.getAttribute('href')).toBe('#/t/12/a/travel.md');
     const lessons = screen.getByRole('link', { name: /lessons-learned\.md/ });

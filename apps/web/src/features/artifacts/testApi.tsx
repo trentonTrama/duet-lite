@@ -59,10 +59,11 @@ export function fakeApi(route: Route) {
 export const said = (request: Request) => `${request.method} ${new URL(request.url).pathname}`;
 
 /**
- * Renders `ui` with a fresh query cache. `inRouter` makes it the only page of a router, for what
- * needs one, such as the editor's guard against leaving with unsaved changes.
+ * Renders `ui` with a fresh query cache, as the only page of a router: the editors guard against
+ * leaving with unsaved text through it. `inRouter: false` renders it as it is, for a test that
+ * reads the page at once.
  */
-export function renderWithApi(ui: ReactNode, { inRouter = false } = {}) {
+export function renderWithApi(ui: ReactNode, { inRouter = true } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree: createRootRoute({ component: () => ui }),

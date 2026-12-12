@@ -1,5 +1,6 @@
 import type { Conversation, Document } from '@duet-lite/contract/types';
 import { MessageSquare } from 'lucide-react';
+import { useBlocker } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { Button, Markdown } from '../../../components/ui/index.ts';
 import { ArtifactBody } from '../components/ArtifactBody.tsx';
@@ -12,6 +13,8 @@ import { documentTag, useDocComments, type CommentTarget } from './useDocComment
 const WHOLE = Symbol('whole');
 type Place = string | typeof WHOLE;
 const placeOf = (section: string | null): Place => section ?? WHOLE;
+// A draft belongs to the place and passage it's about.
+const draftKey = ({ section, quote }: CommentTarget) => JSON.stringify([section, quote]);
 
 /**
  * A text artifact that can be commented on, as today: select a passage and choose "Comment on
@@ -35,6 +38,15 @@ export function CommentableDocument({
     left: number;
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  // Kept here, above the sections, so neither opening another place nor a live update that
+  // moves the sections around can lose a comment being written.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const writing = Object.values(drafts).some((draft) => draft.trim() !== '');
+  useBlocker({
+    shouldBlockFn: () => !window.confirm('Discard the comment you’re writing?'),
+    disabled: !writing,
+    enableBeforeUnload: writing,
+  });
 
   const headings = new Set(sections?.map((section) => section.heading));
   const placeOfThread = (thread: Conversation): Place => {
@@ -85,13 +97,18 @@ export function CommentableDocument({
   const threadsFor = (section: string | null) => {
     const place = placeOf(section);
     if (open !== place) return null;
-    const writing = composing !== null && placeOf(composing.section) === place;
+    const here = composing !== null && placeOf(composing.section) === place;
+    const target = here ? composing : { section, quote: null };
     return (
       <CommentThreads
         document={document}
         threads={threadsAt(place)}
-        target={writing ? composing : { section, quote: null }}
-        composing={writing}
+        target={target}
+        composing={here}
+        draft={drafts[draftKey(target)] ?? ''}
+        onDraftChange={(draft) => {
+          setDrafts((all) => ({ ...all, [draftKey(target)]: draft }));
+        }}
         onCompose={() => {
           setComposing({ section, quote: null });
         }}
@@ -135,9 +152,11 @@ export function CommentableDocument({
       >
         {sections ? (
           sections.map((section, i) => {
+            // By heading, so a section added above doesn't move this one's box to another element.
+            const key = `${section.heading ?? ''}#${String(sections.slice(0, i).filter((other) => other.heading === section.heading).length)}`;
             const count = section.heading === null ? 0 : threadsAt(section.heading).length;
             return (
-              <div key={i} className="group relative pr-12">
+              <div key={key} className="group relative pr-12">
                 <div data-section={section.heading ?? ''}>
                   <Markdown>{section.source}</Markdown>
                 </div>

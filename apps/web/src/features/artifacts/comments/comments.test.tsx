@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import type { Conversation, Document } from '@duet-lite/contract/types';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Artifacts } from '../index.ts';
 import { doc, fakeApi, renderWithApi, said } from '../testApi.tsx';
 import { CommentableDocument } from './CommentableDocument.tsx';
 import { passage, splitSections } from './sections.ts';
@@ -164,5 +165,42 @@ describe('comments on a document', () => {
       'value',
       'Mine',
     );
+  });
+
+  it('keeps a half-written comment when another place is opened, and gives it back', async () => {
+    show([]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Comment on “Food”' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Comment on “Food”' }), {
+      target: { value: 'Half a thought' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Comment on “Travel”' }));
+    expect(screen.queryByRole('textbox', { name: 'Comment on “Food”' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Comment on “Food”' }));
+    expect(
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Comment on “Food”' }).value,
+    ).toBe('Half a thought');
+  });
+
+  it('keeps a half-written comment when Claude adds a section above it', async () => {
+    const file = { text };
+    fakeApi((request) => {
+      const what = said(request);
+      if (what === 'GET /api/tasks/12/documents') return { body: [doc()] };
+      if (what === 'GET /api/documents/1/content') return { body: file.text };
+      return { body: [] };
+    });
+    const { queryClient } = renderWithApi(
+      <Artifacts owner={{ taskId: 12 }} name="travel.md" href={() => '#'} />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Comment on “Food”' }));
+    const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Comment on “Food”' });
+    fireEvent.change(box, { target: { value: 'Mine' } });
+    // Claude adds a section before Food, and a live event reads the file again.
+    file.text = text.replace('## Food', '## Budget\n\nTen.\n\n## Food');
+    await act(() => queryClient.invalidateQueries());
+    expect(await screen.findByRole('heading', { name: 'Budget' })).toBeTruthy();
+    const after = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Comment on “Food”' });
+    expect(after.value).toBe('Mine');
+    expect(after).toBe(box);
   });
 });
