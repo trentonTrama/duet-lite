@@ -288,3 +288,26 @@ test('starts each run in its folder, with the clean environment', async () => {
   cli.runs[0]?.exit();
   await eventually(async () => (await db.run.count({ where: { status: 'running' } })) === 0);
 });
+
+test('stops every run on a conversation about to be deleted, and waits until they have ended', async () => {
+  const { config, db, agentId, folder } = await runnerDatabase();
+  const cli = scriptedCli();
+  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  runner.register('reply', planWork(folder));
+  const [offsite, other] = await Promise.all([
+    db.conversation.create({ data: { title: 'Offsite ideas' } }),
+    db.conversation.create({ data: { title: 'Lunch spots' } }),
+  ]);
+  const running = await runner.add({ agentId, kind: 'reply', conversationId: offsite.id });
+  const waiting = await runner.add({ agentId, kind: 'reply', conversationId: offsite.id });
+  const elsewhere = await runner.add({ agentId, kind: 'reply', conversationId: other.id });
+  await cli.started(2);
+
+  await runner.stopAllOn({ conversationId: offsite.id });
+  expect(await statusOf(db, running.id)).toBe('stopped');
+  expect(await statusOf(db, waiting.id)).toBe('stopped');
+  expect(await statusOf(db, elsewhere.id)).toBe('running');
+  expect(cli.runs.filter((run) => run.isStopped)).toHaveLength(1);
+  cli.runs.find((run) => !run.isStopped)?.succeed();
+  await runner.idle();
+});

@@ -90,6 +90,17 @@ export async function listQueued(db: Database): Promise<RunRow[]> {
   });
 }
 
+/** What a run works on, to find the runs on one task, meeting or conversation. */
+export type RunsOn = { taskId: number } | { meetingId: number } | { conversationId: number };
+
+/** Runs still waiting or running on it. */
+export async function listUnfinished(db: Database, on: RunsOn): Promise<RunRow[]> {
+  return db.run.findMany({
+    where: { ...on, status: { in: ['queued', 'running'] } },
+    orderBy: { id: 'asc' },
+  });
+}
+
 export async function listRunning(db: Database): Promise<RunRow[]> {
   return db.run.findMany({ where: { status: 'running' }, orderBy: { id: 'asc' } });
 }

@@ -27,11 +27,18 @@ export interface RunQueue {
   kick(): void;
   /** Stops a run, waiting or running. 409 if it has already ended. */
   stop(runId: number): Promise<Run>;
+  /**
+   * Stops every waiting or running run on a task, meeting or conversation, and waits until each has ended. Call it
+   * before deleting one, so no run goes on working on something that's gone.
+   */
+  stopAllOn(on: runs.RunsOn): Promise<void>;
 }
 
 interface Active {
   lane: string;
   claude: ClaudeProcess | null;
+  /** Settles once the run has ended and its record is saved. */
+  done: Promise<void>;
   /** Set when the user stops it, or duet-lite quits: how it ends. */
   endAs: Extract<RunStatus, 'stopped' | 'interrupted'> | null;
 }
@@ -116,6 +123,19 @@ export class Runner implements RunQueue {
     return stopped;
   }
 
+  async stopAllOn(on: runs.RunsOn): Promise<void> {
+    const going: Promise<void>[] = [];
+    for (const row of await runs.listUnfinished(this.db, on)) {
+      const active = this.active.get(row.id);
+      if (active) going.push(active.done);
+      await this.stop(row.id).catch((error: unknown) => {
+        // Ended on its own meanwhile: nothing to stop.
+        if (!(error instanceof ApiError && error.status === 409)) throw error;
+      });
+    }
+    await Promise.allSettled(going);
+  }
+
   /** Stops every run, as `interrupted`, and starts no more: duet-lite is quitting. */
   async close(): Promise<void> {
     this.isClosed = true;
@@ -143,7 +163,8 @@ export class Runner implements RunQueue {
       if (busy.has(lane)) continue;
       busy.add(lane);
       // Taken before anything awaits, so the next pick sees this lane as busy.
-      this.active.set(row.id, { lane, claude: null, endAs: null });
+      const active: Active = { lane, claude: null, endAs: null, done: Promise.resolve() };
+      this.active.set(row.id, active);
       const going = this.execute(row.id)
         .catch(reportFailure)
         .finally(() => {
@@ -151,6 +172,7 @@ export class Runner implements RunQueue {
           this.running.delete(going);
           this.kick();
         });
+      active.done = going;
       this.running.add(going);
     }
   }
