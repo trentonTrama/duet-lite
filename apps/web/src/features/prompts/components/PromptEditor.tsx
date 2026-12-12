@@ -15,17 +15,23 @@ import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useCreatePrompt, useDeletePrompt, useUpdatePrompt } from '../hooks/usePromptChanges.ts';
 
-type Props = { open: boolean; prompt?: Prompt; onClose: () => void };
+type Props = {
+  open: boolean;
+  prompt?: Prompt;
+  /** Deleted elsewhere while open: what was typed stays to copy, but can't be saved. */
+  isGone?: boolean;
+  onClose: () => void;
+};
 
 /**
  * Today's action form, for a new prompt or a saved one, with Delete. Each field is a draft over
  * the saved copy, so a live update never overwrites what's being typed.
  */
-export function PromptEditor({ open, prompt, onClose }: Props) {
+export function PromptEditor({ open, prompt, isGone = false, onClose }: Props) {
   const formId = useId();
   const toast = useToast();
   const appInfo = useQuery({ ...getAppInfoOptions(), enabled: open });
-  const icon = useDraft(prompt?.icon ?? '⚡');
+  const icon = useDraft(prompt?.icon ?? '');
   const title = useDraft(prompt?.title ?? '');
   const place = useDraft(prompt?.place ?? 'new-task');
   const instructions = useDraft(prompt?.instructions ?? '');
@@ -42,11 +48,11 @@ export function PromptEditor({ open, prompt, onClose }: Props) {
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
-    if (!isReady) return;
+    if (!isReady || isGone) return;
     const body = {
       title: title.draft.trim(),
-      // Left empty, it keeps today's default.
-      icon: icon.draft.trim() || '⚡',
+      // Left empty, the server keeps the one saved, or gives a new prompt its default.
+      ...(icon.draft.trim() ? { icon: icon.draft.trim() } : {}),
       place: isNewTask ? ('new-task' as const) : ('task' as const),
       instructions: instructions.draft,
       question: question.draft.trim() || null,
@@ -108,7 +114,7 @@ export function PromptEditor({ open, prompt, onClose }: Props) {
           </>
         ) : (
           <>
-            {prompt && (
+            {prompt && !isGone && (
               <Button
                 variant="ghost"
                 className="mr-auto"
@@ -124,7 +130,7 @@ export function PromptEditor({ open, prompt, onClose }: Props) {
               type="submit"
               form={formId}
               variant="primary"
-              disabled={!isReady || create.isPending || update.isPending}
+              disabled={!isReady || isGone || create.isPending || update.isPending}
             >
               {prompt ? 'Save' : 'Create'}
             </Button>
@@ -143,16 +149,21 @@ export function PromptEditor({ open, prompt, onClose }: Props) {
         autoComplete="off"
         className="flex flex-col gap-4"
       >
-        {drafts.some((draft) => draft.changedElsewhere) && (
+        {isGone ? (
           <p role="status" className="text-sm text-body">
-            This prompt changed while you were editing. Saving keeps your version.
+            This prompt was deleted elsewhere, so it can’t be saved. Copy anything you need.
           </p>
+        ) : (
+          drafts.some((draft) => draft.changedElsewhere) && (
+            <p role="status" className="text-sm text-body">
+              This prompt changed while you were editing. Saving keeps your version.
+            </p>
+          )
         )}
         <div className="flex gap-3">
           <Field label="Icon" className="w-20">
             <Input
               value={icon.draft}
-              maxLength={4}
               onChange={(event) => {
                 icon.setDraft(event.target.value);
               }}

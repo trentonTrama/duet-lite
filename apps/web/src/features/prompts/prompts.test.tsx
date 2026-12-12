@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { listPromptsQueryKey } from '@duet-lite/contract/react-query';
 import type { Prompt } from '@duet-lite/contract/types';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fakeApi, pending, renderPage } from '../../lib/testing.tsx';
 import { PromptsPage } from './index.ts';
@@ -82,7 +83,6 @@ describe('the prompts page', () => {
     await waitFor(() => {
       expect(api.calls.find(({ method }) => method === 'POST')?.body).toEqual({
         title: 'Draft a reply',
-        icon: '⚡',
         place: 'task',
         instructions: 'Draft a reply.',
         question: null,
@@ -114,6 +114,37 @@ describe('the prompts page', () => {
     // Changing a field clears it.
     fireEvent.change(textbox(/Working directory/), { target: { value: '/Users/sam' } });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the form open, unsaveable, when the prompt is deleted elsewhere', async () => {
+    fakeApi({ ...common, 'GET /api/prompts': { body: prompts } });
+    const { queryClient } = open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Dig deeper' }));
+    fireEvent.change(textbox(/Prompt for Claude/), { target: { value: 'Go further.' } });
+    act(() => {
+      queryClient.setQueryData(listPromptsQueryKey(), [prompts[0]]);
+    });
+    expect((await screen.findByRole('status')).textContent).toContain('deleted elsewhere');
+    expect((textbox(/Prompt for Claude/) as HTMLTextAreaElement).value).toBe('Go further.');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save' }).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+
+  it('keeps the list when a refetch fails', async () => {
+    let fail = false;
+    fakeApi({
+      'GET /api/prompts': () =>
+        Promise.resolve(
+          fail
+            ? new Response('{"error":{"message":"Disk full."}}', { status: 500 })
+            : Response.json(prompts),
+        ),
+    });
+    const { queryClient } = open();
+    await screen.findByRole('list', { name: 'Prompts' });
+    fail = true;
+    await act(() => queryClient.refetchQueries({ queryKey: listPromptsQueryKey() }));
+    expect(screen.getByRole('list', { name: 'Prompts' })).toBeTruthy();
   });
 
   it('deletes a prompt after asking', async () => {

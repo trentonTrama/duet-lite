@@ -13,10 +13,11 @@ const placeLabel = { 'new-task': 'new TODO', task: 'on this TODO' } as const;
  */
 export function PromptsPage() {
   const prompts = useQuery(listPromptsOptions());
-  // The prompt being edited, by id so live updates reach the form, or 'new'.
-  const [editing, setEditing] = useState<number | 'new' | null>(null);
-  const prompt =
-    typeof editing === 'number' ? prompts.data?.find(({ id }) => id === editing) : undefined;
+  // The prompt being edited as it was opened, or 'new'. The form follows the listed copy, so live
+  // updates reach it; if that goes, deleted elsewhere, the form stays open on the last one seen.
+  const [editing, setEditing] = useState<Prompt | 'new' | null>(null);
+  const opened = editing === 'new' ? null : editing;
+  const listed = opened && prompts.data?.find(({ id }) => id === opened.id);
   return (
     <div className="mx-auto max-w-4xl px-8 py-6">
       <div className="flex items-center gap-3">
@@ -37,7 +38,8 @@ export function PromptsPage() {
       <div className="mt-5">
         {prompts.isPending ? (
           <Loading>Loading prompts…</Loading>
-        ) : prompts.isError ? (
+        ) : !prompts.data ? (
+          // Only when there's nothing to show: a refetch that fails keeps the list.
           <LoadError
             error={prompts.error}
             what="Couldn’t load the prompts."
@@ -52,7 +54,7 @@ export function PromptsPage() {
                 key={item.id}
                 prompt={item}
                 onEdit={() => {
-                  setEditing(item.id);
+                  setEditing(item);
                 }}
               />
             ))}
@@ -61,9 +63,10 @@ export function PromptsPage() {
       </div>
       <PromptEditor
         // A fresh form for each prompt, so one's drafts never show on another.
-        key={editing ?? 'closed'}
-        open={editing === 'new' || prompt !== undefined}
-        prompt={prompt}
+        key={editing === 'new' ? 'new' : (editing?.id ?? 'closed')}
+        open={editing !== null}
+        prompt={listed ?? opened ?? undefined}
+        isGone={Boolean(opened && prompts.data && !listed)}
         onClose={() => {
           setEditing(null);
         }}
