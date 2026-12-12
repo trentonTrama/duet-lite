@@ -71,6 +71,8 @@ Break one of these only if the issue says to.
   its tokens, one vermilion action per view, and statuses from its `states.ts`. Where an issue says to match today's
   look, keep today's layout, wording and shortcuts and take the look from [docs/design-system.md](docs/design-system.md).
 - A source file stays under 400 lines, generated files excepted.
+- A change the app should see goes out as a live event through `events.afterSave` (`apps/server/src/http/events.ts`):
+  after it's saved, never before, and around the whole transaction.
 - Prompts are code: changing the wording changes behavior, so treat it like a logic change.
 - Comments say *why*. Commit messages say what changes for the user.
 

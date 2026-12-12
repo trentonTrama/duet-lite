@@ -117,7 +117,13 @@ interface Operation {
 type Operations = Record<string, Operation>;
 
 test('answers 501 for every operation not built yet', async () => {
-  const built = new Set(['getHealth', 'getAppInfo', 'getSettings', 'updateSettings']);
+  const built = new Set([
+    'getHealth',
+    'getAppInfo',
+    'getSettings',
+    'updateSettings',
+    'streamEvents',
+  ]);
   const paths = readSpec().paths as Record<string, Operations>;
   const requests = Object.entries(paths).flatMap(([url, methods]) =>
     Object.entries(methods)
