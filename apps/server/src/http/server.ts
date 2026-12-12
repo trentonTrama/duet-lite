@@ -9,6 +9,7 @@ import { registerGuard, requireCaller } from './guard.ts';
 import { resolveHandlers } from './handlers.ts';
 import { callerRulesOf, operationsOf, readSpec } from './spec.ts';
 import { Tokens } from './tokens.ts';
+import { registerWeb } from './web.ts';
 
 /** The spec's limit for any request. */
 const BODY_LIMIT = 8 * 1024 * 1024;
@@ -44,5 +45,6 @@ export async function buildServer(
       return { handler, onRequest: requireCaller(rule) } as RouteOptions;
     },
   });
+  if (config.webFolder) await registerWeb(app, config.webFolder);
   return app;
 }

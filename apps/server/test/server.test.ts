@@ -4,12 +4,10 @@ import Fastify, { type FastifyInstance, type InjectOptions } from 'fastify';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { zAppInfo, zError, zHealth, zSettings } from '@duet-lite/contract/zod';
 import { ApiError, registerErrorHandlers } from '../src/http/errors.ts';
-import { Events } from '../src/http/events.ts';
-import { notBuilt } from '../src/http/handlers.ts';
 import { buildServer } from '../src/http/server.ts';
 import { callerRulesOf, operationsOf, readSpec } from '../src/http/spec.ts';
 import { Tokens } from '../src/http/tokens.ts';
-import { NOT_BUILT_TAGS, routes } from '../src/routes.ts';
+import { NOT_BUILT_TAGS } from '../src/routes.ts';
 import { testDatabase } from './database.ts';
 
 const { folder, config: base, db } = await testDatabase({ DUET_USER: 'sam', DUET_CWD: '/work' });
@@ -120,13 +118,11 @@ interface Operation {
 type Operations = Record<string, Operation>;
 
 test('answers 501 for every operation not built yet', async () => {
-  // Worked out, so a workstream only takes its tag off NOT_BUILT_TAGS rather than editing a list here: built is
-  // every operation of a built tag, except one its module still marks notBuilt.
-  const handlers = routes(config, db, new Events()) as Record<string, unknown>;
+  // Every operation of a tag a module answers. Read from NOT_BUILT_TAGS, so each workstream only changes that list.
+  const notBuiltTags: readonly string[] = NOT_BUILT_TAGS;
   const built = new Set(
     operationsOf(readSpec())
-      .filter(({ tag }) => !(NOT_BUILT_TAGS as readonly string[]).includes(tag))
-      .filter(({ operationId }) => handlers[operationId] !== notBuilt)
+      .filter(({ tag }) => !notBuiltTags.includes(tag))
       .map(({ operationId }) => operationId),
   );
   const paths = readSpec().paths as Record<string, Operations>;
