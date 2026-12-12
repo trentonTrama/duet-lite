@@ -10,6 +10,7 @@ import { AgentsPage } from '../features/agents/index.ts';
 import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
+import { TaskApprovals, TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
 
@@ -39,8 +40,6 @@ function route<const Path extends string>(path: Path, component: () => ReactNode
   return createRoute({ getParentRoute: () => rootRoute, path, component });
 }
 
-const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
-
 // Today's addresses stay as they are, since notifications and links open them: `#/t/12`,
 // `#/t/12/artifacts`, `#/c`, `#/p/3`, `#/s/new`, `#/mem`. The pages that are new have plain names.
 const pages = [
@@ -48,10 +47,22 @@ const pages = [
   page('/', () => 'TODOs'),
   route('/t/$taskId', TaskPage),
   route('/t/$taskId/c/$conversationId', TaskPage),
-  page('/t/$taskId/artifacts', todo),
-  page('/t/$taskId/a/$', todo),
-  page('/t/$taskId/links', todo),
-  page('/t/$taskId/approvals', todo),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/artifacts',
+    component: TaskArtifacts,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/a/$',
+    component: TaskArtifacts,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/t/$taskId/links', component: TaskLinks }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/approvals',
+    component: TaskApprovals,
+  }),
   // Conversations and agents (#45)
   createRoute({
     getParentRoute: () => rootRoute,
