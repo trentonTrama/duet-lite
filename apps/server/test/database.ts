@@ -33,6 +33,34 @@ afterAll(async () => {
   }
 });
 
+/**
+ * After inserting rows with explicit ids, such as the seed: makes the next id on Postgres follow the largest one.
+ * Postgres's sequences don't move for an id that's given, so the next insert would reuse 1. SQLite needs nothing.
+ */
+export async function afterExplicitIds(db: Database): Promise<void> {
+  const schema = made.find((entry) => entry.db === db)?.schema;
+  if (!POSTGRES_URL || schema === undefined) return;
+  const client = new pg.Client({ connectionString: POSTGRES_URL });
+  await client.connect();
+  try {
+    await client.query(`SET search_path TO "${schema}"`);
+    const { rows } = await client.query<{ table_name: string; column_name: string }>(
+      `SELECT table_name, column_name FROM information_schema.columns
+       WHERE table_schema = $1 AND column_default LIKE 'nextval%'`,
+      [schema],
+    );
+    for (const { table_name: table, column_name: column } of rows) {
+      const name = `"${schema}"."${table}"`;
+      await client.query(
+        `SELECT setval(pg_get_serial_sequence($1, $2), COALESCE((SELECT MAX("${column}") FROM ${name}), 0) + 1, false)`,
+        [name, column],
+      );
+    }
+  } finally {
+    await client.end();
+  }
+}
+
 export async function testDatabase(env: Record<string, string> = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), 'duet-server-'));
   const config = loadConfig({ DUET_DATA: folder, ...env });

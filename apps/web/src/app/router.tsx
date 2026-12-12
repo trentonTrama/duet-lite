@@ -6,6 +6,8 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { AgentsPage } from '../features/agents/index.ts';
+import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { Layout } from './Layout.tsx';
@@ -51,9 +53,17 @@ const pages = [
   page('/t/$taskId/links', todo),
   page('/t/$taskId/approvals', todo),
   // Conversations and agents (#45)
-  page('/conversations', () => 'Conversations'),
-  page('/conversations/$conversationId', () => 'Conversation'),
-  page('/agents', () => 'Agents'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations',
+    component: ConversationsHome,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations/$conversationId',
+    component: ConversationPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/agents', component: AgentsPage }),
   // Calendar and meetings (#47)
   page('/c', () => 'Calendar'),
   page('/c/$meetingId', () => 'Meeting'),
