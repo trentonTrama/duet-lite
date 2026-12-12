@@ -1,0 +1,38 @@
+import { Link, useLocation } from '@tanstack/react-router';
+
+// Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
+// Each owns its own address and the ones under it; Tasks owns a TODO's pages too.
+const sections = [
+  { to: '/', label: 'Tasks', under: '/t/' },
+  { to: '/conversations', label: 'Conversations', under: '/conversations/' },
+  { to: '/c', label: 'Calendar', under: '/c/' },
+  { to: '/p', label: 'Projects', under: '/p/' },
+  { to: '/s', label: 'Scheduled', under: '/s/' },
+  { to: '/mem', label: 'Memory', under: '/mem/' },
+] as const;
+
+/**
+ * Down the left, as today: the sections, then the section's list, which each workstream adds.
+ * The current section is marked in ink, not vermilion, which is kept for the view's main action.
+ */
+export function Sidebar() {
+  const { pathname } = useLocation();
+  return (
+    <aside className="flex min-h-0 flex-col border-r border-border bg-paper-1">
+      <nav aria-label="Sections" className="flex flex-wrap border-b border-border px-1">
+        {sections.map(({ to, label, under }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={pathname === to || pathname.startsWith(under) ? 'page' : undefined}
+            className="-mb-px flex-1 border-b-2 border-transparent px-2 py-2 text-center text-sm font-medium whitespace-nowrap text-muted outline-none [transition:var(--transition-control)] hover:text-strong focus-visible:ring-3 focus-visible:ring-focus aria-[current=page]:border-ink-900 aria-[current=page]:text-strong"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {/* The section's list: TODOs, conversations, projects and so on. */}
+      <div className="min-h-0 flex-1 overflow-y-auto" />
+    </aside>
+  );
+}

@@ -44,8 +44,10 @@ test('a tag toggles from the keyboard', async ({ page }) => {
 
 test('a pressed control keeps its focus ring', async ({ page }) => {
   await page.goto('/#/ui');
+  // A key first, so the browser shows focus rings, then straight to Send, past the layout.
   await page.keyboard.press('Tab');
   const send = page.getByRole('button', { name: 'Send' });
+  await send.focus();
   await expect(send).toBeFocused();
   await page.keyboard.down(' ');
   // The 3px ring in accent-500 at 75%, next to the letterpress inset that replaces the resting
