@@ -61,7 +61,7 @@ describe('approvals', () => {
     const call = within(card.parentElement as HTMLElement).getByLabelText(
       'Exactly what would be sent',
     );
-    expect(JSON.parse(call.textContent ?? '')).toEqual({
+    expect(JSON.parse(call.textContent)).toEqual({
       channel: '#team-offsite',
       text,
       blocks: [{ type: 'section' }],
