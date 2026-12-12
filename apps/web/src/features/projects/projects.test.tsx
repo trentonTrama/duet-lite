@@ -41,9 +41,9 @@ describe('the sidebar list', () => {
       expect.stringContaining('Team offsite'),
       expect.stringContaining('Knowledge base'),
     ]);
-    expect(within(first).getByLabelText('2 unread')).toBeTruthy();
+    expect(within(first).getByText('2 unread')).toBeTruthy();
     expect(within(first).getByText('Running')).toBeTruthy();
-    expect(within(first).getByRole('progressbar', { name: '1 of 4 closed' })).toBeTruthy();
+    expect(within(first).getByText('3 open · 1 closed')).toBeTruthy();
     expect(within(second).getByText('Paused')).toBeTruthy();
     expect(second.getAttribute('aria-current')).toBe('page');
   });
@@ -96,15 +96,19 @@ describe('a project page', () => {
   });
 
   it('says when the project isn’t there, or couldn’t load', async () => {
-    fakeApi({ 'GET /api/projects/9': notFound });
+    const api404 = fakeApi({ 'GET /api/projects/9': notFound });
     renderPage(ProjectPage, '/p/$projectId', '/p/9');
     expect(await screen.findByRole('heading', { name: 'Project not found' })).toBeTruthy();
+    // Said at once, not after retrying.
+    expect(api404.fetch).toHaveBeenCalledTimes(1);
     cleanup();
 
     fakeApi({ 'GET /api/projects/3': { status: 500, body: null } });
     renderPage(ProjectPage, '/p/$projectId', '/p/3');
-    expect((await screen.findByRole('alert')).textContent).toContain('Couldn’t load the project.');
-  });
+    // Any other failure is tried again, as everywhere, before it's shown.
+    const alert = await screen.findByRole('alert', {}, { timeout: 10_000 });
+    expect(alert.textContent).toContain('Couldn’t load the project.');
+  }, 15_000);
 
   it('changes the status', async () => {
     const api = fakeApi({

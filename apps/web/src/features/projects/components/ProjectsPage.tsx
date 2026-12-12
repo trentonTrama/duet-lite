@@ -18,9 +18,7 @@ export function ProjectsPage() {
           The project <strong>brief</strong> goes to Claude on every TODO in the project, with the
           list of its other TODOs, so it works with the bigger picture.
         </li>
-        <li>
-          Follow-ups Claude adds stay in the project. Prompts run from a project page land in it.
-        </li>
+        <li>Follow-ups Claude adds stay in the project.</li>
         <li>
           A <strong>context folder</strong> gives Claude your notes, specs and past work on every
           TODO in the project.

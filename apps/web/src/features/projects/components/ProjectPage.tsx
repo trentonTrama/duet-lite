@@ -15,7 +15,12 @@ const frame = 'mx-auto max-w-4xl px-8 py-6';
 export function ProjectPage() {
   const { projectId = '' } = useParams({ strict: false });
   const id = Number(projectId);
-  const project = useQuery({ ...getProjectOptions({ path: { projectId: id } }), enabled: id > 0 });
+  const project = useQuery({
+    ...getProjectOptions({ path: { projectId: id } }),
+    enabled: id > 0,
+    // A project that isn't there won't be on a second try, so say so at once.
+    retry: (count, error) => !isNotFound(error) && count < 3,
+  });
 
   if (!(id > 0) || (project.isError && isNotFound(project.error)))
     return (

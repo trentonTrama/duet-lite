@@ -65,7 +65,7 @@ function ProjectItem({ project, isCurrent }: { project: Project; isCurrent: bool
       <span className="flex items-center gap-2">
         <ProjectKey value={project.key} />
         <span
-          className={`truncate text-sm ${status === 'active' ? 'text-strong' : 'text-muted'} ${counts.unread ? 'font-semibold' : ''}`}
+          className={`min-w-0 truncate text-sm ${status === 'active' ? 'text-strong' : 'text-muted'} ${counts.unread ? 'font-semibold' : ''}`}
         >
           {project.title}
         </span>
@@ -77,7 +77,7 @@ function ProjectItem({ project, isCurrent }: { project: Project; isCurrent: bool
             {running.label}
           </Badge>
         )}
-        <ProjectProgress counts={counts} />
+        <ProjectProgress counts={counts} decorative />
         {status !== 'active' && (
           <Badge tone={projectStatusLook[status].tone}>{projectStatusLook[status].label}</Badge>
         )}
