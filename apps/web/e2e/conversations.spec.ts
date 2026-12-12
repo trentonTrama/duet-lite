@@ -67,7 +67,10 @@ test('a message is sent with Enter, and shows in the thread', async ({ page, req
   ).toBeVisible();
 });
 
-test('start a conversation with two agents, and mention one', async ({ page, request }) => {
+test('start a conversation with two agents, tag a TODO, and mention one', async ({
+  page,
+  request,
+}) => {
   // So axe checks the dialog once it's shown, not halfway through fading in.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?token=e2e#/conversations');
@@ -89,6 +92,18 @@ test('start a conversation with two agents, and mention one', async ({ page, req
     page.getByRole('heading', { level: 1, name: 'Venues for the spring event' }),
   ).toBeVisible();
   await expect(page.getByText('You · @claude · @researcher')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tag', exact: true }).click();
+  const tagDialog = page.getByRole('dialog', { name: 'Tag this conversation' });
+  await tagDialog
+    .getByRole('combobox', { name: 'TODO' })
+    .selectOption({ label: 'Compare three venues' });
+  await tagDialog.getByRole('button', { name: 'Tag', exact: true }).click();
+  await expect(
+    page
+      .getByRole('list', { name: 'Tags' })
+      .getByRole('link', { name: 'TODO: Compare three venues' }),
+  ).toBeVisible();
 
   const box = page.getByRole('textbox', { name: 'Message' });
   await box.fill('@res');

@@ -6,6 +6,7 @@ import { isNotFound } from '../lib/errors.ts';
 import { conversationTitle } from '../lib/title.ts';
 import { ChangeAgents } from './ChangeAgents.tsx';
 import { ConversationThread } from './ConversationThread.tsx';
+import { Tags } from './Tags.tsx';
 
 /** `#/conversations/5`: one conversation, who's in it, and its thread. */
 export function ConversationPage() {
@@ -47,13 +48,14 @@ export function ConversationPage() {
     .map((agent) => `@${agent.handle}`);
   return (
     <Page title={conversationTitle(conversation.data)}>
-      <div className="mt-1 mb-6 flex items-center gap-3">
+      <div className="mt-1 mb-3 flex items-center gap-3">
         <p className="font-mono text-2xs text-muted">
           <span className="sr-only">With </span>
           {['You', ...handles].join(' · ')}
         </p>
         <ChangeAgents conversation={conversation.data} />
       </div>
+      <Tags conversation={conversation.data} />
       <ConversationThread conversationId={id} />
     </Page>
   );
