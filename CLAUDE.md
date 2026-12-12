@@ -126,6 +126,7 @@ npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
 npm run dev:web    # the new frontend on 5173, against the mock (started if it isn't running)
 npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token
+npm run dev:desktop # the desktop app: Electron, Vite and the real backend on throwaway data, fake `claude`. PORT and WEB_PORT move it off 4320 and 5173
 npm run start:server # builds apps/web and serves it from the backend, as the desktop app runs it. Prints the link to open
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's

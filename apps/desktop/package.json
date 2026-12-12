@@ -3,5 +3,11 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts"
+  "main": "src/main.ts",
+  "scripts": {
+    "dev": "node scripts/dev.ts"
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
 }
