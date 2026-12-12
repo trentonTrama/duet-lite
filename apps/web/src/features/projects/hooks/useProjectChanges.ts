@@ -1,5 +1,8 @@
 import {
+  createProjectMutation,
+  deleteProjectMutation,
   getProjectQueryKey,
+  listContextFilesQueryKey,
   listProjectsQueryKey,
   updateProjectMutation,
 } from '@duet-lite/contract/react-query';
@@ -11,7 +14,20 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 const refresh = (queryClient: QueryClient, project: Project) => {
   queryClient.setQueryData(getProjectQueryKey({ path: { projectId: project.id } }), project);
   void queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
+  void queryClient.invalidateQueries({
+    queryKey: listContextFilesQueryKey({ path: { projectId: project.id } }),
+  });
 };
+
+export function useCreateProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    ...createProjectMutation(),
+    onSuccess: (project) => {
+      refresh(queryClient, project);
+    },
+  });
+}
 
 export function useUpdateProject() {
   const queryClient = useQueryClient();
@@ -19,6 +35,17 @@ export function useUpdateProject() {
     ...updateProjectMutation(),
     onSuccess: (project) => {
       refresh(queryClient, project);
+    },
+  });
+}
+
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    ...deleteProjectMutation(),
+    onSuccess: (_, { path }) => {
+      queryClient.removeQueries({ queryKey: getProjectQueryKey({ path }) });
+      void queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
     },
   });
 }

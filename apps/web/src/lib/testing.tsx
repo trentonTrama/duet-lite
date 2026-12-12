@@ -9,7 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { ToastProvider } from '../components/ui/index.ts';
@@ -84,3 +84,6 @@ export function renderPage(Page: () => ReactNode, pattern: string, path = patter
   );
   return { router, queryClient };
 }
+
+/** Waits for the page to have gone somewhere else. */
+export const findElsewhere = (path: string) => screen.findByText(`At ${path}`);
