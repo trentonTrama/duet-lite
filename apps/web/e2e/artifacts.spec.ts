@@ -86,3 +86,26 @@ test('a link elsewhere asks before it drops unsaved changes', async ({ page }) =
   await expect(editor).toHaveValue('Mine');
   await expect(page).toHaveURL(/#\/t\/12\/a\/travel\.md$/);
 });
+
+test('a section of a document can be commented on, as a conversation of the TODO', async ({
+  page,
+}) => {
+  await page.goto('/?token=e2e-token#/t/12/a/travel.md');
+  // The mock keeps what's added, so the section may already have threads to show first.
+  await page.getByRole('button', { name: /^(Comment on|Show \d+ comments? on) “Travel”$/ }).click();
+  const another = page.getByRole('button', { name: 'New comment on this section' });
+  if (await another.isVisible()) await another.click();
+  const box = page.getByRole('textbox', { name: 'Comment on “Travel”' });
+  await expect(box).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await box.fill('Is 8:00 early enough?');
+  const created = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && request.url().endsWith('/api/tasks/12/conversations'),
+  );
+  await box.press('ControlOrMeta+Enter');
+  expect((await created).postDataJSON()).toEqual({
+    tags: [{ resource: 'document', resourceId: 1, section: 'Travel', quote: null }],
+    body: 'Is 8:00 early enough?',
+  });
+});

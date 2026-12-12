@@ -12,6 +12,7 @@ import {
   useDeleteArtifact,
   type ArtifactOwner,
 } from '../hooks/useArtifacts.ts';
+import { CommentableDocument } from '../comments/CommentableDocument.tsx';
 import { ArtifactBody } from './ArtifactBody.tsx';
 import { ArtifactEditor } from './ArtifactEditor.tsx';
 import { Notice } from './Notice.tsx';
@@ -123,6 +124,9 @@ function Loaded({
         }}
       />
     );
+  // Text is shown with its comments; HTML, images and other files as they are.
+  else if (showsText(document))
+    body = <CommentableDocument document={document} content={content.data ?? ''} />;
   else body = <ArtifactBody document={document} content={content.data ?? ''} />;
 
   return (
