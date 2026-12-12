@@ -48,3 +48,22 @@ test('an HTML artifact opens in a sandbox that runs nothing', async ({ page }) =
   // Nor inside the frame: its own title stays empty.
   expect(await frame.locator(':root').evaluate(() => document.title)).toBe('');
 });
+
+test('a new artifact is made where it belongs, and opens in the editor', async ({ page }) => {
+  // Writes need the app's token; the mock takes any.
+  await page.goto('/?token=e2e-token#/t/12/artifacts');
+  await page.getByRole('button', { name: 'New artifact' }).click();
+  // The mock keeps what's added, so each run needs a name of its own.
+  const name = `packing-${String(Date.now())}`;
+  await page.getByRole('textbox', { name: /File name/ }).fill(name);
+  const created = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/api/tasks/12/documents'),
+  );
+  await page.getByRole('button', { name: 'Create' }).click();
+  expect((await created).postDataJSON()).toEqual({
+    name: `${name}.md`,
+    content: `# ${name.replace('-', ' ')}\n\n`,
+  });
+  await expect(page).toHaveURL(new RegExp(`#/t/12/a/${name}\\.md$`));
+  await expect(page.getByRole('textbox', { name: `Edit ${name}.md` })).toBeFocused();
+});

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArtifactList } from './components/ArtifactList.tsx';
 import { ArtifactView } from './components/ArtifactView.tsx';
 import type { ArtifactOwner } from './hooks/useArtifacts.ts';
@@ -15,6 +16,28 @@ export type ArtifactsProps = {
  * it keeps which one is open in its address.
  */
 export function Artifacts({ owner, name, href }: ArtifactsProps) {
-  if (name === null) return <ArtifactList owner={owner} href={href} />;
-  return <ArtifactView owner={owner} name={name} listHref={href(null)} />;
+  // A file just made opens in the editor, as today.
+  const [editing, setEditing] = useState<string | null>(null);
+  if (name === null)
+    return (
+      <ArtifactList
+        owner={owner}
+        href={href}
+        onCreated={(created) => {
+          setEditing(created);
+          window.location.hash = href(created);
+        }}
+      />
+    );
+  return (
+    <ArtifactView
+      owner={owner}
+      name={name}
+      listHref={href(null)}
+      editing={editing === name}
+      onEditingChange={(on) => {
+        setEditing(on ? name : null);
+      }}
+    />
+  );
 }

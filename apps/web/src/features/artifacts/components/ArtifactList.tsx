@@ -1,9 +1,11 @@
 import { documentKindLabel } from '@duet-lite/design-system';
 import type { Document } from '@duet-lite/contract/types';
 import { Braces, File, FileCode, FileImage, FileText, Sheet, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Badge, Button } from '../../../components/ui/index.ts';
 import { ago, artifactType, formatSize, type ArtifactType } from '../format.ts';
 import { useArtifactList, type ArtifactOwner } from '../hooks/useArtifacts.ts';
+import { NewArtifactDialog } from './NewArtifactDialog.tsx';
 import { Notice } from './Notice.tsx';
 
 const icons: Record<ArtifactType, LucideIcon> = {
@@ -22,17 +24,30 @@ export type ArtifactListProps = {
   owner: ArtifactOwner;
   /** The address that opens an artifact. */
   href: (name: string) => string;
+  /** Opens an artifact just made, to be written in. */
+  onCreated: (name: string) => void;
 };
 
-/** The owner's artifacts, newest first. */
-export function ArtifactList({ owner, href }: ArtifactListProps) {
+/** The owner's artifacts, newest first, with New artifact. */
+export function ArtifactList({ owner, href, onCreated }: ArtifactListProps) {
   const list = useArtifactList(owner);
+  const [creating, setCreating] = useState(false);
   const documents = list.data ?? [];
 
   return (
     <section aria-label="Artifacts" className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <p className="text-sm text-muted">Files Claude or you made here.</p>
+        <span className="flex-1" />
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            setCreating(true);
+          }}
+        >
+          New artifact
+        </Button>
       </div>
       {list.isPending ? (
         <Notice busy>Loading artifacts…</Notice>
@@ -58,6 +73,17 @@ export function ArtifactList({ owner, href }: ArtifactListProps) {
           ))}
         </ul>
       )}
+      <NewArtifactDialog
+        open={creating}
+        onOpenChange={setCreating}
+        owner={owner}
+        existing={documents.map((document) => document.name)}
+        onOpen={(name, isNew) => {
+          setCreating(false);
+          if (isNew) onCreated(name);
+          else window.location.hash = href(name);
+        }}
+      />
     </section>
   );
 }
