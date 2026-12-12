@@ -25,7 +25,7 @@ export function routes(config: Config, db: Database, events: Events, runs: RunQu
   return {
     ...appRoutes(config, db, events),
     ...runsRoutes(config, db, runs),
-    ...approvalsRoutes(db, events),
+    ...approvalsRoutes(db, events, runs),
     streamEvents: events.stream,
   };
 }

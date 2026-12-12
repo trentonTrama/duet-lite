@@ -159,7 +159,8 @@ test('requires JSON for writes that carry a body', async () => {
 test('only the app can approve, delete or change settings', async () => {
   const requests = [
     [settings, 200],
-    [approve, 501],
+    // Past the guard, approving one that doesn't exist.
+    [approve, 404],
     [{ method: 'DELETE', url: '/api/tasks/1' } as const, 501],
   ] as const;
   for (const [request, allowed] of requests) {

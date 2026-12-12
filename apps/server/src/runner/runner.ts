@@ -93,6 +93,7 @@ export class Runner implements RunQueue {
           finishedAt: new Date(),
         }),
       );
+      await this.ended(row.id);
     }
     this.kick();
   }
@@ -126,6 +127,8 @@ export class Runner implements RunQueue {
       }),
     );
     if (!stopped) throw new ApiError(409, 'conflict', `That run has already ended.`);
+    // One that was running ends in execute(), which says so once it has.
+    if (!active) await this.ended(runId);
     return stopped;
   }
 
@@ -196,7 +199,10 @@ export class Runner implements RunQueue {
       }),
     );
     // Stopped while it waited.
-    if (!started) return;
+    if (!started) {
+      await this.ended(runId);
+      return;
+    }
     let log: WriteStream | null = null;
     const closeLog = async () => {
       const open = log;
@@ -281,7 +287,15 @@ export class Runner implements RunQueue {
       // Whatever happened, the run's token stops working once the run has.
       this.tokens.endRun(runId);
       await closeLog();
+      await this.ended(runId);
     }
+  }
+
+  /** Tells the run's work it has ended, for what must happen however it ended. */
+  private async ended(runId: number): Promise<void> {
+    const row = await runs.findRun(this.db, runId);
+    const work = row && this.works.get(row.kind as RunKind);
+    if (row && work?.ended) await work.ended(runs.toRun(row)).catch(reportFailure);
   }
 
   private async progress(runId: number, change: runs.RunChange): Promise<void> {

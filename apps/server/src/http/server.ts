@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
+import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { Runner } from '../runner/runner.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
@@ -24,6 +25,7 @@ export async function buildServer(
     runner = new Runner({ config, db, events, tokens }),
   } = {},
 ): Promise<FastifyInstance> {
+  runner.register('approved-call', approvedCallWork(config, db, events));
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(

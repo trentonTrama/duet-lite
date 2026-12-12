@@ -65,7 +65,11 @@ export function toRun(row: RunRow): Run {
   };
 }
 
-export async function createRun(db: Database, run: NewRun): Promise<Run> {
+/** Also inside another module's transaction: call RunQueue.kick after it commits. */
+export async function createRun(
+  db: Database | Prisma.TransactionClient,
+  run: NewRun,
+): Promise<Run> {
   return toRun(await db.run.create({ data: { ...run } }));
 }
 

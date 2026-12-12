@@ -25,6 +25,11 @@ export interface RunWork {
   prepare(run: Run): Promise<Invocation>;
   /** Saves what came of a run that wasn't stopped, before it's marked done or failed. */
   finish?(run: Run, outcome: Outcome): Promise<void>;
+  /**
+   * Once the run has ended, however it ended: done, failed, stopped (even before it started) or interrupted by
+   * duet-lite quitting. Its token no longer works by then.
+   */
+  ended?(run: Run): Promise<void>;
 }
 
 /**
