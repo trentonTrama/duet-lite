@@ -1,5 +1,5 @@
 import type { Agent } from '@duet-lite/contract/types';
-import { useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 // An `@` that starts a word, and the handle typed after it so far, just before the caret.
 const typing = /(?:^|\s)@([a-z0-9-]*)$/i;
@@ -13,6 +13,15 @@ export function useMentions(agents: Agent[], draft: string, setDraft: (text: str
   const [active, setActive] = useState(0);
   // Where the user put the list away, so it stays away for that `@` only.
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
+  // Where to put the caret once a chosen mention is in the box.
+  const placeCaret = useRef<{ textarea: HTMLTextAreaElement; at: number } | null>(null);
+  // Before the browser paints or takes the next key, so what's typed next goes after it.
+  useLayoutEffect(() => {
+    const place = placeCaret.current;
+    if (!place) return;
+    placeCaret.current = null;
+    place.textarea.setSelectionRange(place.at, place.at);
+  });
 
   // The draft can change without the caret moving, as when a send takes out what was sent.
   const at = Math.min(caret, draft.length);
@@ -31,10 +40,7 @@ export function useMentions(agents: Agent[], draft: string, setDraft: (text: str
     const after = start + inserted.length;
     setCaret(after);
     setActive(0);
-    // After React has put the new text in.
-    requestAnimationFrame(() => {
-      textarea.setSelectionRange(after, after);
-    });
+    placeCaret.current = { textarea, at: after };
   };
 
   /** Handles a key the list wants. Returns whether it did, so the box leaves it alone. */
