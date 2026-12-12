@@ -7,9 +7,9 @@ import { refresh } from '../queries.ts';
 import { problem } from '../useSync.ts';
 import { useMeetingRun } from './useMeetingRun.ts';
 
-// A name of its own each time, so pasting again never meets the last one (a 409).
+// A name of its own each time, to the second, so pasting again doesn't meet the last one (a 409).
 const pastedName = (now: Date) =>
-  `pasted-${now.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')}.md`;
+  `pasted-${now.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}.md`;
 
 /**
  * Today's **Paste transcript or notes**: the text goes in as the meeting's transcript, then

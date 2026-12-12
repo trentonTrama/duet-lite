@@ -2,10 +2,11 @@ import {
   getDocumentContentOptions,
   getDocumentContentQueryKey,
   listMeetingDocumentsOptions,
+  listMeetingDocumentsQueryKey,
   updateDocumentMutation,
 } from '@duet-lite/contract/react-query';
 import type { Document, Meeting } from '@duet-lite/contract/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import {
@@ -47,6 +48,8 @@ export function MeetingDocs({ meeting }: { meeting: Meeting }) {
   const now = useNow();
   const documents = useQuery(listMeetingDocumentsOptions({ path: { meetingId: meeting.id } }));
   const [chosen, setChosen] = useState<string>();
+  // The tab being edited, if one is: the others wait, so the edit isn't lost by switching.
+  const [editing, setEditing] = useState<Kind>();
   if (documents.isPending) return <p className="text-sm text-muted">Loading the documents…</p>;
   if (documents.isError) {
     return (
@@ -73,7 +76,7 @@ export function MeetingDocs({ meeting }: { meeting: Meeting }) {
     <Tabs value={shown} onValueChange={setChosen}>
       <TabList label="Documents">
         {kinds.map((kind) => (
-          <Tab key={kind} value={kind}>
+          <Tab key={kind} value={kind} disabled={editing !== undefined && editing !== kind}>
             {LABEL[kind]}
           </Tab>
         ))}
@@ -83,7 +86,16 @@ export function MeetingDocs({ meeting }: { meeting: Meeting }) {
         return (
           document && (
             <TabPanel key={kind} value={kind} className="pt-3">
-              <DocumentView key={document.id} document={document} />
+              {/* Keyed by kind: a newer file of the kind arriving mid-edit shows as a change. */}
+              <DocumentView
+                key={kind}
+                meetingId={meeting.id}
+                document={document}
+                editing={editing === kind}
+                onEditing={(on) => {
+                  setEditing(on ? kind : undefined);
+                }}
+              />
             </TabPanel>
           )
         );
@@ -92,11 +104,22 @@ export function MeetingDocs({ meeting }: { meeting: Meeting }) {
   );
 }
 
-function DocumentView({ document }: { document: Document }) {
-  const [editing, setEditing] = useState(false);
+function DocumentView({
+  meetingId,
+  document,
+  editing,
+  onEditing,
+}: {
+  meetingId: number;
+  document: Document;
+  editing: boolean;
+  onEditing: (on: boolean) => void;
+}) {
   const content = useQuery({
     ...getDocumentContentOptions({ path: { documentId: document.id } }),
     enabled: document.isText,
+    // A newer file keeps the old text on screen while it loads, so an open editor stays.
+    placeholderData: keepPreviousData,
   });
   if (!document.isText) {
     return <p className="text-sm text-muted">{document.name} can’t be shown here.</p>;
@@ -115,10 +138,11 @@ function DocumentView({ document }: { document: Document }) {
   if (editing) {
     return (
       <DocumentEditor
+        meetingId={meetingId}
         document={document}
         saved={content.data}
         onDone={() => {
-          setEditing(false);
+          onEditing(false);
         }}
       />
     );
@@ -130,7 +154,7 @@ function DocumentView({ document }: { document: Document }) {
           size="sm"
           variant="ghost"
           onClick={() => {
-            setEditing(true);
+            onEditing(true);
           }}
         >
           <Pencil aria-hidden />
@@ -144,22 +168,34 @@ function DocumentView({ document }: { document: Document }) {
 
 /** Markdown, as today: ⌘↵ saves and Esc cancels. Claude may change the file meanwhile. */
 function DocumentEditor({
+  meetingId,
   document,
   saved,
   onDone,
 }: {
+  meetingId: number;
   document: Document;
   saved: string;
   onDone: () => void;
 }) {
-  const { draft, setDraft, changedElsewhere, discard } = useDraft(saved);
+  const { draft, setDraft, edited, changedElsewhere, discard } = useDraft(saved);
   const [conflict, setConflict] = useState(false);
+  // The file's time when the text in the box was last its saved copy: what the edit started from.
+  // Not the live document's, which a change from Claude moves on, and saving would then win.
+  const [seen, setSeen] = useState(document.updatedAt);
+  if (!edited && seen !== document.updatedAt) setSeen(document.updatedAt);
   const client = useQueryClient();
   const toast = useToast();
   const save = useMutation({
     ...updateDocumentMutation(),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
       client.setQueryData(getDocumentContentQueryKey({ path: { documentId: document.id } }), draft);
+      // Its new time at once, so editing again straight away doesn't meet its own save.
+      client.setQueryData(
+        listMeetingDocumentsQueryKey({ path: { meetingId } }),
+        (list: Document[] | undefined) =>
+          list?.map((d) => (d.id === document.id ? { ...d, ...updated } : d)),
+      );
       onDone();
       await refresh(client, /documents?$|documentcontent$/i);
     },
@@ -172,10 +208,12 @@ function DocumentEditor({
       toast(problem(error));
     },
   });
+  const held = save.isPending || conflict || changedElsewhere;
   const submit = () => {
+    if (held) return;
     save.mutate({
       path: { documentId: document.id },
-      body: { content: draft, lastSeenAt: document.updatedAt },
+      body: { content: draft, lastSeenAt: seen },
     });
   };
   const keys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -222,7 +260,7 @@ function DocumentEditor({
         <Button size="sm" onClick={onDone}>
           Cancel
         </Button>
-        <Button size="sm" disabled={save.isPending || conflict} onClick={submit}>
+        <Button size="sm" disabled={held} onClick={submit}>
           Save
         </Button>
       </div>

@@ -52,7 +52,10 @@ test('Esc leaves the editor without saving', async ({ page }) => {
   await main(page).getByRole('button', { name: 'Edit' }).click();
   const editor = main(page).getByRole('textbox', { name: 'Edit summary.md' });
   await editor.fill('Something else');
+  // The other tabs wait while there's an edit, so switching can't lose it.
+  await expect(main(page).getByRole('tab', { name: 'Transcript' })).toBeDisabled();
   await editor.press('Escape');
+  await expect(main(page).getByRole('tab', { name: 'Transcript' })).toBeEnabled();
   await expect(main(page).getByText('We picked Lisbon.')).toBeVisible();
   expect(sent).toEqual([]);
 });
@@ -90,7 +93,7 @@ test('a pasted transcript is saved to the meeting, then summarized', async ({ pa
   await expect(dialog).toBeHidden();
   await expect(page.getByText('Claude is on it…')).toBeVisible();
   expect(added).toEqual([
-    { kind: 'transcript', name: 'pasted-20261211-0830.md', content: 'Sam: Porto, then.' },
+    { kind: 'transcript', name: 'pasted-20261211-083000.md', content: 'Sam: Porto, then.' },
   ]);
   expect(runs).toEqual([{ kind: 'summary' }]);
 });
