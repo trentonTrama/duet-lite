@@ -1,0 +1,137 @@
+// The only place runs are read from or written to the database.
+import type { Run, RunEnvironment, RunKind, RunStatus } from '@duet-lite/contract/types';
+import type { Database } from '../../db/database.ts';
+import { Prisma, type Run as RunRow } from '../../generated/prisma/client.ts';
+
+/** What a new run needs. Everything else starts empty, and the run starts `queued`. */
+export interface NewRun {
+  agentId: number;
+  kind: RunKind;
+  taskId?: number | null;
+  meetingId?: number | null;
+  conversationId?: number | null;
+  scheduleId?: number | null;
+  promptId?: number | null;
+  approvalId?: number | null;
+  trigger?: Run['trigger'];
+  instructions?: string | null;
+}
+
+/** What the runner changes as a run goes on. */
+export type RunChange = Partial<
+  Pick<
+    Run,
+    | 'status'
+    | 'activity'
+    | 'sessionId'
+    | 'contextTokens'
+    | 'costUsd'
+    | 'error'
+    | 'environment'
+    | 'changedDocumentIds'
+  > & { startedAt: Date | null; finishedAt: Date | null; logPath: string | null }
+>;
+
+export type RunFilter = Partial<
+  Pick<RunRow, 'taskId' | 'meetingId' | 'conversationId' | 'scheduleId'> & { status: RunStatus }
+>;
+
+export function toRun(row: RunRow): Run {
+  return {
+    id: row.id,
+    agentId: row.agentId,
+    taskId: row.taskId,
+    meetingId: row.meetingId,
+    conversationId: row.conversationId,
+    scheduleId: row.scheduleId,
+    promptId: row.promptId,
+    approvalId: row.approvalId,
+    kind: row.kind as RunKind,
+    status: row.status as RunStatus,
+    trigger: row.trigger as Run['trigger'],
+    instructions: row.instructions,
+    activity: row.activity,
+    sessionId: row.sessionId,
+    contextTokens: row.contextTokens,
+    costUsd: row.costUsd,
+    error: row.error,
+    changedDocumentIds: Array.isArray(row.changedDocumentIds)
+      ? row.changedDocumentIds.filter((id): id is number => typeof id === 'number')
+      : [],
+    environment: (row.environment as RunEnvironment | null) ?? null,
+    createdAt: row.createdAt.toISOString(),
+    startedAt: row.startedAt?.toISOString() ?? null,
+    finishedAt: row.finishedAt?.toISOString() ?? null,
+  };
+}
+
+export async function createRun(db: Database, run: NewRun): Promise<Run> {
+  return toRun(await db.run.create({ data: { ...run } }));
+}
+
+export async function findRun(db: Database, id: number): Promise<RunRow | null> {
+  return db.run.findUnique({ where: { id } });
+}
+
+/** Newest first. */
+export async function listRuns(db: Database, filter: RunFilter): Promise<Run[]> {
+  const rows = await db.run.findMany({
+    where: filter,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+  return rows.map(toRun);
+}
+
+/** Waiting runs, oldest first: the order they start in. */
+export async function listQueued(db: Database): Promise<RunRow[]> {
+  return db.run.findMany({
+    where: { status: 'queued' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+}
+
+export async function listRunning(db: Database): Promise<RunRow[]> {
+  return db.run.findMany({ where: { status: 'running' }, orderBy: { id: 'asc' } });
+}
+
+/**
+ * Changes a run only while it has one of `statuses`, so two changes racing can't both win, such as stopping a
+ * run as it starts. Null if it had moved on.
+ */
+export async function updateRunIf(
+  db: Database,
+  id: number,
+  statuses: readonly RunStatus[],
+  change: RunChange,
+): Promise<Run | null> {
+  const { count } = await db.run.updateMany({
+    where: { id, status: { in: [...statuses] } },
+    data: dataOf(change),
+  });
+  return count === 0 ? null : toRun(await db.run.findUniqueOrThrow({ where: { id } }));
+}
+
+function dataOf({ environment, ...change }: RunChange): Prisma.RunUpdateManyMutationInput {
+  if (environment === undefined) return change;
+  // Prisma needs its own marker for a JSON column set to null.
+  return { ...change, environment: environment ?? Prisma.DbNull };
+}
+
+/** Whether what a run list is under exists. A deleted task counts as gone. */
+export async function parentExists(
+  db: Database,
+  parent: 'task' | 'meeting' | 'conversation' | 'schedule',
+  id: number,
+): Promise<boolean> {
+  const where = { id };
+  switch (parent) {
+    case 'task':
+      return (await db.task.count({ where: { id, deletedAt: null } })) > 0;
+    case 'meeting':
+      return (await db.meeting.count({ where })) > 0;
+    case 'conversation':
+      return (await db.conversation.count({ where })) > 0;
+    case 'schedule':
+      return (await db.schedule.count({ where })) > 0;
+  }
+}

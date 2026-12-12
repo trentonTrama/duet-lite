@@ -3,6 +3,7 @@ import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
+import { Runner } from '../runner/runner.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
 import { Events } from './events.ts';
 import { registerGuard, requireCaller } from './guard.ts';
@@ -16,11 +17,20 @@ const BODY_LIMIT = 8 * 1024 * 1024;
 export async function buildServer(
   config: Config,
   db: Database,
-  { logger = false, tokens = new Tokens(), events = new Events() } = {},
+  {
+    logger = false,
+    tokens = new Tokens(),
+    events = new Events(),
+    runner = new Runner({ config, db, events }),
+  } = {},
 ): Promise<FastifyInstance> {
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
-  const handlers = resolveHandlers(operationsOf(spec), routes(config, db, events), NOT_BUILT_TAGS);
+  const handlers = resolveHandlers(
+    operationsOf(spec),
+    routes(config, db, events, runner),
+    NOT_BUILT_TAGS,
+  );
   const callerRules = callerRulesOf(spec);
 
   const app = Fastify({ logger, bodyLimit: BODY_LIMIT, frameworkErrors: answerFrameworkError });
@@ -29,10 +39,10 @@ export async function buildServer(
   app.removeContentTypeParser('text/plain');
   registerErrorHandlers(app);
   registerGuard(app, { port: config.port, devOrigin: config.devOrigin, tokens });
-  // Event streams never end on their own, and closing waits for them.
-  app.addHook('preClose', (done) => {
+  // Event streams never end on their own, and closing waits for them. Runs end as `interrupted`.
+  app.addHook('preClose', async () => {
+    await runner.close();
     events.close();
-    done();
   });
   await app.register(openapiGlue, {
     specification: spec,

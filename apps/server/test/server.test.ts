@@ -123,6 +123,14 @@ test('answers 501 for every operation not built yet', async () => {
     'getSettings',
     'updateSettings',
     'streamEvents',
+    'listRuns',
+    'listTaskRuns',
+    'listMeetingRuns',
+    'listConversationRuns',
+    'listScheduleRuns',
+    'getRun',
+    'updateRun',
+    'getRunLog',
   ]);
   const paths = readSpec().paths as Record<string, Operations>;
   const requests = Object.entries(paths).flatMap(([url, methods]) =>
