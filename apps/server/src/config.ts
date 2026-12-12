@@ -28,6 +28,8 @@ export interface Config {
   devOrigin: string | null;
   /** The built frontend (`apps/web` after `vite build`), served at `/`. Null when only the API runs. */
   webFolder: string | null;
+  /** Stop when standard input closes: the desktop app's pipe closes if it quits or crashes, so none is left behind. */
+  exitWithStdin: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -52,6 +54,7 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
     searchPath: env.PATH ?? '',
     devOrigin: parseDevOrigin(env),
     webFolder: parseWebFolder(env.DUET_WEB, cwd),
+    exitWithStdin: env.DUET_EXIT_WITH_STDIN === '1',
   };
 }
 

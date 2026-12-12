@@ -21,7 +21,7 @@
     "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
     "unused": "knip",
     "test:new": "vitest run --passWithNoTests",
-    "test:postgres": "DUET_TEST_DATABASE=postgres vitest run apps/server --exclude apps/server/test/database.test.ts --exclude apps/server/test/migrations.test.ts",
+    "test:postgres": "DUET_TEST_DATABASE=postgres vitest run apps/server --exclude apps/server/test/database.test.ts --exclude apps/server/test/migrations.test.ts --exclude apps/server/test/main.test.ts",
     "test:e2e": "npm run test:e2e -w @duet-lite/web",
     "mock": "node packages/contract/scripts/mock.ts",
     "contract": "node packages/contract/scripts/generate-code.ts && node packages/contract/scripts/build-collection.ts && node packages/contract/scripts/build-mock.ts",
