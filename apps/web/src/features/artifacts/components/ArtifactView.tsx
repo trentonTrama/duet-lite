@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { focusable } from '../../../components/ui/control.ts';
 import { Button } from '../../../components/ui/index.ts';
-import { ago, formatSize } from '../format.ts';
+import { ago, formatSize, showsText } from '../format.ts';
 import {
   contentUrl,
   useArtifactContent,
@@ -65,10 +65,11 @@ export function ArtifactView({ owner, name, listHref }: ArtifactViewProps) {
 
 function Loaded({ document, back }: { document: Document; back: ReactNode }) {
   const content = useArtifactContent(document);
+  const text = showsText(document);
 
   let body;
-  if (document.isText && content.isPending) body = <Notice busy>Loading…</Notice>;
-  else if (document.isText && content.isError)
+  if (text && content.isPending) body = <Notice busy>Loading…</Notice>;
+  else if (text && content.isError)
     body = (
       <Notice
         action={

@@ -45,4 +45,6 @@ test('an HTML artifact opens in a sandbox that runs nothing', async ({ page }) =
   await expect(frame.locator('#hi')).toHaveText('Hello');
   await expect(page.locator('iframe[title="page.html"]')).toHaveAttribute('sandbox', '');
   expect(await page.title()).not.toBe('ran');
+  // Nor inside the frame: its own title stays empty.
+  expect(await frame.locator(':root').evaluate(() => document.title)).toBe('');
 });

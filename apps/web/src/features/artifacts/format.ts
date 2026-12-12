@@ -31,7 +31,9 @@ export function artifactType({ name, mediaType, isText }: Document): ArtifactTyp
   const ext = extension(name);
   if (media.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext))
     return 'image';
-  if (media === 'application/pdf' || ext === 'pdf') return 'pdf';
+  // Only by its type, never its name: a PDF's frame has no sandbox, so an HTML file called
+  // `x.pdf` must not get one.
+  if (media === 'application/pdf') return 'pdf';
   if (!isText) return 'binary';
   if (media === 'text/html' || ext === 'html' || ext === 'htm') return 'html';
   if (media === 'text/markdown' || ext === 'md' || ext === 'markdown') return 'markdown';
@@ -40,6 +42,10 @@ export function artifactType({ name, mediaType, isText }: Document): ArtifactTyp
   if (media === 'application/json' || ext === 'json') return 'json';
   return 'text';
 }
+
+/** Whether a file is shown from its text, which HTML isn't: it's loaded in its frame. */
+export const showsText = (document: Document) =>
+  document.isText && artifactType(document) !== 'html';
 
 /**
  * Rows from CSV or TSV: quoted cells may hold the separator, quotes (doubled) and line breaks,

@@ -36,6 +36,8 @@ describe('how a file is read', () => {
       'binary',
     );
     expect(artifactType(doc({ name: 'notes.txt', mediaType: 'text/plain' }))).toBe('text');
+    // A PDF's frame has no sandbox, so the name alone never makes one.
+    expect(artifactType(doc({ name: 'x.pdf', mediaType: 'text/html' }))).toBe('html');
   });
 
   it('names and starts a new file as today', () => {

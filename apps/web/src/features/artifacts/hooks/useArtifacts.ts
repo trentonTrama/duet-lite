@@ -11,6 +11,7 @@ import {
 } from '@duet-lite/contract/react-query';
 import type { Document } from '@duet-lite/contract/types';
 import { useQuery, type QueryKey } from '@tanstack/react-query';
+import { showsText } from '../format.ts';
 
 /** What artifacts belong to: exactly one TODO, meeting or conversation, as a document does. */
 export type ArtifactOwner = { taskId: number } | { meetingId: number } | { conversationId: number };
@@ -51,7 +52,7 @@ export function useArtifactContent(document: Document | undefined) {
       path: { documentId: document?.id ?? 0 },
       parseAs: 'text',
     }),
-    enabled: document?.isText === true,
+    enabled: document !== undefined && showsText(document),
     // The answer is the file: say so to TypeScript, which only knows the Markdown example.
     select: (data: unknown) => (typeof data === 'string' ? data : ''),
   });
