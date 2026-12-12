@@ -3,7 +3,6 @@ import type { FastifyRequest } from 'fastify';
 import type {
   Conversation,
   ConversationCreate,
-  ConversationTagInput,
   ConversationUpdate,
   ServerEvent,
 } from '@duet-lite/contract/types';
@@ -11,12 +10,12 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { agentsRepository } from './agents.repository.ts';
+import { checkTags } from './tags.service.ts';
 import {
   conversationsRepository,
   type ConversationFilter,
   type ConversationRow,
   type FirstMessage,
-  type TagRow,
 } from './conversations.repository.ts';
 
 type Caller = FastifyRequest['caller'];
@@ -65,14 +64,6 @@ async function unlessGone<T>(write: () => Promise<T>): Promise<T> {
     throw error;
   }
 }
-
-const toTags = (tags: ConversationTagInput[]): TagRow[] =>
-  tags.map(({ resource, resourceId, section, quote }) => ({
-    resource,
-    resourceId,
-    section: section ?? null,
-    quote: quote ?? null,
-  }));
 
 /** Who the conversation's events are about: itself, and what it belongs to. */
 const changeOf = (change: 'created' | 'updated' | 'deleted', row: ConversationRow) =>
@@ -142,6 +133,7 @@ export function conversationsService(db: Database, events: Events) {
     }
     await checkProject(input.projectId);
     const agentIds = await checkAgents(input.agentIds ?? [await agents.claudeId()]);
+    const tags = await checkTags(db, input.tags ?? []);
     const now = new Date();
     let message: FirstMessage | null = null;
     if (input.body !== undefined) {
@@ -164,7 +156,7 @@ export function conversationsService(db: Database, events: Events) {
           taskId: parent?.taskId ?? null,
           meetingId: parent?.meetingId ?? null,
           agentIds,
-          tags: toTags(input.tags ?? []),
+          tags,
           // The user has read what they wrote. A message an agent starts with is new to them.
           lastReadAt: message && writer.author !== 'user' ? NEVER_READ : now,
           lastMessageAt: now,
@@ -227,6 +219,7 @@ export function conversationsService(db: Database, events: Events) {
       await find(id);
       await checkProject(change.projectId);
       const agentIds = change.agentIds && (await checkAgents(change.agentIds));
+      const tags = change.tags && (await checkTags(db, change.tags));
       const { title, projectId, isArchived, isUnread } = change;
       const row = await events.afterSave(
         () =>
@@ -238,7 +231,7 @@ export function conversationsService(db: Database, events: Events) {
               // Read up to now, or not read at all, so the latest message counts as new.
               lastReadAt: isUnread === undefined ? undefined : isUnread ? NEVER_READ : new Date(),
               agentIds,
-              tags: change.tags && toTags(change.tags),
+              tags,
             }),
           ),
         (saved) => [changeOf('updated', saved)],
