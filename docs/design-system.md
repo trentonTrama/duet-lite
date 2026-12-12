@@ -122,7 +122,7 @@ variants follow the design system's own:
 | Menu, MenuItem, MenuSeparator | A menu button: `trigger` renders the Button or IconButton that opens it. Arrows, Home, End and a letter move through it; Escape and Tab close it, and choosing an item puts focus back on the button. `tone="danger"` for an item that deletes |
 | Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, like today's, for 4s. `ToastProvider` wraps the app once. Read out politely |
 | Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on focus. Describes the control, replaces its `title`, and Escape hides it |
-| Tabs | `underline` or `pills` |
+| Tabs, TabList, Tab, TabPanel | `underline` for a page's views, marked in ink, not vermilion; `pills` for a small switch in a well. A `count` beside the label, as today's tabs show. Arrows select as they move |
 
 ## Patterns from the mockups
 

@@ -10,6 +10,7 @@ export { Menu, MenuItem, MenuSeparator } from './Menu.tsx';
 export { Radio, RadioGroup } from './Radio.tsx';
 export { Select } from './Select.tsx';
 export { Switch } from './Switch.tsx';
+export { Tab, TabList, TabPanel, Tabs } from './Tabs.tsx';
 export { Tag, ToggleTag } from './Tag.tsx';
 export { Textarea } from './Textarea.tsx';
 export { ToastProvider, useToast } from './Toast.tsx';
