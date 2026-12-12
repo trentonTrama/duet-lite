@@ -205,3 +205,18 @@ test('the preview stops at the budget, but always sends pinned memories', async 
   expect(full.text).toContain('**Pinned**');
   expect(full.text).toMatch(/more not shown/);
 });
+
+test('with auto-save off, a run can’t change a memory either; a blank body says the title', async () => {
+  const memory = zMemory.parse((await save({ title: 'Parking', body: 'Level 2.' })).json());
+  await db.settings.upsert({
+    where: { id: 1 },
+    create: { id: 1, isMemoryAutoSaveOn: false },
+    update: { isMemoryAutoSaveOn: false },
+  });
+  try {
+    expect((await change(memory.id, { body: 'Level 3.' }, 'run')).statusCode).toBe(403);
+  } finally {
+    await db.settings.update({ where: { id: 1 }, data: { isMemoryAutoSaveOn: true } });
+  }
+  expect((await change(memory.id, { body: '  ' })).json()).toMatchObject({ body: 'Parking' });
+});

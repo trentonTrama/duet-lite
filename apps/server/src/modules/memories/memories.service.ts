@@ -11,6 +11,8 @@ import { Prisma } from '../../generated/prisma/client.ts';
 import type { Memory as Row } from '../../generated/prisma/client.ts';
 import { findProject } from '../projects/projects.service.ts';
 
+type Transaction = Prisma.TransactionClient;
+
 /**
  * Looks like a credential: refused, since memory goes to every run. API keys and tokens by their well-known
  * prefixes, private keys, and "password: …". The old app's pattern, except that it put the private key behind
@@ -48,13 +50,7 @@ export async function createMemory(
   input: MemoryCreate,
 ): Promise<Memory> {
   const byClaude = caller.kind === 'run';
-  if (byClaude && !(await isAutoSaveOn(db))) {
-    throw new ApiError(
-      403,
-      'forbidden',
-      'Saving to memory is turned off. Tell the user what you would have saved instead.',
-    );
-  }
+  if (byClaude) await refuseUnlessAutoSave(db);
   const title = cleanTitle(input.title);
   // A memory with only a title is still worth something: its body says the same.
   const body = (input.body ?? '').trim() || title;
@@ -64,20 +60,23 @@ export async function createMemory(
   const taskId = byClaude
     ? await taskOfRun(db, caller.runId)
     : await existingTask(db, input.taskId ?? null);
-  await refuseDuplicate(db, title, projectId, null);
   const row = await events.afterSave(
+    // One transaction, so two saves of the same title at once can't both pass the check.
     () =>
-      db.memory.create({
-        data: {
-          title,
-          body,
-          kind: input.kind,
-          projectId,
-          taskId,
-          isPinned: input.isPinned,
-          author: byClaude ? 'claude' : 'user',
-          isReviewed: !byClaude,
-        },
+      db.$transaction(async (tx) => {
+        await refuseDuplicate(tx, title, projectId, null);
+        return tx.memory.create({
+          data: {
+            title,
+            body,
+            kind: input.kind,
+            projectId,
+            taskId,
+            isPinned: input.isPinned,
+            author: byClaude ? 'claude' : 'user',
+            isReviewed: !byClaude,
+          },
+        });
       }),
     (saved) => [memoryEvent('created', saved)],
   );
@@ -95,34 +94,43 @@ export async function updateMemory(
   if (byClaude && change.isReviewed !== undefined) {
     throw new ApiError(403, 'forbidden', 'Only the user can mark a memory as reviewed.');
   }
+  // Changing a memory is saving to it: with auto-save off, Claude leaves memory alone.
+  if (byClaude) await refuseUnlessAutoSave(db);
   const current = await findMemory(db, id);
   const title = change.title === undefined ? undefined : cleanTitle(change.title);
-  const body = change.body?.trim();
+  // A blank body says the title again, as when it was added.
+  const body =
+    change.body === undefined ? undefined : change.body.trim() || (title ?? current.title);
   refuseSecrets(title ?? '', body ?? '');
   const projectId =
     change.projectId === undefined ? undefined : await existingProject(db, change.projectId);
   const status = change.status ?? current.status;
-  if (status === 'active' && (title !== undefined || projectId !== undefined || change.status)) {
-    await refuseDuplicate(db, title ?? current.title, projectId ?? current.projectId, id);
-  }
+  const mayClash =
+    status === 'active' && (title !== undefined || projectId !== undefined || !!change.status);
   // Claude's changes need a fresh look. The user's own edit to what it says counts as one.
   const isReviewed = byClaude
     ? false
     : (change.isReviewed ?? (title !== undefined || body !== undefined ? true : undefined));
+  // `author` stays who first wrote it; a run's change shows as needing review instead.
   const row = await events.afterSave(
     () =>
       unlessGone(() =>
-        db.memory.update({
-          where: { id },
-          data: {
-            title,
-            body,
-            kind: change.kind,
-            projectId,
-            isPinned: change.isPinned,
-            status: change.status,
-            isReviewed,
-          },
+        db.$transaction(async (tx) => {
+          if (mayClash) {
+            await refuseDuplicate(tx, title ?? current.title, projectId ?? current.projectId, id);
+          }
+          return tx.memory.update({
+            where: { id },
+            data: {
+              title,
+              body,
+              kind: change.kind,
+              projectId,
+              isPinned: change.isPinned,
+              status: change.status,
+              isReviewed,
+            },
+          });
         }),
       ),
     (saved) => [memoryEvent('updated', saved)],
@@ -162,7 +170,7 @@ function refuseSecrets(title: string, body: string): void {
 
 /** Two active memories with the same title for the same project would be sent twice, and drift apart. */
 async function refuseDuplicate(
-  db: Database,
+  db: Transaction,
   title: string,
   projectId: number | null,
   exceptId: number | null,
@@ -199,9 +207,14 @@ async function existingTask(db: Database, id: number | null): Promise<number | n
 }
 
 /** Settings are a row made on first use, so none yet means the defaults: auto-save on, as in the schema. */
-async function isAutoSaveOn(db: Database): Promise<boolean> {
+async function refuseUnlessAutoSave(db: Database): Promise<void> {
   const settings = await db.settings.findUnique({ where: { id: 1 } });
-  return settings?.isMemoryAutoSaveOn ?? true;
+  if (settings?.isMemoryAutoSaveOn ?? true) return;
+  throw new ApiError(
+    403,
+    'forbidden',
+    'Saving to memory is turned off. Tell the user what you would have saved instead.',
+  );
 }
 
 async function taskOfRun(db: Database, runId: number): Promise<number | null> {

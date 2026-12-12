@@ -48,10 +48,11 @@ export async function memoryPreview(db: Database, target: MemoryFor = {}): Promi
     ].join(' · ');
     const line = `- [${tags}] **${memory.title}**${body && body !== memory.title ? `: ${body}` : ''}`;
     // Pinned memories are sent even when memory is full.
-    if (used + line.length > MEMORY_BUDGET && !memory.isPinned) break;
+    // Each line with the newline after it.
+    if (used + line.length + 1 > MEMORY_BUDGET && !memory.isPinned) break;
     lines.push(line);
     memoryIds.push(memory.id);
-    used += line.length;
+    used += line.length + 1;
   }
 
   const aboutMe = (settings?.aboutMe ?? '').trim();
