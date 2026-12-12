@@ -34,7 +34,7 @@ async function start(): Promise<void> {
 
   const running = await startBackend({
     ...config.backend,
-    env: backendEnv(config, process.env, loginShellPath()),
+    env: backendEnv(config, process.env, await loginShellPath()),
     port: config.port,
     log: (line) => {
       process.stdout.write(`${line}\n`);
