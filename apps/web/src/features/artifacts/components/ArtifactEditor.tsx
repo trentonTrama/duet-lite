@@ -1,5 +1,6 @@
 import type { Document } from '@duet-lite/contract/types';
-import { useEffect, type KeyboardEvent } from 'react';
+import { useBlocker } from '@tanstack/react-router';
+import type { KeyboardEvent } from 'react';
 import { Button, Textarea, useToast } from '../../../components/ui/index.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { errorMessage, isConflict, useSaveArtifact } from '../hooks/useArtifacts.ts';
@@ -21,17 +22,13 @@ export function ArtifactEditor({ document, saved, onDone }: ArtifactEditorProps)
   const toast = useToast();
   const label = `Edit ${document.name}`;
 
-  // Leaving the page with unsaved changes asks first, as today.
-  useEffect(() => {
-    if (!edited) return;
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, [edited]);
+  // Leaving with unsaved changes asks first, as today: for another page of the app as much as
+  // for closing the window, which `beforeunload` alone would miss.
+  useBlocker({
+    shouldBlockFn: () => !window.confirm('Discard unsaved changes to this artifact?'),
+    disabled: !edited,
+    enableBeforeUnload: edited,
+  });
 
   const submit = () => {
     if (save.isPending) return;

@@ -18,6 +18,12 @@ export type ArtifactsProps = {
 export function Artifacts({ owner, name, href }: ArtifactsProps) {
   // A file just made opens in the editor, as today.
   const [editing, setEditing] = useState<string | null>(null);
+  // Leaving the file leaves its editor: opened again later, it shows the file.
+  const [shown, setShown] = useState(name);
+  if (shown !== name) {
+    setShown(name);
+    if (editing !== name) setEditing(null);
+  }
   if (name === null)
     return (
       <ArtifactList

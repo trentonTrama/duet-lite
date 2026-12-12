@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import { Button, Dialog, Field, Input } from '../../../components/ui/index.ts';
 import { newArtifactName, starterContent } from '../format.ts';
 import { errorMessage, useCreateArtifact, type ArtifactOwner } from '../hooks/useArtifacts.ts';
@@ -23,7 +23,11 @@ export function NewArtifactDialog({
 }: NewArtifactDialogProps) {
   const [typed, setTyped] = useState('notes.md');
   const create = useCreateArtifact(owner);
-  const formId = 'new-artifact';
+  const formId = useId();
+  const close = () => {
+    create.reset();
+    onOpenChange(false);
+  };
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -48,19 +52,13 @@ export function NewArtifactDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) create.reset();
-        onOpenChange(next);
+        if (next) onOpenChange(true);
+        else close();
       }}
       title="New artifact"
       footer={
         <>
-          <Button
-            onClick={() => {
-              onOpenChange(false);
-            }}
-          >
-            Cancel
-          </Button>
+          <Button onClick={close}>Cancel</Button>
           <Button variant="primary" type="submit" form={formId} disabled={create.isPending}>
             {create.isPending ? 'Creating…' : 'Create'}
           </Button>

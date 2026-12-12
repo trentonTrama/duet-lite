@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Artifacts } from './index.ts';
 import { doc, fakeApi, renderWithApi, said } from './testApi.tsx';
 
@@ -31,7 +31,9 @@ describe('a new artifact', () => {
         };
       return undefined;
     });
-    renderWithApi(<Artifacts owner={{ conversationId: 5 }} name={null} href={href} />);
+    renderWithApi(<Artifacts owner={{ conversationId: 5 }} name={null} href={href} />, {
+      inRouter: true,
+    });
     fireEvent.click(await screen.findByRole('button', { name: 'New artifact' }));
     fireEvent.change(screen.getByRole('textbox', { name: /File name/ }), {
       target: { value: 'packing' },
@@ -64,7 +66,9 @@ describe('editing and deleting', () => {
 
   it('saves with ⌘S from the version the edit started on', async () => {
     const api = routes({ text: '# Travel\n' });
-    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />);
+    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />, {
+      inRouter: true,
+    });
     await openEditor();
     const editor = await screen.findByRole('textbox', { name: 'Edit travel.md' });
     fireEvent.change(editor, { target: { value: '# Travel\n\nBus at 8:30.\n' } });
@@ -84,6 +88,7 @@ describe('editing and deleting', () => {
     routes(content);
     const { queryClient } = renderWithApi(
       <Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />,
+      { inRouter: true },
     );
     await openEditor();
     const editor = await screen.findByRole('textbox', { name: 'Edit travel.md' });
@@ -113,7 +118,9 @@ describe('editing and deleting', () => {
         };
       return undefined;
     });
-    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />);
+    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />, {
+      inRouter: true,
+    });
     await openEditor();
     const editor = await screen.findByRole('textbox', { name: 'Edit travel.md' });
     fireEvent.change(editor, { target: { value: 'Mine' } });
@@ -130,7 +137,9 @@ describe('editing and deleting', () => {
   it('deletes only after asking', async () => {
     const api = routes({ text: '# Travel\n' });
     window.location.hash = '#/t/12/a/travel.md';
-    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />);
+    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />, {
+      inRouter: true,
+    });
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     expect(api.calls.some((call) => call.method === 'DELETE')).toBe(false);
     const dialog = screen.getByRole('dialog', { name: 'Delete travel.md?' });
@@ -151,7 +160,9 @@ describe('editing and deleting', () => {
       if (what === 'GET /api/documents/40/content') return { body: '<p>Hi</p>', type: 'text/html' };
       return undefined;
     });
-    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="page.html" href={href} />);
+    renderWithApi(<Artifacts owner={{ taskId: 12 }} name="page.html" href={href} />, {
+      inRouter: true,
+    });
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
       name: 'Edit page.html',
@@ -162,5 +173,28 @@ describe('editing and deleting', () => {
     expect(api.calls.filter((call) => said(call) === 'GET /api/documents/40/content')).toHaveLength(
       1,
     );
+  });
+
+  it('asks before another page of the app drops unsaved changes', async () => {
+    routes({ text: '# Travel\n' });
+    const { router } = renderWithApi(
+      <Artifacts owner={{ taskId: 12 }} name="travel.md" href={href} />,
+      { inRouter: true },
+    );
+    await openEditor();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Edit travel.md' }), {
+      target: { value: 'Mine' },
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    // A blocked navigation never settles, so it isn't awaited.
+    void router.navigate({ to: '/t/$taskId', params: { taskId: '3' } });
+    await waitFor(() => {
+      expect(confirm).toHaveBeenCalledWith('Discard unsaved changes to this artifact?');
+    });
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Edit travel.md' }).value).toBe(
+      'Mine',
+    );
+    confirm.mockRestore();
   });
 });

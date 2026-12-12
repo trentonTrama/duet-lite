@@ -67,3 +67,22 @@ test('a new artifact is made where it belongs, and opens in the editor', async (
   await expect(page).toHaveURL(new RegExp(`#/t/12/a/${name}\\.md$`));
   await expect(page.getByRole('textbox', { name: `Edit ${name}.md` })).toBeFocused();
 });
+
+test('a link elsewhere asks before it drops unsaved changes', async ({ page }) => {
+  await page.goto('/?token=e2e-token#/t/12/a/travel.md');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.getByRole('textbox', { name: 'Edit travel.md' });
+  await editor.fill('Mine');
+  const asked: string[] = [];
+  page.once('dialog', (dialog) => {
+    asked.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page
+    .getByRole('navigation', { name: 'Sections' })
+    .getByRole('link', { name: 'Calendar' })
+    .click();
+  await expect.poll(() => asked).toEqual(['Discard unsaved changes to this artifact?']);
+  await expect(editor).toHaveValue('Mine');
+  await expect(page).toHaveURL(/#\/t\/12\/a\/travel\.md$/);
+});

@@ -1,6 +1,12 @@
 import { client } from '@duet-lite/contract/client';
 import type { Document } from '@duet-lite/contract/types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
@@ -52,12 +58,20 @@ export function fakeApi(route: Route) {
 /** `GET /api/tasks/12/documents` → `"GET /api/tasks/12/documents"`. */
 export const said = (request: Request) => `${request.method} ${new URL(request.url).pathname}`;
 
-export function renderWithApi(ui: ReactNode) {
+/**
+ * Renders `ui` with a fresh query cache. `inRouter` makes it the only page of a router, for what
+ * needs one, such as the editor's guard against leaving with unsaved changes.
+ */
+export function renderWithApi(ui: ReactNode, { inRouter = false } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory(),
+  });
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>{ui}</ToastProvider>
+      <ToastProvider>{inRouter ? <RouterProvider router={router} /> : ui}</ToastProvider>
     </QueryClientProvider>,
   );
-  return { ...result, queryClient };
+  return { ...result, queryClient, router };
 }
