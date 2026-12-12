@@ -38,6 +38,8 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
     this.open = false;
   };
+  // Nor scrolling.
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(cleanup);
 
@@ -103,6 +105,22 @@ describe('the palette', () => {
     expect(screen.getByText('Open a TODO to use TODO prompts')).toBeTruthy();
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Prompt' }), { key: '1' });
     expect(await screen.findByRole('textbox', { name: 'Which meeting?' })).toBeTruthy();
+  });
+
+  it('makes a new TODO in the project whose page is open, once however often Run is pressed', async () => {
+    const api = fakeApi(routes);
+    renderPage(Palette, '/p/$projectId', '/p/3');
+    await screen.findByText('Ready');
+    fireEvent.keyDown(document.body, { key: 'a' });
+    await screen.findByRole('option');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Prompt' }), { key: 'Enter' });
+    const run = await screen.findByRole('button', { name: /Run/ });
+    fireEvent.click(run);
+    fireEvent.click(run);
+    await findElsewhere('/t/12');
+    const posts = api.calls.filter(({ method }) => method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.body).toEqual({ promptId: 1, projectId: 3 });
   });
 
   it('runs a TODO prompt on the open TODO, filtered and picked with Enter', async () => {

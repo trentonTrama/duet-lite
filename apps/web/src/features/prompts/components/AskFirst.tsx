@@ -1,5 +1,5 @@
 import type { Prompt } from '@duet-lite/contract/types';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Button, Dialog, Textarea } from '../../../components/ui/index.ts';
 import { useRunPrompt, type RunPlace } from '../hooks/useRunPrompt.ts';
 
@@ -21,7 +21,6 @@ export function useStartPrompt(place: RunPlace) {
       taskId={place.taskId}
       onRun={(answer) => {
         if (asking) run(asking, answer, place);
-        setAsking(null);
       }}
       onClose={() => {
         setAsking(null);
@@ -41,13 +40,18 @@ type Props = {
 /** The question a prompt asks before it runs, as today's: Run, or ⌘↵. */
 function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
   const [answer, setAnswer] = useState('');
-  const run = () => {
-    onRun(answer);
-    setAnswer('');
-  };
+  // Sent once: a second press before the dialog has gone would make a second TODO or run.
+  const sent = useRef(false);
+  if (prompt === null) sent.current = false;
   const close = () => {
     onClose();
     setAnswer('');
+  };
+  const run = () => {
+    if (sent.current) return;
+    sent.current = true;
+    onRun(answer);
+    close();
   };
   return (
     <Dialog

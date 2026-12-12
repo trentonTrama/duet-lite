@@ -2,7 +2,7 @@ import { listPromptsOptions } from '@duet-lite/contract/react-query';
 import type { Prompt } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useEffect, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog, Input } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { useStartPrompt } from './AskFirst.tsx';
@@ -20,13 +20,16 @@ const isBusy = (target: EventTarget | null) =>
  */
 export function PromptPalette() {
   const [open, setOpen] = useState(false);
-  const { taskId } = useParams({ strict: false });
-  const task = taskId && /^\d+$/.test(taskId) ? Number(taskId) : undefined;
-  const { start, dialog } = useStartPrompt({ taskId: task });
+  const { taskId, projectId } = useParams({ strict: false });
+  const id = (param?: string) => (param && /^\d+$/.test(param) ? Number(param) : undefined);
+  const task = id(taskId);
+  // On a project's page, a new TODO goes in the project, as from its buttons.
+  const { start, dialog } = useStartPrompt({ taskId: task, projectId: id(projectId) });
 
   useEffect(() => {
     const keys = (event: globalThis.KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'a' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.isComposing || event.repeat) return;
       if (isBusy(event.target)) return;
       event.preventDefault();
       setOpen(true);
@@ -88,6 +91,11 @@ function Picker({ taskId, onPick }: { taskId?: number; onPick: (prompt: Prompt) 
       prompt.title.toLowerCase().includes(words),
   );
   const current = Math.min(active, Math.max(0, results.length - 1));
+  const list = useRef<HTMLUListElement>(null);
+  // Keeps the highlighted one in sight as the arrows move through a long list.
+  useEffect(() => {
+    list.current?.children[current]?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
   const pick = (index: number) => {
     const prompt = results[index];
     if (prompt) onPick(prompt);
@@ -126,7 +134,7 @@ function Picker({ taskId, onPick }: { taskId?: number; onPick: (prompt: Prompt) 
             : 'No prompts. Use Manage prompts to add one.'}
         </p>
       ) : (
-        <ul id={listId} role="listbox" aria-label="Prompts" className="flex flex-col">
+        <ul ref={list} id={listId} role="listbox" aria-label="Prompts" className="flex flex-col">
           {results.map((prompt, index) => (
             <li
               key={prompt.id}
