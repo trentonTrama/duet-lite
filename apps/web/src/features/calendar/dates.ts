@@ -33,3 +33,13 @@ export const sameDay = (a: Date, b: Date) => ymd(a) === ymd(b);
 /** `10:00`, on the 24-hour clock the design system's mono labels use. */
 export const time = (date: Date) =>
   date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** `Tue 15 Dec`. */
+export const day = (date: Date) =>
+  date.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** `7 Dec – 13 Dec`, the week the calendar shows. */
+export const weekRange = (start: Date) => {
+  const short = (date: Date) => date.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  return `${short(start)} – ${short(addDays(start, 6))}`;
+};

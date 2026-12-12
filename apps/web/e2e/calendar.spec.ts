@@ -27,8 +27,9 @@ test('the calendar shows this week’s meetings on a time grid, and passes axe',
 
 test('a meeting opens its page, keeping the week in the address', async ({ page }) => {
   await page.goto('/#/c?w=2026-12-14');
-  await expect(page.getByText('Week of 14 December')).toBeVisible();
-  await page.getByRole('link', { name: /Offsite planning/ }).click();
+  const main = page.getByRole('main');
+  await expect(main.getByText('Week of 14 December')).toBeVisible();
+  await main.getByRole('link', { name: /Offsite planning/ }).click();
   await expect(page).toHaveURL(/#\/c\/2\?w=2026-12-14$/);
 });
 
@@ -56,28 +57,42 @@ test('meetings that can’t be loaded say so, and can be tried again', async ({ 
       : route.fallback(),
   );
   await page.goto('/#/c');
-  await expect(page.getByText('Couldn’t load the meetings.')).toBeVisible({ timeout: 15_000 });
+  const main = page.getByRole('main');
+  await expect(main.getByText('Couldn’t load the meetings.')).toBeVisible({ timeout: 15_000 });
   fail = false;
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('link', { name: /Coffee with Priya/ })).toBeVisible();
+  await main.getByRole('button', { name: 'Try again' }).click();
+  await expect(main.getByRole('link', { name: /Coffee with Priya/ })).toBeVisible();
 });
 
 test('every all-day meeting shows along the top of its day', async ({ page }) => {
-  await page.route('**/api/meetings?*', async (route) => {
-    const response = await route.fetch();
-    const [first] = (await response.json()) as Record<string, unknown>[];
-    const allDay = (id: number, title: string) => ({
-      ...first,
-      id,
-      title,
-      isAllDay: true,
-      startsAt: '2026-12-09T05:00:00Z',
-      endsAt: '2026-12-10T05:00:00Z',
-    });
-    await route.fulfill({ json: [allDay(91, 'Team offsite'), allDay(92, 'Office closed')] });
+  const allDay = (id: number, title: string) => ({
+    id,
+    seriesId: null,
+    title,
+    startsAt: '2026-12-09T05:00:00Z',
+    endsAt: '2026-12-10T05:00:00Z',
+    projectId: null,
+    description: null,
+    location: null,
+    joinUrl: null,
+    suggestedProjectId: null,
+    isAllDay: true,
+    isCancelled: false,
+    source: 'calendar',
+    calendarEventId: null,
+    organizer: null,
+    attendees: [],
+    recording: null,
+    isUnread: false,
+    activeRunId: null,
+    createdAt: '2026-12-01T09:00:00Z',
+    updatedAt: '2026-12-01T09:00:00Z',
   });
+  await page.route('**/api/meetings?*', (route) =>
+    route.fulfill({ json: [allDay(91, 'Team offsite'), allDay(92, 'Office closed')] }),
+  );
   await page.goto('/#/c');
-  const wednesday = page.getByRole('region', { name: 'Wednesday 9 December' });
+  const wednesday = page.getByRole('main').getByRole('region', { name: 'Wednesday 9 December' });
   await expect(wednesday.getByRole('link', { name: /Team offsite/ })).toBeVisible();
   await expect(wednesday.getByRole('link', { name: /Office closed/ })).toBeVisible();
 });

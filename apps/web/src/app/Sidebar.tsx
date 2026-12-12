@@ -1,4 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
+import type { ComponentType } from 'react';
+import { MeetingList } from '../features/calendar/index.ts';
 
 // Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
 // Each owns its own address and the ones under it; Tasks owns a TODO's pages too.
@@ -11,12 +13,19 @@ const sections = [
   { to: '/mem', label: 'Memory', under: '/mem/' },
 ] as const;
 
+// Each section's list, by the section's `to`. A workstream adds its own line here.
+const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
+  '/c': MeetingList,
+};
+
 /**
  * Down the left, as today: the sections, then the section's list, which each workstream adds.
  * The current section is marked in ink, not vermilion, which is kept for the view's main action.
  */
 export function Sidebar() {
   const { pathname } = useLocation();
+  const current = sections.find(({ to, under }) => pathname === to || pathname.startsWith(under));
+  const List = current && lists[current.to];
   return (
     <aside className="flex min-h-0 flex-col border-r border-border bg-paper-1">
       <nav aria-label="Sections" className="flex flex-wrap border-b border-border px-1">
@@ -32,7 +41,7 @@ export function Sidebar() {
         ))}
       </nav>
       {/* The section's list: TODOs, conversations, projects and so on. */}
-      <div className="min-h-0 flex-1 overflow-y-auto" />
+      <div className="min-h-0 flex-1 overflow-y-auto">{List && <List />}</div>
     </aside>
   );
 }
