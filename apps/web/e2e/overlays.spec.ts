@@ -79,3 +79,20 @@ test('a menu in a scrolling box isn’t clipped by it, and opens above when ther
   const [menuBox, buttonBox] = [await menu.boundingBox(), await more.boundingBox()];
   expect(menuBox && buttonBox && menuBox.y + menuBox.height <= buttonBox.y).toBe(true);
 });
+
+test('a toast is read out and goes', async ({ page }) => {
+  await page.getByRole('button', { name: 'Show a toast' }).click();
+  const note = page.getByText('Marked unread');
+  await expect(note).toBeVisible();
+  await expect(note).toBeHidden({ timeout: 6000 });
+});
+
+test('a tooltip shows on focus, passes axe, and Escape hides it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Back', exact: true }).focus();
+  const tip = page.getByRole('tooltip', { name: 'Back (⌘[)' });
+  await expect(tip).toBeVisible();
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+});

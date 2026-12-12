@@ -12,3 +12,5 @@ export { Select } from './Select.tsx';
 export { Switch } from './Switch.tsx';
 export { Tag, ToggleTag } from './Tag.tsx';
 export { Textarea } from './Textarea.tsx';
+export { ToastProvider, useToast } from './Toast.tsx';
+export { Tooltip } from './Tooltip.tsx';
