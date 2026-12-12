@@ -29,19 +29,30 @@ export async function createDocument(db: Database, data: Prisma.DocumentUnchecke
   }
 }
 
-export function updateDocument(
+/** Null if it was deleted meanwhile. */
+export async function updateDocument(
   db: Database,
   id: number,
   data: Prisma.DocumentUncheckedUpdateInput,
 ) {
-  return db.document.update({ where: { id }, data });
+  // update, not updateMany: it keeps an `updatedAt` it's given, which is the file's own time.
+  try {
+    return await db.document.update({ where: { id }, data });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025')
+      return null;
+    throw error;
+  }
 }
 
 /** Deletes a document and the tags on it, which name it by kind and id and so can't go with it on their own. */
 export function deleteDocument(db: Database, id: number) {
   return db.$transaction(async (tx) => {
     await tx.conversationTag.deleteMany({ where: { resource: 'document', resourceId: id } });
-    return tx.document.delete({ where: { id } });
+    const document = await tx.document.findUnique({ where: { id } });
+    // Null if it was deleted meanwhile.
+    if (document) await tx.document.delete({ where: { id } });
+    return document;
   });
 }
 

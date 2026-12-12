@@ -73,9 +73,7 @@ export class DocumentsService {
 
     const document = await this.events.afterSave(
       async () => {
-        mkdirSync(path.dirname(file), { recursive: true });
-        // `wx`: never over a file that appeared meanwhile.
-        writeFileSync(file, body.content, { flag: 'wx' });
+        writeNew(file, body.content);
         const { size, mtime } = statSync(file);
         const saved = await repo.createDocument(this.db, {
           ...owner,
@@ -119,17 +117,19 @@ export class DocumentsService {
         const { size, mtime } = statSync(file);
         return repo.updateDocument(this.db, id, { size, updatedAt: mtime });
       },
-      (row) => [documentChanged('updated', row)],
+      (row) => (row ? [documentChanged('updated', row)] : []),
     );
+    if (!saved) throw notFound();
     return toDocument(saved);
   }
 
   async delete(id: number): Promise<void> {
     const document = await this.find(id);
     const file = filePath(this.config.dataFolder, document.path, ownerOf(document));
-    await this.events.afterSave(
+    const gone = await this.events.afterSave(
       async () => {
         const deleted = await repo.deleteDocument(this.db, id);
+        if (!deleted) return null;
         try {
           moveToTrash(this.config.dataFolder, document.path, file);
         } catch (error) {
@@ -138,8 +138,9 @@ export class DocumentsService {
         }
         return deleted;
       },
-      (deleted) => [documentChanged('deleted', deleted)],
+      (deleted) => (deleted ? [documentChanged('deleted', deleted)] : []),
     );
+    if (!gone) throw notFound();
   }
 
   /** The file, with its own media type, for the content route. */
@@ -225,16 +226,48 @@ export class DocumentsService {
     } catch {
       return document;
     }
-    const changedAt = Math.floor(stat.mtimeMs);
+    // The same time the writes here store, so a file saved here never looks changed.
+    const changedAt = stat.mtime.getTime();
     if (stat.size === document.size && changedAt <= document.updatedAt.getTime()) return document;
-    return this.events.afterSave(
-      () =>
-        repo.updateDocument(this.db, document.id, {
-          size: stat.size,
-          updatedAt: new Date(Math.max(changedAt, document.updatedAt.getTime())),
-        }),
-      (row) => [documentChanged('updated', row)],
-    );
+    return this.events
+      .afterSave(
+        () =>
+          repo.updateDocument(this.db, document.id, {
+            size: stat.size,
+            updatedAt: new Date(Math.max(changedAt, document.updatedAt.getTime())),
+          }),
+        (row) => (row ? [documentChanged('updated', row)] : []),
+      )
+      .then((row) => row ?? document);
+  }
+}
+
+/**
+ * Writes a new file, never over one that's there. A name that runs into another file or folder is the caller's to
+ * change, so it's a 409 or 400, not a failure of duet-lite.
+ */
+function writeNew(file: string, content: string): void {
+  const runsInto = () =>
+    badRequest('That name runs into another document or folder. Choose another one.');
+  try {
+    mkdirSync(path.dirname(file), { recursive: true });
+  } catch (error) {
+    // A file where a folder of the name should be.
+    if (
+      ['EEXIST', 'ENOTDIR', 'ENAMETOOLONG'].includes(String((error as NodeJS.ErrnoException).code))
+    ) {
+      throw runsInto();
+    }
+    throw error;
+  }
+  try {
+    // `wx`: never over a file that appeared meanwhile.
+    writeFileSync(file, content, { flag: 'wx' });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'EEXIST') throw alreadyThere();
+    if (code === 'EISDIR' || code === 'ENAMETOOLONG') throw runsInto();
+    throw error;
   }
 }
 

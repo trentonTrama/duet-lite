@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -136,6 +137,11 @@ test('names stay inside their folder', async () => {
     await fails({ method: 'POST', url, payload: { name, content: 'x' } }, 400);
   }
   await fails({ method: 'POST', url, payload: { name: 'photo.png', content: 'x' } }, 400);
+  // A name that runs into another document or folder is the caller's to change, not a failure.
+  await addDocument(url, { name: 'notes.md', content: 'x' });
+  await fails({ method: 'POST', url, payload: { name: 'notes.md/inside.md', content: 'x' } }, 400);
+  await addDocument(url, { name: 'drafts/a.md', content: 'x' });
+  await fails({ method: 'POST', url, payload: { name: 'drafts', content: 'x' } }, 409);
   expect(existsSync(path.join(folder, 'escape.md'))).toBe(false);
 
   // A folder Claude linked to somewhere else can't be written through, or read.
@@ -175,7 +181,8 @@ test('edits a document, refusing an edit made from an older copy', async () => {
   utimesSync(file, later, later);
   events.take();
   const read = zDocument.parse(await ok({ method: 'GET', url: `/api/documents/${doc.id}` }));
-  expect(read).toMatchObject({ size: 18, updatedAt: later.toISOString() });
+  // Setting a file's time can lose a fraction of a millisecond, so compare with what the file says.
+  expect(read).toMatchObject({ size: 18, updatedAt: statSync(file).mtime.toISOString() });
   expect(events.take()).toEqual([
     expect.objectContaining({ change: 'updated', resource: 'document', id: doc.id }),
   ]);
