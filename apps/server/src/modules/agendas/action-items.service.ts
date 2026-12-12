@@ -10,7 +10,7 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import * as repo from './action-items.repository.ts';
-import { findAgenda, meetingExists, type Db } from './agendas.repository.ts';
+import { findAgenda, lockAgenda, meetingExists, type Db } from './agendas.repository.ts';
 import { type Caller, checkCaller } from './agendas.service.ts';
 
 const actionItemChanged = (
@@ -118,17 +118,21 @@ export async function createActionItem(
   const { meetingId } = await mustFindAgenda(db, agendaId);
   await checkCaller(db, caller, meetingId);
   checkDueOn(input.dueOn);
-  await checkLinks(db, agendaId, input);
   const row = await events.afterSave(
+    // Checked and saved together, with the agenda locked: an agenda item deleted meanwhile is a 400, not a 500.
     () =>
-      repo.createActionItem(db, {
-        agendaId,
-        title: input.title,
-        owner: input.owner ?? null,
-        dueOn: input.dueOn ?? null,
-        status: input.status ?? 'open',
-        agendaItemId: input.agendaItemId ?? null,
-        taskId: input.taskId ?? null,
+      db.$transaction(async (tx) => {
+        await lockAgenda(tx, agendaId);
+        await checkLinks(tx, agendaId, input);
+        return repo.createActionItem(tx, {
+          agendaId,
+          title: input.title,
+          owner: input.owner ?? null,
+          dueOn: input.dueOn ?? null,
+          status: input.status ?? 'open',
+          agendaItemId: input.agendaItemId ?? null,
+          taskId: input.taskId ?? null,
+        });
       }),
     (saved) => [actionItemChanged('created', saved.id, meetingId, saved.taskId)],
   );
@@ -144,10 +148,14 @@ export async function updateActionItem(
 ): Promise<ActionItem> {
   const found = await mustFind(db, id);
   checkDueOn(change.dueOn);
-  await checkLinks(db, found.agendaId, change);
   const { title, owner, dueOn, status, agendaItemId, taskId } = change;
   const row = await events.afterSave(
-    () => repo.updateActionItem(db, id, { title, owner, dueOn, status, agendaItemId, taskId }),
+    () =>
+      db.$transaction(async (tx) => {
+        await lockAgenda(tx, found.agendaId);
+        await checkLinks(tx, found.agendaId, change);
+        return repo.updateActionItem(tx, id, { title, owner, dueOn, status, agendaItemId, taskId });
+      }),
     (saved) => {
       const { meetingId } = found.agenda;
       // The task it had hears too, when it changes: its list of action items lost one.
