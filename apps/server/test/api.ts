@@ -1,41 +1,76 @@
-// A server on a fresh database, called as the app, a run or anyone, for tests of one module's operations.
+// A server on the spec's example data, for testing a module through its API: who calls, and what events it sent.
 import type { InjectOptions } from 'fastify';
 import { afterAll, beforeAll, expect } from 'vitest';
 import type { ServerEvent } from '@duet-lite/contract/types';
 import { zError } from '@duet-lite/contract/zod';
+import { seedDatabase } from '../scripts/seed-data.ts';
 import type { CalendarReader } from '../src/modules/meetings/calendar.ts';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
-import { testDatabase } from './database.ts';
+import { afterExplicitIds, testDatabase } from './database.ts';
 
-type As = 'app' | 'anyone' | { run: string };
-
-/** Events that also keeps each one it sends, as the app would hear it. */
-class HeardEvents extends Events {
-  readonly sent: ServerEvent[] = [];
+/** Keeps every event it sends, so a test can see them without opening a stream. */
+class RecordedEvents extends Events {
+  sent: ServerEvent[] = [];
 
   override afterSave<T>(save: () => Promise<T>, eventsOf: (saved: T) => ServerEvent[]) {
     return super.afterSave(save, (saved) => {
-      const sent = eventsOf(saved);
-      this.sent.push(...sent);
-      return sent;
+      const events = eventsOf(saved);
+      this.sent.push(...events);
+      return events;
     });
+  }
+
+  /** What was sent since the last call. */
+  take(): ServerEvent[] {
+    return this.sent.splice(0);
   }
 }
 
+export type As = 'app' | 'anyone' | { run: string };
+
+export async function seededApi() {
+  const { db, config, folder } = await testDatabase();
+  await seedDatabase(db);
+  await afterExplicitIds(db);
+  const tokens = new Tokens();
+  const events = new RecordedEvents();
+  const app = await buildServer(config, db, { tokens, events });
+  beforeAll(() => app.ready());
+  afterAll(() => app.close());
+
+  /** A request from the app on this computer, unless `as` says otherwise. */
+  function call(options: InjectOptions & { as?: As }) {
+    const { as = 'app', headers, ...rest } = options;
+    const credentials: Record<string, string> =
+      as === 'app'
+        ? { 'x-duet-token': tokens.app }
+        : as === 'anyone'
+          ? {}
+          : { authorization: `Bearer ${as.run}` };
+    return app.inject({
+      ...rest,
+      headers: { host: `localhost:${config.port}`, ...credentials, ...headers },
+    });
+  }
+
+  return { db, folder, tokens, events, call };
+}
+
+/** A server on a fresh, empty database, with a fake calendar if a test passes one. */
 export async function testApi({ calendar }: { calendar?: CalendarReader } = {}) {
   const { config, db } = await testDatabase();
   const tokens = new Tokens();
-  const events = new HeardEvents();
+  const events = new RecordedEvents();
   const app = await buildServer(config, db, { tokens, events, ...(calendar && { calendar }) });
   beforeAll(() => app.ready());
   afterAll(() => app.close());
 
   /** A request from the app on this computer, unless `as` says otherwise. */
-  async function call(options: InjectOptions & { as?: As }) {
+  function call(options: InjectOptions & { as?: As }) {
     const { as = 'app', headers, ...rest } = options;
-    const credentials =
+    const credentials: Record<string, string> =
       as === 'app'
         ? { 'x-duet-token': tokens.app }
         : as === 'anyone'
