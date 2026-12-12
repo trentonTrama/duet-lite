@@ -11,6 +11,7 @@ import { Events } from './http/events.ts';
 import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
 import { watchDocuments } from './modules/documents/watcher.ts';
+import { addStarterPromptsOnce } from './modules/prompts/starters.ts';
 import { stopper, stopWhenAsked } from './shutdown.ts';
 
 const config = loadConfig();
@@ -21,6 +22,7 @@ if (backup) process.stdout.write(`Updated the database. The copy from before is 
 const tokens = new Tokens();
 const events = new Events();
 const db = openDatabase(config);
+await addStarterPromptsOnce(db);
 const app = await buildServer(config, db, { logger: true, tokens, events });
 // Claude and the user's editor change documents' files directly: their records follow.
 const documents = watchDocuments(config, db, events);
