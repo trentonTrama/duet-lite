@@ -6,6 +6,7 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { calendarRoutes } from '../features/calendar/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
@@ -49,8 +50,7 @@ const pages = [
   page('/conversations/$conversationId', () => 'Conversation'),
   page('/agents', () => 'Agents'),
   // Calendar and meetings (#47)
-  page('/c', () => 'Calendar'),
-  page('/c/$meetingId', () => 'Meeting'),
+  ...calendarRoutes(rootRoute),
   // Projects, schedules, prompts and memory (#46)
   page('/p', () => 'Projects'),
   page('/p/new', () => 'New project'),

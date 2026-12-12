@@ -1,0 +1,63 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+// The mock's meetings are in the week of Monday 7 December 2026, in New York's afternoon.
+test.use({ timezoneId: 'America/New_York', locale: 'en-GB' });
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-11T13:30:00Z'));
+});
+
+test('the calendar shows this week’s meetings on a time grid, and passes axe', async ({ page }) => {
+  await page.goto('/#/c');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible();
+  await expect(main.getByText('Week of 7 December')).toBeVisible();
+  const tuesday = main.getByRole('region', { name: 'Tuesday 8 December' });
+  await expect(tuesday.getByRole('link', { name: /Offsite planning\s*10:00–10:30/ })).toBeVisible();
+  await expect(
+    main.getByRole('region', { name: 'Thursday 10 December' }).getByRole('link', {
+      name: /Coffee with Priya/,
+    }),
+  ).toBeVisible();
+  // The next week's meeting isn't on this one.
+  await expect(main.getByRole('link', { name: /Offsite planning/ })).toHaveCount(1);
+  const results = await new AxeBuilder({ page }).include('main').analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test('a meeting opens its page, keeping the week in the address', async ({ page }) => {
+  await page.goto('/#/c?w=2026-12-14');
+  await expect(page.getByText('Week of 14 December')).toBeVisible();
+  await page.getByRole('link', { name: /Offsite planning/ }).click();
+  await expect(page).toHaveURL(/#\/c\/2\?w=2026-12-14$/);
+});
+
+test('a series shows one week of its meetings, with arrows to move it', async ({ page }) => {
+  await page.goto('/#/c?series=1&w=2026-12-07');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'Offsite planning' })).toBeVisible();
+  await expect(main.getByRole('link', { name: /Offsite planning/ })).toHaveCount(1);
+  await expect(main.getByRole('link', { name: /Coffee with Priya/ })).toHaveCount(0);
+  await main.getByRole('link', { name: 'Next week' }).click();
+  await expect(main.getByText('Week of 14 December')).toBeVisible();
+  await expect(page).toHaveURL(/series=1/);
+});
+
+test('a week with no meetings says so', async ({ page }) => {
+  await page.goto('/#/c?w=2027-03-01');
+  await expect(page.getByRole('status')).toHaveText('No meetings this week.');
+});
+
+test('meetings that can’t be loaded say so, and can be tried again', async ({ page }) => {
+  let fail = true;
+  await page.route('**/api/meetings?*', (route) =>
+    fail
+      ? route.fulfill({ status: 500, json: { error: { code: 'x', message: 'x' } } })
+      : route.fallback(),
+  );
+  await page.goto('/#/c');
+  await expect(page.getByText('Couldn’t load the meetings.')).toBeVisible({ timeout: 15_000 });
+  fail = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('link', { name: /Coffee with Priya/ })).toBeVisible();
+});
