@@ -113,11 +113,13 @@ function QuestionInbox({
       ) : !groups.length ? (
         <p className="m-0 text-sm text-muted">No open questions. 🎉</p>
       ) : (
-        // Going to a TODO from here closes the inbox, whichever link it was.
+        // Going to a TODO from here closes the inbox, whichever link it was. A web link in a
+        // question opens in its own tab, and leaves it open.
         <div
           className="flex flex-col gap-4"
           onClick={(event) => {
-            if (event.target instanceof Element && event.target.closest('a')) close();
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            if (link && link.target !== '_blank') close();
           }}
         >
           {groups.map(({ root, kids, items }) => (

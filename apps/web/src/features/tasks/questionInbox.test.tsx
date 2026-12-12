@@ -83,8 +83,14 @@ describe('Open questions inbox', () => {
     show(1, []);
     expect((await inbox()).textContent).toContain('No open questions. 🎉');
     cleanup();
-    const { router } = show(3);
+    const { router } = show(3, [
+      ...open,
+      question(5, 15, 'Is [this survey](https://example.com/survey) the one?'),
+    ]);
     const dialog = await inbox();
+    // A web link opens in its own tab and leaves the inbox be.
+    fireEvent.click(within(dialog).getByRole('link', { name: 'this survey' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('link', { name: /#15/ }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/t/15');
