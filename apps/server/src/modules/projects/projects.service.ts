@@ -45,11 +45,22 @@ export async function createProject(
         : existingFolder(input.contextFolder, 'context folder'),
   };
   const row = await events.afterSave(
-    () =>
-      unlessKeyTaken(async () => {
-        const key = input.key ? input.key.toUpperCase() : await suggestKey(db, title);
-        return db.project.create({ data: { ...data, key } });
-      }),
+    async () => {
+      if (input.key) {
+        const key = input.key.toUpperCase();
+        return unlessKeyTaken(() => db.project.create({ data: { ...data, key } }));
+      }
+      // A key we suggested can be taken by a project added at the same moment: suggest again, rather than tell
+      // the user about a key they never chose.
+      for (let attempt = 1; ; attempt++) {
+        const key = await suggestKey(db, title);
+        try {
+          return await db.project.create({ data: { ...data, key } });
+        } catch (error) {
+          if (!isUniqueClash(error) || attempt >= 3) throw error;
+        }
+      }
+    },
     (saved) => [changed({ change: 'created', resource: 'project', id: saved.id })],
   );
   return toProject(row, NO_COUNTS);
@@ -74,7 +85,7 @@ export async function updateProject(
         : existingFolder(change.contextFolder, 'context folder'),
   };
   const row = await events.afterSave(
-    () => unlessKeyTaken(() => db.project.update({ where: { id }, data })),
+    () => unlessKeyTaken(() => unlessGone(() => db.project.update({ where: { id }, data }))),
     () => [changed({ change: 'updated', resource: 'project', id })],
   );
   return toProject(row, (await countTasks(db, id)).get(id));
@@ -84,7 +95,7 @@ export async function updateProject(
 export async function deleteProject(db: Database, events: Events, id: number): Promise<void> {
   await findProject(db, id);
   await events.afterSave(
-    () => db.project.delete({ where: { id } }),
+    () => unlessGone(() => db.project.delete({ where: { id } })),
     () => [changed({ change: 'deleted', resource: 'project', id })],
   );
 }
@@ -106,11 +117,27 @@ async function unlessKeyTaken<T>(save: () => Promise<T>): Promise<T> {
   try {
     return await save();
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueClash(error)) {
       throw new ApiError(409, 'conflict', 'Another project already has that key.');
     }
     throw error;
   }
+}
+
+/** Deleted after we looked, such as from another window: still a 404, not a 500. */
+async function unlessGone<T>(save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      throw new ApiError(404, 'not_found', 'That project no longer exists.');
+    }
+    throw error;
+  }
+}
+
+function isUniqueClash(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 const STOP_WORDS = new Set(['THE', 'A', 'AN', 'MY', 'OUR', 'NEW', 'PROJECT']);

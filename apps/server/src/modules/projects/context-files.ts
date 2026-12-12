@@ -12,7 +12,7 @@ import { findProject } from './projects.service.ts';
 
 /** The spec's limit. */
 const MAX_FILES = 1000;
-/** Deeper than this is rarely reference material, and a loop of folders would never end. */
+/** Folders below the context folder. Deeper is rarely reference material. */
 const MAX_DEPTH = 6;
 /** The spec's limit for `text`. */
 const MAX_TEXT_BYTES = 1024 * 1024;
@@ -44,7 +44,7 @@ export async function getContextFile(
     path: segments.join('/'),
     size: info.size,
     updatedAt: info.mtime.toISOString(),
-    text: info.size > MAX_TEXT_BYTES ? null : await readText(real),
+    text: await readText(real),
   };
 }
 
@@ -60,7 +60,7 @@ async function contextFolderOf(db: Database, projectId: number): Promise<string 
 }
 
 async function walk(folder: string, prefix: string, depth: number, files: ContextFile[]) {
-  if (depth > MAX_DEPTH) return;
+  if (depth > MAX_DEPTH) return; // the root is 0, so files sit at most MAX_DEPTH folders down
   let entries: Dirent[];
   try {
     entries = await readdir(folder, { withFileTypes: true });
@@ -84,8 +84,11 @@ async function walk(folder: string, prefix: string, depth: number, files: Contex
   }
 }
 
+// Lower case: on macOS's disk, NODE_MODULES is the same folder as node_modules.
 function isListed(name: string): boolean {
-  return name !== '' && !name.startsWith('.') && !SKIPPED.has(name) && !name.includes('\\');
+  return (
+    name !== '' && !name.startsWith('.') && !SKIPPED.has(name.toLowerCase()) && !name.includes('\\')
+  );
 }
 
 function isInside(file: string, folder: string): boolean {
@@ -93,11 +96,15 @@ function isInside(file: string, folder: string): boolean {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
-/** The file as text, or null if it isn't UTF-8 text, such as a PDF or an image. */
+/** The file as text, or null if it's over the limit or isn't UTF-8 text, such as a PDF or an image. */
 async function readText(file: string): Promise<string | null> {
   const handle = await open(file, 'r');
   try {
-    const bytes = await handle.readFile();
+    // At most one byte past the limit, whatever stat said: the file may have grown since.
+    const buffer = Buffer.alloc(MAX_TEXT_BYTES + 1);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    if (bytesRead > MAX_TEXT_BYTES) return null;
+    const bytes = buffer.subarray(0, bytesRead);
     if (bytes.includes(0)) return null;
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {

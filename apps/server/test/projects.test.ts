@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { InjectOptions } from 'fastify';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import type { ServerEvent } from '@duet-lite/contract/types';
 import { zContextFile, zContextFileContent, zProject } from '@duet-lite/contract/zod';
 import { Events } from '../src/http/events.ts';
@@ -234,4 +234,28 @@ test('a context folder that is gone is a 404', async () => {
     data: { contextFolder: path.join(gone, 'x') },
   });
   expect((await call({ url: `/api/projects/${project.id}/context-files` })).statusCode).toBe(404);
+});
+
+test('a skipped folder is skipped whatever its case, and big files have no text', async () => {
+  const project = zProject.parse((await post({ title: 'Cased', contextFolder: folder })).json());
+  writeFileSync(path.join(folder, 'big.txt'), 'x'.repeat(1024 * 1024 + 1));
+  const read = (file: string) =>
+    call({ url: `/api/projects/${project.id}/context-files/${encodeURIComponent(file)}` });
+  expect((await read('NODE_MODULES/dep.js')).statusCode).toBe(404);
+  expect((await read('big.txt')).json()).toMatchObject({ size: 1024 * 1024 + 1, text: null });
+});
+
+test('changing or deleting a project deleted meanwhile is a 404', async () => {
+  const url = `/api/projects/${zProject.parse((await post({ title: 'Raced' })).json()).id}`;
+  const row = await db.project.findFirstOrThrow({ where: { title: 'Raced' } });
+  // As if another window deleted it right after this request looked it up.
+  await db.project.delete({ where: { id: row.id } });
+  const lookup = vi.spyOn(db.project, 'findUnique').mockResolvedValue(row);
+  try {
+    expect((await call({ method: 'PATCH', url, payload: { brief: 'x' } })).statusCode).toBe(404);
+    expect((await call({ method: 'DELETE', url })).statusCode).toBe(404);
+    expect(lookup).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });
