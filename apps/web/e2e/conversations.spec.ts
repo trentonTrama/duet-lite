@@ -99,6 +99,8 @@ test('start a conversation with two agents, tag a TODO, and mention one', async 
     .getByRole('combobox', { name: 'TODO' })
     .selectOption({ label: 'Compare three venues' });
   await tagDialog.getByRole('button', { name: 'Tag', exact: true }).click();
+  // The page behind it is inert until it's closed.
+  await expect(tagDialog).toBeHidden();
   await expect(
     page
       .getByRole('list', { name: 'Tags' })
