@@ -31,3 +31,29 @@ test('a new prompt is made from the form', async ({ page }) => {
   await expect(page.getByText('Prompt created')).toBeVisible();
   await expect(form).toBeHidden();
 });
+
+test('a project’s prompt asks first, then opens the TODO it made', async ({ page }) => {
+  await page.goto('/?token=e2e#/p/3');
+  const prompts = page.getByRole('group', { name: 'Prompts' });
+  await prompts.getByRole('button', { name: /After a meeting/ }).click();
+  const ask = page.getByRole('dialog');
+  await expect(ask).toHaveCSS('opacity', '1');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await ask.getByRole('textbox').fill('The board review');
+  await ask.getByRole('button', { name: /Run/ }).click();
+  // Which TODO depends on the mock's answer.
+  await expect(page).toHaveURL(/#\/t\/\d+$/);
+});
+
+test('A opens the palette from anywhere, and Escape closes it', async ({ page }) => {
+  await page.goto('/#/p');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  await page.keyboard.press('a');
+  const palette = page.getByRole('dialog', { name: 'Run a prompt' });
+  await expect(palette.getByRole('combobox', { name: 'Prompt' })).toBeFocused();
+  await expect(palette.getByRole('option')).not.toHaveCount(0);
+  await expect(palette).toHaveCSS('opacity', '1');
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(palette).toBeHidden();
+});

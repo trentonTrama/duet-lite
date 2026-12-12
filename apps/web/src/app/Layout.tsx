@@ -2,6 +2,7 @@ import { getHealthOptions } from '@duet-lite/contract/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
 import { Button } from '../components/ui/index.ts';
+import { PromptPalette } from '../features/prompts/index.ts';
 import { useLiveUpdates } from '../lib/live/useLiveUpdates.ts';
 import { Header } from './Header.tsx';
 import { Sidebar } from './Sidebar.tsx';
@@ -32,6 +33,8 @@ export function Layout() {
       >
         <Outlet />
       </main>
+      {/* Today's A shortcut, from any page. */}
+      <PromptPalette />
     </div>
   );
 }

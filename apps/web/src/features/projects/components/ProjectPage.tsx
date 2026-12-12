@@ -16,6 +16,7 @@ import {
 import { apiErrorMessage, isNotFound, retryUnlessNotFound } from '../../../lib/apiError.ts';
 import { useUpdateProject } from '../hooks/useProjectChanges.ts';
 import { ProjectKey, ProjectProgress } from './bits.tsx';
+import { PromptButtons } from '../../prompts/index.ts';
 import { ContextFiles } from './ContextFiles.tsx';
 import { ProjectForm } from './ProjectForm.tsx';
 import { ProjectTasks } from './ProjectTasks.tsx';
@@ -131,6 +132,10 @@ function ProjectView({ project, onSettings }: { project: Project; onSettings: ()
         <Button variant="ghost" size="sm" className="ml-auto" onClick={onSettings}>
           <Settings aria-hidden /> Settings
         </Button>
+      </div>
+      {/* Today's new-TODO actions, which make the TODO in this project. */}
+      <div className="mt-3">
+        <PromptButtons place="new-task" projectId={project.id} />
       </div>
       {project.brief ? (
         <Markdown className="mt-4">{project.brief}</Markdown>
