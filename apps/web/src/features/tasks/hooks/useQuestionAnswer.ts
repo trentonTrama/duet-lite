@@ -23,7 +23,10 @@ const toasts = {
 /** How long answers to one TODO wait for the next, to reach Claude together. */
 export const batchWait = 1500;
 // Answers to each TODO not yet told to Claude. Every question box shares them, wherever it is.
-const batches = new Map<number, { lines: string[]; timer: ReturnType<typeof setTimeout> }>();
+const batches = new Map<
+  number,
+  { lines: string[]; timer: ReturnType<typeof setTimeout>; send: () => void }
+>();
 
 /** What Claude is told for one or more answers, as today's thread shows them. */
 const answersMessage = (lines: string[]) => lines.join('\n\n');
@@ -40,12 +43,21 @@ function tellClaude(
   const batch = batches.get(taskId);
   if (batch) clearTimeout(batch.timer);
   const lines = [...(batch?.lines ?? []), line];
-  const timer = setTimeout(() => {
+  const send = () => {
     batches.delete(taskId);
     postInTask(client, taskId, answersMessage(lines)).catch(onError);
-  }, batchWait);
-  batches.set(taskId, { lines, timer });
+  };
+  batches.set(taskId, { lines, timer: setTimeout(send, batchWait), send });
 }
+
+// The answers are already saved: a page closing or reloading mid-wait still tells Claude.
+if (typeof window !== 'undefined')
+  window.addEventListener('pagehide', () => {
+    for (const batch of batches.values()) {
+      clearTimeout(batch.timer);
+      batch.send();
+    }
+  });
 
 /** Answers, applies or dismisses a TODO's open questions. */
 export function useQuestionAnswer() {

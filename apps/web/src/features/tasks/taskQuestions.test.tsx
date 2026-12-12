@@ -117,6 +117,25 @@ describe('Open questions', () => {
     }, told);
   });
 
+  it('still tells Claude when the page closes mid-wait, and shows the question’s Markdown', async () => {
+    show(parent, [question(5, 12, 'What’s the **budget**?')]);
+    expect((await screen.findByText('budget')).tagName).toBe('STRONG');
+    fireEvent.change(typeIn('What’s the **budget**?'), { target: { value: '$600' } });
+    fireEvent.keyDown(typeIn('What’s the **budget**?'), { key: 'Enter' });
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    window.dispatchEvent(new Event('pagehide'));
+    await waitFor(
+      () => {
+        expect(calls.at(-1)?.body).toEqual({
+          body: '❓ What’s the **budget**?\n\n**Answer:** $600',
+        });
+      },
+      { timeout: batchWait / 2 },
+    );
+  });
+
   it('applies without telling Claude, and dismisses', async () => {
     show(parent);
     fireEvent.click(await screen.findByRole('button', { name: '$500' }), { shiftKey: true });

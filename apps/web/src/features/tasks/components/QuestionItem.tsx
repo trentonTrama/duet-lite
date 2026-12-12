@@ -1,7 +1,7 @@
 import type { Question, Task } from '@duet-lite/contract/types';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
-import { Button, Input, useToast } from '../../../components/ui/index.ts';
+import { Button, Input, Markdown, useToast } from '../../../components/ui/index.ts';
 import { useQuestionAnswer, type AnswerMode } from '../hooks/useQuestionAnswer.ts';
 
 interface QuestionItemProps {
@@ -33,11 +33,12 @@ export function QuestionItem({ question, task, labelled = false }: QuestionItemP
 
   return (
     <li className="flex flex-col gap-2 border-b border-border px-3 py-2 last:border-b-0">
-      <p className="m-0 flex items-baseline gap-2 text-sm text-strong">
+      <div className="flex items-baseline gap-2 text-sm text-strong">
         <span aria-hidden className="font-mono font-bold text-muted">
           ?
         </span>
-        <span className="min-w-0 flex-1">{question.text}</span>
+        {/* Claude writes it in Markdown. */}
+        <Markdown className="min-w-0 flex-1 [&_p]:m-0">{question.text}</Markdown>
         {labelled && (
           <Link
             to="/t/$taskId"
@@ -48,7 +49,7 @@ export function QuestionItem({ question, task, labelled = false }: QuestionItemP
             #{task.id} {task.title}
           </Link>
         )}
-      </p>
+      </div>
       <div className="flex flex-wrap items-center gap-2 pl-5">
         {question.options.map((option) => (
           <Button
