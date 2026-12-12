@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
 import { cn } from '../../lib/cn.ts';
 import { IconButton } from './IconButton.tsx';
+import { ToastRegion } from './Toast.tsx';
 
 export type DialogProps = {
   open: boolean;
@@ -110,6 +111,7 @@ export function Dialog({
           >
             <X />
           </IconButton>
+          <ToastRegion />
         </div>
       )}
     </dialog>

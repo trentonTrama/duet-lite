@@ -12,6 +12,8 @@ test('a dialog traps focus, passes axe, and gives focus back when Escape closes 
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Rename TODO' });
   await expect(dialog).toBeVisible();
+  // Done fading in, or axe measures colors half-way.
+  await expect(dialog).toHaveCSS('opacity', '1');
   await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused();
   // The page behind is inert: Tab reaches the dialog's own controls and, past the last, the
   // browser's own toolbar, as a native modal does, but never a control on the page.
@@ -95,4 +97,30 @@ test('a tooltip shows on focus, passes axe, and Escape hides it', async ({ page 
   expect(results.violations).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(tip).toBeHidden();
+});
+
+test('a toast shown over an open dialog is seen and read out', async ({ page }) => {
+  await page.getByRole('button', { name: 'Rename TODO' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Rename TODO' });
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  // The page's own region is under the scrim and inert; the dialog's is on top and read out.
+  const note = dialog.getByText('Can’t save: the server isn’t answering');
+  await expect(note).toBeVisible();
+  // Nothing covers it. Hit testing skips what the pointer passes through, as a toast does, so
+  // that's turned off for the check.
+  await note.evaluate((el) => {
+    if (el.parentElement) el.parentElement.style.pointerEvents = 'auto';
+  });
+  const box = await note.boundingBox();
+  const onTop = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x ?? 0, y ?? 0)?.textContent ?? '',
+    [(box?.x ?? 0) + 4, (box?.y ?? 0) + 4],
+  );
+  expect(onTop).toBe('Can’t save: the server isn’t answering');
+  await expect(note.locator('..')).toHaveAttribute('aria-live', 'polite');
+});
+
+test('a click doesn’t pop a tooltip up at once', async ({ page }) => {
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('tooltip')).toBeHidden();
 });

@@ -19,6 +19,8 @@ export type TooltipProps = {
 // A pointer passing over a row of buttons shouldn't flash a hint on each one.
 const hoverDelay = 400;
 const gap = 6;
+// Long enough to cross the gap to the hint, so the pointer can move onto it (WCAG 1.4.13).
+const leaveDelay = 150;
 
 /**
  * A hint above a control, on hover after a moment or at once on focus, that describes it to a
@@ -44,14 +46,17 @@ export function Tooltip({ content, children }: TooltipProps) {
     setShown(false);
   };
 
+  // Escape hides it. So does a scroll, which would leave it behind its control.
   useEffect(() => {
     if (!shown) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setShown(false);
+      if (event.key === 'Escape') hide();
     };
     document.addEventListener('keydown', escape);
+    window.addEventListener('scroll', hide, true);
     return () => {
       document.removeEventListener('keydown', escape);
+      window.removeEventListener('scroll', hide, true);
     };
   }, [shown]);
   useEffect(
@@ -70,8 +75,14 @@ export function Tooltip({ content, children }: TooltipProps) {
         clearTimeout(timer.current);
         timer.current = setTimeout(show, hoverDelay);
       }}
-      onPointerLeave={hide}
-      onFocus={show}
+      onPointerLeave={() => {
+        clearTimeout(timer.current);
+        timer.current = setTimeout(hide, leaveDelay);
+      }}
+      // From the keyboard only: a click shouldn't pop the hint up at once, skipping the delay.
+      onFocus={(event) => {
+        if (event.target.matches(':focus-visible')) show();
+      }}
       onBlur={hide}
     >
       {cloneElement(children, {

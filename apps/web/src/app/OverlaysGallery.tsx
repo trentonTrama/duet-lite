@@ -9,6 +9,7 @@ import {
   Menu,
   MenuItem,
   MenuSeparator,
+  useToast,
 } from '../components/ui/index.ts';
 import { GallerySection } from './GallerySection.tsx';
 
@@ -16,6 +17,7 @@ import { GallerySection } from './GallerySection.tsx';
 export function OverlaysGallery() {
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState('Nothing yet');
+  const toast = useToast();
   const close = () => {
     setOpen(false);
   };
@@ -38,7 +40,13 @@ export function OverlaysGallery() {
             <Button variant="ghost" onClick={close}>
               Cancel
             </Button>
-            <Button variant="primary" onClick={close}>
+            {/* Fails, to show a toast over an open dialog. */}
+            <Button
+              variant="primary"
+              onClick={() => {
+                toast('Can’t save: the server isn’t answering');
+              }}
+            >
               Save
             </Button>
           </>

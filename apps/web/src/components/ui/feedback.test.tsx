@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Button, Tab, TabList, TabPanel, Tabs, ToastProvider, Tooltip, useToast } from './index.ts';
+import { Button, ToastProvider, Tooltip, useToast } from './index.ts';
 
 afterEach(() => {
   cleanup();
@@ -59,7 +59,7 @@ describe('Toast', () => {
     );
     for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'More' }));
     expect(screen.queryByText('Note 1')).toBeNull();
-    expect(screen.getByText('Note 4')).toBeTruthy();
+    for (const kept of ['Note 2', 'Note 3', 'Note 4']) expect(screen.getByText(kept)).toBeTruthy();
   });
 
   it('says what it needs when used outside a provider', () => {
@@ -89,7 +89,9 @@ describe('Tooltip', () => {
   it('shows on focus, and Escape hides it', () => {
     renderBack();
     expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.focus(back());
+    act(() => {
+      back().focus();
+    });
     expect(screen.getByRole('tooltip').textContent).toBe('Back (⌘[)');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('tooltip')).toBeNull();
@@ -104,7 +106,17 @@ describe('Tooltip', () => {
       vi.advanceTimersByTime(400);
     });
     expect(screen.getByRole('tooltip')).toBeTruthy();
+    // Long enough to move onto the hint, which keeps it.
     fireEvent.pointerLeave(back());
+    fireEvent.pointerEnter(screen.getByRole('tooltip'));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByRole('tooltip')).toBeTruthy();
+    fireEvent.pointerLeave(back());
+    act(() => {
+      vi.advanceTimersByTime(150);
+    });
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
