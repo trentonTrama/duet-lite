@@ -63,7 +63,8 @@ export class TasksService {
     if (!title && !description && !prompt) {
       throw badRequest('Give the task a title or a description.');
     }
-    await this.checkLinks(body, null);
+    const parentId = body.parentId ?? (await this.runsTask(asker.runId));
+    await this.checkLinks({ ...body, parentId }, null);
 
     const isClaudeEnabled =
       (body.isClaudeEnabled ?? true) && (await this.mayClaudeStart(asker.runId));
@@ -84,14 +85,14 @@ export class TasksService {
           status: body.status ?? 'open',
           isClaudeEnabled,
           cwd,
-          parentId: body.parentId ?? null,
+          parentId,
           projectId: body.projectId ?? null,
           conversationId: body.conversationId ?? null,
           promptId: body.promptId ?? null,
         }),
       (task) => [
         changed({ change: 'created', resource: 'task', id: task.id, taskId: task.id }),
-        ...(body.parentId == null ? [] : [taskUpdated(body.parentId)]),
+        ...(parentId === null ? [] : [taskUpdated(parentId)]),
       ],
     );
     return this.get(id);
@@ -108,12 +109,13 @@ export class TasksService {
       () =>
         this.db.$transaction(async (tx) => {
           // The task's own fields only: the validator refused anything the spec doesn't allow.
-          await repo.updateTask(tx, id, {
+          const updated = await repo.updateTask(tx, id, {
             ...pick(fields, ['title', 'description', 'status', 'isClaudeEnabled', 'cwd']),
             ...pick(fields, ['parentId', 'projectId', 'conversationId']),
             // A title the user gives is the name: Claude stops naming it.
             ...(fields.title === undefined ? {} : { isTitlePending: false }),
           });
+          if (!updated) throw notFound('That task no longer exists.');
           return isUnread === undefined ? [] : repo.markTaskRead(tx, id, isUnread);
         }),
       (conversations) => [
@@ -144,7 +146,7 @@ export class TasksService {
         this.moveFilesToTrash(id, deleted.conversationIds);
         return deleted;
       },
-      ({ conversationIds, subtasks, actionItems }) => [
+      ({ conversationIds, subtasks, actionItems, links }) => [
         changed({ change: 'deleted', resource: 'task', id, taskId: id }),
         ...conversationIds.map((conversationId) =>
           changed({
@@ -155,6 +157,15 @@ export class TasksService {
           }),
         ),
         ...subtasks.map((subtask) => taskUpdated(subtask.id)),
+        // The task on the other side of each link stops showing it.
+        ...links.map((link) =>
+          changed({
+            change: 'deleted',
+            resource: 'task-link',
+            id: link.id,
+            taskId: link.taskId === id ? link.relatedTaskId : link.taskId,
+          }),
+        ),
         ...actionItems.map((item) =>
           changed({
             change: 'updated',
@@ -219,6 +230,17 @@ export class TasksService {
         throw badRequest('This task has tasks inside it, so it can’t go inside another one.');
       }
     }
+  }
+
+  /**
+   * Where a task a run adds goes when it doesn't say: inside the task the run works on, or that task's own parent,
+   * since tasks go one level deep. So the run's limit on tasks inside its task counts everything it adds.
+   */
+  private async runsTask(runId: number | null): Promise<number | null> {
+    if (runId === null) return null;
+    const run = await repo.findRunContext(this.db, runId);
+    if (run?.taskId == null) return null;
+    return run.task?.parentId ?? run.taskId;
   }
 
   /** Whether Claude may start on a task this caller adds: a run's tasks stop at a limit, so they can't go on forever. */

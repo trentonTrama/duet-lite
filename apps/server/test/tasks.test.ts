@@ -195,6 +195,14 @@ test('works out read and unread, counts, the snippet and runs', async () => {
     await ok({ method: 'PATCH', url: `/api/tasks/${task.id}`, payload: { isUnread: true } }),
   );
   expect(again).toMatchObject({ isUnread: true, counts: { unreadConversations: 1 } });
+
+  // Nothing to read: a conversation with no messages stays read.
+  const quiet = await addTask({ title: 'Quiet' });
+  await db.conversation.create({ data: { taskId: quiet.id } });
+  const unchanged = zTask.parse(
+    await ok({ method: 'PATCH', url: `/api/tasks/${quiet.id}`, payload: { isUnread: true } }),
+  );
+  expect(unchanged.isUnread).toBe(false);
 });
 
 test('a run’s tasks start with Claude off past the limits, and can’t choose the folder', async () => {
@@ -214,7 +222,17 @@ test('a run’s tasks start with Claude off past the limits, and can’t choose 
 
   // From a task that has a parent, Claude is always off.
   const { token: childRun } = await startRun({ taskId: added[0]?.id });
-  expect((await addTask({ title: 'Deeper' }, { run: childRun })).isClaudeEnabled).toBe(false);
+  const deeper = await addTask({ title: 'Deeper' }, { run: childRun });
+  expect(deeper).toMatchObject({ isClaudeEnabled: false, parentId: source.id });
+
+  // A task's run that names no parent adds inside its task, so the limit still counts it.
+  const other = await addTask({ title: 'Plan the launch' });
+  const { token: launchRun } = await startRun({ taskId: other.id });
+  const unparented: Task[] = [];
+  for (let i = 0; i < 9; i++)
+    unparented.push(await addTask({ title: `Idea ${i}` }, { run: launchRun }));
+  expect(new Set(unparented.map((task) => task.parentId))).toEqual(new Set([other.id]));
+  expect(unparented.filter((task) => task.isClaudeEnabled)).toHaveLength(8);
 
   const conversation = await db.conversation.create({ data: {} });
   const { token: chatRun } = await startRun({ conversationId: conversation.id });
@@ -266,6 +284,7 @@ test('deleting a task takes what belongs to it, keeps the rest, and never reuses
       expect.objectContaining({ change: 'deleted', resource: 'conversation', id: conversation.id }),
       expect.objectContaining({ change: 'updated', resource: 'task', id: child.id }),
       expect.objectContaining({ change: 'updated', resource: 'action-item', id: item.id }),
+      expect.objectContaining({ change: 'deleted', resource: 'task-link', taskId: other.id }),
     ]),
   );
 

@@ -64,6 +64,8 @@ async function withLastRunStatus<T extends { id: number }>(
   const runs = await db.run.findMany({
     where: { taskId: { in: tasks.map((task) => task.id) } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    // One per task, the newest: a task's history of runs only grows.
+    distinct: ['taskId'],
     select: { taskId: true, status: true },
   });
   const latest = new Map<number, string>();
@@ -85,12 +87,19 @@ export function createTask(db: Database, data: Prisma.TaskUncheckedCreateInput) 
   return db.task.create({ data, select: { id: true } });
 }
 
-export function updateTask(
+/** Null if the task was deleted meanwhile. */
+export async function updateTask(
   db: Prisma.TransactionClient,
   id: number,
   data: Prisma.TaskUncheckedUpdateInput,
 ) {
-  return db.task.update({ where: { id }, data, select: { id: true } });
+  const where = { id, ...LIVE };
+  // An update with nothing to set matches no row, so that case only checks the task is there.
+  const count =
+    Object.keys(data).length === 0
+      ? await db.task.count({ where })
+      : (await db.task.updateMany({ where, data })).count;
+  return count === 1 ? { id } : null;
 }
 
 /** Marks every conversation of a task read, or the latest one unread. Returns the ones it changed. */
@@ -114,7 +123,8 @@ export async function markTaskRead(
     return ids;
   }
   const latest = await db.conversation.findFirst({
-    where: { taskId },
+    // Unread needs something to read.
+    where: { taskId, messages: { some: {} } },
     orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
     select: { id: true, lastMessageAt: true },
   });
@@ -221,11 +231,14 @@ export function deleteTask(db: Database, id: number, now: Date) {
     await tx.document.deleteMany({ where: { taskId: id } });
     await tx.planStep.deleteMany({ where: { taskId: id } });
     await tx.question.deleteMany({ where: { taskId: id } });
-    await tx.taskLink.deleteMany({ where: { OR: [{ taskId: id }, { relatedTaskId: id }] } });
+    const links = await tx.taskLink.findMany({
+      where: { OR: [{ taskId: id }, { relatedTaskId: id }] },
+    });
+    await tx.taskLink.deleteMany({ where: { id: { in: links.map((link) => link.id) } } });
     await tx.task.updateMany({ where: { parentId: id }, data: { parentId: null } });
     await tx.actionItem.updateMany({ where: { taskId: id }, data: { taskId: null } });
     await tx.task.update({ where: { id }, data: { deletedAt: now } });
-    return { conversationIds, subtasks, actionItems };
+    return { conversationIds, subtasks, actionItems, links };
   });
 }
 
