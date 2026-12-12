@@ -38,6 +38,13 @@ test('a document is edited in place, and ⌘↵ saves it', async ({ page }) => {
   await page.goto('/#/c/1');
   await main(page).getByRole('button', { name: 'Edit' }).click();
   const editor = main(page).getByRole('textbox', { name: 'Edit summary.md' });
+  // Once saved, the page may read the content again: answer with what was saved, as the server
+  // would, not the shared mock's unchanged copy.
+  await page.route('**/api/documents/4/content', (route) =>
+    sent.length
+      ? route.fulfill({ contentType: 'text/markdown', body: '# Summary\n\nWe picked Porto.' })
+      : route.fallback(),
+  );
   await editor.fill('# Summary\n\nWe picked Porto.');
   await editor.press('ControlOrMeta+Enter');
   await expect(main(page).getByText('We picked Porto.')).toBeVisible();
