@@ -170,6 +170,11 @@ export class Runner implements RunQueue {
     // Stopped while it waited.
     if (!started) return;
     let log: WriteStream | null = null;
+    const closeLog = async () => {
+      const open = log;
+      log = null;
+      if (open) await new Promise<void>((resolve) => open.end(resolve));
+    };
     // Read through a function: stop() and close() change it while this awaits, which TypeScript can't see.
     const endAs = () => active.endAs;
     try {
@@ -202,12 +207,16 @@ export class Runner implements RunQueue {
       for await (const line of claude.lines) {
         log.write(`${line}\n`);
         const change = changeOf(reader.read(line));
-        if (change) progress = progress.then(() => this.progress(runId, change));
+        // Caught here: nothing awaits this chain until Claude exits, and an unhandled failure would stop the server.
+        if (change)
+          progress = progress.then(() => this.progress(runId, change)).catch(reportFailure);
       }
       const exit = await claude.exited;
       const stderr = claude.stderr();
       if (stderr) log.write(`\n[stderr]\n${stderr}\n`);
       await progress;
+      // Before the run ends, so the app reading its log on hearing that gets all of it.
+      await closeLog();
       const outcome = reader.finish(exit, stderr);
       const recorded = {
         sessionId: outcome.sessionId,
@@ -226,10 +235,11 @@ export class Runner implements RunQueue {
         error: outcome.isError ? outcome.text || 'The run failed.' : null,
       });
     } catch (error) {
+      await closeLog();
       const message = error instanceof Error ? error.message : String(error);
       await this.end(runId, active.endAs ?? 'failed', active.endAs ? {} : { error: message });
     } finally {
-      log?.end();
+      await closeLog();
     }
   }
 
@@ -243,7 +253,7 @@ export class Runner implements RunQueue {
       await this.save(() => runs.updateRunIf(this.db, runId, ['stopped'], change));
       return;
     }
-    await this.save(() =>
+    const ended = await this.save(() =>
       runs.updateRunIf(this.db, runId, ['running'], {
         ...change,
         status,
@@ -251,6 +261,13 @@ export class Runner implements RunQueue {
         finishedAt: new Date(),
       }),
     );
+    // Stopped as it finished: it stays stopped, but keeps its session and cost, so the next run can resume it.
+    if (!ended) {
+      const { sessionId, costUsd, contextTokens } = change;
+      await this.save(() =>
+        runs.updateRunIf(this.db, runId, ['stopped'], { sessionId, costUsd, contextTokens }),
+      );
+    }
   }
 
   /** Saves a change to a run, then tells the app, carrying the run as it now is. */
