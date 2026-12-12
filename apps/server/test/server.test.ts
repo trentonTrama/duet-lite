@@ -138,6 +138,17 @@ test('answers 501 for every operation not built yet', async () => {
     'createCalendarSync',
     'getCalendarSync',
     'updateCalendarSync',
+    // Agendas (#39)
+    'listMeetingAgendas',
+    'createAgenda',
+    'getAgenda',
+    'updateAgenda',
+    'deleteAgenda',
+    'listAgendaAgendaItems',
+    'createAgendaItem',
+    'getAgendaItem',
+    'updateAgendaItem',
+    'deleteAgendaItem',
   ]);
   const paths = readSpec().paths as Record<string, Operations>;
   const requests = Object.entries(paths).flatMap(([url, methods]) =>
