@@ -121,8 +121,8 @@ variants follow the design system's own:
 | Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window like today's. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
 | Menu, MenuItem, MenuSeparator | A menu button: `trigger` renders the Button or IconButton that opens it. Arrows, Home, End and a letter move through it; Escape and Tab close it, and choosing an item puts focus back on the button. `tone="danger"` for an item that deletes |
 | Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, like today's, for 4s. `ToastProvider` wraps the app once. Read out politely |
-| Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on focus. Describes the control, replaces its `title`, and Escape hides it |
-| Tabs | `underline` or `pills` |
+| Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on keyboard focus. Describes the control, replaces its `title`, and Escape hides it |
+| Tabs, TabList, Tab, TabPanel | `underline` for a page's views, marked in ink, not vermilion; `pills`, in a well, for smaller views inside a panel. Each tab shows a panel: a setting that only switches is a RadioGroup or ToggleTags. A `count` beside the label, as today's tabs show. Arrows select as they move |
 
 ## Patterns from the mockups
 

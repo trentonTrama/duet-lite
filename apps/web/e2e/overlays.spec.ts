@@ -128,3 +128,15 @@ test('a click doesn’t pop a tooltip up at once', async ({ page }) => {
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('tooltip')).toBeHidden();
 });
+
+test('tabs move with the arrow keys', async ({ page }) => {
+  await page.getByRole('tab', { name: /Thread/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: /Artifacts/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tabpanel', { name: 'Artifacts 2', exact: true })).toHaveText(
+    'An agenda and a budget.',
+  );
+});
