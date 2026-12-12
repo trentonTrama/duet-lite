@@ -7,7 +7,7 @@ import {
 import type { Document, Task } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Button, Markdown, useToast } from '../../../components/ui/index.ts';
 import { errorMessage } from '../hooks/useTaskUpdate.ts';
 
@@ -80,6 +80,8 @@ function Lessons({ task, lessons }: { task: Task; lessons: Document }) {
 function NoLessons({ task }: { task: Task }) {
   const client = useQueryClient();
   const toast = useToast();
+  // isPending only changes on the next render: a double click must not start two runs.
+  const asking = useRef(false);
   const ask = useMutation({
     mutationFn: () =>
       createTaskRun({ throwOnError: true, path: { taskId: task.id }, body: { kind: 'lessons' } }),
@@ -90,6 +92,7 @@ function NoLessons({ task }: { task: Task }) {
       toast(errorMessage(error, 'Couldn’t ask Claude. Try again.'));
     },
     onSettled: () => {
+      asking.current = false;
       void client.invalidateQueries({ queryKey: getTaskQueryKey({ path: { taskId: task.id } }) });
     },
   });
@@ -108,6 +111,8 @@ function NoLessons({ task }: { task: Task }) {
           variant="ghost"
           disabled={ask.isPending}
           onClick={() => {
+            if (asking.current) return;
+            asking.current = true;
             ask.mutate();
           }}
         >

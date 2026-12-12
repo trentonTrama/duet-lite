@@ -37,8 +37,8 @@ function WrapUpForm({ task, onOpenChange }: Omit<WrapUpProps, 'open'>) {
   const [notes, setNotes] = useState('');
   const [lessons, setLessons] = useState(worked);
   const sending = useRef(false);
-  // What already went through, so trying again after a failure doesn't post the notes twice.
-  const did = useRef({ status: false, notes: false });
+  // What already went through, so trying again after a failure doesn't post the same notes twice.
+  const did = useRef<{ status: boolean; notes: string | null }>({ status: false, notes: null });
   const field = useRef<HTMLTextAreaElement>(null);
   // Chrome focuses the dialog's scrolling body on open; typing starts in the notes, as today.
   useEffect(() => {
@@ -52,9 +52,10 @@ function WrapUpForm({ task, onOpenChange }: Omit<WrapUpProps, 'open'>) {
         await updateTask({ throwOnError: true, path, body: { status: 'done' } });
         did.current.status = true;
       }
-      if (notes.trim() && !did.current.notes) {
-        await postInTask(client, task.id, notes.trim(), null, 'wrap-up');
-        did.current.notes = true;
+      const kept = notes.trim();
+      if (kept && did.current.notes !== kept) {
+        await postInTask(client, task.id, kept, null, 'wrap-up');
+        did.current.notes = kept;
       }
       if (lessons && worked)
         await createTaskRun({ throwOnError: true, path, body: { kind: 'lessons' } });

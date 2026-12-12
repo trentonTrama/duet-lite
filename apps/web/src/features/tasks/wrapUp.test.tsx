@@ -105,6 +105,25 @@ describe('Wrap-up', () => {
     });
   });
 
+  it('keeps notes changed after a failed try', async () => {
+    failing = '/api/tasks/12/runs';
+    await wrapUp();
+    const notes = screen.getByLabelText('Final notes');
+    fireEvent.change(notes, { target: { value: 'Done.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mark done/ }));
+    expect((await screen.findAllByText('Down')).length).toBeGreaterThan(0);
+    fireEvent.change(notes, { target: { value: 'Done, venue booked.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Mark done/ }));
+    await waitFor(() => {
+      expect(
+        calls.filter((call) => call.path.endsWith('/messages')).map((call) => call.body),
+      ).toEqual([
+        { body: 'Done.', kind: 'wrap-up' },
+        { body: 'Done, venue booked.', kind: 'wrap-up' },
+      ]);
+    });
+  });
+
   it('changes any other status at once', async () => {
     header();
     fireEvent.change(await screen.findByRole('combobox', { name: 'Status' }), {
@@ -153,7 +172,9 @@ describe('Lessons learned', () => {
 
   it('offers to ask for them, says when Claude is writing them, and stays away otherwise', async () => {
     lessons(done);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask Claude for lessons learned' }));
+    const ask = await screen.findByRole('button', { name: 'Ask Claude for lessons learned' });
+    fireEvent.click(ask);
+    fireEvent.click(ask);
     await waitFor(() => {
       expect(calls).toEqual([
         { method: 'POST', path: '/api/tasks/12/runs', body: { kind: 'lessons' } },
