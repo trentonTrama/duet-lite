@@ -62,13 +62,18 @@ export interface ConversationFilter {
   projectId?: number;
 }
 
+/** Deleting a task only hides it, so its conversations, which go with it, are hidden too. */
+const VISIBLE = {
+  OR: [{ taskId: null }, { task: { deletedAt: null } }],
+} satisfies Prisma.ConversationWhereInput;
+
 const links = (agentIds: number[]) => agentIds.map((agentId, position) => ({ agentId, position }));
 
 export function conversationsRepository(db: Database) {
   return {
     list(filter: ConversationFilter): Promise<ConversationRow[]> {
       return db.conversation.findMany({
-        where: filter,
+        where: { ...filter, ...VISIBLE },
         // Latest message first; the id breaks ties, since neither database promises an order of its own.
         orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
         include: WITH,
@@ -76,7 +81,7 @@ export function conversationsRepository(db: Database) {
     },
 
     find(id: number): Promise<ConversationRow | null> {
-      return db.conversation.findUnique({ where: { id }, include: WITH });
+      return db.conversation.findFirst({ where: { id, ...VISIBLE }, include: WITH });
     },
 
     /** The conversation and its first message, together or not at all. */

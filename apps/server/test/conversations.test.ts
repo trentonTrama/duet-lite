@@ -228,3 +228,25 @@ describe('deleting one', () => {
     expectError(response, 403, 'forbidden');
   });
 });
+
+test('hides the conversations of a deleted task, which go with it', async () => {
+  const task = await db.task.create({ data: { title: 'Book a bus', cwd: '/work' } });
+  const { id } = await start({}, `/api/tasks/${task.id}/conversations`);
+  await db.task.update({ where: { id: task.id }, data: { deletedAt: new Date() } });
+  const listed = readAll(await call({ method: 'GET', url: '/api/conversations' }));
+  expect(listed.map((conversation) => conversation.id)).not.toContain(id);
+  expectError(await call({ method: 'GET', url: `/api/conversations/${id}` }), 404, 'not_found');
+});
+
+test('a conversation a run starts with no message has nothing unread', async () => {
+  const run = await db.run.findFirstOrThrow({ where: { taskId: 12 }, orderBy: { id: 'asc' } });
+  const token = tokens.startRun(run.id);
+  const response = await call({
+    method: 'POST',
+    url: '/api/tasks/12/conversations',
+    payload: {},
+    as: { run: token },
+  });
+  tokens.endRun(run.id);
+  expect(read(response)).toMatchObject({ isUnread: false, snippet: null });
+});

@@ -20,13 +20,22 @@ export function agentsRepository(db: Database) {
       });
       if (found) return found.id;
       // By handle: an agent the user already called `claude` becomes Claude rather than clashing with it.
-      const claude = await db.agent.upsert({
-        where: { handle: CLAUDE.handle },
-        create: CLAUDE,
-        update: { isBuiltIn: true },
-        select: { id: true },
-      });
-      return claude.id;
+      const upsert = () =>
+        db.agent.upsert({
+          where: { handle: CLAUDE.handle },
+          create: CLAUDE,
+          update: { isBuiltIn: true },
+          select: { id: true },
+        });
+      try {
+        return (await upsert()).id;
+      } catch (error) {
+        // Two requests adding Claude at once: the one that lost finds it there now.
+        if (error instanceof Error && 'code' in error && error.code === 'P2002') {
+          return (await upsert()).id;
+        }
+        throw error;
+      }
     },
   };
 }

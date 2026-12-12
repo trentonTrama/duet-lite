@@ -52,6 +52,20 @@ const badRequest = (message: string, details: Record<string, unknown> = {}) =>
   new ApiError(400, 'bad_request', message, details);
 const forbidden = (message: string) => new ApiError(403, 'forbidden', message);
 
+/** Prisma's error for a row that went away between reading it and writing it. */
+const isGone = (error: unknown) =>
+  error instanceof Error && 'code' in error && error.code === 'P2025';
+
+/** A write to a conversation deleted meanwhile answers 404, like one that was never there. */
+async function unlessGone<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isGone(error)) throw notFound('conversation');
+    throw error;
+  }
+}
+
 const toTags = (tags: ConversationTagInput[]): TagRow[] =>
   tags.map(({ resource, resourceId, section, quote }) => ({
     resource,
@@ -151,8 +165,8 @@ export function conversationsService(db: Database, events: Events) {
           meetingId: parent?.meetingId ?? null,
           agentIds,
           tags: toTags(input.tags ?? []),
-          // The user has read what they wrote. What an agent starts is new to them.
-          lastReadAt: writer.author === 'user' ? now : NEVER_READ,
+          // The user has read what they wrote. A message an agent starts with is new to them.
+          lastReadAt: message && writer.author !== 'user' ? NEVER_READ : now,
           lastMessageAt: now,
           message,
         }),
@@ -216,15 +230,17 @@ export function conversationsService(db: Database, events: Events) {
       const { title, projectId, isArchived, isUnread } = change;
       const row = await events.afterSave(
         () =>
-          repo.update(id, {
-            title,
-            projectId,
-            isArchived,
-            // Read up to now, or not read at all, so the latest message counts as new.
-            lastReadAt: isUnread === undefined ? undefined : isUnread ? NEVER_READ : new Date(),
-            agentIds,
-            tags: change.tags && toTags(change.tags),
-          }),
+          unlessGone(() =>
+            repo.update(id, {
+              title,
+              projectId,
+              isArchived,
+              // Read up to now, or not read at all, so the latest message counts as new.
+              lastReadAt: isUnread === undefined ? undefined : isUnread ? NEVER_READ : new Date(),
+              agentIds,
+              tags: change.tags && toTags(change.tags),
+            }),
+          ),
         (saved) => [changeOf('updated', saved)],
       );
       return toConversation(row);
@@ -233,7 +249,7 @@ export function conversationsService(db: Database, events: Events) {
     async remove(id: number): Promise<void> {
       const row = await find(id);
       await events.afterSave(
-        () => repo.remove(id),
+        () => unlessGone(() => repo.remove(id)),
         () => [changeOf('deleted', row)],
       );
     },
