@@ -9,7 +9,7 @@ import { zPrompt } from '@duet-lite/contract/zod';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
-import { addStarterPrompts } from '../src/modules/prompts/starters.ts';
+import { addStarterPromptsOnce } from '../src/modules/prompts/starters.ts';
 import { testDatabase } from './database.ts';
 
 const { config, db } = await testDatabase();
@@ -36,8 +36,15 @@ function call(options: InjectOptions & { as?: As }) {
 const add = (payload: object, as: As = 'app') =>
   call({ method: 'POST', url: '/api/prompts', payload, as });
 
-test('a new database starts with the three starters, as the spec lists them', async () => {
-  await addStarterPrompts(db);
+test('a new database starts with the three starters, once', async () => {
+  expect(await addStarterPromptsOnce(db)).toBe(true);
+  // The next start, or after the user deletes one: never again.
+  expect(await addStarterPromptsOnce(db)).toBe(false);
+  await db.prompt.deleteMany();
+  expect(await addStarterPromptsOnce(db)).toBe(false);
+  expect(await db.prompt.count()).toBe(0);
+  await db.settings.deleteMany();
+  expect(await addStarterPromptsOnce(db)).toBe(true);
   const prompts = zPrompt.array().parse((await call({ url: '/api/prompts', as: 'anyone' })).json());
   expect(prompts.map(({ title, icon, place }) => ({ title, icon, place }))).toEqual([
     { title: 'After a meeting', icon: '📝', place: 'new-task' },
@@ -60,6 +67,7 @@ test('adds a prompt with the defaults the spec gives', async () => {
   const prompt = zPrompt.parse(response.json());
   expect(prompt).toMatchObject({
     title: 'Plan my day',
+    instructions: 'What should I work on today?',
     icon: '⚡',
     place: 'new-task',
     question: null,
@@ -127,4 +135,9 @@ test('deleting a prompt keeps the tasks it made', async () => {
   const task = await db.task.create({ data: { title: 't', cwd: '/work', promptId: prompt.id } });
   await call({ method: 'DELETE', url: `/api/prompts/${prompt.id}` });
   expect(await db.task.findUnique({ where: { id: task.id } })).toMatchObject({ promptId: null });
+});
+
+test('keeps instructions as written, indentation and all', async () => {
+  const instructions = '    npm test\n\nThen tell me what failed.';
+  expect((await add({ title: 'Tests', instructions })).json()).toMatchObject({ instructions });
 });

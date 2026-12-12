@@ -24,7 +24,7 @@ export async function createPrompt(
 ): Promise<Prompt> {
   const data = {
     title: required(input.title, 'Give the prompt a title.'),
-    instructions: required(input.instructions, 'Say what Claude should do.'),
+    instructions: requiredAsWritten(input.instructions, 'Say what Claude should do.'),
     icon: input.icon === undefined ? undefined : cleanIcon(input.icon),
     place: input.place,
     question: input.question === undefined ? undefined : cleanQuestion(input.question),
@@ -50,7 +50,7 @@ export async function updatePrompt(
     instructions:
       change.instructions === undefined
         ? undefined
-        : required(change.instructions, 'Say what Claude should do.'),
+        : requiredAsWritten(change.instructions, 'Say what Claude should do.'),
     icon: change.icon === undefined ? undefined : cleanIcon(change.icon),
     place: change.place,
     question: change.question === undefined ? undefined : cleanQuestion(change.question),
@@ -82,6 +82,12 @@ function required(text: string, message: string): string {
   const trimmed = text.trim();
   if (!trimmed) throw new ApiError(400, 'bad_request', message);
   return trimmed;
+}
+
+/** Kept as written: Markdown can start with an indented code block. Only blank is refused. */
+function requiredAsWritten(text: string, message: string): string {
+  required(text, message);
+  return text;
 }
 
 /**

@@ -1,20 +1,18 @@
 // Starts the server: `npm run dev:server`.
-import { existsSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { loadConfig } from './config.ts';
-import { databaseFile, migrateDatabase, openDatabase } from './db/database.ts';
+import { migrateDatabase, openDatabase } from './db/database.ts';
 import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
-import { addStarterPrompts } from './modules/prompts/starters.ts';
+import { addStarterPromptsOnce } from './modules/prompts/starters.ts';
 
 const config = loadConfig();
 mkdirSync(config.dataFolder, { recursive: true });
 // Before listening: if a migration fails this throws, and the server doesn't start on a database it can't use.
-const isNew = !existsSync(databaseFile(config.dataFolder));
 const { backup } = migrateDatabase(config);
 if (backup) process.stdout.write(`Updated the database. The copy from before is in ${backup}\n`);
 const db = openDatabase(config);
-// Only into a database just made: a starter the user deleted stays deleted.
-if (isNew) await addStarterPrompts(db);
+await addStarterPromptsOnce(db);
 const tokens = new Tokens();
 const app = await buildServer(config, db, { logger: true, tokens });
 // This computer only: nothing else on the network may reach duet-lite.
