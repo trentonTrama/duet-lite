@@ -95,7 +95,9 @@ test('a yes sends that exact call once, in its task’s session, and the approva
   const started = cli.runs[before];
   const args = started?.options.args ?? [];
   expect(args[1]).toContain(`approval ${String(approval.id)}`);
-  expect(args[1]).toContain(JSON.stringify(INPUT, null, 2));
+  // The input as JSON, whatever order the database keeps its keys in (Postgres's jsonb sorts them).
+  const shown = /```json\n([\s\S]*?)\n```/.exec(args[1] ?? '')?.[1] ?? '';
+  expect(JSON.parse(shown)).toEqual(INPUT);
   expect(args[args.indexOf('--resume') + 1]).toBe('sess-Share the venue shortlist');
 
   // What the hook asks while the run makes the call: allowed once, then held again.
