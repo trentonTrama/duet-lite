@@ -23,3 +23,16 @@ test('Run now starts a run and says so', async ({ page }) => {
   // Which TODO depends on the mock's answer.
   await expect(page.getByText(/^Started a run/)).toBeVisible();
 });
+
+test('a new schedule previews when it runs, and opens once made', async ({ page }) => {
+  await page.goto('/?token=e2e#/s/new');
+  await page.getByRole('combobox', { name: 'Repeats' }).selectOption('weekly');
+  await expect(page.getByRole('textbox', { name: 'cron' })).toHaveValue('0 9 * * 1');
+  // The mock describes every cron with its example.
+  await expect(page.getByText(/next:/)).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('textbox', { name: /Name/ }).fill('Friday review');
+  await page.getByRole('textbox', { name: /Prompt for Claude/ }).fill('What did I finish?');
+  await page.getByRole('button', { name: 'Create schedule' }).click();
+  await expect(page).toHaveURL(/#\/s\/\d+$/);
+});

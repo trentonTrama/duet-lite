@@ -8,10 +8,11 @@ import { apiErrorMessage, isNotFound, retryUnlessNotFound } from '../../../lib/a
 import { formatAgo, formatUntil, formatWhen } from '../../../lib/format.ts';
 import { useRunSchedule } from '../hooks/useRunSchedule.ts';
 import { RunHistory } from './RunHistory.tsx';
+import { ScheduleForm } from './ScheduleForm.tsx';
 
 const frame = 'mx-auto max-w-4xl px-8 py-6';
 
-/** `#/s/2`: a schedule, when it runs, Run now, and its run history. */
+/** `#/s/2`: a schedule, when it runs, Run now, its settings and its run history, as today. */
 export function SchedulePage() {
   const { scheduleId = '' } = useParams({ strict: false });
   const id = Number(scheduleId);
@@ -102,6 +103,9 @@ function ScheduleView({ schedule }: { schedule: Schedule }) {
           Can’t run: {schedule.cronError}
         </p>
       )}
+      <div className="mt-6">
+        <ScheduleForm schedule={schedule} />
+      </div>
       <RunHistory scheduleId={schedule.id} />
     </div>
   );
