@@ -9,3 +9,5 @@
 **/dist
 **/generated
 packages/contract/mock-spec.yaml
+# Prompts are code: their spacing is what Claude reads (apps/server/src/runner/prompts.ts).
+apps/server/prompts

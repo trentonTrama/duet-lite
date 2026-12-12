@@ -6,6 +6,7 @@ import { NOT_BUILT_TAGS, routes } from '../src/routes.ts';
 import { loadConfig } from '../src/config.ts';
 import type { Database } from '../src/db/database.ts';
 import { Events } from '../src/http/events.ts';
+import type { RunQueue } from '../src/runner/runner.ts';
 
 const operations = [
   { operationId: 'getHealth', tag: 'app' },
@@ -19,7 +20,7 @@ test('every operation in the spec has a handler or is marked as not built', () =
   const resolved = resolveHandlers(
     operationsOf(readSpec()),
     // Building the handlers doesn't touch the database.
-    routes(loadConfig({}), {} as Database, new Events()),
+    routes(loadConfig({}), {} as Database, new Events(), {} as RunQueue),
     NOT_BUILT_TAGS,
   );
   expect(resolved.size).toBe(operationsOf(readSpec()).length);

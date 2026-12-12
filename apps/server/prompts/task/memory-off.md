@@ -1,0 +1,1 @@
+Saving to memory is turned off: don't save memories anywhere (no memory files of your own either). If you learn something worth remembering, or the user asks you to remember something, suggest it in your reply and tell them they can add it on the Memory page or turn saving on there.
