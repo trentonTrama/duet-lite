@@ -5,15 +5,10 @@ import path from 'node:path';
 import type { Run } from '@duet-lite/contract/types';
 import { expect, test, vi } from 'vitest';
 import { spawnCli } from '../src/runner/cli.ts';
+import { Tokens } from '../src/http/tokens.ts';
 import { Runner } from '../src/runner/runner.ts';
 import { cliArgs, type Invocation, type RunWork } from '../src/runner/work.ts';
-import {
-  eventually,
-  FAKE_CLAUDE,
-  RecordingEvents,
-  runnerDatabase,
-  scriptedCli,
-} from './runner-helpers.ts';
+import { FAKE_CLAUDE, RecordingEvents, runnerDatabase, scriptedCli } from './runner-helpers.ts';
 
 const invocation = (cwd: string, more: Partial<Invocation> = {}): Invocation => ({
   prompt: 'Find three venues for the offsite.',
@@ -35,7 +30,13 @@ const statusOf = async (db: Awaited<ReturnType<typeof runnerDatabase>>['db'], id
 test('runs the fake claude, and saves how it went, its session and its log', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const events = new RecordingEvents();
-  const runner = new Runner({ config, db, events, cli: spawnCli(FAKE_CLAUDE) });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events,
+    cli: spawnCli(FAKE_CLAUDE),
+  });
   const finish = vi.fn<NonNullable<RunWork['finish']>>(() => Promise.resolve());
   runner.register('plan', planWork(folder, finish));
   const { id: taskId } = await task('Book the offsite venue');
@@ -77,7 +78,13 @@ test('runs the fake claude, and saves how it went, its session and its log', asy
 test('runs one at a time on each task, and side by side on different ones', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('plan', planWork(folder));
   const venue = await task('Book the offsite venue');
   const agenda = await task('Write the offsite agenda');
@@ -102,7 +109,13 @@ test('runs one at a time on each task, and side by side on different ones', asyn
 test('stops a running run, which stays stopped, and refuses to stop it again', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('plan', planWork(folder));
   const { id: taskId } = await task('Book the offsite venue');
   const added = await runner.add({ agentId, kind: 'plan', taskId });
@@ -122,7 +135,13 @@ test('stops a running run, which stays stopped, and refuses to stop it again', a
 test('stops a waiting run before it starts', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('plan', planWork(folder));
   const { id: taskId } = await task('Book the offsite venue');
   const first = await runner.add({ agentId, kind: 'plan', taskId });
@@ -146,7 +165,7 @@ test('fails a run that has nothing to do it, can’t start, or ends without a re
     return db.run.findUniqueOrThrow({ where: { id: run.id } });
   };
 
-  const unknown = new Runner({ config, db, events: new RecordingEvents() });
+  const unknown = new Runner({ config, db, tokens: new Tokens(), events: new RecordingEvents() });
   expect(await failed(unknown, 'lessons')).toMatchObject({
     status: 'failed',
     error: 'duet-lite can’t do “lessons” runs yet.',
@@ -155,13 +174,14 @@ test('fails a run that has nothing to do it, can’t start, or ends without a re
   const missing = new Runner({
     config,
     db,
+    tokens: new Tokens(),
     events: new RecordingEvents(),
     cli: spawnCli('/no/such/claude'),
   });
   missing.register('plan', planWork(folder));
   expect((await failed(missing, 'plan')).error).toMatch(/Couldn't run `\/no\/such\/claude`/);
 
-  const throwing = new Runner({ config, db, events: new RecordingEvents() });
+  const throwing = new Runner({ config, db, tokens: new Tokens(), events: new RecordingEvents() });
   throwing.register('plan', {
     prepare: () => Promise.reject(new Error('That task has no folder.')),
   });
@@ -171,7 +191,13 @@ test('fails a run that has nothing to do it, can’t start, or ends without a re
   });
 
   const cli = scriptedCli();
-  const silent = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const silent = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   silent.register('plan', planWork(folder));
   const ending = failed(silent, 'plan');
   await cli.started(1);
@@ -182,7 +208,13 @@ test('fails a run that has nothing to do it, can’t start, or ends without a re
 test('a run that isn’t signed in fails, even though the CLI says it went well', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('plan', planWork(folder));
   const { id: taskId } = await task('Book the offsite venue');
   const run = await runner.add({ agentId, kind: 'plan', taskId });
@@ -206,7 +238,13 @@ test('on startup, marks runs that were cut off as interrupted, then starts waiti
   const waiting = await db.run.create({ data: { agentId, kind: 'plan', taskId } });
 
   const events = new RecordingEvents();
-  const runner = new Runner({ config, db, events, cli: spawnCli(FAKE_CLAUDE) });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events,
+    cli: spawnCli(FAKE_CLAUDE),
+  });
   runner.register('plan', planWork(folder));
   await runner.resume();
   await runner.idle();
@@ -226,7 +264,13 @@ test('on startup, marks runs that were cut off as interrupted, then starts waiti
 test('quitting interrupts running runs and starts no more', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('plan', planWork(folder));
   const { id: taskId } = await task('Book the offsite venue');
   const running = await runner.add({ agentId, kind: 'plan', taskId });
@@ -241,7 +285,7 @@ test('quitting interrupts running runs and starts no more', async () => {
 
 test('refuses a run on a task and a meeting at once', async () => {
   const { config, db, agentId } = await runnerDatabase();
-  const runner = new Runner({ config, db, events: new RecordingEvents() });
+  const runner = new Runner({ config, db, tokens: new Tokens(), events: new RecordingEvents() });
   await expect(
     runner.add({ agentId, kind: 'plan', taskId: 1, meetingId: 1 }),
   ).rejects.toMatchObject({
@@ -274,25 +318,61 @@ test('asks the CLI for a stream it can read, in the session to carry on, with no
   ]);
 });
 
-test('starts each run in its folder, with the clean environment', async () => {
+test('starts each run in its folder, with the clean environment and a token of its own until it ends', async () => {
   const { config, db, agentId, task, folder } = await runnerDatabase({ HOME: '/Users/alex' });
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const tokens = new Tokens();
+  const runner = new Runner({ config, db, tokens, events: new RecordingEvents(), cli });
   runner.register('plan', planWork(folder));
   const { id: taskId } = await task('Book the offsite venue');
-  await runner.add({ agentId, kind: 'plan', taskId });
+  const run = await runner.add({ agentId, kind: 'plan', taskId });
   await cli.started(1);
-  expect(cli.runs[0]?.options.cwd).toBe(folder);
-  expect(cli.runs[0]?.options.env).toEqual(config.claudeEnv);
-  expect(cli.runs[0]?.options.env).not.toHaveProperty('DUET_CLAUDE_BIN');
-  cli.runs[0]?.exit();
-  await eventually(async () => (await db.run.count({ where: { status: 'running' } })) === 0);
+  const options = cli.runs[0]?.options;
+  expect(options?.cwd).toBe(folder);
+  const { DUET_RUN_TOKEN: token, ...rest } = options?.env ?? {};
+  expect(rest).toEqual(config.claudeEnv);
+  expect(token).toMatch(/^[a-f0-9]{48}$/);
+  expect(tokens.runOf(token ?? '')).toBe(run.id);
+  // The app's token reaches a run in no form: not its environment, not its arguments.
+  expect(JSON.stringify(options)).not.toContain(tokens.app);
+  // Nor the run's own in its arguments, which end up in process lists.
+  expect(options?.args.join(' ')).not.toContain(token);
+
+  cli.runs[0]?.succeed();
+  await runner.idle();
+  expect(tokens.runOf(token ?? '')).toBeUndefined();
+});
+
+test('a stopped or failed run’s token stops working too', async () => {
+  const { config, db, agentId, task, folder } = await runnerDatabase();
+  const cli = scriptedCli();
+  const tokens = new Tokens();
+  const runner = new Runner({ config, db, tokens, events: new RecordingEvents(), cli });
+  runner.register('plan', planWork(folder));
+  const { id: taskId } = await task('Book the offsite venue');
+  const stopped = await runner.add({ agentId, kind: 'plan', taskId });
+  await cli.started(1);
+  await runner.stop(stopped.id);
+  const failed = await runner.add({ agentId, kind: 'plan', taskId });
+  await cli.started(2);
+  cli.runs[1]?.exit(1);
+  await runner.idle();
+  for (const started of cli.runs) {
+    expect(tokens.runOf(started.options.env.DUET_RUN_TOKEN ?? '')).toBeUndefined();
+  }
+  expect(await statusOf(db, failed.id)).toBe('failed');
 });
 
 test('stops every run on a conversation about to be deleted, and waits until they have ended', async () => {
   const { config, db, agentId, folder } = await runnerDatabase();
   const cli = scriptedCli();
-  const runner = new Runner({ config, db, events: new RecordingEvents(), cli });
+  const runner = new Runner({
+    config,
+    db,
+    tokens: new Tokens(),
+    events: new RecordingEvents(),
+    cli,
+  });
   runner.register('reply', planWork(folder));
   const [offsite, other] = await Promise.all([
     db.conversation.create({ data: { title: 'Offsite ideas' } }),

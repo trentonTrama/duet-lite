@@ -13,7 +13,7 @@ const { config, db, agentId, task, folder } = await runnerDatabase();
 const tokens = new Tokens();
 const events = new RecordingEvents();
 const cli = scriptedCli();
-const runner = new Runner({ config, db, events, cli });
+const runner = new Runner({ config, db, events, tokens, cli });
 const app = await buildServer(config, db, { tokens, events, runner });
 afterAll(() => app.close());
 

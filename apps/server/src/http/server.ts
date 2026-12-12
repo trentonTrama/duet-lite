@@ -21,7 +21,7 @@ export async function buildServer(
     logger = false,
     tokens = new Tokens(),
     events = new Events(),
-    runner = new Runner({ config, db, events }),
+    runner = new Runner({ config, db, events, tokens }),
   } = {},
 ): Promise<FastifyInstance> {
   const spec = readSpec();

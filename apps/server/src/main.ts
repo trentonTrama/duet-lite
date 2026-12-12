@@ -15,7 +15,7 @@ if (backup) process.stdout.write(`Updated the database. The copy from before is 
 const tokens = new Tokens();
 const db = openDatabase(config);
 const events = new Events();
-const runner = new Runner({ config, db, events });
+const runner = new Runner({ config, db, events, tokens });
 const app = await buildServer(config, db, { logger: true, tokens, events, runner });
 // This computer only: nothing else on the network may reach duet-lite.
 await app.listen({ host: '127.0.0.1', port: config.port });

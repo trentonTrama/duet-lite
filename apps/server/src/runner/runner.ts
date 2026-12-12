@@ -11,6 +11,7 @@ import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
 import { ApiError } from '../http/errors.ts';
 import type { Events } from '../http/events.ts';
+import type { Tokens } from '../http/tokens.ts';
 import * as runs from '../modules/runs/runs.repository.ts';
 import { spawnCli, type ClaudeCli, type ClaudeProcess } from './cli.ts';
 import { StreamReader, type Progress } from './stream.ts';
@@ -47,6 +48,8 @@ export interface RunnerOptions {
   config: Config;
   db: Database;
   events: Events;
+  /** Each run gets its own token from here, for its calls to the API, until it ends. */
+  tokens: Tokens;
   cli?: ClaudeCli;
 }
 
@@ -55,6 +58,7 @@ export class Runner implements RunQueue {
   private readonly db: Database;
   private readonly events: Events;
   private readonly cli: ClaudeCli;
+  private readonly tokens: Tokens;
   private readonly works = new Map<RunKind, RunWork>();
   private readonly active = new Map<number, Active>();
   /** Picking which runs start, one pick at a time, so two picks can't start the same run. */
@@ -62,7 +66,8 @@ export class Runner implements RunQueue {
   private readonly running = new Set<Promise<void>>();
   private isClosed = false;
 
-  constructor({ config, db, events, cli = spawnCli(config.claudeBin) }: RunnerOptions) {
+  constructor({ config, db, events, tokens, cli = spawnCli(config.claudeBin) }: RunnerOptions) {
+    this.tokens = tokens;
     this.config = config;
     this.db = db;
     this.events = events;
@@ -219,7 +224,9 @@ export class Runner implements RunQueue {
       const claude = this.cli.start({
         args: cliArgs(this.config, invocation),
         cwd: invocation.cwd,
-        env: this.config.claudeEnv,
+        // The run's own token, which its prompts' API calls send. Only through the environment, never in a
+        // prompt or an argument, so it stays out of logs and transcripts. The app's token is never here.
+        env: { ...this.config.claudeEnv, DUET_RUN_TOKEN: this.tokens.startRun(runId) },
       });
       active.claude = claude;
       if (endAs()) claude.stop();
@@ -261,6 +268,8 @@ export class Runner implements RunQueue {
       const message = error instanceof Error ? error.message : String(error);
       await this.end(runId, active.endAs ?? 'failed', active.endAs ? {} : { error: message });
     } finally {
+      // Whatever happened, the run's token stops working once the run has.
+      this.tokens.endRun(runId);
       await closeLog();
     }
   }
