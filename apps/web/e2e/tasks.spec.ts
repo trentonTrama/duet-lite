@@ -103,3 +103,15 @@ test('New TODO opens a form that needs a title or a description', async ({ page 
     .click();
   await expect(page.getByRole('dialog', { name: 'New sub-TODO of #12' })).toBeVisible();
 });
+
+test('a TODO’s action plan', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const plan = page.getByRole('region', { name: 'Action plan' });
+  await expect(plan).toContainText('1/4 done');
+  await expect(plan).toContainText('1 for you');
+  await expect(plan.getByRole('checkbox', { name: 'Compare dates' })).toBeChecked();
+  expect(
+    (await new AxeBuilder({ page }).include('section[aria-label="Action plan"]').analyze())
+      .violations,
+  ).toEqual([]);
+});
