@@ -14,7 +14,16 @@ import { ago } from '../format.ts';
 import { errorMessage } from '../hooks/useArtifacts.ts';
 import { toolName, useDecide } from './useApprovals.ts';
 
-/** Exactly what would be sent: every field of the input, in full, never cut. */
+// Format characters (bidi overrides, zero-width spaces) change what text looks like without
+// showing themselves, so a call could read differently from what it sends. Shown as escapes.
+const formatCharacter = /\p{Cf}/gu;
+const reveal = (json: string) =>
+  json.replace(
+    formatCharacter,
+    (c) => `\\u${(c.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`,
+  );
+
+/** Exactly what would be sent: every field of the input, in full, never cut or disguised. */
 function ExactCall({ approval }: { approval: Approval }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -23,7 +32,7 @@ function ExactCall({ approval }: { approval: Approval }) {
         aria-label="Exactly what would be sent"
         className="max-h-[50vh] overflow-auto rounded-md bg-sunk p-3 font-mono text-xs whitespace-pre-wrap text-body inset-shadow-press"
       >
-        {JSON.stringify(approval.input, null, 2)}
+        {reveal(JSON.stringify(approval.input, null, 2))}
       </pre>
     </div>
   );
@@ -43,10 +52,14 @@ const happened: Partial<Record<Approval['status'], string>> = {
 export function ApprovalCard({ approval }: { approval: Approval }) {
   const [asking, setAsking] = useState<'approve' | 'reject' | null>(null);
   const [reason, setReason] = useState('');
+  // The decision just saved, until fresh data replaces it: no second yes for the same call.
+  const [savedFor, setSavedFor] = useState<string | null | undefined>(undefined);
   const decide = useDecide();
   const toast = useToast();
   const look = approvalStatusLook[approval.status];
-  const canDecide = approval.status === 'pending' || approval.status === 'failed';
+  const canDecide =
+    (approval.status === 'pending' || approval.status === 'failed') &&
+    savedFor !== approval.decidedAt;
 
   const send = (status: 'approved' | 'rejected') => {
     decide.mutate(
@@ -56,6 +69,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       },
       {
         onSuccess: () => {
+          setSavedFor(approval.decidedAt);
           setAsking(null);
           setReason('');
           toast(status === 'approved' ? 'Approved: sending' : 'Rejected: nothing sent');
@@ -63,9 +77,11 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       },
     );
   };
+  // Closing can't take back a call already on its way, so it keeps the mutation: its toast
+  // still says what happened. Cancel itself is disabled meanwhile, so it never seems to stop it.
   const close = () => {
     setAsking(null);
-    decide.reset();
+    if (!decide.isPending) decide.reset();
   };
   const failure = decide.isError && (
     <p role="alert" className="text-sm text-danger-600">
@@ -128,7 +144,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         footer={
           <>
             {/* First, so Enter on opening doesn't send. */}
-            <Button autoFocus onClick={close}>
+            <Button autoFocus disabled={decide.isPending} onClick={close}>
               Cancel
             </Button>
             <Button
@@ -158,7 +174,9 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         description="Nothing is sent. Claude gets your reason, so it can revise."
         footer={
           <>
-            <Button onClick={close}>Cancel</Button>
+            <Button disabled={decide.isPending} onClick={close}>
+              Cancel
+            </Button>
             <Button
               variant="danger"
               disabled={!reason.trim() || decide.isPending}

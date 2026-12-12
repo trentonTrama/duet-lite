@@ -71,6 +71,39 @@ describe('approvals', () => {
     expect(screen.getByText('1 to approve')).toBeTruthy();
   });
 
+  it('show characters that hide or reorder text as escapes', async () => {
+    show([approval({ input: { text: 'pay \u202Eevil\u200B' } })]);
+    const call = await screen.findByLabelText('Exactly what would be sent');
+    expect(call.textContent).toContain('pay \\u202eevil\\u200b');
+    expect(JSON.parse(call.textContent)).toEqual({ text: 'pay \u202Eevil\u200B' });
+  });
+
+  it('offer no second yes once one is saved, until the list is fresh', async () => {
+    const api = show([approval()]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve & send' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, send it' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Approve & send' })).toBeNull();
+    });
+    expect(patches(api)).toHaveLength(1);
+  });
+
+  it('keep Cancel from seeming to stop a call already on its way', async () => {
+    fakeApi((request) =>
+      request.method === 'GET' ? { body: [approval()] } : new Promise(() => undefined),
+    );
+    renderWithApi(<Approvals owner={{ taskId: 18 }} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve & send' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, send it' }));
+    const dialog = screen.getByRole('dialog', { name: 'Send this exactly as shown?' });
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveProperty(
+        'disabled',
+        true,
+      );
+    });
+  });
+
   it('approve only on the second yes, with the call shown again', async () => {
     const api = show([approval()]);
     const approve = await screen.findByRole('button', { name: 'Approve & send' });
@@ -82,6 +115,7 @@ describe('approvals', () => {
     expect(within(dialog).getByLabelText('Exactly what would be sent').textContent).toContain(
       'Here are the three venues we liked.',
     );
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(patches(api)).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve & send' }));
