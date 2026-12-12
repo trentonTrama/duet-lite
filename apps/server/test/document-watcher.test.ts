@@ -93,6 +93,8 @@ test('a folder that goes away takes its documents', async () => {
 
 test('leaves alone hidden files, other folders, deleted tasks and paths that lead elsewhere', async () => {
   writeFileSync(path.join(taskFolder, '.DS_Store'), 'x');
+  writeFileSync(path.join(taskFolder, 'notes.md~'), 'x');
+  writeFileSync(path.join(taskFolder, '#notes.md#'), 'x');
   writeFileSync(path.join(folder, 'stray.md'), 'x');
   const deleted = await db.task.create({
     data: { title: 'Gone', cwd: '/work', deletedAt: new Date() },
@@ -110,7 +112,9 @@ test('leaves alone hidden files, other folders, deleted tasks and paths that lea
   });
   await new Promise((resolve) => setTimeout(resolve, 400));
   const names = (await db.document.findMany()).map((document) => document.path);
-  expect(names).not.toContain(`tasks/${task.id}/.DS_Store`);
+  for (const name of ['.DS_Store', 'notes.md~', '#notes.md#']) {
+    expect(names).not.toContain(`tasks/${task.id}/${name}`);
+  }
   expect(names).not.toContain(`tasks/${deleted.id}/left.md`);
   expect(names.filter((name) => name.includes('secret') || name.includes('stray'))).toEqual([]);
 });

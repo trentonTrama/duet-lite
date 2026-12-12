@@ -11,6 +11,10 @@ import { cleanName, filePath, isTextType, mediaTypeOf, writingNow, type Owner } 
 
 /** Where documents are: `tasks/12/notes.md`, from the data folder. Anything else there isn't one. */
 const DOCUMENT_PATH = /^(tasks|meetings|conversations)\/(\d+)\/(.+)$/;
+/** Only these folders hold documents: the rest, such as the database, changes often and isn't watched for. */
+const OWNERS = /^(tasks|meetings|conversations)\//;
+/** An editor's backup or lock file, such as `notes.md~` or `#notes.md#`, is no document. */
+const EDITOR_FILE = /(~|^#.*#)$/;
 /** An owner's whole folder, such as `tasks/12`. */
 const OWNER_FOLDER = /^(tasks|meetings|conversations)\/\d+$/;
 /** An editor saves in bursts: a temporary file, a rename, a change of time. Wait for the last. */
@@ -38,7 +42,8 @@ export function watchDocuments(config: Config, db: Database, events: Events): Do
   let watcher: FSWatcher | undefined;
   try {
     watcher = watch(config.dataFolder, { recursive: true }, (_event, name) => {
-      if (name) later(name.split(path.sep).join('/'));
+      const stored = name?.split(path.sep).join('/');
+      if (stored && OWNERS.test(stored)) later(stored);
     });
     // A watch that fails later, such as the folder going away, stops noticing; it mustn't stop the server.
     watcher.on('error', (error) => {
@@ -100,6 +105,7 @@ class DocumentSync {
     } catch {
       return; // Hidden files, an editor's swap files and the like aren't documents.
     }
+    if (EDITOR_FILE.test(path.posix.basename(name))) return;
     const owner = await this.owner(kind, Number(id));
     if (!owner) return;
     let file;
