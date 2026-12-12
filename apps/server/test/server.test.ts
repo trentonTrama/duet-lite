@@ -9,7 +9,7 @@ import { callerRulesOf, operationsOf, readSpec } from '../src/http/spec.ts';
 import { Tokens } from '../src/http/tokens.ts';
 import { testDatabase } from './database.ts';
 
-const { folder, config: base, db } = testDatabase({ DUET_USER: 'sam', DUET_CWD: '/work' });
+const { folder, config: base, db } = await testDatabase({ DUET_USER: 'sam', DUET_CWD: '/work' });
 const claude = path.join(folder, 'claude');
 writeFileSync(claude, '#!/bin/sh\n');
 chmodSync(claude, 0o755);

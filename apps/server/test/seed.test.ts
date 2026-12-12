@@ -6,7 +6,7 @@ import { testDatabase } from './database.ts';
 
 // Each stored resource, and how to read one of its rows by id. Computed fields, such as counts, aren't stored.
 type Row = Record<string, unknown> | null;
-const { db } = testDatabase();
+const { db } = await testDatabase();
 const TABLES: Record<string, (id: number) => Promise<Row>> = {
   Project: (id) => db.project.findUnique({ where: { id } }),
   Task: (id) => db.task.findUnique({ where: { id } }),
@@ -115,7 +115,7 @@ test('refuses a database that already has data, and changes nothing', async () =
 });
 
 test('refuses a database that has only settings, and keeps them', async () => {
-  const { db: other } = testDatabase();
+  const { db: other } = await testDatabase();
   await other.settings.create({ data: { aboutMe: 'I run the choir.' } });
   await expect(seedDatabase(other)).rejects.toThrow(/already has data/);
   expect(await other.settings.findUnique({ where: { id: 1 } })).toMatchObject({

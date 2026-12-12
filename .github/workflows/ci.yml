@@ -32,6 +32,38 @@ jobs:
       - run: npm run postinstall -w apps/server
       - run: npm run check
 
+  # The `check` job runs every test on SQLite. This runs the server's database tests again on Postgres, so the schema
+  # and the code stay ready to move there (#13). The migrations are SQLite's, so each test makes its tables straight
+  # from the schema with `prisma migrate diff --from-empty --to-schema` (apps/server/test/database.ts).
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild better-sqlite3
+      # Prisma can't choose the database at run time: swap the schema's provider, then make the client for Postgres.
+      # grep fails the job if the swap found nothing to change.
+      - run: |
+          sed -i 's/provider = "sqlite"/provider = "postgresql"/' apps/server/prisma/schema/main.prisma
+          grep -q 'provider = "postgresql"' apps/server/prisma/schema/main.prisma
+      - run: npm run postinstall -w apps/server
+      - run: npm run test:postgres
+        env:
+          DUET_TEST_POSTGRES: postgresql://postgres:postgres@localhost:5432/postgres
+
   # Runs the Postman collection against the mock. Everything else about the contract is in `check`.
   contract:
     runs-on: ubuntu-latest

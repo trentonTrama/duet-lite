@@ -15,7 +15,7 @@ const tokens = new Tokens();
 const runToken = tokens.startRun(7);
 const endedRunToken = tokens.startRun(8);
 tokens.endRun(8);
-const { folder, config, db } = testDatabase();
+const { folder, config, db } = await testDatabase();
 const app = await buildServer(config, db, { tokens });
 afterAll(() => app.close());
 
