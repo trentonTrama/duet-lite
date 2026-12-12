@@ -1,6 +1,9 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
 import { ConversationList } from '../features/conversations/index.ts';
+import { MemoryList } from '../features/memory/index.ts';
+import { ProjectList } from '../features/projects/index.ts';
+import { ScheduleList } from '../features/schedules/index.ts';
 import { TaskList } from '../features/tasks/index.ts';
 
 // Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
@@ -17,6 +20,9 @@ const sections = [
 // Each section's list, by the section's `to`. A workstream adds its own line here.
 const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
   '/conversations': ConversationList,
+  '/p': ProjectList,
+  '/s': ScheduleList,
+  '/mem': MemoryList,
 };
 
 /**

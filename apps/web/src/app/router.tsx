@@ -8,6 +8,10 @@ import {
 import type { ReactNode } from 'react';
 import { AgentsPage } from '../features/agents/index.ts';
 import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
+import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/index.ts';
+import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
+import { PromptsPage } from '../features/prompts/index.ts';
+import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { TaskApprovals, TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
@@ -79,16 +83,23 @@ const pages = [
   page('/c', () => 'Calendar'),
   page('/c/$meetingId', () => 'Meeting'),
   // Projects, schedules, prompts and memory (#46)
-  page('/p', () => 'Projects'),
-  page('/p/new', () => 'New project'),
-  page('/p/$projectId', () => 'Project'),
-  page('/s', () => 'Scheduled'),
-  page('/s/new', () => 'New schedule'),
-  page('/s/$scheduleId', () => 'Schedule'),
-  page('/prompts', () => 'Prompts'),
-  page('/mem', () => 'Memory'),
-  page('/mem/new', () => 'New memory'),
-  page('/mem/$memoryId', () => 'Memory'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p', component: ProjectsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p/new', component: NewProjectPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p/$projectId', component: ProjectPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s', component: SchedulesPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s/new', component: NewSchedulePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s/$scheduleId', component: SchedulePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/prompts', component: PromptsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/mem', component: MemoryPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/mem/new', component: NewMemoryPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mem/$memoryId',
+    component: MemoryItemPage,
+    // `?edit=true` opens it in its form, as Edit in the review queue does today.
+    validateSearch: (search: Record<string, unknown>): { edit?: true } =>
+      search.edit === true || search.edit === 'true' ? { edit: true } : {},
+  }),
   page('/settings', () => 'Settings'),
   // Every shared component, to check the look in one place.
   createRoute({ getParentRoute: () => rootRoute, path: '/ui', component: ComponentsPage }),

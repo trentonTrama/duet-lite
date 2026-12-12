@@ -8,7 +8,8 @@ import { focusable, press } from './control.ts';
 const box = `inline-flex items-center justify-center gap-2 rounded-md whitespace-nowrap ${press}`;
 
 // No two classes here set the same property: `cn` doesn't merge them, so CSS order would decide.
-const buttonVariants = cva(`font-medium ${focusable} [&_svg]:size-4 [&_svg]:shrink-0`, {
+// Exported so a link that goes somewhere can look like a button, rather than wrap one.
+export const buttonVariants = cva(`font-medium ${focusable} [&_svg]:size-4 [&_svg]:shrink-0`, {
   variants: {
     variant: {
       // The one vermilion action in a view.
