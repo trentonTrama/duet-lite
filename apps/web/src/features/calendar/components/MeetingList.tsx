@@ -9,6 +9,7 @@ import { inWeek, useCalendar, weekSearch, type CalendarView } from '../useCalend
 import { useCalendarTitle, useProjects } from '../useCalendarTitle.ts';
 import { IconLink } from './IconLink.tsx';
 import { MeetingMarks } from './MeetingMarks.tsx';
+import { useNow } from '../useNow.ts';
 
 /**
  * The sidebar's list on the calendar, as today: the week's meetings day by day, or a series' or
@@ -113,7 +114,7 @@ function Week({ meetings, week }: { meetings: Meeting[]; week: Date }) {
 }
 
 function Filtered({ meetings, onProject }: { meetings: Meeting[]; onProject: boolean }) {
-  const now = Date.now();
+  const now = useNow().getTime();
   const upcoming = meetings.filter((m) => Date.parse(m.endsAt) >= now);
   const past = meetings.filter((m) => Date.parse(m.endsAt) < now).reverse();
   if (meetings.length === 0)

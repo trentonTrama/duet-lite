@@ -78,3 +78,12 @@ test('a week with no meetings says so in the list', async ({ page }) => {
   await page.goto('/#/c?w=2027-03-01');
   await expect(list(page).getByText('No meetings this week.')).toBeVisible();
 });
+
+test('a meeting opened from a link lists its own week', async ({ page }) => {
+  await page.goto('/#/c/2');
+  await expect(list(page).getByRole('heading', { name: '14 Dec – 20 Dec' })).toBeVisible();
+  await expect(list(page).getByRole('link', { name: /Offsite planning/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});

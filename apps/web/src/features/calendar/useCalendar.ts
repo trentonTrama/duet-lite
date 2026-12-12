@@ -1,11 +1,12 @@
 import type { Meeting } from '@duet-lite/contract/types';
 import {
+  getMeetingOptions,
   listMeetingSeriesMeetingsOptions,
   listMeetingsOptions,
   listProjectMeetingsOptions,
 } from '@duet-lite/contract/react-query';
 import { useQuery } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { addDays, parseYmd, weekStart, ymd } from './dates.ts';
 
 /**
@@ -47,7 +48,16 @@ export type CalendarView = {
 export function useCalendar(): CalendarView {
   // Not strict: the sidebar's list reads it on a meeting's page too, where there's none.
   const search = calendarSearch(useSearch({ strict: false }));
-  const week = weekStart((search.w && parseYmd(search.w)) || new Date());
+  // A meeting opened from a link, with no week in the address, shows its own week, as today.
+  const { meetingId } = useParams({ strict: false });
+  const open = useQuery({
+    ...getMeetingOptions({ path: { meetingId: Number(meetingId) } }),
+    enabled: meetingId !== undefined && !search.w && !search.series && !search.project,
+  });
+  const week = weekStart(
+    (search.w && parseYmd(search.w)) ||
+      (open.isEnabled && open.data ? new Date(open.data.startsAt) : new Date()),
+  );
   const filter = search.series
     ? ({ kind: 'series', id: search.series } as const)
     : search.project

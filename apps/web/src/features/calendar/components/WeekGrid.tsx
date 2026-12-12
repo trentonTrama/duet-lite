@@ -1,11 +1,11 @@
 import type { Meeting } from '@duet-lite/contract/types';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
 import { cn } from '../../../lib/cn.ts';
 import { addDays, sameDay, time } from '../dates.ts';
 import type { CalendarSearch } from '../useCalendar.ts';
 import { useProjects } from '../useCalendarTitle.ts';
 import { MeetingMarks } from './MeetingMarks.tsx';
+import { useNow } from '../useNow.ts';
 
 const HOUR = 44; // px, as today's grid
 const ALL_DAY_ROW = 28; // px, one all-day meeting's row
@@ -50,20 +50,6 @@ export function lanes(meetings: Meeting[]): Map<number, { lane: number; of: numb
   }
   close();
   return placed;
-}
-
-/** The time now, again each minute, so the now line and what's past keep up. */
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(new Date());
-    }, 60_000);
-    return () => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
 }
 
 /**
