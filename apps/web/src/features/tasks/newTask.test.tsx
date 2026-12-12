@@ -94,6 +94,31 @@ describe('New TODO', () => {
     expect((field('Working directory') as HTMLInputElement).value).toBe('/work/offsite');
   });
 
+  it('creates one TODO when ⌘↵ is pressed in the title', async () => {
+    const { router } = show();
+    await open();
+    fireEvent.change(field('Title'), { target: { value: 'Call the venue' } });
+    fireEvent.keyDown(field('Title'), { key: 'Enter', metaKey: true });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/t/20');
+    });
+    expect(posted).toHaveLength(1);
+  });
+
+  it('doesn’t use a sidebar filter for a project that no longer exists', async () => {
+    localStorage.setItem('duet.projectFilter', '9');
+    show();
+    await open();
+    expect((field('Project') as HTMLSelectElement).value).toBe('');
+    fireEvent.change(field('Title'), { target: { value: 'Call the venue' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create/ }));
+    await waitFor(() => {
+      expect(posted).toEqual([
+        { title: 'Call the venue', description: '', isClaudeEnabled: true, projectId: null },
+      ]);
+    });
+  });
+
   it('adds a sub-TODO from its parent, in the parent’s project and folder', async () => {
     renderAt('/t/12', {
       ui: <SubTodos task={parent} />,

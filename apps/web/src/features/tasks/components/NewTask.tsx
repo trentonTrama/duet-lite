@@ -77,7 +77,10 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
   const projects = useQuery(listProjectsOptions()).data ?? [];
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [projectId, setProjectId] = useState(() => startingProject(parent));
+  const [picked, setProjectId] = useState(() => startingProject(parent));
+  // The sidebar may still be filtered to a project deleted since: that one isn't offered.
+  const projectId =
+    picked !== null && projects.length && !projects.some((p) => p.id === picked) ? null : picked;
   const [cwd, setCwd] = useState(() => parent?.cwd ?? read(cwdKey) ?? '');
   const [plan, setPlan] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -87,6 +90,8 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
+  // isPending only changes on the next render: a second submit in the same tick must not post again.
+  const sending = useRef(false);
   const create = useMutation({
     ...createTaskMutation(),
     onSuccess: (task) => {
@@ -100,17 +105,19 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
       void navigate({ to: '/t/$taskId', params: { taskId: String(task.id) } });
     },
     onError: (error) => {
+      sending.current = false;
       toast(errorMessage(error, 'Couldn’t create the TODO. Try again.'));
     },
   });
 
   const submit = () => {
-    if (create.isPending) return;
+    if (sending.current) return;
     if (!title.trim() && !description.trim()) {
       setMissing(true);
       document.getElementById('new-task-description')?.focus();
       return;
     }
+    sending.current = true;
     create.mutate({
       body: {
         ...(title.trim() && { title: title.trim() }),
@@ -134,6 +141,7 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
       footer={
         <>
           <Button
+            disabled={create.isPending}
             onClick={() => {
               onOpenChange(false);
             }}
@@ -174,8 +182,11 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
             }}
             // Enter in the title creates it, as today.
             onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+              // Not while an input method is still composing the text.
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                 event.preventDefault();
+                // The form's own ⌘↵ would submit it a second time.
+                event.stopPropagation();
                 submit();
               }
             }}
