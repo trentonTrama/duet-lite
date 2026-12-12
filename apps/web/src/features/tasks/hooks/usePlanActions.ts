@@ -12,6 +12,7 @@ import {
   listTaskPlanStepsQueryKey,
 } from '@duet-lite/contract/react-query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { useToast } from '../../../components/ui/index.ts';
 import { errorMessage, refreshTaskLists } from './useTaskUpdate.ts';
 
@@ -138,18 +139,27 @@ export function usePlanActions(task: Task) {
     else tick.mutate(step);
   };
   const pending = (tick.isPending && tick.variables.id) || (go.isPending && go.variables.step.id);
-  // For the step's own buttons, which close it once they've worked.
-  const worked = (call: Promise<unknown>) =>
-    call.then(
-      () => true,
-      () => false,
-    );
+  // For the step's own buttons, which close it once they've worked. isPending only changes on the
+  // next render: a second press in the same tick must not hand the step over twice.
+  const sending = useRef(false);
+  const worked = (call: () => Promise<unknown>) => {
+    if (sending.current) return Promise.resolve(false);
+    sending.current = true;
+    return call()
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        sending.current = false;
+      });
+  };
 
   return {
     check,
-    tick: (step: PlanStep) => worked(tick.mutateAsync(step)),
+    tick: (step: PlanStep) => worked(() => tick.mutateAsync(step)),
     send: (step: PlanStep, which: StepGo, note: string) =>
-      worked(go.mutateAsync({ step, go: which, note })),
+      worked(() => go.mutateAsync({ step, go: which, note })),
     /** The step whose tick is on its way. */
     pendingStep: pending || null,
     replan,

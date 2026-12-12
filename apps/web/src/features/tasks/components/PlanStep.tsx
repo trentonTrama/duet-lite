@@ -139,6 +139,7 @@ export function PlanStepRow({
           taskId={taskId}
           kind={kind}
           busy={busy}
+          pending={pending}
           onClose={() => {
             onOpen(false);
           }}
@@ -156,10 +157,11 @@ function StepDetails({
   taskId,
   kind,
   busy,
+  pending,
   onClose,
   onTick,
   onGo,
-}: Omit<StepProps, 'open' | 'onOpen' | 'onCheck' | 'pending'> & {
+}: Omit<StepProps, 'open' | 'onOpen' | 'onCheck'> & {
   kind: StepKind;
   onClose: () => void;
 }) {
@@ -207,8 +209,9 @@ function StepDetails({
           onKeyDown={(event) => {
             if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
               event.preventDefault();
-              if (step.isDone) void tick();
-              else if (!busy) void go(main.go);
+              if (step.isDone) {
+                if (!pending) void tick();
+              } else if (!busy) void go(main.go);
             } else if (event.key === 'Escape') {
               event.preventDefault();
               onClose();
@@ -221,13 +224,14 @@ function StepDetails({
           Ask
         </Button>
         {step.isDone ? (
-          <Button size="sm" disabled={busy} onClick={() => void tick()}>
+          // A plain tick doesn't need Claude, so it's held only while it's on its way.
+          <Button size="sm" disabled={pending} onClick={() => void tick()}>
             Mark not done
           </Button>
         ) : (
           <>
             {kind === 'me' && (
-              <Button size="sm" disabled={busy} onClick={() => void tick()}>
+              <Button size="sm" disabled={pending} onClick={() => void tick()}>
                 Just tick it
               </Button>
             )}

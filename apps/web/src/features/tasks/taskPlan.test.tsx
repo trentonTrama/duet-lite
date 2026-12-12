@@ -210,6 +210,18 @@ describe('Action plan', () => {
     expect(screen.queryByLabelText('Notes')).toBeNull();
   });
 
+  it('hands a step over once, however fast it’s pressed', async () => {
+    show();
+    const doIt = await screen.findByRole('button', { name: '▶ Do it' });
+    fireEvent.click(doIt);
+    fireEvent.click(doIt);
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(calls).toHaveLength(1);
+  });
+
   it('Just tick it ticks your step without handing it over', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Pick the dates' }));
