@@ -12,7 +12,12 @@ import { NotFound, Page } from './Page.tsx';
 
 const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFound });
 
-type Params = Partial<Record<'taskId' | 'meetingId' | 'conversationId' | 'projectId', string>>;
+type Params = Partial<
+  Record<
+    'taskId' | 'conversationId' | 'meetingId' | 'projectId' | 'scheduleId' | 'memoryId',
+    string
+  >
+>;
 
 // A page that's only its title for now, until the workstream that owns it fills it in.
 function page<const Path extends string>(path: Path, title: (params: Params) => ReactNode) {

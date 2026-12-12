@@ -64,6 +64,7 @@ export function Header() {
       </nav>
       <Link
         to="/"
+        aria-label="duet-lite"
         className="rounded-xs font-medium tracking-snug text-strong outline-none focus-visible:ring-3 focus-visible:ring-focus"
       >
         Duet

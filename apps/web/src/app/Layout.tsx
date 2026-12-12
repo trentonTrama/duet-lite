@@ -42,7 +42,8 @@ function Connection() {
   const health = useQuery({
     ...getHealthOptions(),
     retry: 1,
-    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : false),
+    // Often while it's lost, now and then while it's fine, so a server that stops is noticed.
+    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : 30_000),
   });
   return (
     <div role="alert" className="col-span-full">

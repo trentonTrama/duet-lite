@@ -22,6 +22,13 @@ describe('takeToken', () => {
     expect(takeToken()).toBe('kept');
   });
 
+  it('takes an empty token out of the address too, and falls back to the kept one', () => {
+    localStorage.setItem('duet-token', 'kept');
+    window.history.replaceState(null, '', '/?token=#/');
+    expect(takeToken()).toBe('kept');
+    expect(window.location.search).toBe('');
+  });
+
   it('has none until one is given', () => {
     expect(takeToken()).toBeNull();
   });
@@ -30,8 +37,9 @@ describe('takeToken', () => {
 describe('authFor', () => {
   it('gives the token for the app’s own scheme only', () => {
     const auth = authFor('abc');
-    expect(auth({ type: 'apiKey' })).toBe('abc');
+    expect(auth({ type: 'apiKey', name: 'X-Duet-Token' })).toBe('abc');
+    expect(auth({ type: 'apiKey', name: 'X-Other' })).toBeUndefined();
     expect(auth({ type: 'http' })).toBeUndefined();
-    expect(authFor(null)({ type: 'apiKey' })).toBeUndefined();
+    expect(authFor(null)({ type: 'apiKey', name: 'X-Duet-Token' })).toBeUndefined();
   });
 });

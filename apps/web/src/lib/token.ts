@@ -8,16 +8,18 @@ const key = 'duet-token';
 /** Takes the token out of the address, keeps it, and gives back the one this page should use. */
 export function takeToken(): string | null {
   const url = new URL(window.location.href);
-  const given = url.searchParams.get('token');
-  if (given) {
-    try {
-      localStorage.setItem(key, given);
-    } catch {
-      // Storage can be off. The token still works for this page.
-    }
+  if (url.searchParams.has('token')) {
+    const given = url.searchParams.get('token') ?? '';
     url.searchParams.delete('token');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-    return given;
+    if (given) {
+      try {
+        localStorage.setItem(key, given);
+      } catch {
+        // Storage can be off. The token still works for this page.
+      }
+      return given;
+    }
   }
   try {
     return localStorage.getItem(key);
@@ -26,8 +28,8 @@ export function takeToken(): string | null {
   }
 }
 
-/** The client's `auth` hook: the token for the app's own scheme, nothing for a run's. */
+/** The client's `auth` hook: the token for the app's own header, `X-Duet-Token`, and no other. */
 export const authFor =
   (token: string | null) =>
-  ({ type }: { type: string }): string | undefined =>
-    type === 'apiKey' && token ? token : undefined;
+  ({ type, name }: { type: string; name?: string }): string | undefined =>
+    type === 'apiKey' && name === 'X-Duet-Token' && token ? token : undefined;

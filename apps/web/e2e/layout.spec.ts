@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 // Every page, by today's address where there is one, and the heading it opens on.
 const pages: [string, string][] = [
@@ -33,9 +33,9 @@ test('every route has a page in the layout, and passes axe', async ({ page }) =>
     await page.goto(`/${address}`);
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(results.violations, address).toEqual([]);
   }
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
 });
 
 test('an address that isn’t a page says so, inside the layout', async ({ page }) => {
@@ -114,3 +114,38 @@ test('a lost API is shown over every page, and found again', async ({ page }) =>
   await alert.getByRole('button', { name: 'Try again' }).click();
   await expect(alert).toBeEmpty();
 });
+
+test('an API that stops later is noticed too', async ({ page }) => {
+  await page.clock.install();
+  let down = false;
+  await page.route('**/api/health', (route) =>
+    down ? route.fulfill({ status: 503, body: '{}' }) : route.fallback(),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'TODOs', level: 1 })).toBeVisible();
+  down = true;
+  await page.clock.runFor(31_000);
+  await expect(page.getByRole('alert')).toHaveText(/Can’t reach duet-lite/, { timeout: 10_000 });
+});
+
+for (const [how, go] of [
+  ['a page loaded afresh', (page: Page) => page.goto('/?fresh=1#/mem')],
+  [
+    'an address typed in',
+    (page: Page) =>
+      page.evaluate(() => {
+        window.location.hash = '#/mem';
+      }),
+  ],
+] as const) {
+  test(`Forward has nowhere to go after ${how}`, async ({ page }) => {
+    await page.goto('/');
+    const sections = page.getByRole('navigation', { name: 'Sections' });
+    await sections.getByRole('link', { name: 'Calendar' }).click();
+    await sections.getByRole('link', { name: 'Projects' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await go(page);
+    await expect(page.getByRole('heading', { name: 'Memory', level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Forward', exact: true })).toBeDisabled();
+  });
+}
