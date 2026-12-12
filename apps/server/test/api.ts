@@ -7,7 +7,7 @@ import { seedDatabase } from '../scripts/seed-data.ts';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
-import { testDatabase } from './database.ts';
+import { afterExplicitIds, testDatabase } from './database.ts';
 
 /** Keeps every event it sends, so a test can see them without opening a stream. */
 class RecordedEvents extends Events {
@@ -32,6 +32,7 @@ export type As = 'app' | 'anyone' | { run: string };
 export async function seededApi() {
   const { db, config, folder } = await testDatabase();
   await seedDatabase(db);
+  await afterExplicitIds(db);
   const tokens = new Tokens();
   const events = new RecordedEvents();
   const app = await buildServer(config, db, { tokens, events });
