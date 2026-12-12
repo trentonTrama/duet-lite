@@ -154,11 +154,12 @@ export async function createItem(
   const row = await events.afterSave(
     () =>
       db.$transaction(async (tx) => {
+        await repo.lockAgenda(tx, agendaId);
         const end = (await repo.countItems(tx, agendaId)) + 1;
         const position = clamp(input.position ?? end, end);
         // Makes room: everything from its place on moves down one.
-        await repo.shiftItems(tx, agendaId, { from: position }, 1);
-        return repo.createItem(tx, {
+        const shifted = await repo.shiftItems(tx, agendaId, { from: position }, 1);
+        const item = await repo.createItem(tx, {
           agendaId,
           title: input.title,
           notes: input.notes ?? '',
@@ -166,10 +167,14 @@ export async function createItem(
           isDone: input.isDone ?? false,
           position,
         });
+        return { item, shifted };
       }),
-    (saved) => [itemChanged('created', saved.id, meetingId)],
+    ({ item, shifted }) => [
+      itemChanged('created', item.id, meetingId),
+      ...shifted.map((other) => itemChanged('updated', other, meetingId)),
+    ],
   );
-  return toItem(row);
+  return toItem(row.item);
 }
 
 export async function getItem(db: Database, id: number): Promise<AgendaItem> {
@@ -190,20 +195,22 @@ export async function updateItem(
   const row = await events.afterSave(
     () =>
       db.$transaction(async (tx) => {
+        await repo.lockAgenda(tx, found.agendaId);
         const current = await mustFindItem(tx, id);
         let moved = current.position;
+        let shifted: number[] = [];
         if (position !== undefined) {
           moved = clamp(position, await repo.countItems(tx, current.agendaId));
           // The items between its old and new place close up behind it.
           if (moved < current.position) {
-            await repo.shiftItems(
+            shifted = await repo.shiftItems(
               tx,
               current.agendaId,
               { from: moved, to: current.position - 1 },
               1,
             );
           } else if (moved > current.position) {
-            await repo.shiftItems(
+            shifted = await repo.shiftItems(
               tx,
               current.agendaId,
               { from: current.position + 1, to: moved },
@@ -211,11 +218,19 @@ export async function updateItem(
             );
           }
         }
-        return repo.updateItem(tx, id, { title, notes, minutes, isDone, position: moved });
+        const item = await repo.updateItem(tx, id, {
+          title,
+          notes,
+          minutes,
+          isDone,
+          position: moved,
+        });
+        return { item, shifted };
       }),
-    () => [itemChanged('updated', id, meetingId)],
+    ({ shifted }) =>
+      [id, ...shifted].map((changedId) => itemChanged('updated', changedId, meetingId)),
   );
-  return toItem(row);
+  return toItem(row.item);
 }
 
 /** Action items that came up under it stay with the agenda, under no item. */
@@ -224,10 +239,14 @@ export async function deleteItem(db: Database, events: Events, id: number): Prom
   await events.afterSave(
     () =>
       db.$transaction(async (tx) => {
+        await repo.lockAgenda(tx, found.agendaId);
         const current = await mustFindItem(tx, id);
         await repo.deleteItem(tx, id);
-        await repo.shiftItems(tx, current.agendaId, { from: current.position + 1 }, -1);
+        return repo.shiftItems(tx, current.agendaId, { from: current.position + 1 }, -1);
       }),
-    () => [itemChanged('deleted', id, found.agenda.meetingId)],
+    (shifted) => [
+      itemChanged('deleted', id, found.agenda.meetingId),
+      ...shifted.map((other) => itemChanged('updated', other, found.agenda.meetingId)),
+    ],
   );
 }

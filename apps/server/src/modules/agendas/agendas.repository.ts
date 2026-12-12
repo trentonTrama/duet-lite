@@ -71,18 +71,26 @@ export async function deleteItem(db: Db, id: number): Promise<void> {
   await db.agendaItem.delete({ where: { id } });
 }
 
-/** Moves the items at positions [from, to] of an agenda by `by`, to open or close a gap. */
+/** Moves the items at positions [from, to] of an agenda by `by`, to open or close a gap. Returns their ids. */
 export async function shiftItems(
   db: Db,
   agendaId: number,
   range: { from: number; to?: number },
   by: 1 | -1,
-): Promise<void> {
-  await db.agendaItem.updateMany({
-    where: {
-      agendaId,
-      position: { gte: range.from, ...(range.to !== undefined && { lte: range.to }) },
-    },
-    data: { position: { increment: by } },
-  });
+): Promise<number[]> {
+  const where = {
+    agendaId,
+    position: { gte: range.from, ...(range.to !== undefined && { lte: range.to }) },
+  };
+  const moved = await db.agendaItem.findMany({ where, select: { id: true } });
+  await db.agendaItem.updateMany({ where, data: { position: { increment: by } } });
+  return moved.map(({ id }) => id);
+}
+
+/**
+ * Writes to the agenda first, so a second change to its items waits for this one: otherwise two items added at
+ * once could both count the same list and take the same place.
+ */
+export async function lockAgenda(db: Db, agendaId: number): Promise<void> {
+  await db.agenda.update({ where: { id: agendaId }, data: { updatedAt: new Date() } });
 }

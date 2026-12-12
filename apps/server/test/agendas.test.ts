@@ -97,6 +97,11 @@ test('adds items at the end, or at a place, keeping them numbered from 1', async
     ['Risks', 3],
     ['Way past the end', 4],
   ]);
+  // Risks moved down when Plan went in before it, so the app hears about it too.
+  const risks = await db.agendaItem.findFirstOrThrow({ where: { title: 'Risks' } });
+  expect(sent).toContainEqual(
+    expect.objectContaining({ change: 'updated', resource: 'agenda-item', id: risks.id }),
+  );
 });
 
 test('a run changes items of its own meeting', async () => {
