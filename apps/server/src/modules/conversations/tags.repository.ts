@@ -34,19 +34,25 @@ export function tagsRepository(db: Database) {
   };
 }
 
+/** A conversation whose tags changed, with what it belongs to, for its event. */
+export interface Retagged {
+  id: number;
+  taskId: number | null;
+  meetingId: number | null;
+}
+
 /** Deletes the tags on these, and says which conversations had them. */
 export async function deleteTags(
   client: Client,
   resource: TaggedResource,
   ids: number[],
-): Promise<number[]> {
+): Promise<Retagged[]> {
   const where = { resource, resourceId: { in: ids } };
-  const tagged = await client.conversationTag.findMany({
-    where,
-    distinct: ['conversationId'],
-    orderBy: { conversationId: 'asc' },
-    select: { conversationId: true },
+  const tagged = await client.conversation.findMany({
+    where: { tags: { some: where } },
+    orderBy: { id: 'asc' },
+    select: { id: true, taskId: true, meetingId: true },
   });
   await client.conversationTag.deleteMany({ where });
-  return tagged.map(({ conversationId }) => conversationId);
+  return tagged;
 }

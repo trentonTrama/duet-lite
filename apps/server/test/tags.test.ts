@@ -63,7 +63,11 @@ test('refuses a section or a quote on anything but a document', async () => {
 
 test('deleting what a tag points at deletes the tag, and says which conversations changed', async () => {
   const meeting = await db.meeting.create({ data: { title: 'Venue walk-through' } });
-  const response = await tagged([tag('meeting', meeting.id), tag('task', 12)]);
+  const response = await call({
+    method: 'POST',
+    url: '/api/tasks/12/conversations',
+    payload: { tags: [tag('meeting', meeting.id), tag('task', 12)] },
+  });
   const { id } = zConversation.parse(response.json());
 
   const changed = await db.$transaction(async (tx) => {
@@ -71,9 +75,18 @@ test('deleting what a tag points at deletes the tag, and says which conversation
     await tx.meeting.delete({ where: { id: meeting.id } });
     return ids;
   });
-  expect(changed).toEqual([id]);
-  expect(tagEvents(changed)).toMatchObject([
-    { change: 'updated', resource: 'conversation', id, conversationId: id },
+  expect(changed).toEqual([{ id, taskId: 12, meetingId: null }]);
+  // What it belongs to, so a view of the task hears about it.
+  expect(tagEvents(changed)).toEqual([
+    {
+      type: 'changed',
+      change: 'updated',
+      resource: 'conversation',
+      id,
+      taskId: 12,
+      meetingId: null,
+      conversationId: id,
+    },
   ]);
   const after = zConversation.parse(
     (await call({ method: 'GET', url: `/api/conversations/${id}` })).json(),

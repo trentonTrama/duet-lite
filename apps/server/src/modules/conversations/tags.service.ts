@@ -5,7 +5,7 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed } from '../../http/events.ts';
 import type { TagRow } from './conversations.repository.ts';
-import { deleteTags, tagsRepository, type Client } from './tags.repository.ts';
+import { deleteTags, tagsRepository, type Client, type Retagged } from './tags.repository.ts';
 
 /**
  * The tags to store: each once, pointing at something that exists, and with a section or quote only for a
@@ -44,13 +44,20 @@ export function deleteTagsOf(
   client: Client,
   resource: TaggedResource,
   ids: number[],
-): Promise<number[]> {
+): Promise<Retagged[]> {
   return deleteTags(client, resource, ids);
 }
 
 /** `updated` events for the conversations whose tags `deleteTagsOf` removed. */
-export function tagEvents(conversationIds: number[]): ChangedEvent[] {
-  return conversationIds.map((id) =>
-    changed({ change: 'updated', resource: 'conversation', id, conversationId: id }),
+export function tagEvents(conversations: Retagged[]): ChangedEvent[] {
+  return conversations.map(({ id, taskId, meetingId }) =>
+    changed({
+      change: 'updated',
+      resource: 'conversation',
+      id,
+      taskId,
+      meetingId,
+      conversationId: id,
+    }),
   );
 }
