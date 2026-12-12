@@ -67,8 +67,8 @@ const pairs: [text: string, surfaces: string[]][] = [
   ['--text-strong', paper],
   ['--text-body', paper],
   ['--text-muted', ['--paper-0', '--paper-1']],
-  // A field's error.
-  ['--danger-600', ['--paper-0', '--paper-1']],
+  // A field's error, and a danger menu item, highlighted on paper-2 as it's hovered or focused.
+  ['--danger-600', paper],
   // Badges: each tone's text on its wash.
   ['--ink-700', ['--ink-050']],
   ['--success-600', ['--success-100']],

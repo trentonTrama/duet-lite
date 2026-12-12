@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Button, Dialog } from './index.ts';
+import { Button, Dialog, Menu, MenuItem } from './index.ts';
 
 // jsdom has `<dialog>` but not its modal methods. These do what the browser does to `open`; the
 // focus trap and the inert page are the browser's, and e2e/overlays.spec.ts checks them.
@@ -101,5 +101,147 @@ describe('Dialog', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.mouseDown(screen.getByRole('dialog'));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+function Actions({ onSelect }: { onSelect: (name: string) => void }) {
+  return (
+    <Menu trigger={(props) => <Button {...props}>Actions</Button>}>
+      <MenuItem
+        onSelect={() => {
+          onSelect('archive');
+        }}
+      >
+        Archive
+      </MenuItem>
+      <MenuItem disabled onSelect={() => undefined}>
+        Move
+      </MenuItem>
+      <MenuItem
+        onSelect={() => {
+          onSelect('delete');
+        }}
+      >
+        Delete
+      </MenuItem>
+    </Menu>
+  );
+}
+
+const trigger = () => screen.getByRole('button', { name: 'Actions' });
+const item = (name: string) => screen.getByRole('menuitem', { name });
+
+describe('Menu', () => {
+  it('says it has a menu, and whether it is open', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    expect(trigger().getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(trigger());
+    expect(trigger().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('menu').id).toBe(trigger().getAttribute('aria-controls'));
+  });
+
+  it('focuses the first item when it opens, and the last after ArrowUp', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    expect(document.activeElement).toBe(item('Archive'));
+    fireEvent.keyDown(item('Archive'), { key: 'Escape' });
+    fireEvent.keyDown(trigger(), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(item('Delete'));
+  });
+
+  it('moves with the arrows, wraps, and skips a disabled item', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(item('Delete'));
+    fireEvent.keyDown(item('Delete'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(item('Archive'));
+    fireEvent.keyDown(item('Archive'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(item('Delete'));
+  });
+
+  it('jumps to the item a letter starts', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'd' });
+    expect(document.activeElement).toBe(item('Delete'));
+  });
+
+  it('chooses an item, closes, and puts focus back on its button', () => {
+    const onSelect = vi.fn();
+    render(<Actions onSelect={onSelect} />);
+    fireEvent.click(trigger());
+    fireEvent.click(item('Delete'));
+    expect(onSelect).toHaveBeenCalledWith('delete');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("doesn't choose a disabled item", () => {
+    const onSelect = vi.fn();
+    render(<Actions onSelect={onSelect} />);
+    fireEvent.click(trigger());
+    fireEvent.click(item('Move'));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(item('Move').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('closes on Escape with focus on its button, and on a press outside', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+    fireEvent.click(trigger());
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('Tab puts focus back on its button first, so the browser moves on from there', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'Tab' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('starts ArrowUp at the last item from a clicked disabled one', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    item('Move').focus();
+    fireEvent.keyDown(item('Move'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(item('Delete'));
+  });
+
+  it("keeps Escape to itself, so a page's own Escape doesn't act on it", () => {
+    const pageEscape = vi.fn();
+    document.addEventListener('keydown', pageEscape);
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.keyDown(item('Archive'), { key: 'Escape' });
+    document.removeEventListener('keydown', pageEscape);
+    expect(pageEscape).not.toHaveBeenCalled();
+  });
+
+  it('focuses itself when nothing in it can be chosen, so Escape still closes it', () => {
+    render(
+      <Menu trigger={(props) => <Button {...props}>Actions</Button>}>
+        <MenuItem disabled onSelect={() => undefined}>
+          Move
+        </MenuItem>
+      </Menu>,
+    );
+    fireEvent.click(trigger());
+    expect(document.activeElement).toBe(screen.getByRole('menu'));
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('stays open when the page scrolls, such as from focusing its button', () => {
+    render(<Actions onSelect={vi.fn()} />);
+    fireEvent.click(trigger());
+    fireEvent.scroll(document);
+    expect(screen.getByRole('menu')).toBeTruthy();
   });
 });

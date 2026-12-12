@@ -77,7 +77,7 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 | White (`text-on-accent`) | `accent-400`, `accent-500`, `accent-600`, `danger-500`, `danger-600` |
 | `text-link` (`accent-500`), `text-strong`, `text-body` | `paper-0`, `paper-1`, `paper-2` |
 | `text-muted` | `paper-0`, `paper-1` only: on `paper-2` it's 4.2:1 |
-| `danger-600` (a field's error) | `paper-0`, `paper-1` |
+| `danger-600` (a field's error, a danger menu item) | `paper-0`, `paper-1`, `paper-2` |
 | `accent-600` (a selected tag) | `accent-100`, `accent-050` |
 | Each tone's `600` (badges), and `ink-700` for neutral | That tone's `100` wash, and `ink-050` for neutral |
 
@@ -118,7 +118,8 @@ variants follow the design system's own:
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
 | Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset. A description describes its control, it doesn't name it |
 | Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window like today's. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
-| Menu, Toast, Tooltip, Tabs | Tabs `underline` or `pills` |
+| Menu, MenuItem, MenuSeparator | A menu button: `trigger` renders the Button or IconButton that opens it. Arrows, Home, End and a letter move through it; Escape and Tab close it, and choosing an item puts focus back on the button. `tone="danger"` for an item that deletes |
+| Toast, Tooltip, Tabs | Tabs `underline` or `pills` |
 
 ## Patterns from the mockups
 

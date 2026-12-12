@@ -40,3 +40,42 @@ test('a press on the scrim closes a dialog', async ({ page }) => {
   await page.mouse.click(8, 8);
   await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('a menu works from the keyboard and passes axe open', async ({ page }) => {
+  const more = page.getByRole('button', { name: 'More actions' });
+  // Focus scrolls the button into view, and the scroll arrives after the menu has opened.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Mark unread' })).toBeFocused();
+  const results = await new AxeBuilder({ page }).include('[role="menu"]').analyze();
+  expect(results.violations).toEqual([]);
+  // Down past the disabled item, to Delete.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(more).toBeFocused();
+  await expect(page.getByText('Last: Deleted')).toBeVisible();
+});
+
+test('a menu in a scrolling box isn’t clipped by it, and opens above when there’s no room below', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  const more = page.getByRole('button', { name: 'More actions' });
+  // Put the button near the bottom of the window, inside a box that hides what overflows it.
+  await more.evaluate((el) => {
+    const box = el.closest('section');
+    if (box) box.style.overflow = 'hidden';
+    el.scrollIntoView({ block: 'end' });
+  });
+  await more.click();
+  const menu = page.getByRole('menu');
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeInViewport({ ratio: 1 });
+  const [menuBox, buttonBox] = [await menu.boundingBox(), await more.boundingBox()];
+  expect(menuBox && buttonBox && menuBox.y + menuBox.height <= buttonBox.y).toBe(true);
+});
