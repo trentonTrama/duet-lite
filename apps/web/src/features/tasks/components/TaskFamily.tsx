@@ -13,7 +13,7 @@ import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button, IconButton, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
-import { ago } from '../ago.ts';
+import { ago, plural } from '../ago.ts';
 import { errorMessage } from '../hooks/useTaskUpdate.ts';
 import { isClosed } from '../taskGroups.ts';
 import { LinkPicker } from './LinkPicker.tsx';
@@ -60,7 +60,12 @@ function FamilyRow({ task, after }: { task: Task; after?: ReactNode }) {
           {task.snippet && <span className="font-normal text-muted"> — {task.snippet}</span>}
         </span>
         {task.activeRunId !== null && <Running />}
-        {task.isUnread && <UnreadCount count={1} title="Unread" />}
+        {task.isUnread && (
+          <UnreadCount
+            count={Math.max(task.counts.unreadConversations, 1)}
+            title={plural(Math.max(task.counts.unreadConversations, 1), 'unread conversation')}
+          />
+        )}
         <span className="font-mono text-2xs text-muted">{ago(task.lastActivityAt)}</span>
       </Link>
       {after}
@@ -71,7 +76,17 @@ function FamilyRow({ task, after }: { task: Task; after?: ReactNode }) {
 /** A top-level TODO's sub-TODOs, as today: each with its status and the gist of its latest message. */
 export function SubTodos({ task }: { task: Task }) {
   const kids = useQuery(listSubtasksOptions({ path: { taskId: task.id } }));
-  if (task.parentId !== null || !kids.data?.length) return null;
+  if (task.parentId !== null) return null;
+  if (kids.isError)
+    return (
+      <p role="alert" className="mt-4 text-sm text-body">
+        Couldn’t load the sub-TODOs.{' '}
+        <Button size="sm" onClick={() => void kids.refetch()}>
+          Try again
+        </Button>
+      </p>
+    );
+  if (!kids.data?.length) return null;
   const closed = kids.data.filter(isClosed).length;
   return (
     <Panel title="Sub-TODOs" count={`${closed}/${kids.data.length} closed`}>
@@ -88,7 +103,8 @@ export function RelatedTodos({ task }: { task: Task }) {
   const client = useQueryClient();
   const toast = useToast();
   const links = useQuery(listTaskTaskLinksOptions({ path: { taskId: task.id } }));
-  const all = useQuery(listTasksOptions()).data ?? [];
+  const tasks = useQuery(listTasksOptions());
+  const all = tasks.data ?? [];
   const byId = new Map(all.map((other) => [other.id, other]));
   // A link is stored once and shows on both TODOs, so the other end may be either side.
   const related = (links.data ?? []).flatMap((link) => {
@@ -106,6 +122,8 @@ export function RelatedTodos({ task }: { task: Task }) {
       void refresh();
     },
     onError: (error) => {
+      // Closed, so opening it again starts a fresh pick.
+      onPickingChange(false);
       toast(errorMessage(error, 'Couldn’t link the TODOs. Try again.'));
     },
   });
@@ -141,6 +159,8 @@ export function RelatedTodos({ task }: { task: Task }) {
         </Button>
       </p>
     );
+  // Until both have come, a link's other end may be missing: say nothing rather than "none".
+  if (!links.data || !tasks.data) return null;
   if (!related.length && !picking)
     return (
       <div className="mt-4">

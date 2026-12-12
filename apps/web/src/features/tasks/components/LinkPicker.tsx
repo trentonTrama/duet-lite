@@ -1,6 +1,6 @@
 import type { Task } from '@duet-lite/contract/types';
 import { taskStatusLook } from '@duet-lite/design-system';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button, Input } from '../../../components/ui/index.ts';
 import { isClosed } from '../taskGroups.ts';
 
@@ -10,6 +10,7 @@ const option = (task: Task) =>
 
 interface LinkPickerProps {
   candidates: readonly Task[];
+  /** Called once: the picker closes after it, or is opened again for another. */
   onPick: (taskId: number) => void;
   onCancel: () => void;
 }
@@ -21,10 +22,14 @@ interface LinkPickerProps {
 export function LinkPicker({ candidates, onPick, onCancel }: LinkPickerProps) {
   const listId = useId();
   const [text, setText] = useState('');
+  // Choosing from the list with the keyboard fills the field and then presses Enter: one link.
+  const picked = useRef(false);
   const pick = (value: string) => {
     const match = /^#?(\d+)/.exec(value.trim());
     const id = match ? Number(match[1]) : NaN;
-    if (candidates.some((task) => task.id === id)) onPick(id);
+    if (picked.current || !candidates.some((task) => task.id === id)) return;
+    picked.current = true;
+    onPick(id);
   };
   return (
     <div className="flex gap-2">

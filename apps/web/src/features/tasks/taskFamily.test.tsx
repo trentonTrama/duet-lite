@@ -74,6 +74,16 @@ describe('SubTodos', () => {
   });
 });
 
+describe('SubTodos when they can’t be loaded', () => {
+  it('says so, with Try again', async () => {
+    api.setConfig({ fetch: () => Promise.resolve(Response.json({}, { status: 500 })) });
+    renderAt('/t/12', { ui: <SubTodos task={offsite} /> });
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Couldn’t load the sub-TODOs.',
+    );
+  });
+});
+
 describe('RelatedTodos', () => {
   it('shows the TODO at the other end of each link, from either side', async () => {
     show(<RelatedTodos task={shortlist} />, 18);
@@ -115,6 +125,17 @@ describe('RelatedTodos', () => {
       key: 'Escape',
     });
     expect(screen.queryByRole('combobox', { name: 'Find a TODO to link' })).toBeNull();
+  });
+
+  it('links once when a picked option is followed by Enter', async () => {
+    show(<RelatedTodos task={offsite} />);
+    fireEvent.click(await screen.findByRole('button', { name: '+ Link' }));
+    const box = screen.getByRole('combobox', { name: 'Find a TODO to link' });
+    fireEvent.change(box, { target: { value: '#13 Compare venues' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => {
+      expect(writes()).toHaveLength(1);
+    });
   });
 
   it('unlinks one', async () => {
