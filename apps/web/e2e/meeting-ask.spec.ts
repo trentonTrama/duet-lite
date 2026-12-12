@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
   await noAutoSync(page);
 });
+// A route below fetches from the mock; a request still out as a test ends would fail it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 const main = (page: Page) => page.getByRole('main');
 const ask = (page: Page) => main(page).getByRole('region', { name: 'Ask about this meeting' });
