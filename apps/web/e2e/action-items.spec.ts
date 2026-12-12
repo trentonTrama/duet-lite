@@ -1,0 +1,171 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { answer, noAutoSync } from './calendar-fixtures.ts';
+
+// Meeting 1 agreed three things: "Plan the offsite for March" (Sam, TODO #12), "Ask the lake
+// house for a quote" (Priya, due 14 December, no TODO) and "Write the invitation" (done, TODO
+// #14). It's Friday 11 December 2026. Writes are answered here, so the mock others share stays.
+test.use({ timezoneId: 'America/New_York', locale: 'en-GB' });
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
+  await noAutoSync(page);
+});
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
+
+const section = (page: Page) => page.getByRole('region', { name: /^Action items/ });
+
+test('the meeting lists what it agreed, open first, and passes axe', async ({ page }) => {
+  await page.goto('/#/c/1');
+  const items = section(page).getByRole('listitem');
+  await expect(items).toHaveCount(3);
+  await expect(section(page).getByRole('heading')).toContainText('2 open');
+  await expect(items.nth(0)).toContainText('Plan the offsite for March');
+  await expect(items.nth(0)).toContainText('Sam');
+  await expect(items.nth(1)).toContainText('Priya');
+  await expect(items.nth(1)).toContainText('due');
+  await expect(items.nth(2).getByRole('checkbox')).toBeChecked();
+  await expect(items.nth(0).getByRole('link', { name: 'TODO #12' })).toHaveAttribute(
+    'href',
+    '/#/t/12',
+  );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test('an action item is done, dismissed and changed', async ({ page }) => {
+  const changed = await answer(page, '**/api/action-items/*', 'PATCH', { id: 2 });
+  await page.goto('/#/c/1');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  await lake.getByRole('checkbox').click();
+  await expect.poll(() => changed).toEqual([{ status: 'done' }]);
+  await lake.getByRole('button', { name: /^Dismiss/ }).click();
+  await expect.poll(() => changed).toHaveLength(2);
+  expect(changed[1]).toEqual({ status: 'dismissed' });
+  await lake.getByRole('button', { name: /^Change/ }).click();
+  const form = section(page).getByRole('form', { name: 'Change Ask the lake house for a quote' });
+  await form.getByRole('textbox', { name: 'Who' }).fill('Noor');
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => changed).toHaveLength(3);
+  expect(changed[2]).toEqual({
+    title: 'Ask the lake house for a quote',
+    owner: 'Noor',
+    dueOn: '2026-12-14',
+  });
+  // Esc leaves the form unchanged.
+  await lake.getByRole('button', { name: /^Change/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  expect(changed).toHaveLength(3);
+  // A done item is unticked, not dismissed.
+  const done = section(page).getByRole('listitem').filter({ hasText: 'Write the invitation' });
+  await expect(done.getByRole('button', { name: /^Dismiss/ })).toHaveCount(0);
+});
+
+test('a TODO is made for an action item, in the meeting’s project', async ({ page }) => {
+  const made = await answer(page, '**/api/tasks', 'POST', { id: 40 });
+  const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
+  await page.goto('/#/c/1');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  await lake.getByRole('button', { name: /^Make a TODO/ }).click();
+  await expect(page.getByText('Made TODO #40')).toBeVisible();
+  expect(made).toEqual([{ title: 'Ask the lake house for a quote', projectId: 3 }]);
+  expect(changed).toEqual([{ taskId: 40 }]);
+});
+
+test('an existing TODO is linked to an action item', async ({ page }) => {
+  const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
+  await page.goto('/#/c/1');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  await lake.getByRole('button', { name: /^Link a TODO/ }).click();
+  const dialog = page.getByRole('dialog', { name: /^Link a TODO/ });
+  await dialog.getByRole('button', { name: 'Link' }).click();
+  await expect(dialog.getByText('Pick one first')).toBeVisible();
+  // In progress and blocked TODOs are offered; closed ones aren't.
+  const todo = dialog.getByRole('combobox', { name: 'TODO' });
+  await expect(
+    todo.getByRole('option', { name: '#18 Share the venue shortlist with the team' }),
+  ).toHaveCount(1);
+  await expect(todo.getByRole('option', { name: /^#14 / })).toHaveCount(0);
+  await dialog
+    .getByRole('combobox', { name: 'TODO' })
+    .selectOption({ label: '#16 Find venues for a spring event' });
+  await dialog.getByRole('button', { name: 'Link' }).click();
+  await expect(dialog).toBeHidden();
+  expect(changed).toEqual([{ taskId: 16 }]);
+});
+
+test('a new action item is added, and an empty one says so', async ({ page }) => {
+  const added = await answer(page, '**/api/agendas/1/action-items', 'POST', { id: 9 });
+  await page.goto('/#/c/1');
+  const form = section(page).getByRole('form', { name: 'Add an action item' });
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect(form.getByText('Say what was agreed')).toBeVisible();
+  await form.getByRole('textbox', { name: 'Action item' }).fill('Book the coach');
+  await form.getByRole('textbox', { name: 'Who' }).fill('Ola');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect.poll(() => added).toEqual([{ title: 'Book the coach', owner: 'Ola', dueOn: null }]);
+  await expect(form.getByRole('textbox', { name: 'Action item' })).toHaveValue('');
+});
+
+test('a meeting with no agenda gets one for its first action item', async ({ page }) => {
+  await page.route('**/api/meetings/1/agendas', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback(),
+  );
+  await page.route('**/api/meetings/1/action-items', (route) => route.fulfill({ json: [] }));
+  const agenda = await answer(page, '**/api/meetings/1/agendas', 'POST', { id: 7 });
+  const added = await answer(page, '**/api/agendas/7/action-items', 'POST', { id: 9 });
+  await page.goto('/#/c/1');
+  await expect(section(page).getByText('Nothing agreed yet.')).toBeVisible();
+  const form = section(page).getByRole('form', { name: 'Add an action item' });
+  await form.getByRole('textbox', { name: 'Action item' }).fill('Book the coach');
+  await form.getByRole('button', { name: 'Add' }).click();
+  await expect.poll(() => added).toHaveLength(1);
+  expect(agenda).toEqual([{}]);
+});
+
+test('action items that can’t be loaded say so', async ({ page }) => {
+  await page.route('**/api/meetings/1/action-items', (route) =>
+    route.fulfill({ status: 500, json: { error: { code: 'internal' } } }),
+  );
+  await page.goto('/#/c/1');
+  await expect(section(page).getByText('Couldn’t load the action items.')).toBeVisible({
+    timeout: 10_000,
+  });
+});
+
+test('a TODO made but not linked says so, instead of offering to make another', async ({
+  page,
+}) => {
+  await answer(page, '**/api/tasks', 'POST', { id: 40 });
+  await page.route('**/api/action-items/2', (route) =>
+    route.request().method() === 'PATCH'
+      ? route.fulfill({
+          status: 409,
+          json: { error: { code: 'conflict', message: 'Changed elsewhere.' } },
+        })
+      : route.fallback(),
+  );
+  await page.goto('/#/c/1');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  await lake.getByRole('button', { name: /^Make a TODO/ }).click();
+  await expect(page.getByText(/Made TODO #40, but couldn’t link it/)).toBeVisible();
+});
+
+test('nothing is added until the meeting’s agendas are known', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const loaded = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/meetings/1/agendas', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    await loaded;
+    return route.fallback();
+  });
+  await page.goto('/#/c/1');
+  const add = section(page)
+    .getByRole('form', { name: 'Add an action item' })
+    .getByRole('button', { name: 'Add' });
+  await expect(add).toBeDisabled();
+  release();
+  await expect(add).toBeEnabled();
+});

@@ -4,6 +4,7 @@ import type {
   ActionItemStatus,
   ApprovalStatus,
   DocumentKind,
+  ProjectStatus,
   RunStatus,
   SyncStatus,
   TaskStatus,
@@ -47,6 +48,36 @@ export const approvalStatusLook = {
   failed: look('danger', 'Failed'),
   rejected: look('neutral', 'Rejected'),
 } satisfies Record<ApprovalStatus, StatusLook>;
+
+// Only a project that isn't going on now is marked, as today; `active` is there for a picker.
+export const projectStatusLook = {
+  active: look('neutral', 'Active'),
+  paused: look('neutral', 'Paused'),
+  done: look('success', 'Done'),
+} satisfies Record<ProjectStatus, StatusLook>;
+
+/**
+ * A schedule's state, worked out from its fields: `broken` when it can't run (`cronError`), else
+ * `paused` when it's off, else `on`.
+ */
+export type ScheduleState = 'on' | 'paused' | 'broken';
+
+export const scheduleStateLook = {
+  on: look('success', 'On'),
+  paused: look('neutral', 'Paused'),
+  broken: look('danger', 'Can’t run'),
+} satisfies Record<ScheduleState, StatusLook>;
+
+/**
+ * How a memory is marked in lists: `new` when Claude saved or changed it and it isn't reviewed
+ * (`isReviewed` false), `archived` when it's kept but not sent. An active, reviewed one isn't marked.
+ */
+export type MemoryState = 'new' | 'archived';
+
+export const memoryStateLook = {
+  new: look('info', 'New'),
+  archived: look('neutral', 'Archived'),
+} satisfies Record<MemoryState, StatusLook>;
 
 export const actionItemStatusLook = {
   open: look('neutral', 'Open'),
