@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
   await noAutoSync(page);
 });
+// Routes below fetch from the mock; one still out as a test ends would fail it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 /** Answers `method` calls to `url` here, and keeps what they sent. */
 async function answer(page: Page, url: string, method: string, json: object = {}) {
