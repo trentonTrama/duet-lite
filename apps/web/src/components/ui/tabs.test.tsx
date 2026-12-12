@@ -61,23 +61,55 @@ describe('Tabs', () => {
     expect(onChange).toHaveBeenLastCalledWith('thread');
   });
 
-  it('shows a count beside the label', () => {
+  it('reads a count as a separate word', () => {
     render(<Views />);
-    expect(tab(/Thread/).textContent).toBe('Thread4');
+    // The hidden " 4" for screen readers, then the pill's "4". e2e/overlays.spec.ts checks the
+    // name a browser gives it.
+    expect(tab(/Thread/).textContent).toBe('Thread 44');
   });
 
-  it('points a tab at its panel, and not at one that isn’t there', () => {
-    render(
-      <>
-        <Views />
-        <Tabs value="day" onValueChange={() => undefined} variant="pills">
-          <TabList label="Range">
-            <Tab value="day">Day</Tab>
+  it('points a tab at its panel, even one that renders later, and not at one that isn’t there', () => {
+    function Late({ loaded }: { loaded: boolean }) {
+      return (
+        <Tabs value="links" onValueChange={() => undefined}>
+          <TabList label="Views">
+            <Tab value="links">Links</Tab>
+            <Tab value="other">Other</Tab>
           </TabList>
+          {loaded && <TabPanel value="links">Links found</TabPanel>}
         </Tabs>
-      </>,
+      );
+    }
+    const { rerender } = render(<Late loaded={false} />);
+    expect(tab(/Links/).hasAttribute('aria-controls')).toBe(false);
+    rerender(<Late loaded />);
+    expect(tab(/Links/).getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id);
+  });
+
+  it('keeps the list reachable when no enabled tab is selected', () => {
+    render(
+      <Tabs value="approvals" onValueChange={() => undefined}>
+        <TabList label="Views">
+          <Tab value="thread" disabled>
+            Thread
+          </Tab>
+          <Tab value="links">Links</Tab>
+        </TabList>
+      </Tabs>,
     );
-    expect(tab(/Thread/).getAttribute('aria-controls')).toBe(screen.getByRole('tabpanel').id);
-    expect(tab(/Day/).hasAttribute('aria-controls')).toBe(false);
+    expect(tab(/Links/).tabIndex).toBe(0);
+    expect(tab(/Thread/).tabIndex).toBe(-1);
+  });
+
+  it('gives values that differ only in punctuation their own ids', () => {
+    render(
+      <Tabs value="q&a" onValueChange={() => undefined}>
+        <TabList label="Views">
+          <Tab value="q&a">One</Tab>
+          <Tab value="q_a">Two</Tab>
+        </TabList>
+      </Tabs>,
+    );
+    expect(tab(/One/).id).not.toBe(tab(/Two/).id);
   });
 });

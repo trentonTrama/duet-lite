@@ -136,5 +136,7 @@ test('tabs move with the arrow keys', async ({ page }) => {
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('tabpanel')).toHaveText('An agenda and a budget.');
+  await expect(page.getByRole('tabpanel', { name: 'Artifacts 2', exact: true })).toHaveText(
+    'An agenda and a budget.',
+  );
 });

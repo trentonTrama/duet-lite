@@ -1,16 +1,26 @@
 import {
   createContext,
   use,
+  useCallback,
   useEffect,
   useId,
-  useRef,
+  useState,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { cn } from '../../lib/cn.ts';
 
 type Variant = 'underline' | 'pills';
-type TabsState = { base: string; value: string; select: (value: string) => void; variant: Variant };
+type TabsState = {
+  base: string;
+  value: string;
+  select: (value: string) => void;
+  variant: Variant;
+  /** The enabled tabs' values, in order, and the panels in the page. */
+  enabled: string[];
+  panels: string[];
+  register: (list: 'enabled' | 'panels', value: string) => () => void;
+};
 const TabsContext = createContext<TabsState | null>(null);
 
 function useTabs(): TabsState {
@@ -19,9 +29,10 @@ function useTabs(): TabsState {
   return tabs;
 }
 
-// Values go in ids, so keep them to what an id allows.
+// Values go in ids, so keep them to what an id allows. Every other character, `_` included, is
+// spelled out as `_<hex>_`, so two values never share an id.
 const ids = (base: string, value: string) => {
-  const safe = value.replace(/[^\w-]/g, '_');
+  const safe = value.replace(/[^a-zA-Z0-9-]/g, (c) => `_${(c.codePointAt(0) ?? 0).toString(16)}_`);
   return { tab: `${base}-tab-${safe}`, panel: `${base}-panel-${safe}` };
 };
 
@@ -29,8 +40,9 @@ export type TabsProps = {
   /** The selected tab. Keep it in the URL where it can be shared, as a TODO's tab is. */
   value: string;
   onValueChange: (value: string) => void;
-  /** `underline` for a page's views, like a TODO's Thread, Artifacts and Links; `pills` for a
-   * small switch inside a panel. */
+  /** `underline` for a page's views, like a TODO's Thread, Artifacts and Links; `pills` for
+   * smaller views inside a panel. Each tab shows a panel: a setting that only switches, such as
+   * Day, Week, Month, is a RadioGroup or ToggleTags instead. */
   variant?: Variant;
   children: ReactNode;
 };
@@ -38,8 +50,25 @@ export type TabsProps = {
 /** Holds a TabList and its TabPanels, and which one is selected. */
 export function Tabs({ value, onValueChange, variant = 'underline', children }: TabsProps) {
   const base = useId();
+  const [lists, setLists] = useState<{ enabled: string[]; panels: string[] }>({
+    enabled: [],
+    panels: [],
+  });
+  // Tabs and panels say they're there, so a tab knows whether it's the Tab stop and whether its
+  // panel exists, even one that renders later, after its data loads.
+  const register = useCallback((list: 'enabled' | 'panels', item: string) => {
+    setLists((current) => ({ ...current, [list]: [...current[list], item] }));
+    return () => {
+      setLists((current) => {
+        const at = current[list].indexOf(item);
+        return { ...current, [list]: current[list].filter((_, i) => i !== at) };
+      });
+    };
+  }, []);
   return (
-    <TabsContext value={{ base, value, select: onValueChange, variant }}>{children}</TabsContext>
+    <TabsContext value={{ base, value, select: onValueChange, variant, ...lists, register }}>
+      {children}
+    </TabsContext>
   );
 }
 
@@ -106,26 +135,24 @@ export type TabProps = {
   children: ReactNode;
 };
 
-export function Tab({ value, count, disabled, children }: TabProps) {
-  const { base, value: selected, select, variant } = useTabs();
+export function Tab({ value, count, disabled = false, children }: TabProps) {
+  const { base, value: selected, select, variant, enabled, panels, register } = useTabs();
   const on = value === selected;
   const look = tabLook[variant];
   const { tab, panel } = ids(base, value);
-  const button = useRef<HTMLButtonElement>(null);
-  // Points at its panel only when there is one: only the selected panel is rendered, and tabs
-  // used as a switch, such as Day, Week, Month, have none. A pointer to nothing is invalid ARIA.
-  useEffect(() => {
-    if (on && document.getElementById(panel)) button.current?.setAttribute('aria-controls', panel);
-    else button.current?.removeAttribute('aria-controls');
-  }, [on, panel]);
+  useEffect(() => (disabled ? undefined : register('enabled', value)), [disabled, register, value]);
+  // The selected tab is the one Tab stop. If it's disabled or not shown, such as a tab the URL
+  // names but this TODO doesn't have, the first enabled tab is, so the list can still be reached.
+  const stop = enabled.includes(selected) ? on : enabled[0] === value;
   return (
     <button
-      ref={button}
       type="button"
       role="tab"
       id={tab}
       aria-selected={on}
-      tabIndex={on ? 0 : -1}
+      // Only where its panel is in the page: a pointer to nothing is invalid ARIA.
+      aria-controls={on && panels.includes(value) ? panel : undefined}
+      tabIndex={stop ? 0 : -1}
       disabled={disabled}
       onClick={() => {
         select(value);
@@ -140,9 +167,16 @@ export function Tab({ value, count, disabled, children }: TabProps) {
     >
       {children}
       {count !== undefined && (
-        <span className="rounded-full bg-ink-050 px-1.5 font-mono text-3xs tracking-wide text-ink-700">
-          {count}
-        </span>
+        <>
+          {/* Read as "Artifacts 2", not "Artifacts2": the pill's edge is the space on screen. */}
+          <span className="sr-only">{` ${String(count)}`}</span>
+          <span
+            aria-hidden
+            className="rounded-full bg-ink-050 px-1.5 font-mono text-3xs tracking-wide text-ink-700"
+          >
+            {count}
+          </span>
+        </>
       )}
     </button>
   );
@@ -158,8 +192,10 @@ export function TabPanel({
   className?: string;
   children: ReactNode;
 }) {
-  const { base, value: selected } = useTabs();
-  if (value !== selected) return null;
+  const { base, value: selected, register } = useTabs();
+  const on = value === selected;
+  useEffect(() => (on ? register('panels', value) : undefined), [on, register, value]);
+  if (!on) return null;
   const { tab, panel } = ids(base, value);
   return (
     <div
