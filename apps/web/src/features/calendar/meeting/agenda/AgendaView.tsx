@@ -2,6 +2,7 @@ import type { Agenda, Meeting } from '@duet-lite/contract/types';
 import { useState, type SyntheticEvent } from 'react';
 import { Button, Input } from '../../../../components/ui/index.ts';
 import { useMeetingRun } from '../useMeetingRun.ts';
+import { CommentLinks, useAgendaComments } from './AgendaComments.tsx';
 import { AgendaItemRow, ItemForm } from './AgendaItemRow.tsx';
 import { useAgenda, useAgendaChanges } from './useAgenda.ts';
 
@@ -18,6 +19,7 @@ export function timeBudget(minutes: (number | null)[], meeting: Meeting): string
 /** The agenda, as today: what it's for, the items in order, and asking Claude to improve it. */
 export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agenda }) {
   const { items } = useAgenda(meeting.id);
+  const { byItem, onAgenda } = useAgendaComments(meeting.id, agenda.id);
   return (
     <div className="flex flex-col gap-3">
       <Goal agenda={agenda} />
@@ -44,10 +46,15 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
                       number={i + 1}
                       above={items.data[i - 1]?.position}
                       below={items.data[i + 1]?.position}
+                      meetingId={meeting.id}
+                      comments={byItem.get(item.id) ?? []}
                     />
                   </li>
                 ))}
               </ol>
+              <p className="text-xs text-muted">
+                💬 on an item to comment on it, or to ask for a change to just that item.
+              </p>
               <p className="font-mono text-2xs text-muted">
                 {timeBudget(
                   items.data.map((item) => item.minutes),
@@ -55,6 +62,12 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
                 )}
               </p>
             </>
+          )}
+          {onAgenda.length > 0 && (
+            <section aria-label="Comments on the agenda" className="flex flex-col gap-1">
+              <p className="text-xs text-muted">On the agenda as a whole:</p>
+              <CommentLinks conversations={onAgenda} />
+            </section>
           )}
           <ItemForm agendaId={agenda.id} />
         </>

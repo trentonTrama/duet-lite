@@ -1,8 +1,8 @@
 import { listAgendaAgendaItemsQueryKey } from '@duet-lite/contract/react-query';
-import type { AgendaItem } from '@duet-lite/contract/types';
+import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import {
   Button,
   Checkbox,
@@ -14,6 +14,7 @@ import {
   Textarea,
 } from '../../../../components/ui/index.ts';
 import { cn } from '../../../../lib/cn.ts';
+import { CommentsToggle, ItemComments } from './AgendaComments.tsx';
 import { useAgendaBusy, useAgendaChanges } from './useAgenda.ts';
 
 /** One item: its number, title, time and notes; covered or not; moved, changed or removed. */
@@ -22,15 +23,22 @@ export function AgendaItemRow({
   number,
   above,
   below,
+  meetingId,
+  comments,
 }: {
   item: AgendaItem;
   number: number;
+  meetingId: number;
+  /** The conversations tagged with this item. */
+  comments: Conversation[];
   /** The positions of the items either side, if any: a move takes the neighbour's place. */
   above?: number;
   below?: number;
 }) {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const panel = useId();
   const client = useQueryClient();
   const changes = useAgendaChanges();
   const busy = useAgendaBusy();
@@ -57,73 +65,85 @@ export function AgendaItemRow({
     );
   }
   return (
-    <div className="flex items-start gap-3 py-2">
-      <span className="w-5 pt-0.5 text-right font-mono text-xs text-muted">{number}.</span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-baseline gap-2">
-          <span className={cn('text-sm font-medium text-strong', item.isDone && 'line-through')}>
-            {item.title}
-          </span>
-          {item.minutes !== null && (
-            <span className="font-mono text-2xs text-muted">{item.minutes} min</span>
+    <div className="flex flex-col gap-2 py-2">
+      <div className="flex items-start gap-3">
+        <span className="w-5 pt-0.5 text-right font-mono text-xs text-muted">{number}.</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-baseline gap-2">
+            <span className={cn('text-sm font-medium text-strong', item.isDone && 'line-through')}>
+              {item.title}
+            </span>
+            {item.minutes !== null && (
+              <span className="font-mono text-2xs text-muted">{item.minutes} min</span>
+            )}
+          </div>
+          {item.notes && (
+            <Markdown className="text-sm" headingStart={4}>
+              {item.notes}
+            </Markdown>
           )}
         </div>
-        {item.notes && (
-          <Markdown className="text-sm" headingStart={4}>
-            {item.notes}
-          </Markdown>
-        )}
-      </div>
-      <Checkbox
-        label={<span className="text-xs text-muted">Covered</span>}
-        aria-label={`Covered: ${item.title}`}
-        checked={item.isDone}
-        disabled={busy}
-        onChange={(event) => {
-          cover(event.target.checked);
-        }}
-      />
-      <div className="flex">
-        <IconButton
-          size="sm"
-          label={`Move ${item.title} up`}
-          disabled={above === undefined || busy}
-          onClick={() => {
-            if (above !== undefined) move(above);
-          }}
-        >
-          <ArrowUp />
-        </IconButton>
-        <IconButton
-          size="sm"
-          label={`Move ${item.title} down`}
-          disabled={below === undefined || busy}
-          onClick={() => {
-            if (below !== undefined) move(below);
-          }}
-        >
-          <ArrowDown />
-        </IconButton>
-        <IconButton
-          size="sm"
-          label={`Change ${item.title}`}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          <Pencil />
-        </IconButton>
-        <IconButton
-          size="sm"
-          label={`Remove ${item.title}`}
+        <Checkbox
+          label={<span className="text-xs text-muted">Covered</span>}
+          aria-label={`Covered: ${item.title}`}
+          checked={item.isDone}
           disabled={busy}
-          onClick={() => {
-            setRemoving(true);
+          onChange={(event) => {
+            cover(event.target.checked);
           }}
-        >
-          <Trash2 />
-        </IconButton>
+        />
+        <div className="flex">
+          <CommentsToggle
+            item={item}
+            count={comments.length}
+            open={talking}
+            controls={panel}
+            onToggle={() => {
+              setTalking(!talking);
+            }}
+          />
+          <IconButton
+            size="sm"
+            label={`Move ${item.title} up`}
+            disabled={above === undefined || busy}
+            onClick={() => {
+              if (above !== undefined) move(above);
+            }}
+          >
+            <ArrowUp />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Move ${item.title} down`}
+            disabled={below === undefined || busy}
+            onClick={() => {
+              if (below !== undefined) move(below);
+            }}
+          >
+            <ArrowDown />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Change ${item.title}`}
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            <Pencil />
+          </IconButton>
+          <IconButton
+            size="sm"
+            label={`Remove ${item.title}`}
+            disabled={busy}
+            onClick={() => {
+              setRemoving(true);
+            }}
+          >
+            <Trash2 />
+          </IconButton>
+        </div>
       </div>
+      {talking && <ItemComments id={panel} meetingId={meetingId} item={item} comments={comments} />}
       <Dialog
         open={removing}
         onOpenChange={setRemoving}
