@@ -29,9 +29,15 @@ export function migrateDatabase(config: Config, now = new Date()): { backup: str
   const result = spawnSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy'], {
     cwd: SERVER,
     encoding: 'utf8',
-    // prisma.config.ts finds the database from DUET_DATA, so it gets the same folder even when it was a default.
+    // prisma.config.ts reads the same config from another folder, so it gets the folders already resolved: the
+    // database from DUET_DATA even when it was a default, and DUET_WEB, which it checks, even when it was relative.
     // CHECKPOINT_DISABLE: the Prisma CLI otherwise reports to Prisma's servers.
-    env: { ...process.env, DUET_DATA: config.dataFolder, CHECKPOINT_DISABLE: '1' },
+    env: {
+      ...process.env,
+      DUET_DATA: config.dataFolder,
+      DUET_WEB: config.webFolder ?? '',
+      CHECKPOINT_DISABLE: '1',
+    },
   });
   if (result.status !== 0) {
     const kept = backup ? ` The database from before is in ${backup}.` : '';
