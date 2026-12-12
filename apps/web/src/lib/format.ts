@@ -23,9 +23,10 @@ export function formatAgo(iso: string, now = Date.now()) {
   return 'just now';
 }
 
-/** How long until, as today's schedule list says it: `in 5m`, `in 3h`, `in 2d`. */
+/** How long until, as today's schedule list says it: `in 5m`, `in 3h`, `in 2d`, or `due now`. */
 export function formatUntil(iso: string, now = Date.now()) {
   const seconds = (Date.parse(iso) - now) / 1000;
+  if (seconds <= 0) return 'due now';
   if (seconds < 60) return 'in under a minute';
   if (seconds < 3600) return `in ${Math.round(seconds / 60)}m`;
   if (seconds < 86_400) return `in ${Math.round(seconds / 3600)}h`;

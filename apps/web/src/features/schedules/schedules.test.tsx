@@ -109,7 +109,12 @@ describe('a schedule page', () => {
         .getByRole('link', { name: /#18 Weekly digest/ })
         .getAttribute('href'),
     ).toBe('/t/18');
-    expect(within(history).getByText('TODO #12 deleted')).toBeTruthy();
+    // A TODO it didn't make, or no longer has, is still linked by number.
+    expect(
+      within(history)
+        .getByRole('link', { name: /TODO #12/ })
+        .getAttribute('href'),
+    ).toBe('/t/12');
     expect(
       within(history)
         .getByRole('link', { name: /Posted in the conversation/ })
@@ -130,6 +135,15 @@ describe('a schedule page', () => {
     expect(await screen.findByText(/No runs yet/)).toBeTruthy();
     expect(screen.getByText('Paused')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('Can’t run: Not five fields.');
+  });
+
+  it('still lists the runs when the TODOs’ titles don’t load', async () => {
+    fakeApi({
+      ...routes([run({ taskId: 18 })]),
+      'GET /api/schedules/2/tasks': { status: 500, body: null },
+    });
+    renderPage(SchedulePage, '/s/$scheduleId', '/s/2');
+    expect(await screen.findByRole('link', { name: /TODO #18/ })).toBeTruthy();
   });
 
   it('says when the schedule isn’t there, at once', async () => {

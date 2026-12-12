@@ -10,7 +10,8 @@ import { formatWhen } from '../../../lib/format.ts';
 export function RunHistory({ scheduleId }: { scheduleId: number }) {
   const path = { scheduleId };
   const runs = useQuery(listScheduleRunsOptions({ path }));
-  // For the TODOs' titles. A run whose TODO isn't here any more says so.
+  // Only for the titles of the TODOs it made: a run on any other TODO, or if these don't load,
+  // shows the TODO's number instead.
   const tasks = useQuery(listScheduleTasksOptions({ path }));
   return (
     <section aria-labelledby="run-history" className="mt-8">
@@ -19,14 +20,11 @@ export function RunHistory({ scheduleId }: { scheduleId: number }) {
       </h2>
       {runs.isPending || tasks.isPending ? (
         <Loading>Loading the runs…</Loading>
-      ) : runs.isError || tasks.isError ? (
+      ) : runs.isError ? (
         <LoadError
-          error={runs.error ?? tasks.error}
+          error={runs.error}
           what="Couldn’t load the runs."
-          onRetry={() => {
-            void runs.refetch();
-            void tasks.refetch();
-          }}
+          onRetry={() => void runs.refetch()}
         />
       ) : runs.data.length === 0 ? (
         <p className="mt-2 text-sm text-muted">No runs yet. Use Run now to try it.</p>
@@ -34,7 +32,7 @@ export function RunHistory({ scheduleId }: { scheduleId: number }) {
         <ul className="mt-2 flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle bg-card">
           {runs.data.map((run) => (
             <li key={run.id}>
-              <RunRow run={run} tasks={tasks.data} />
+              <RunRow run={run} tasks={tasks.data ?? []} />
             </li>
           ))}
         </ul>
@@ -45,7 +43,7 @@ export function RunHistory({ scheduleId }: { scheduleId: number }) {
 
 function RunRow({ run, tasks }: { run: Run; tasks: Task[] }) {
   const look = runStatusLook[run.status];
-  const task = run.taskId === null ? undefined : tasks.find(({ id }) => id === run.taskId);
+  const title = tasks.find(({ id }) => id === run.taskId)?.title;
   const row = 'flex items-center gap-3 px-3 py-2 text-sm';
   const cells = (
     <>
@@ -61,11 +59,9 @@ function RunRow({ run, tasks }: { run: Run; tasks: Task[] }) {
       <span className="min-w-0 flex-1 truncate">
         {run.error ? (
           <span className="text-danger-600">Failed: {run.error}</span>
-        ) : run.taskId !== null && !task ? (
-          <span className="text-muted">TODO #{run.taskId} deleted</span>
-        ) : task ? (
+        ) : run.taskId !== null ? (
           <span className="text-strong">
-            #{task.id} {task.title}
+            {title ? `#${run.taskId} ${title}` : `TODO #${run.taskId}`}
           </span>
         ) : run.conversationId !== null ? (
           <span className="text-strong">Posted in the conversation</span>
@@ -74,21 +70,21 @@ function RunRow({ run, tasks }: { run: Run; tasks: Task[] }) {
     </>
   );
   const link = 'outline-none hover:bg-paper-1 focus-visible:ring-3 focus-visible:ring-focus';
-  if (task)
+  if (run.taskId !== null)
     return run.conversationId === null ? (
-      <Link to="/t/$taskId" params={{ taskId: String(task.id) }} className={`${row} ${link}`}>
+      <Link to="/t/$taskId" params={{ taskId: String(run.taskId) }} className={`${row} ${link}`}>
         {cells}
       </Link>
     ) : (
       <Link
         to="/t/$taskId/c/$conversationId"
-        params={{ taskId: String(task.id), conversationId: String(run.conversationId) }}
+        params={{ taskId: String(run.taskId), conversationId: String(run.conversationId) }}
         className={`${row} ${link}`}
       >
         {cells}
       </Link>
     );
-  if (run.conversationId !== null && run.taskId === null)
+  if (run.conversationId !== null)
     return (
       <Link
         to="/conversations/$conversationId"
