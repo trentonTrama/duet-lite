@@ -6,6 +6,8 @@ import type { Notify } from './settings.ts';
 export interface MenuState {
   notify: Notify;
   openAtLogin: boolean;
+  /** Whether a login item would open duet-lite: only once packaged. */
+  canLaunchAtLogin: boolean;
   /** The backend's data folder, as shown: `~` for the home folder. */
   dataFolder: string;
 }
@@ -18,6 +20,12 @@ export interface MenuActions {
   showDataFolder: () => void;
   hideWindow: () => void;
   quit: () => void;
+}
+
+/** `folder` as shown in a menu: `~` for the home folder, only at the start. */
+export function shortPath(folder: string, home: string): string {
+  if (folder === home) return '~';
+  return folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
 }
 
 export function trayMenu(state: MenuState, actions: MenuActions): MenuItemConstructorOptions[] {
@@ -68,6 +76,7 @@ export function trayMenu(state: MenuState, actions: MenuActions): MenuItemConstr
       label: 'Launch at login',
       type: 'checkbox',
       checked: state.openAtLogin,
+      enabled: state.canLaunchAtLogin,
       click: (item) => {
         actions.setOpenAtLogin(item.checked);
       },

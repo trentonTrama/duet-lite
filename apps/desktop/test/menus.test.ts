@@ -1,6 +1,6 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { expect, test, vi } from 'vitest';
-import { appMenu, trayMenu, type MenuActions } from '../src/menus.ts';
+import { appMenu, shortPath, trayMenu, type MenuActions } from '../src/menus.ts';
 
 const actions = (): MenuActions => ({
   open: vi.fn(),
@@ -10,7 +10,12 @@ const actions = (): MenuActions => ({
   hideWindow: vi.fn(),
   quit: vi.fn(),
 });
-const state = { notify: 'scheduled' as const, openAtLogin: true, dataFolder: '~/duet' };
+const state = {
+  notify: 'scheduled' as const,
+  openAtLogin: true,
+  canLaunchAtLogin: true,
+  dataFolder: '~/duet',
+};
 
 const find = (items: MenuItemConstructorOptions[], label: string): MenuItemConstructorOptions => {
   for (const item of items) {
@@ -76,4 +81,17 @@ test('the app menu keeps today’s shortcuts', () => {
   click(find(menu, 'Close Window'));
   expect(act.hideWindow).toHaveBeenCalled();
   expect(appMenu(false, act).some((item) => item.role === 'appMenu')).toBe(false);
+});
+
+test('Launch at login is off limits until the app is packaged', () => {
+  const menu = (canLaunchAtLogin: boolean) => trayMenu({ ...state, canLaunchAtLogin }, actions());
+  expect(find(menu(false), 'Launch at login').enabled).toBe(false);
+  expect(find(menu(true), 'Launch at login').enabled).toBe(true);
+});
+
+test('the data folder shows ~ only for the home folder itself', () => {
+  expect(shortPath('/Users/al/duet', '/Users/al')).toBe('~/duet');
+  expect(shortPath('/Users/al', '/Users/al')).toBe('~');
+  expect(shortPath('/Users/alex/duet', '/Users/al')).toBe('/Users/alex/duet');
+  expect(shortPath('/Volumes/x/Users/al/duet', '/Users/al')).toBe('/Volumes/x/Users/al/duet');
 });
