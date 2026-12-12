@@ -92,9 +92,23 @@ export class CalendarSyncs {
   }
 
   private async run(id: number, range: { from: Date; to: Date }, signal: AbortSignal) {
+    const outcome = await this.readAndSave(range, signal);
+    // Free for the next sync before this one shows as ended: an app that sees it end may start another at once.
+    if (this.#active?.id === id) this.#active = null;
+    if (!outcome) return;
+    await this.end(id, outcome).catch((failed: unknown) => {
+      process.stderr.write(`Couldn't record how calendar sync ${id} ended: ${String(failed)}\n`);
+    });
+  }
+
+  /** How a sync ended, or null if it was stopped. */
+  private async readAndSave(
+    range: { from: Date; to: Date },
+    signal: AbortSignal,
+  ): Promise<{ status: SyncStatus; summary?: string; error: string | null } | null> {
     try {
       const reading = await this.reader.read(range, signal);
-      if (signal.aborted) return;
+      if (signal.aborted) return null;
       // One transaction, whose events go out once it's saved: a sync that fails halfway changes nothing.
       const result = await this.events.afterSave(
         () =>
@@ -109,21 +123,15 @@ export class CalendarSyncs {
           ),
         (saved) => saved.changes,
       );
-      await this.end(id, {
-        status: reading.events === null ? 'failed' : 'done',
+      const unread = reading.events === null;
+      return {
+        status: unread ? 'failed' : 'done',
         summary: result.summary,
-        error: reading.events === null ? 'Couldn’t read the calendar.' : null,
-      });
+        error: unread ? 'Couldn’t read the calendar.' : null,
+      };
     } catch (error) {
-      if (signal.aborted) return;
-      const message = error instanceof Error ? error.message : String(error);
-      await this.end(id, { status: 'failed', error: message }).catch((failed: unknown) => {
-        process.stderr.write(
-          `Couldn't record that calendar sync ${id} failed: ${String(failed)}\n`,
-        );
-      });
-    } finally {
-      if (this.#active?.id === id) this.#active = null;
+      if (signal.aborted) return null;
+      return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     }
   }
 
