@@ -84,7 +84,8 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
     const items = enabledItems(menu.current);
     // With nothing to choose, the menu itself takes focus, so Escape still reaches it.
     const first = start === 'first' ? items[0] : items.at(-1);
-    (first ?? menu.current)?.focus();
+    // Without scrolling: a scroll closes the menu, and focus can land before it's placed.
+    (first ?? menu.current)?.focus({ preventScroll: true });
     // A press anywhere else closes it, without taking focus from what was pressed. So does a
     // scroll or a resize, which would leave it behind its button.
     const outside = (event: PointerEvent) => {
@@ -115,7 +116,7 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
     const current = items.indexOf(document.activeElement as HTMLElement);
     const focus = (index: number) => {
       event.preventDefault();
-      items.at(index % items.length)?.focus();
+      items.at(index % items.length)?.focus({ preventScroll: true });
     };
     // From no item (the menu itself, or a disabled item that was clicked), the arrows start at
     // the ends.
@@ -139,7 +140,7 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
       const match = order.find((item) => item.textContent.trim().toLowerCase().startsWith(letter));
       if (match) {
         event.preventDefault();
-        match.focus();
+        match.focus({ preventScroll: true });
       }
     }
   };
