@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { noAutoSync } from './calendar-fixtures.ts';
+import { answer, noAutoSync } from './calendar-fixtures.ts';
 
 // Meeting 1 was on Tuesday 8 December 2026; it's Friday the 11th. Writes are answered here, so
 // the mock other tests share stays as it is.
@@ -11,17 +11,6 @@ test.beforeEach(async ({ page }) => {
 });
 // Routes below fetch from the mock; one still out as a test ends would fail it.
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
-
-/** Answers `method` calls to `url` here, and keeps what they sent. */
-async function answer(page: Page, url: string, method: string, json: object = {}) {
-  const sent: unknown[] = [];
-  await page.route(url, (route) => {
-    if (route.request().method() !== method) return route.fallback();
-    sent.push(route.request().postDataJSON() as unknown);
-    return route.fulfill({ status: method === 'POST' ? 201 : 200, json });
-  });
-  return sent;
-}
 
 const main = (page: Page) => page.getByRole('main');
 

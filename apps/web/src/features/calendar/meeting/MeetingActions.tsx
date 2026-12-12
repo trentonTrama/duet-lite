@@ -1,5 +1,4 @@
 import {
-  createMeetingRunMutation,
   getRunOptions,
   listMeetingDocumentsOptions,
   listMeetingRunsOptions,
@@ -13,23 +12,9 @@ import { Badge, Button, Card, Tooltip, useToast } from '../../../components/ui/i
 import { refresh } from '../queries.ts';
 import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
+import { PasteTranscript } from './PasteTranscript.tsx';
+import { useMeetingRun } from './useMeetingRun.ts';
 import { phase } from './when.ts';
-
-/** Starts one of the meeting's runs, such as `prep`, and says so. */
-function useMeetingRun() {
-  const client = useQueryClient();
-  const toast = useToast();
-  return useMutation({
-    ...createMeetingRunMutation(),
-    onSuccess: async (_run, { body }) => {
-      toast(body.kind === 'prep' ? 'Claude is preparing…' : 'Claude is on it…');
-      await refresh(client, /meetings?$|runs?$/i);
-    },
-    onError: (error) => {
-      toast(problem(error));
-    },
-  });
-}
 
 /**
  * Today's buttons for a meeting: **Prepare** before it, **Pull transcript & summarize** after,
@@ -77,6 +62,7 @@ export function MeetingActions({ meeting }: { meeting: Meeting }) {
             {has('summary') ? 'Summarize again' : 'Pull transcript & summarize'}
           </Button>
         </Tooltip>
+        <PasteTranscript meetingId={meeting.id} />
       </div>
       <LastRun meetingId={meeting.id} />
     </div>

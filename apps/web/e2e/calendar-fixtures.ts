@@ -20,3 +20,14 @@ export async function noAutoSync(page: Page) {
       : route.fulfill({ status: 409, json: { error: { code: 'conflict', message: 'Not here' } } }),
   );
 }
+
+/** Answers `method` calls to `url` here, and keeps what they sent. */
+export async function answer(page: Page, url: string, method: string, json: object = {}) {
+  const sent: unknown[] = [];
+  await page.route(url, (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    sent.push(route.request().postDataJSON() as unknown);
+    return route.fulfill({ status: method === 'POST' ? 201 : 200, json });
+  });
+  return sent;
+}

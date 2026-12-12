@@ -13,6 +13,7 @@ import { isGone, meetingQuery, refresh } from '../queries.ts';
 import { useCalendar } from '../useCalendar.ts';
 import { problem } from '../useSync.ts';
 import { MeetingActions } from './MeetingActions.tsx';
+import { MeetingDocs } from './MeetingDocs.tsx';
 import { MeetingPeople, MeetingWhen, SeriesLink } from './MeetingDetails.tsx';
 import { MeetingProject } from './MeetingProject.tsx';
 
@@ -80,6 +81,7 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
         {meeting.source === 'manual' && <DeleteMeeting meeting={meeting} />}
       </div>
       <MeetingActions meeting={meeting} />
+      <MeetingDocs meeting={meeting} />
       {meeting.description && (
         <details className="rounded-lg border border-border-subtle bg-card p-3">
           <summary className="cursor-pointer text-sm font-medium text-strong">
