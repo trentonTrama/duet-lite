@@ -67,6 +67,28 @@ describe('holds', () => {
     expect(holds(key('getProject', { projectId: 2 }), run, runOwners)).toBe(true);
   });
 
+  it('reads again a TODO whose counts or links it changes', () => {
+    for (const resource of [
+      'conversation',
+      'document',
+      'plan-step',
+      'question',
+      'approval',
+    ] as const) {
+      const event = changed({ resource, id: 7, taskId: 12 });
+      expect(holds(key('getTask', { taskId: 12 }), event), resource).toBe(true);
+      expect(holds(key('getTask', { taskId: 13 }), event), resource).toBe(false);
+      expect(holds(key('listTasks'), event), resource).toBe(true);
+    }
+    for (const resource of ['message', 'document'] as const) {
+      const event = changed({ resource, id: 7, taskId: 12 });
+      expect(holds(key('listTaskWebLinks', { taskId: 12 }), event), resource).toBe(true);
+    }
+    const project = changed({ resource: 'project', id: 3 });
+    expect(holds(key('listContextFiles', { projectId: 3 }), project)).toBe(true);
+    expect(holds(key('listContextFiles', { projectId: 4 }), project)).toBe(false);
+  });
+
   it('ignores keys that aren’t the API’s', () => {
     const settings = changed({ resource: 'settings' });
     expect(holds(['settings'], settings)).toBe(false);

@@ -144,6 +144,17 @@ describe('useLiveUpdates', () => {
     expect(FakeSource.all).toHaveLength(3);
   });
 
+  it('tries again at once when the server answers again', () => {
+    latest().drop(true);
+    client.setQueryData(getHealthQueryKey(), { ok: true });
+    expect(FakeSource.all).toHaveLength(2);
+    // And not again when the wait is over.
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(FakeSource.all).toHaveLength(2);
+  });
+
   it('stops when the app does', () => {
     cleanup();
     expect(latest().readyState).toBe(FakeSource.CLOSED);

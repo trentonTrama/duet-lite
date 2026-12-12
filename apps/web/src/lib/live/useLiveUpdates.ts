@@ -1,12 +1,14 @@
 import type { ChangedEvent } from '@duet-lite/contract/types';
 import { zServerEvent } from '@duet-lite/contract/zod';
 import { getHealthQueryKey } from '@duet-lite/contract/react-query';
-import { useQueryClient } from '@tanstack/react-query';
+import { matchQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { holds, runChanged, runOwners } from './holds.ts';
 
 // The longest wait between tries once the stream is closed for good.
 const maxWait = 30_000;
+// A run in one of these won't report again.
+const finished = new Set(['done', 'failed', 'stopped', 'interrupted']);
 
 /**
  * Keeps what's on screen up to date: each event the server sends reads again the answers that
@@ -20,6 +22,7 @@ export function useLiveUpdates() {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let tries = 0;
     let dropped = false;
+    let waiting = false;
     // A run reports often while it works; what shows whether it's going changes only with status.
     const statuses = new Map<number, string>();
 
@@ -42,16 +45,18 @@ export function useLiveUpdates() {
       if (event.data.type === 'changed') return refresh(event.data);
       const { run } = event.data;
       const moved = statuses.get(run.id) !== run.status;
-      statuses.set(run.id, run.status);
+      if (finished.has(run.status)) statuses.delete(run.id);
+      else statuses.set(run.id, run.status);
       return refresh(runChanged(run), moved ? runOwners : undefined);
     };
 
     const connect = () => {
+      waiting = false;
       source = new EventSource('/api/events');
       source.addEventListener('open', () => {
         tries = 0;
-        // Reads already on their way started after the drop, so they can finish.
-        if (dropped) void queryClient.invalidateQueries(undefined, { cancelRefetch: false });
+        // A read still on its way may have started before the drop, so it starts again.
+        if (dropped) void queryClient.invalidateQueries();
         dropped = false;
       });
       // Each message's `event` name is its `type`, so neither comes as a plain `message`.
@@ -72,12 +77,22 @@ export function useLiveUpdates() {
         // The browser tries again by itself, unless the answer was one it won't retry.
         if (source?.readyState !== EventSource.CLOSED) return;
         source.close();
+        waiting = true;
         retry = setTimeout(connect, Math.min(maxWait, 1000 * 2 ** tries++));
       });
     };
 
+    // Once the server answers again, there's no point waiting out the rest of the gap.
+    const healthy = queryClient.getQueryCache().subscribe((event) => {
+      if (!waiting || event.type !== 'updated' || event.action.type !== 'success') return;
+      if (!matchQuery({ queryKey: getHealthQueryKey() }, event.query)) return;
+      clearTimeout(retry);
+      connect();
+    });
+
     connect();
     return () => {
+      healthy();
       clearTimeout(retry);
       source?.close();
     };

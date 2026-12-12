@@ -5,17 +5,19 @@ type Resource = ChangedEvent['resource'];
 
 // Which answers may hold each kind of thing, by what the operation returns, the end of its name:
 // `getTask`, `listProjectTasks` and `listSubtasks` all give tasks. Some show another kind too: a
-// project counts its tasks, and a conversation or a TODO shows its latest message as a snippet.
+// TODO counts its conversations, documents, plan steps, questions and approvals, and shows its
+// latest message; a project counts its tasks; a conversation shows its latest message. Web links
+// aren't stored but found in messages and documents, and a project's folder gives its files.
 const holders: Record<Resource, RegExp> = {
   task: /(tasks?|projects?)$/i,
   'task-link': /tasklinks?$/i,
-  conversation: /conversations?$/i,
-  message: /(messages?|conversations?|tasks?)$/i,
+  conversation: /(conversations?|tasks?)$/i,
+  message: /(messages?|conversations?|tasks?|weblinks)$/i,
   agent: /agents?$/i,
-  document: /(documents?|documentcontent)$/i,
-  'plan-step': /plansteps?$/i,
-  question: /questions?$/i,
-  project: /projects?$/i,
+  document: /(documents?|documentcontent|tasks?|weblinks)$/i,
+  'plan-step': /(plansteps?|tasks?)$/i,
+  question: /(questions?|tasks?)$/i,
+  project: /(projects?|contextfiles?)$/i,
   meeting: /meetings?$/i,
   'meeting-series': /meetingseries$/i,
   agenda: /agendas?$/i,
@@ -23,7 +25,7 @@ const holders: Record<Resource, RegExp> = {
   'action-item': /actionitems?$/i,
   'calendar-sync': /calendarsyncs?$/i,
   run: /(runs?|runlog)$/i,
-  approval: /approvals?$/i,
+  approval: /(approvals?|tasks?)$/i,
   schedule: /schedules?$/i,
   prompt: /prompts?$/i,
   memory: /(memory|memories|memorypreview)$/i,
