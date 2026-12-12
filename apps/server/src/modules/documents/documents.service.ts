@@ -21,6 +21,7 @@ import {
   mediaTypeOf,
   moveToTrash,
   ownerFolder,
+  writingNow,
   type Owner,
 } from './files.ts';
 import { webLinksIn, type Source } from './web-links.ts';
@@ -73,28 +74,46 @@ export class DocumentsService {
 
     const document = await this.events.afterSave(
       async () => {
-        writeNew(file, body.content);
-        const { size, mtime } = statSync(file);
-        const saved = await repo.createDocument(this.db, {
-          ...owner,
-          kind: body.kind ?? 'artifact',
-          name,
-          path: stored,
-          mediaType,
-          size,
-          isText: true,
-          createdAt: mtime,
-          updatedAt: mtime,
-        });
-        if (!saved) {
-          rmSync(file);
-          throw alreadyThere();
+        writingNow.add(file);
+        try {
+          return await this.writeAndRecord(file, body, { owner, name, stored, mediaType });
+        } finally {
+          writingNow.delete(file);
         }
-        return saved;
       },
       (saved) => [documentChanged('created', saved)],
     );
     return toDocument(document);
+  }
+
+  private async writeAndRecord(
+    file: string,
+    body: DocumentCreate,
+    {
+      owner,
+      name,
+      stored,
+      mediaType,
+    }: { owner: Owner; name: string; stored: string; mediaType: string },
+  ) {
+    writeNew(file, body.content);
+    const { size, mtime } = statSync(file);
+    const saved = await repo.createDocument(this.db, {
+      ...owner,
+      kind: body.kind ?? 'artifact',
+      name,
+      path: stored,
+      mediaType,
+      size,
+      isText: true,
+      createdAt: mtime,
+      updatedAt: mtime,
+    });
+    if (!saved) {
+      rmSync(file);
+      throw alreadyThere();
+    }
+    return saved;
   }
 
   async update(id: number, body: DocumentUpdate): Promise<Document> {
@@ -113,9 +132,14 @@ export class DocumentsService {
     const file = filePath(this.config.dataFolder, document.path, ownerOf(document));
     const saved = await this.events.afterSave(
       async () => {
-        writeFileSync(file, body.content);
-        const { size, mtime } = statSync(file);
-        return repo.updateDocument(this.db, id, { size, updatedAt: mtime });
+        writingNow.add(file);
+        try {
+          writeFileSync(file, body.content);
+          const { size, mtime } = statSync(file);
+          return await repo.updateDocument(this.db, id, { size, updatedAt: mtime });
+        } finally {
+          writingNow.delete(file);
+        }
       },
       (row) => (row ? [documentChanged('updated', row)] : []),
     );
@@ -296,7 +320,7 @@ function toDocument(row: repo.DocumentRow): Document {
   };
 }
 
-function documentChanged(change: 'created' | 'updated' | 'deleted', row: repo.DocumentRow) {
+export function documentChanged(change: 'created' | 'updated' | 'deleted', row: repo.DocumentRow) {
   return changed({
     change,
     resource: 'document',

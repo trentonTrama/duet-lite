@@ -7,8 +7,10 @@
 import { mkdirSync } from 'node:fs';
 import { loadConfig } from './config.ts';
 import { migrateDatabase, openDatabase } from './db/database.ts';
+import { Events } from './http/events.ts';
 import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
+import { watchDocuments } from './modules/documents/watcher.ts';
 import { stopper, stopWhenAsked } from './shutdown.ts';
 
 const config = loadConfig();
@@ -17,8 +19,15 @@ mkdirSync(config.dataFolder, { recursive: true });
 const { backup } = migrateDatabase(config);
 if (backup) process.stdout.write(`Updated the database. The copy from before is in ${backup}\n`);
 const tokens = new Tokens();
+const events = new Events();
 const db = openDatabase(config);
-const app = await buildServer(config, db, { logger: true, tokens });
+const app = await buildServer(config, db, { logger: true, tokens, events });
+// Claude and the user's editor change documents' files directly: their records follow.
+const documents = watchDocuments(config, db, events);
+app.addHook('onClose', (_app, done) => {
+  documents.close();
+  done();
+});
 const say = (message: string) => process.stdout.write(`${message}\n`);
 // Before listening, so a stop that comes while it starts up still closes the database.
 stopWhenAsked(stopper({ app, db, exit: (code) => process.exit(code), say }), config);
@@ -29,6 +38,7 @@ try {
 } catch (error) {
   if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
   say(`Port ${config.port} is already in use. Is duet-lite already running?`);
+  documents.close();
   await db.$disconnect();
   process.exit(1);
 }

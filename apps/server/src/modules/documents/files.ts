@@ -9,6 +9,12 @@ export type Owner =
   | { taskId: null; meetingId: number; conversationId: null }
   | { taskId: null; meetingId: null; conversationId: number };
 
+/**
+ * Files the API is writing right now, by absolute path. The watcher leaves them alone, so it can't record a file
+ * the API is about to record itself.
+ */
+export const writingNow = new Set<string>();
+
 /** The owner's folder, from the data folder: `tasks/12`, `meetings/1` or `conversations/5`. */
 export function ownerFolder(owner: Owner): string {
   if (owner.taskId !== null) return path.join('tasks', String(owner.taskId));
