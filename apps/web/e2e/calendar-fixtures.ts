@@ -6,9 +6,13 @@ import type { Page } from '@playwright/test';
  */
 export async function noAutoSync(page: Page) {
   await page.route('**/api/settings', async (route) => {
-    const response = await route.fetch();
-    const settings = (await response.json()) as Record<string, unknown>;
-    return route.fulfill({ json: { ...settings, calendarSyncMinutes: 0 } });
+    try {
+      const response = await route.fetch();
+      const settings = (await response.json()) as Record<string, unknown>;
+      await route.fulfill({ json: { ...settings, calendarSyncMinutes: 0 } });
+    } catch {
+      // Still out as the test ends ("route.fetch: Test ended"): nothing waits for it any more.
+    }
   });
   await page.route('**/api/calendar-syncs**', (route) =>
     route.request().method() === 'GET'
