@@ -7,6 +7,7 @@ import { ApiError, registerErrorHandlers } from '../src/http/errors.ts';
 import { buildServer } from '../src/http/server.ts';
 import { callerRulesOf, operationsOf, readSpec } from '../src/http/spec.ts';
 import { Tokens } from '../src/http/tokens.ts';
+import { NOT_BUILT_TAGS } from '../src/routes.ts';
 import { testDatabase } from './database.ts';
 
 const { folder, config: base, db } = await testDatabase({ DUET_USER: 'sam', DUET_CWD: '/work' });
@@ -117,13 +118,13 @@ interface Operation {
 type Operations = Record<string, Operation>;
 
 test('answers 501 for every operation not built yet', async () => {
-  const built = new Set([
-    'getHealth',
-    'getAppInfo',
-    'getSettings',
-    'updateSettings',
-    'streamEvents',
-  ]);
+  // Every operation of a tag no module answers yet. Worked out, so each workstream that builds one only takes its
+  // tag off NOT_BUILT_TAGS, rather than every one of them editing a list here.
+  const built = new Set(
+    operationsOf(readSpec())
+      .filter(({ tag }) => !(NOT_BUILT_TAGS as readonly string[]).includes(tag))
+      .map(({ operationId }) => operationId),
+  );
   const paths = readSpec().paths as Record<string, Operations>;
   const requests = Object.entries(paths).flatMap(([url, methods]) =>
     Object.entries(methods)

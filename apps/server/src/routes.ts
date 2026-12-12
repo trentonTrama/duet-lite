@@ -4,9 +4,9 @@ import type { Database } from './db/database.ts';
 import type { Events } from './http/events.ts';
 import type { Handlers } from './http/handlers.ts';
 import { appRoutes } from './modules/app/app.routes.ts';
+import { projectRoutes } from './modules/projects/projects.routes.ts';
 
 export const NOT_BUILT_TAGS = [
-  'projects',
   'tasks',
   'plan',
   'meetings',
@@ -21,5 +21,9 @@ export const NOT_BUILT_TAGS = [
 ] as const;
 
 export function routes(config: Config, db: Database, events: Events): Handlers {
-  return { ...appRoutes(config, db, events), streamEvents: events.stream };
+  return {
+    ...appRoutes(config, db, events),
+    ...projectRoutes(db, events),
+    streamEvents: events.stream,
+  };
 }
