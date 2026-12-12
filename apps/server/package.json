@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@duet-lite/contract": "0.0.0",
+    "@fastify/static": "11.0.0",
     "@prisma/adapter-better-sqlite3": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-sqlite3": "12.11.1",

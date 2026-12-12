@@ -6,6 +6,9 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { AgentsPage } from '../features/agents/index.ts';
+import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
+import { TaskPage } from '../features/tasks/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { TaskApprovals, TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
 import { Layout } from './Layout.tsx';
@@ -32,15 +35,18 @@ function page<const Path extends string>(path: Path, title: (params: Params) => 
   });
 }
 
-const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
+// A page a workstream has filled in.
+function route<const Path extends string>(path: Path, component: () => ReactNode) {
+  return createRoute({ getParentRoute: () => rootRoute, path, component });
+}
 
 // Today's addresses stay as they are, since notifications and links open them: `#/t/12`,
 // `#/t/12/artifacts`, `#/c`, `#/p/3`, `#/s/new`, `#/mem`. The pages that are new have plain names.
 const pages = [
   // TODOs (#43, #44)
   page('/', () => 'TODOs'),
-  page('/t/$taskId', todo),
-  page('/t/$taskId/c/$conversationId', todo),
+  route('/t/$taskId', TaskPage),
+  route('/t/$taskId/c/$conversationId', TaskPage),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/t/$taskId/artifacts',
@@ -58,9 +64,17 @@ const pages = [
     component: TaskApprovals,
   }),
   // Conversations and agents (#45)
-  page('/conversations', () => 'Conversations'),
-  page('/conversations/$conversationId', () => 'Conversation'),
-  page('/agents', () => 'Agents'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations',
+    component: ConversationsHome,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations/$conversationId',
+    component: ConversationPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/agents', component: AgentsPage }),
   // Calendar and meetings (#47)
   page('/c', () => 'Calendar'),
   page('/c/$meetingId', () => 'Meeting'),

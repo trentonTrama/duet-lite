@@ -2,6 +2,7 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
 import { useEffect } from 'react';
 import { IconButton, Menu, MenuItem, Tooltip } from '../components/ui/index.ts';
+import { NewTaskButton } from '../features/tasks/index.ts';
 import { useHistoryNav } from './useHistoryNav.ts';
 
 // Pages reached less often than the sidebar's, in the header's menu. Today's app has none of them.
@@ -13,7 +14,7 @@ const more = [
 
 /**
  * Across the top, as today: Back and Forward, the name, and on the right what's always at hand.
- * Jump to task, New TODO and notifications come with their workstreams (#43, #48).
+ * Jump to task and notifications come with their workstreams (#43, #48).
  */
 export function Header() {
   const { history, navigate } = useRouter();
@@ -74,6 +75,7 @@ export function Header() {
         lite
       </Link>
       <div className="flex-1" />
+      <NewTaskButton />
       <Menu
         align="end"
         trigger={(props) => (
