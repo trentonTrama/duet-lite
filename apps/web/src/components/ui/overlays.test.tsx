@@ -76,6 +76,24 @@ describe('Dialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('tells its caller when the browser closes it on its own', () => {
+    const onOpenChange = vi.fn();
+    render(<Rename onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    const dialog = screen.getByRole('dialog');
+    dialog.removeAttribute('open');
+    dialog.dispatchEvent(new Event('close'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('puts its content before Close, so the first field is focused when it opens', () => {
+    render(<Rename />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    const close = screen.getByRole('button', { name: 'Close' });
+    const title = screen.getByRole('textbox', { name: 'Title' });
+    expect(title.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('closes on a press on the scrim, not on its content', () => {
     render(<Rename />);
     fireEvent.click(screen.getByRole('button', { name: 'Rename' }));

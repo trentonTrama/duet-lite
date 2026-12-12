@@ -56,6 +56,12 @@ export function Dialog({
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={cancel}
+      // The browser can still close it on its own: a second Escape with no click between, which
+      // Chrome doesn't let us cancel, or a `<form method="dialog">` inside. Tell the caller, or
+      // `open` would stay true and the dialog could never be opened again.
+      onClose={() => {
+        if (open) onOpenChange(false);
+      }}
       // A press on the scrim closes it. The scrim is the dialog's own backdrop, so the event's
       // target is the dialog itself; a press that starts on the content and ends outside isn't.
       onMouseDown={(event) => {
@@ -72,9 +78,9 @@ export function Dialog({
       {open && (
         // The content is its own box inside the dialog, so a click in its padding isn't taken
         // for a click on the scrim.
-        <div className="flex min-h-0 flex-1 flex-col">
-          <header className="flex items-start gap-3 border-b border-border-subtle px-5 py-4">
-            <div className="flex-1">
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <header className="border-b border-border-subtle py-4 pr-12 pl-5">
+            <div>
               <h2 id={titleId} className="text-lg font-medium tracking-snug text-strong">
                 {title}
               </h2>
@@ -84,16 +90,6 @@ export function Dialog({
                 </p>
               )}
             </div>
-            <IconButton
-              label="Close"
-              size="sm"
-              className="-mt-1 -mr-2"
-              onClick={() => {
-                onOpenChange(false);
-              }}
-            >
-              <X />
-            </IconButton>
           </header>
           <div className="min-h-0 flex-1 overflow-auto px-5 py-4">{children}</div>
           {footer && (
@@ -101,6 +97,19 @@ export function Dialog({
               {footer}
             </footer>
           )}
+          {/* Last in the DOM though shown top right, so `showModal()` focuses the first field,
+              not Close: typing goes where it's meant, and Enter doesn't close it. Close is
+              still focused when there's nothing else to focus. */}
+          <IconButton
+            label="Close"
+            size="sm"
+            className="absolute top-3 right-3"
+            onClick={() => {
+              onOpenChange(false);
+            }}
+          >
+            <X />
+          </IconButton>
         </div>
       )}
     </dialog>

@@ -12,6 +12,7 @@ test('a dialog traps focus, passes axe, and gives focus back when Escape closes 
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Rename TODO' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused();
   // The page behind is inert: Tab reaches the dialog's own controls and, past the last, the
   // browser's own toolbar, as a native modal does, but never a control on the page.
   const reached = new Set<string>();
