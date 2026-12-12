@@ -43,3 +43,20 @@ export const weekRange = (start: Date) => {
   const short = (date: Date) => date.toLocaleDateString([], { day: 'numeric', month: 'short' });
   return `${short(start)} – ${short(addDays(start, 6))}`;
 };
+
+const DAY = 86_400_000;
+
+const relative = new Intl.RelativeTimeFormat([], { numeric: 'auto' });
+
+/** `3 hours ago`, `in 2 days`: how far `date` is from `now`. */
+export function fromNow(date: Date, now = new Date()): string {
+  const seconds = (date.getTime() - now.getTime()) / 1000;
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['day', DAY / 1000],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  for (const [unit, size] of units)
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
+  return 'just now';
+}

@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/index.ts';
 import { addDays } from '../dates.ts';
 import { inWeek, useCalendar, weekSearch } from '../useCalendar.ts';
 import { useCalendarTitle } from '../useCalendarTitle.ts';
+import { AddMeeting } from './AddMeeting.tsx';
 import { IconLink } from './IconLink.tsx';
 import { WeekGrid } from './WeekGrid.tsx';
 
@@ -11,7 +12,7 @@ import { WeekGrid } from './WeekGrid.tsx';
  * `#/c`: the week as a time grid, as today. The sidebar lists the same meetings; filtered to a
  * series or project, the grid still shows one week of them, with arrows to move it here.
  */
-export function CalendarPage({ actions }: { actions?: ReactNode }) {
+export function CalendarPage() {
   const { search, week, filter, meetings } = useCalendar();
   const title = useCalendarTitle({ filter });
   const move = (days: number) => weekSearch(addDays(week, days), search);
@@ -34,7 +35,7 @@ export function CalendarPage({ actions }: { actions?: ReactNode }) {
           </IconLink>
         )}
         <span className="flex-1" />
-        {actions}
+        <AddMeeting />
       </div>
       <p className="text-sm text-muted">
         Open a meeting to prepare for it, or after it’s over, to pull the transcript, summarize it

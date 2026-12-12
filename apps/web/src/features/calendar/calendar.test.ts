@@ -1,8 +1,9 @@
-import type { Meeting } from '@duet-lite/contract/types';
+import type { CalendarSync, Meeting } from '@duet-lite/contract/types';
 import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
-import { addDays, parseYmd, weekStart, ymd } from './dates.ts';
+import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
+import { isStale, lastSynced } from './useSync.ts';
 
 // Local times, so the tests hold in any time zone.
 const at = (day: number, hour: number, minute = 0) =>
@@ -116,5 +117,44 @@ describe('the week grid', () => {
       meeting(2, '2026-12-08T10:30:00-05:00', '2026-12-08T11:30:00-05:00'),
     ]);
     expect(placed.get(2)).toEqual({ lane: 1, of: 2 });
+  });
+});
+describe('how long ago', () => {
+  const now = new Date(2026, 11, 12, 12);
+  it('says it in the largest unit', () => {
+    expect(fromNow(new Date(2026, 11, 12, 9), now)).toBe('3 hours ago');
+    expect(fromNow(new Date(2026, 11, 12, 11, 58), now)).toBe('2 minutes ago');
+    expect(fromNow(new Date(2026, 11, 12, 11, 59, 40), now)).toBe('just now');
+  });
+});
+
+describe('syncing a week', () => {
+  const week = new Date(2026, 11, 7);
+  const sync = (from: Date, to: Date, status: CalendarSync['status'], finishedAt: string | null) =>
+    ({
+      id: 1,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      status,
+      activity: null,
+      summary: null,
+      error: null,
+      createdAt: '2026-12-11T08:00:00Z',
+      finishedAt,
+    }) as CalendarSync;
+
+  it('counts only a finished sync that read the whole week', () => {
+    const done = sync(week, addDays(week, 7), 'done', '2026-12-11T08:01:00Z');
+    expect(lastSynced([done], week)).toBe(done);
+    expect(lastSynced([sync(week, addDays(week, 6), 'done', null)], week)).toBeUndefined();
+    expect(lastSynced([sync(week, addDays(week, 7), 'failed', null)], week)).toBeUndefined();
+  });
+
+  it('syncs again on opening once the setting’s minutes have passed, and never at 0', () => {
+    const done = sync(week, addDays(week, 7), 'done', '2026-12-11T08:00:00Z');
+    expect(isStale(done, 60, Date.parse('2026-12-11T08:30:00Z'))).toBe(false);
+    expect(isStale(done, 60, Date.parse('2026-12-11T09:30:00Z'))).toBe(true);
+    expect(isStale(undefined, 60)).toBe(true);
+    expect(isStale(undefined, 0)).toBe(false);
   });
 });

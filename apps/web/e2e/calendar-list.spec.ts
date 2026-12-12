@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { noAutoSync } from './calendar-fixtures.ts';
 
 // The mock's meetings are in the weeks of 7 and 14 December 2026, in New York's afternoon.
 test.use({ timezoneId: 'America/New_York', locale: 'en-GB' });
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-11T13:30:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
+  await noAutoSync(page);
 });
 
 const list = (page: import('@playwright/test').Page) => page.getByRole('complementary');
@@ -76,7 +78,9 @@ test('picking a project lists its meetings', async ({ page }) => {
 
 test('a week with no meetings says so in the list', async ({ page }) => {
   await page.goto('/#/c?w=2027-03-01');
-  await expect(list(page).getByText('No meetings this week.')).toBeVisible();
+  await expect(
+    list(page).getByText('No meetings this week yet. Sync to pull them from your calendar.'),
+  ).toBeVisible();
 });
 
 test('a meeting opened from a link lists its own week', async ({ page }) => {

@@ -7,7 +7,10 @@ import { cn } from '../../../lib/cn.ts';
 import { addDays, day, sameDay, time, weekRange } from '../dates.ts';
 import { inWeek, useCalendar, weekSearch, type CalendarView } from '../useCalendar.ts';
 import { useCalendarTitle, useProjects } from '../useCalendarTitle.ts';
+import { useSync } from '../useSync.ts';
+import { AddMeeting } from './AddMeeting.tsx';
 import { IconLink } from './IconLink.tsx';
+import { SyncButton, SyncLine } from './SyncStatus.tsx';
 import { MeetingMarks } from './MeetingMarks.tsx';
 import { useNow } from '../useNow.ts';
 
@@ -20,10 +23,11 @@ export function MeetingList() {
   const { search, week, filter, meetings } = view;
   const navigate = useNavigate();
   const projects = useProjects();
+  const sync = useSync(week, !filter);
   return (
     <div className="flex flex-col">
       <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-border bg-paper-1 p-3">
-        <ListHeading view={view} />
+        <ListHeading view={view} sync={sync} />
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
             <Select
@@ -45,7 +49,9 @@ export function MeetingList() {
                 ))}
             </Select>
           </div>
+          <AddMeeting compact />
         </div>
+        {!filter && <SyncLine sync={sync} />}
       </div>
       {meetings.isPending ? (
         <Note>Loading meetings…</Note>
@@ -59,13 +65,19 @@ export function MeetingList() {
       ) : filter ? (
         <Filtered meetings={meetings.data} onProject={filter.kind === 'project'} />
       ) : (
-        <Week meetings={inWeek(meetings.data, week)} week={week} />
+        <Week meetings={inWeek(meetings.data, week)} week={week} synced={Boolean(sync.last)} />
       )}
     </div>
   );
 }
 
-function ListHeading({ view: { search, week, filter } }: { view: CalendarView }) {
+function ListHeading({
+  view: { search, week, filter },
+  sync,
+}: {
+  view: CalendarView;
+  sync: ReturnType<typeof useSync>;
+}) {
   const title = useCalendarTitle({ filter });
   if (filter)
     return (
@@ -95,16 +107,25 @@ function ListHeading({ view: { search, week, filter } }: { view: CalendarView })
       >
         Today
       </Link>
+      <span className="flex-1" />
+      <SyncButton sync={sync} />
     </div>
   );
 }
 
-function Week({ meetings, week }: { meetings: Meeting[]; week: Date }) {
+function Week({ meetings, week, synced }: { meetings: Meeting[]; week: Date; synced: boolean }) {
   const days = [...Array(7).keys()]
     .map((i) => addDays(week, i))
     .map((date) => ({ date, list: meetings.filter((m) => sameDay(new Date(m.startsAt), date)) }))
     .filter(({ list }) => list.length > 0);
-  if (days.length === 0) return <Note>No meetings this week.</Note>;
+  if (days.length === 0)
+    return (
+      <Note>
+        {synced
+          ? 'No meetings this week.'
+          : 'No meetings this week yet. Sync to pull them from your calendar.'}
+      </Note>
+    );
   return days.map(({ date, list }) => (
     <section key={date.toISOString()} aria-label={day(date)}>
       <DayHeading today={sameDay(date, new Date())}>{day(date)}</DayHeading>
