@@ -94,6 +94,7 @@ export function ReviewQueue({ memories }: { memories: Memory[] }) {
               <Link
                 to="/mem/$memoryId"
                 params={{ memoryId: String(memory.id) }}
+                search={{ edit: true }}
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })}
                 aria-label={`Edit ${memory.title}`}
               >
@@ -124,7 +125,7 @@ export function ReviewQueue({ memories }: { memories: Memory[] }) {
 }
 
 /** Delete, after asking, as today. */
-function DeleteMemory({
+export function DeleteMemory({
   memory,
   onDone,
   onDeleted,

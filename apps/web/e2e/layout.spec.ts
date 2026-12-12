@@ -24,7 +24,7 @@ const pages: [string, string][] = [
   ['#/prompts', 'Prompts'],
   ['#/mem', 'Context & memory'],
   ['#/mem/new', 'New memory'],
-  ['#/mem/3', 'Memory'],
+  ['#/mem/21', 'Prefers short emails'],
   ['#/settings', 'Settings'],
 ];
 

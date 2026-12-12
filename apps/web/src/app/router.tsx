@@ -6,7 +6,7 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
-import { MemoryPage } from '../features/memory/index.ts';
+import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/index.ts';
 import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
 import { PromptsPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
@@ -64,8 +64,15 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: '/s/$scheduleId', component: SchedulePage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/prompts', component: PromptsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/mem', component: MemoryPage }),
-  page('/mem/new', () => 'New memory'),
-  page('/mem/$memoryId', () => 'Memory'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/mem/new', component: NewMemoryPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mem/$memoryId',
+    component: MemoryItemPage,
+    // `?edit=true` opens it in its form, as Edit in the review queue does today.
+    validateSearch: (search: Record<string, unknown>): { edit?: true } =>
+      search.edit === true || search.edit === 'true' ? { edit: true } : {},
+  }),
   page('/settings', () => 'Settings'),
   // Every shared component, to check the look in one place.
   createRoute({ getParentRoute: () => rootRoute, path: '/ui', component: ComponentsPage }),

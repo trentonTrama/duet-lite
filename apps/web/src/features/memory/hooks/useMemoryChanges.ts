@@ -1,4 +1,5 @@
 import {
+  createMemoryMutation,
   deleteMemoryMutation,
   getSettingsQueryKey,
   updateMemoryMutation,
@@ -14,6 +15,10 @@ function useRefresh() {
     for (const id of ['listMemories', 'listProjectMemories', 'getMemory', 'getMemoryPreview'])
       void queryClient.invalidateQueries({ queryKey: [{ _id: id }] });
   };
+}
+
+export function useCreateMemory() {
+  return useMutation({ ...createMemoryMutation(), onSuccess: useRefresh() });
 }
 
 export function useUpdateMemory() {

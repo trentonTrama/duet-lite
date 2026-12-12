@@ -17,6 +17,7 @@ import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useUpdateSettings } from '../hooks/useMemoryChanges.ts';
 import { toReview } from '../kinds.ts';
 import { AboutMe, approxTokens } from './AboutMe.tsx';
+import { MemoryPreview } from './MemoryPreview.tsx';
 import { ReviewQueue } from './ReviewQueue.tsx';
 
 /** `#/mem`: today's Context & memory page. About me, then memory, its settings and its review. */
@@ -44,6 +45,9 @@ export function MemoryPage() {
           <>
             <AboutMe settings={settings.data} />
             <MemorySection isAutoSaveOn={settings.data.isMemoryAutoSaveOn} />
+            <div>
+              <MemoryPreview />
+            </div>
           </>
         )}
       </div>
