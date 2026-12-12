@@ -75,7 +75,8 @@ function Title({ task }: { task: Task }) {
       discard();
       return;
     }
-    update({ title });
+    // The saved title may differ from the draft (it's trimmed): rejoin it either way.
+    update({ title }, { onSuccess: discard });
   };
   return (
     <input

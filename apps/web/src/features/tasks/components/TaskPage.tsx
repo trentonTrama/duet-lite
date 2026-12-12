@@ -16,15 +16,22 @@ const isNotFound = (error: unknown) =>
 export function TaskPage() {
   const { taskId } = useParams({ strict: false });
   const id = Number(taskId);
+  const valid = Number.isInteger(id) && id > 0;
   const task = useQuery({
     ...getTaskOptions({ path: { taskId: id } }),
-    enabled: id > 0,
+    enabled: valid,
     // A TODO that isn't there won't be there on a second try.
     retry: (count, error) => !isNotFound(error) && count < 3,
   });
   const { update } = useTaskUpdate(id);
   // Mark unread holds while you stay on the TODO, so opening it doesn't flip it straight back.
   const [keptUnread, setKeptUnread] = useState<number | null>(null);
+  // Opening another TODO ends the hold, as today.
+  const [shown, setShown] = useState(taskId);
+  if (shown !== taskId) {
+    setShown(taskId);
+    setKeptUnread(null);
+  }
   const unread = task.data?.isUnread === true;
 
   // Opening a TODO while the window has focus marks it read, as today; so does coming back to it.
@@ -41,9 +48,9 @@ export function TaskPage() {
     // `update` is new on each render; what matters is which TODO and whether it's unread.
   }, [id, unread, keptUnread]);
 
-  const notFound = isNotFound(task.error);
+  const notFound = !valid || isNotFound(task.error);
 
-  if (task.isPending)
+  if (task.isPending && valid)
     return (
       <div className="mx-auto max-w-4xl px-8 py-6 text-sm text-muted" aria-busy>
         Loading TODO #{taskId}…

@@ -23,9 +23,8 @@ export function TaskDescription({ task }: { task: Task }) {
           update(
             { description: draft },
             {
-              onSuccess: () => {
-                setEditing(false);
-              },
+              // The saved text may differ from the draft: rejoin it, so later changes show.
+              onSuccess: close,
             },
           );
         }}

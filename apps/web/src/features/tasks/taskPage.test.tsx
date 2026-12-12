@@ -155,6 +155,48 @@ describe('TaskPage', () => {
     });
   });
 
+  it('follows the saved title again after a save, even one that trimmed it', async () => {
+    const { client } = show();
+    const title = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Title' });
+    fireEvent.change(title, { target: { value: 'Plan the offsite ' } });
+    fireEvent.blur(title);
+    await waitFor(() => {
+      expect(title.value).toBe('Plan the offsite');
+    });
+    // Claude renames it later: that shows, since nothing is being typed.
+    act(() => {
+      client.setQueryData(getTaskQueryKey({ path: { taskId: 12 } }), {
+        ...offsite,
+        title: 'Offsite in March',
+      });
+    });
+    await waitFor(() => {
+      expect(title.value).toBe('Offsite in March');
+    });
+  });
+
+  it('ends Mark unread’s hold once another TODO is opened', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    const { router, client } = show();
+    client.setQueryData(getTaskQueryKey({ path: { taskId: 13 } }), kid);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark unread' }));
+    await waitFor(() => {
+      expect(writes()).toEqual([{ isUnread: true }]);
+    });
+    await act(() => router.navigate({ to: '/t/$taskId', params: { taskId: '13' } }));
+    calls = [];
+    client.setQueryData(getTaskQueryKey({ path: { taskId: 12 } }), { ...offsite, isUnread: true });
+    await act(() => router.navigate({ to: '/t/$taskId', params: { taskId: '12' } }));
+    await waitFor(() => {
+      expect(writes()).toEqual([{ isUnread: false }]);
+    });
+  });
+
+  it('says an address that isn’t a TODO’s number isn’t found', async () => {
+    renderAt('/t/abc', { page: <TaskPage /> });
+    expect(await screen.findByRole('heading', { name: 'TODO not found' })).toBeTruthy();
+  });
+
   it('says so when the TODO isn’t there', async () => {
     renderAt('/t/99', { page: <TaskPage /> });
     expect(await screen.findByRole('heading', { name: 'TODO not found' })).toBeTruthy();
