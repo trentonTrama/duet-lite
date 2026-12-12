@@ -32,18 +32,21 @@ export function TabsGallery() {
           </TabPanel>
         </Tabs>
       </div>
-      <Tabs value={range} onValueChange={setRange} variant="pills">
-        <TabList label="Agenda">
-          <Tab value="today">Today</Tab>
-          <Tab value="week">This week</Tab>
-        </TabList>
-        <TabPanel value="today" className="py-3 text-sm text-body">
-          Workshop planning at 10:00.
-        </TabPanel>
-        <TabPanel value="week" className="py-3 text-sm text-body">
-          Three meetings and a review.
-        </TabPanel>
-      </Tabs>
+      {/* Its own row: the section lays its examples out side by side. */}
+      <div className="w-full">
+        <Tabs value={range} onValueChange={setRange} variant="pills">
+          <TabList label="Agenda">
+            <Tab value="today">Today</Tab>
+            <Tab value="week">This week</Tab>
+          </TabList>
+          <TabPanel value="today" className="py-3 text-sm text-body">
+            Workshop planning at 10:00.
+          </TabPanel>
+          <TabPanel value="week" className="py-3 text-sm text-body">
+            Three meetings and a review.
+          </TabPanel>
+        </Tabs>
+      </div>
     </GallerySection>
   );
 }
