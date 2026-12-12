@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect } from 'vitest';
 import type { ServerEvent } from '@duet-lite/contract/types';
 import { zError } from '@duet-lite/contract/zod';
 import { seedDatabase } from '../scripts/seed-data.ts';
+import type { CalendarReader } from '../src/modules/meetings/calendar.ts';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
@@ -55,6 +56,33 @@ export async function seededApi() {
   }
 
   return { db, folder, tokens, events, call };
+}
+
+/** A server on a fresh, empty database, with a fake calendar if a test passes one. */
+export async function testApi({ calendar }: { calendar?: CalendarReader } = {}) {
+  const { config, db } = await testDatabase();
+  const tokens = new Tokens();
+  const events = new RecordedEvents();
+  const app = await buildServer(config, db, { tokens, events, ...(calendar && { calendar }) });
+  beforeAll(() => app.ready());
+  afterAll(() => app.close());
+
+  /** A request from the app on this computer, unless `as` says otherwise. */
+  function call(options: InjectOptions & { as?: As }) {
+    const { as = 'app', headers, ...rest } = options;
+    const credentials: Record<string, string> =
+      as === 'app'
+        ? { 'x-duet-token': tokens.app }
+        : as === 'anyone'
+          ? {}
+          : { authorization: `Bearer ${as.run}` };
+    return app.inject({
+      ...rest,
+      headers: { host: `localhost:${config.port}`, ...credentials, ...headers },
+    });
+  }
+
+  return { db, tokens, sent: events.sent, call };
 }
 
 export function expectError(
