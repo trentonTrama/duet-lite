@@ -7,6 +7,7 @@ import { appRoutes } from './modules/app/app.routes.ts';
 import { memoryRoutes } from './modules/memories/memories.routes.ts';
 import { projectRoutes } from './modules/projects/projects.routes.ts';
 import { promptRoutes } from './modules/prompts/prompts.routes.ts';
+import { scheduleRoutes } from './modules/schedules/schedules.routes.ts';
 
 export const NOT_BUILT_TAGS = [
   'tasks',
@@ -17,7 +18,6 @@ export const NOT_BUILT_TAGS = [
   'documents',
   'runs',
   'approvals',
-  'schedules',
 ] as const;
 
 export function routes(config: Config, db: Database, events: Events): Handlers {
@@ -26,6 +26,7 @@ export function routes(config: Config, db: Database, events: Events): Handlers {
     ...projectRoutes(db, events),
     ...memoryRoutes(db, events),
     ...promptRoutes(db, events),
+    ...scheduleRoutes(config, db, events),
     streamEvents: events.stream,
   };
 }
