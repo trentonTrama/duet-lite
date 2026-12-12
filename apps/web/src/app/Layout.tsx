@@ -2,11 +2,13 @@ import { getHealthOptions } from '@duet-lite/contract/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
 import { Button } from '../components/ui/index.ts';
+import { useLiveUpdates } from '../lib/live/useLiveUpdates.ts';
 import { Header } from './Header.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
 /** Today's frame: the header across the top, the sidebar down the left, the page beside it. */
 export function Layout() {
+  useLiveUpdates();
   return (
     <div className="grid h-dvh grid-cols-[320px_1fr] grid-rows-[48px_auto_1fr] max-md:grid-cols-1 max-md:grid-rows-[48px_auto_auto_1fr]">
       <a
