@@ -28,6 +28,7 @@ const tagged = conversation({ tags: [meeting, passage] });
 const open = (api: Api = {}) => {
   const calls = fakeApi({
     'GET /api/conversations/5': { body: tagged },
+    'GET /api/conversations/5/tasks': { body: [] },
     'GET /api/conversations/5/messages': { body: [] },
     'GET /api/agents': { body: [agent()] },
     'GET /api/meetings/3': { body: { id: 3, title: 'Venue walkthrough' } },

@@ -27,6 +27,7 @@ const thread = [
 
 const api = (over: Api = {}): Api => ({
   'GET /api/conversations/5': { body: conversation() },
+  'GET /api/conversations/5/tasks': { body: [] },
   'GET /api/conversations/5/messages': { body: thread },
   'GET /api/agents': { body: agents },
   ...over,

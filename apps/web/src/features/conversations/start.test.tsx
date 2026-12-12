@@ -87,6 +87,7 @@ describe('starting a conversation', () => {
 
 const page: Api = {
   'GET /api/conversations/5': { body: conversation() },
+  'GET /api/conversations/5/tasks': { body: [] },
   'GET /api/conversations/5/messages': { body: [message()] },
   'GET /api/agents': { body: agents },
 };

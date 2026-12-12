@@ -42,6 +42,12 @@ test('a conversation shows its messages in the thread pattern', async ({ page })
   const messages = page.getByRole('list', { name: 'Messages' });
   await expect(messages.getByText('Morning workshops drew the most people.')).toBeVisible();
   await expect(messages.getByText('@researcher', { exact: true })).toBeVisible();
+  // A TODO that came out of it.
+  await expect(
+    page.getByRole('region', { name: 'TODOs from it' }).getByRole('link', {
+      name: 'Find venues for a spring event',
+    }),
+  ).toHaveAttribute('href', '/#/t/16');
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

@@ -5,6 +5,7 @@ import { useAgentsById, useConversation, useMarkRead } from '../hooks/useThread.
 import { isNotFound } from '../lib/errors.ts';
 import { conversationTitle } from '../lib/title.ts';
 import { ChangeAgents } from './ChangeAgents.tsx';
+import { ConversationTasks } from './ConversationTasks.tsx';
 import { ConversationThread } from './ConversationThread.tsx';
 import { Tags } from './Tags.tsx';
 
@@ -56,6 +57,7 @@ export function ConversationPage() {
         <ChangeAgents conversation={conversation.data} />
       </div>
       <Tags conversation={conversation.data} />
+      <ConversationTasks conversationId={id} />
       <ConversationThread conversationId={id} />
     </Page>
   );
