@@ -10,11 +10,14 @@ type Node = Text | Link | Parent;
 // After the start, a space or an opening bracket, so `a#1` or `issue#1` isn't taken for one.
 const reference = /(^|[\s(])#(\d+)\b/g;
 
-function split(text: Text): Node[] {
+// `afterWord`: the node before this one, such as **bold**, ends in something other than a space or
+// a bracket, so a `#12` at the very start of this text is stuck to it.
+function split(text: Text, afterWord: boolean): Node[] {
   const out: Node[] = [];
   let last = 0;
   for (const match of text.value.matchAll(reference)) {
     const [whole, before = '', id = ''] = match;
+    if (match.index === 0 && before === '' && afterWord) continue;
     const at = match.index + before.length;
     if (at > last) out.push({ type: 'text', value: text.value.slice(last, at) });
     out.push({ type: 'link', url: `#/t/${id}`, children: [{ type: 'text', value: `#${id}` }] });
@@ -25,12 +28,23 @@ function split(text: Text): Node[] {
   return out;
 }
 
+// Whether a node's text ends in something a `#12` after it would be stuck to.
+function endsInWord(node: Node | undefined): boolean {
+  if (!node) return false;
+  if (node.type === 'text') return /[^\s(]$/.test((node as Text).value);
+  if (node.type === 'break') return false;
+  const children = (node as Parent).children;
+  // Inline code and the like have no children but do end in text.
+  return children ? endsInWord(children.at(-1)) : true;
+}
+
 function walk(node: Node) {
   if (node.type === 'link' || node.type === 'linkReference') return;
   const parent = node as Parent;
   if (!parent.children) return;
-  parent.children = parent.children.flatMap((child) => {
-    if (child.type === 'text') return split(child as Text);
+  const children = parent.children;
+  parent.children = children.flatMap((child, i) => {
+    if (child.type === 'text') return split(child as Text, endsInWord(children[i - 1]));
     walk(child);
     return [child];
   });

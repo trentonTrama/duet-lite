@@ -36,15 +36,31 @@ describe('Markdown', () => {
   });
 
   it('links #12 in text, but not in code, in a link, or stuck to a word', () => {
-    show('See #12 (#3), `#4`, [#5](https://example.com), issue#6.');
+    show('See #12 (#3), `#4`, [#5](https://example.com), issue#6, **PR**#7, **PR** #8.');
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
       '#12',
       '#3',
       '#5',
+      '#8',
     ]);
     expect(screen.getByRole('link', { name: '#5' }).getAttribute('href')).toBe(
       'https://example.com',
     );
+  });
+
+  it('opens only web links in a new tab, not email', () => {
+    show('[mail](mailto:sam@example.com)');
+    expect(screen.getByRole('link', { name: 'mail' }).hasAttribute('target')).toBe(false);
+  });
+
+  it('adds its own classes to react-markdown’s, rather than losing them', () => {
+    const page = show('- [x] Done\n\n```ts\nconst a = 1;\n```');
+    const item = page.querySelector('li');
+    expect(item?.className).toContain('task-list-item');
+    expect(item?.className).toContain('my-0.5');
+    const code = page.querySelector('pre code');
+    expect(code?.className).toContain('language-ts');
+    expect(code?.className).toContain('font-mono');
   });
 
   it('shows an image’s alt text instead of loading it', () => {

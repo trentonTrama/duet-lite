@@ -6,7 +6,8 @@ import { cn } from '../../lib/cn.ts';
 import { todoReferences } from './todoReferences.ts';
 
 // Where a link may go: the web, an email address, or a page of the app itself (`#/t/12`). Anything
-// else, such as `javascript:`, loses its target and stays as text.
+// else, such as `javascript:`, loses its target and stays as text. So do in-page anchors such as a
+// footnote's `#user-content-fn-1`: with `#/` routes, following one would leave the page.
 const safeUrl = (url: string) => (/^(https?:|mailto:|#\/)/i.test(url) ? url : '');
 
 const heading = 'mt-4 mb-2 font-medium tracking-snug text-strong first:mt-0';
@@ -25,8 +26,9 @@ function components(headingStart: number): Components {
   // A Markdown `#` is a heading below the page's own, so the outline stays in order.
   const level = (depth: number) => {
     const Tag = `h${String(Math.min(6, headingStart + depth - 1))}` as ElementType;
-    const Heading = (props: ComponentProps<'h1'> & { node?: unknown }) => (
-      <Tag className={cn(heading, headingSize[depth - 1])} {...plain(props)} />
+    // react-markdown's own `className` adds to ours, never replaces it: so for every element.
+    const Heading = ({ className, ...props }: ComponentProps<'h1'> & { node?: unknown }) => (
+      <Tag {...plain(props)} className={cn(heading, headingSize[depth - 1], className)} />
     );
     return Heading;
   };
@@ -37,19 +39,24 @@ function components(headingStart: number): Components {
     h4: level(4),
     h5: level(5),
     h6: level(6),
-    p: (props) => <p className="my-2 first:mt-0 last:mb-0" {...plain(props)} />,
+    p: ({ className, ...props }) => (
+      <p {...plain(props)} className={cn('my-2 first:mt-0 last:mb-0', className)} />
+    ),
     ul: ({ className, ...props }) => (
       <ul
         className={cn(
           'my-2 pl-5',
           // A task list shows its boxes, not bullets.
           className?.includes('contains-task-list') ? 'list-none pl-0' : 'list-disc',
+          className,
         )}
         {...plain(props)}
       />
     ),
-    ol: (props) => <ol className="my-2 list-decimal pl-5" {...plain(props)} />,
-    li: (props) => <li className="my-0.5" {...plain(props)} />,
+    ol: ({ className, ...props }) => (
+      <ol {...plain(props)} className={cn('my-2 list-decimal pl-5', className)} />
+    ),
+    li: ({ className, ...props }) => <li {...plain(props)} className={cn('my-0.5', className)} />,
     // A task's box is a mark, not a control: it's ticked in the text, not from here. A disabled
     // checkbox would be a control with no label.
     input: ({ checked }) => (
@@ -64,53 +71,65 @@ function components(headingStart: number): Components {
         {checked && <Check aria-hidden strokeWidth={3.5} className="size-2.5" />}
       </span>
     ),
-    blockquote: (props) => (
+    blockquote: ({ className, ...props }) => (
       <blockquote
-        className="my-2 border-l-2 border-border-strong pl-3 text-muted"
         {...plain(props)}
+        className={cn('my-2 border-l-2 border-border-strong pl-3 text-muted', className)}
       />
     ),
     hr: () => <hr className="my-4 border-border" />,
-    a: ({ href = '', ...props }) => {
-      // The app's own pages open in place; the web opens apart from it.
-      const away = !href.startsWith('#/');
+    a: ({ href = '', className, ...props }) => {
+      // The web opens apart from the app. Its own pages open in place, and an email address in
+      // the mail app, with no empty tab beside it.
+      const away = /^https?:/i.test(href);
       return (
         <a
-          href={href || undefined}
-          className="text-link underline decoration-accent-300 underline-offset-2 hover:decoration-current"
-          {...(away && { target: '_blank', rel: 'noopener noreferrer' })}
           {...plain(props)}
+          href={href || undefined}
+          className={cn(
+            'text-link underline decoration-accent-300 underline-offset-2 hover:decoration-current',
+            className,
+          )}
+          {...(away && { target: '_blank', rel: 'noopener noreferrer' })}
         />
       );
     },
     // No images: one from the web would tell its server that this was read, and when. Its alt
     // text stands in.
     img: ({ alt }) => <span className="text-muted">{alt}</span>,
-    pre: (props) => (
+    pre: ({ className, ...props }) => (
       <pre
-        className="my-2 overflow-x-auto rounded-md bg-sunk p-3 font-mono text-xs leading-relaxed text-strong inset-shadow-press [&_code]:bg-transparent [&_code]:p-0"
         {...plain(props)}
+        className={cn(
+          'my-2 overflow-x-auto rounded-md bg-sunk p-3 font-mono text-xs leading-relaxed text-strong inset-shadow-press [&_code]:bg-transparent [&_code]:p-0',
+          className,
+        )}
       />
     ),
-    code: (props) => (
+    code: ({ className, ...props }) => (
       <code
-        className="rounded-xs bg-sunk px-1 font-mono text-[0.9em] text-strong"
         {...plain(props)}
+        className={cn('rounded-xs bg-sunk px-1 font-mono text-xs text-strong', className)}
       />
     ),
-    table: (props) => (
+    table: ({ className, ...props }) => (
       // Wide tables scroll on their own rather than widening the page.
       <div className="my-2 overflow-x-auto">
-        <table className="border-collapse text-sm" {...plain(props)} />
+        <table {...plain(props)} className={cn('border-collapse text-sm', className)} />
       </div>
     ),
-    th: (props) => (
+    th: ({ className, ...props }) => (
       <th
-        className="border border-border bg-paper-1 px-2 py-1 text-left font-medium text-strong"
         {...plain(props)}
+        className={cn(
+          'border border-border bg-paper-1 px-2 py-1 text-left font-medium text-strong',
+          className,
+        )}
       />
     ),
-    td: (props) => <td className="border border-border px-2 py-1" {...plain(props)} />,
+    td: ({ className, ...props }) => (
+      <td {...plain(props)} className={cn('border border-border px-2 py-1', className)} />
+    ),
   };
 }
 
