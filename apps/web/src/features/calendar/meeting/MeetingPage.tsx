@@ -95,8 +95,8 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
 
 /** The next meeting in the series and the last five, as today. */
 function AlsoInSeries({ meeting, meetings }: { meeting: Meeting; meetings: Meeting[] }) {
-  const others = meetings.filter((m) => m.id !== meeting.id);
   const at = (m: Meeting) => Date.parse(m.startsAt);
+  const others = meetings.filter((m) => m.id !== meeting.id).sort((a, b) => at(a) - at(b));
   const next = others.filter((m) => at(m) > at(meeting)).slice(0, 1);
   const past = others
     .filter((m) => at(m) < at(meeting))

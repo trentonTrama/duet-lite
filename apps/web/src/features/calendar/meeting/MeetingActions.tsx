@@ -47,6 +47,7 @@ export function MeetingActions({ meeting }: { meeting: Meeting }) {
   };
 
   if (meeting.activeRunId !== null) return <ActiveRun runId={meeting.activeRunId} />;
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +95,10 @@ function ActiveRun({ runId }: { runId: number }) {
       toast(problem(error));
     },
   });
-  const look = runStatusLook[run.data?.status ?? 'running'];
+  const status = run.data?.status ?? 'running';
+  // Ended, before the meeting heard: nothing to stop. The buttons come back with it.
+  if (status !== 'running' && status !== 'queued') return null;
+  const look = runStatusLook[status];
   return (
     <Card variant="sunk" padding="none" className="flex items-center gap-3 px-3 py-2" role="status">
       <Badge tone={look.tone} dot={look.dot}>
@@ -125,10 +129,11 @@ function LastRun({ meetingId }: { meetingId: number }) {
       !latest || Date.parse(run.createdAt) > Date.parse(latest.createdAt) ? run : latest,
     undefined,
   );
-  if (!last || last.status !== 'failed') return null;
+  if (!last || (last.status !== 'failed' && last.status !== 'interrupted')) return null;
   return (
     <p role="alert" className="text-sm text-danger-600">
-      Claude’s last run failed{last.error ? `: ${last.error}` : '.'}
+      Claude’s last run {last.status === 'failed' ? 'failed' : 'was interrupted'}
+      {last.error ? `: ${last.error}` : '.'}
     </p>
   );
 }
