@@ -7,18 +7,19 @@ import {
 import type { Meeting, MeetingRunCreate } from '@duet-lite/contract/types';
 import { runStatusLook } from '@duet-lite/design-system';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Mic, NotebookPen, RefreshCw } from 'lucide-react';
+import { ListOrdered, Mic, NotebookPen, RefreshCw } from 'lucide-react';
 import { Badge, Button, Card, Tooltip, useToast } from '../../../components/ui/index.ts';
 import { refresh } from '../queries.ts';
 import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
+import { useAgenda } from './agenda/useAgenda.ts';
 import { PasteTranscript } from './PasteTranscript.tsx';
 import { useMeetingRun } from './useMeetingRun.ts';
 import { phase } from './when.ts';
 
 /**
- * Today's buttons for a meeting: **Prepare** before it, **Pull transcript & summarize** after,
- * the one that fits the time as the main action. While Claude works on it, what it's doing and
+ * Today's buttons for a meeting: **Draft agenda** while it has none, **Prepare** before it,
+ * **Pull transcript & summarize** after, the one that fits the time as the main action. While Claude works on it, what it's doing and
  * **Stop** take their place.
  */
 export function MeetingActions({ meeting }: { meeting: Meeting }) {
@@ -27,6 +28,10 @@ export function MeetingActions({ meeting }: { meeting: Meeting }) {
   const run = useMeetingRun();
   const documents = useQuery(listMeetingDocumentsOptions({ path: { meetingId: meeting.id } }));
   const has = (kind: string) => documents.data?.some((d) => d.kind === kind) ?? false;
+  // Known to have none: then drafting one comes first before the meeting, as today.
+  const { agendas } = useAgenda(meeting.id);
+  const noAgenda = agendas.isSuccess && agendas.data.length === 0;
+  const main = at !== 'before' ? 'summary' : noAgenda ? 'agenda' : 'prep';
   const start = (kind: MeetingRunCreate['kind']) => {
     run.mutate({ path: { meetingId: meeting.id }, body: { kind } });
   };
@@ -36,9 +41,24 @@ export function MeetingActions({ meeting }: { meeting: Meeting }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
+        {noAgenda && (
+          <Tooltip content="Claude drafts a time-boxed agenda you can change and improve">
+            <Button
+              size="sm"
+              variant={main === 'agenda' ? 'primary' : 'secondary'}
+              disabled={run.isPending}
+              onClick={() => {
+                start('agenda');
+              }}
+            >
+              <ListOrdered aria-hidden />
+              Draft agenda
+            </Button>
+          </Tooltip>
+        )}
         <Button
           size="sm"
-          variant={at === 'before' ? 'primary' : 'secondary'}
+          variant={main === 'prep' ? 'primary' : 'secondary'}
           disabled={run.isPending}
           onClick={() => {
             start('prep');
@@ -52,7 +72,7 @@ export function MeetingActions({ meeting }: { meeting: Meeting }) {
         >
           <Button
             size="sm"
-            variant={at === 'before' ? 'secondary' : 'primary'}
+            variant={main === 'summary' ? 'primary' : 'secondary'}
             disabled={run.isPending}
             onClick={() => {
               start('summary');

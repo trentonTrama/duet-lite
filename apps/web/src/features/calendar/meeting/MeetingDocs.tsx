@@ -23,6 +23,8 @@ import { useDraft } from '../../../lib/live/useDraft.ts';
 import { refresh } from '../queries.ts';
 import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
+import { AgendaView } from './agenda/AgendaView.tsx';
+import { useAgenda } from './agenda/useAgenda.ts';
 import { phase } from './when.ts';
 
 const KINDS = ['prep', 'summary', 'transcript'] as const;
@@ -41,46 +43,68 @@ export function latestByKind(documents: Document[]): Map<Kind, Document> {
 }
 
 /**
- * The meeting's prep, summary and transcript, a tab each. After the meeting the summary opens
- * first, as today; before it, the prep.
+ * The meeting's agenda, prep, summary and transcript, a tab each. After the meeting the summary
+ * opens first, as today; before it, the first there is.
  */
 export function MeetingDocs({ meeting }: { meeting: Meeting }) {
   const now = useNow();
   const documents = useQuery(listMeetingDocumentsOptions({ path: { meetingId: meeting.id } }));
+  const { agendas, agenda } = useAgenda(meeting.id);
   const [chosen, setChosen] = useState<string>();
   // The tab being edited, if one is: the others wait, so the edit isn't lost by switching.
   const [editing, setEditing] = useState<Kind>();
-  if (documents.isPending) return <p className="text-sm text-muted">Loading the documents…</p>;
-  if (documents.isError) {
+  if (documents.isPending || agendas.isPending) {
+    return <p className="text-sm text-muted">Loading the documents…</p>;
+  }
+  if (documents.isError || agendas.isError) {
     return (
       <p role="alert" className="text-sm text-body">
         Couldn’t load the meeting’s documents.{' '}
-        <Button variant="link" onClick={() => void documents.refetch()}>
+        <Button
+          variant="link"
+          onClick={() => {
+            void documents.refetch();
+            void agendas.refetch();
+          }}
+        >
           Try again
         </Button>
       </p>
     );
   }
   const byKind = latestByKind(documents.data);
-  if (byKind.size === 0) {
+  if (byKind.size === 0 && !agenda) {
     return (
       <p className="text-sm text-muted">
-        No prep or summary yet. Prepare before the meeting, or summarize it after.
+        No agenda, prep or summary yet. Draft an agenda or prepare before the meeting, or summarize
+        it after.
       </p>
     );
   }
   const kinds = [...byKind.keys()];
-  const first = phase(meeting, now) === 'after' && byKind.has('summary') ? 'summary' : kinds[0];
-  const shown = kinds.find((k) => k === chosen) ?? first ?? 'prep';
+  const tabs: string[] = [...(agenda ? ['agenda'] : []), ...kinds];
+  const first = phase(meeting, now) === 'after' && byKind.has('summary') ? 'summary' : tabs[0];
+  const shown = tabs.find((t) => t === chosen) ?? first ?? 'agenda';
+  const waits = (tab: string) => editing !== undefined && editing !== tab;
   return (
     <Tabs value={shown} onValueChange={setChosen}>
       <TabList label="Documents">
+        {agenda && (
+          <Tab value="agenda" disabled={waits('agenda')}>
+            Agenda
+          </Tab>
+        )}
         {kinds.map((kind) => (
-          <Tab key={kind} value={kind} disabled={editing !== undefined && editing !== kind}>
+          <Tab key={kind} value={kind} disabled={waits(kind)}>
             {LABEL[kind]}
           </Tab>
         ))}
       </TabList>
+      {agenda && (
+        <TabPanel value="agenda" className="pt-3">
+          <AgendaView meeting={meeting} agenda={agenda} />
+        </TabPanel>
+      )}
       {kinds.map((kind) => {
         const document = byKind.get(kind);
         return (

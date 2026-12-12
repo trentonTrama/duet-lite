@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
 import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
+import { timeBudget } from './meeting/agenda/AgendaView.tsx';
 import { latestByKind } from './meeting/MeetingDocs.tsx';
 import { phase, relative } from './meeting/when.ts';
 import { isStale, lastSynced } from './useSync.ts';
@@ -199,5 +200,15 @@ describe('a meeting’s documents', () => {
     ]);
     expect([...found.keys()]).toEqual(['prep', 'summary', 'transcript']);
     expect(found.get('transcript')?.id).toBe(3);
+  });
+});
+
+describe('an agenda’s time', () => {
+  const m = meeting(1, at(8, 10), at(8, 10, 30));
+
+  it('sets the items’ minutes against the meeting’s, and says by how much it runs over', () => {
+    expect(timeBudget([15, 10, null], m)).toBe('25 of 30 minutes');
+    expect(timeBudget([20, 15], m)).toBe('35 of 30 minutes: 5 over');
+    expect(timeBudget([null], m)).toBeNull();
   });
 });

@@ -17,12 +17,12 @@ test.beforeEach(async ({ page }) => {
 
 const main = (page: Page) => page.getByRole('main');
 
-test('after the meeting its summary shows first, beside the transcript, and passes axe', async ({
+test('after the meeting its summary shows first, beside the agenda and transcript, and passes axe', async ({
   page,
 }) => {
   await page.goto('/#/c/1');
   const tabs = main(page).getByRole('tablist', { name: 'Documents' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Summary', 'Transcript']);
+  await expect(tabs.getByRole('tab')).toHaveText(['Agenda', 'Summary', 'Transcript']);
   await expect(tabs.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
   await expect(main(page).getByRole('heading', { name: 'Summary' })).toBeVisible();
   await expect(main(page).getByText('We picked Lisbon.')).toBeVisible();
@@ -107,7 +107,9 @@ test('a pasted transcript is saved to the meeting, then summarized', async ({ pa
 
 test('a meeting with no documents says what to do', async ({ page }) => {
   await page.goto('/#/c/3');
-  await expect(main(page).getByText('No prep or summary yet.')).toBeVisible();
+  await expect(
+    main(page).getByText('No agenda, prep or summary yet.', { exact: false }),
+  ).toBeVisible();
 });
 
 test('documents that can’t be loaded say so, and can be tried again', async ({ page }) => {

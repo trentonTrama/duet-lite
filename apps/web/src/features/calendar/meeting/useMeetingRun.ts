@@ -11,7 +11,13 @@ export function useMeetingRun() {
   return useMutation({
     ...createMeetingRunMutation(),
     onSuccess: async (_run, { body }) => {
-      toast(body.kind === 'prep' ? 'Claude is preparing…' : 'Claude is on it…');
+      toast(
+        body.kind === 'prep'
+          ? 'Claude is preparing…'
+          : body.kind === 'agenda'
+            ? 'Claude is drafting the agenda…'
+            : 'Claude is on it…',
+      );
       await refresh(client, /meetings?$|runs?$/i);
     },
     onError: (error) => {
