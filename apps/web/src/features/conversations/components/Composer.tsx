@@ -72,8 +72,15 @@ export function Composer({ conversationId }: { conversationId: number }) {
           ))}
         </ul>
       )}
+      {/* Read out as the list opens and narrows, since a textarea can't be a combobox. */}
+      <p aria-live="polite" className="sr-only">
+        {mentions.open
+          ? `${String(mentions.options.length)} ${mentions.options.length === 1 ? 'agent' : 'agents'} to mention. Up and down to choose, Enter to put one in.`
+          : ''}
+      </p>
       <Textarea
         aria-label="Message"
+        aria-autocomplete="list"
         aria-controls={mentions.open ? listId : undefined}
         aria-activedescendant={mentions.open ? optionId(mentions.active) : undefined}
         placeholder="Write a message. @ to mention an agent"

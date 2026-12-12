@@ -2,7 +2,7 @@ import type { Agent } from '@duet-lite/contract/types';
 import { useState, type KeyboardEvent } from 'react';
 
 // An `@` that starts a word, and the handle typed after it so far, just before the caret.
-const typing = /(?:^|\s)@([a-z0-9-]*)$/;
+const typing = /(?:^|\s)@([a-z0-9-]*)$/i;
 
 /**
  * Offers the conversation's agents while an `@handle` is being typed: the arrows move through
@@ -14,22 +14,26 @@ export function useMentions(agents: Agent[], draft: string, setDraft: (text: str
   // Where the user put the list away, so it stays away for that `@` only.
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
 
-  const match = typing.exec(draft.slice(0, caret));
-  const query = match?.[1] ?? '';
-  const start = match ? caret - query.length - 1 : -1;
+  // The draft can change without the caret moving, as when a send takes out what was sent.
+  const at = Math.min(caret, draft.length);
+  const match = typing.exec(draft.slice(0, at));
+  const query = match?.[1]?.toLowerCase() ?? '';
+  const start = match ? at - query.length - 1 : -1;
   const options = match ? agents.filter(({ handle }) => handle.startsWith(query)) : [];
+  // Put away for that `@` only: once it's gone, a new one offers the list again.
+  if (dismissedAt !== null && dismissedAt !== start) setDismissedAt(null);
   const open = options.length > 0 && dismissedAt !== start;
   const current = Math.min(active, options.length - 1);
 
   const choose = (agent: Agent, textarea: HTMLTextAreaElement) => {
     const inserted = `@${agent.handle} `;
-    setDraft(draft.slice(0, start) + inserted + draft.slice(caret));
-    const at = start + inserted.length;
-    setCaret(at);
+    setDraft(draft.slice(0, start) + inserted + draft.slice(at));
+    const after = start + inserted.length;
+    setCaret(after);
     setActive(0);
     // After React has put the new text in.
     requestAnimationFrame(() => {
-      textarea.setSelectionRange(at, at);
+      textarea.setSelectionRange(after, after);
     });
   };
 

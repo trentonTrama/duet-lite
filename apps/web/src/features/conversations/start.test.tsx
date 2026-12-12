@@ -144,9 +144,9 @@ describe('mentioning an agent', () => {
     expect(calls.some(({ key }) => key.startsWith('POST'))).toBe(false);
   });
 
-  it('narrows the list as the handle is typed', async () => {
+  it('narrows the list as the handle is typed, in either case', async () => {
     open();
-    await typeIn('@re');
+    await typeIn('@Re');
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
       'Researcher@researcher',
     ]);
@@ -155,8 +155,13 @@ describe('mentioning an agent', () => {
   it('puts the list away on Escape, and isn’t offered inside a word', async () => {
     open();
     const box = await typeIn('@');
+    expect(screen.getByText(/2 agents to mention/)).toBeTruthy();
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
+    // Only for that @: a new one offers it again.
+    fireEvent.change(box, { target: { value: '' } });
+    fireEvent.change(box, { target: { value: '@' } });
+    expect(screen.getByRole('listbox')).toBeTruthy();
     fireEvent.change(box, { target: { value: 'sam@' } });
     expect(screen.queryByRole('listbox')).toBeNull();
   });
