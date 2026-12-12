@@ -13,7 +13,7 @@ import {
   Select,
   useToast,
 } from '../../../components/ui/index.ts';
-import { apiErrorMessage, isNotFound } from '../../../lib/apiError.ts';
+import { apiErrorMessage, isNotFound, retryUnlessNotFound } from '../../../lib/apiError.ts';
 import { useUpdateProject } from '../hooks/useProjectChanges.ts';
 import { ProjectKey, ProjectProgress } from './bits.tsx';
 import { ContextFiles } from './ContextFiles.tsx';
@@ -29,8 +29,7 @@ export function ProjectPage() {
   const project = useQuery({
     ...getProjectOptions({ path: { projectId: id } }),
     enabled: id > 0,
-    // A project that isn't there won't be on a second try, so say so at once.
-    retry: (count, error) => !isNotFound(error) && count < 3,
+    retry: retryUnlessNotFound,
   });
   // Settings open in place, as today; leaving the page closes them.
   const [editing, setEditing] = useState<number | null>(null);

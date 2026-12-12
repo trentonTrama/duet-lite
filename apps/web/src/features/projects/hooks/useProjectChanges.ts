@@ -43,8 +43,8 @@ export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
     ...deleteProjectMutation(),
-    onSuccess: (_, { path }) => {
-      queryClient.removeQueries({ queryKey: getProjectQueryKey({ path }) });
+    // The page that deleted it moves away; dropping its query first would show "not found".
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: listProjectsQueryKey() });
     },
   });

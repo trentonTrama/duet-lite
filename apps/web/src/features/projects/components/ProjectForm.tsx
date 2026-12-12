@@ -86,7 +86,16 @@ export function ProjectForm({ project, onDone }: { project?: Project; onDone?: (
   };
 
   return (
-    <form onSubmit={submit} autoComplete="off" className="flex flex-col gap-5">
+    <form
+      onSubmit={submit}
+      // What the API refused was about the old values: changing one clears it.
+      onChange={() => {
+        if (create.error) create.reset();
+        if (update.error) update.reset();
+      }}
+      autoComplete="off"
+      className="flex flex-col gap-5"
+    >
       <h1 className="text-2xl">{project ? `${project.key} settings` : 'New project'}</h1>
       {changedElsewhere && (
         <p role="status" className="text-sm text-body">

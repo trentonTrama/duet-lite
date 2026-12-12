@@ -21,3 +21,10 @@ export function isNotFound(error: unknown) {
     typeof inner === 'object' && inner !== null && 'code' in inner && inner.code === 'not_found'
   );
 }
+
+/**
+ * A query's `retry`: what isn't there won't be on a second try, so say so at once. Anything else
+ * is tried again, as by default.
+ */
+export const retryUnlessNotFound = (count: number, error: unknown) =>
+  !isNotFound(error) && count < 3;

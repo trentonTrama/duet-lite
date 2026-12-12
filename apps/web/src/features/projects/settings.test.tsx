@@ -61,13 +61,15 @@ describe('the context folder', () => {
   });
 
   it('says when the folder is gone, empty, or not set', async () => {
-    fakeApi({
+    const gone = fakeApi({
       'GET /api/projects/3': { body: project({ contextFolder: '/Users/sam/gone' }) },
       'GET /api/projects/3/context-files': notFound,
       'GET /api/projects/3/tasks': { body: [] },
     });
     renderPage(ProjectPage, '/p/$projectId', '/p/3');
     expect((await screen.findByRole('alert')).textContent).toContain('doesn’t exist any more');
+    // Said at once: a folder that's gone isn't asked for again.
+    expect(gone.calls.filter((call) => call.path.endsWith('/context-files'))).toHaveLength(1);
     cleanup();
 
     fakeApi({
@@ -145,6 +147,8 @@ describe('settings', () => {
     fireEvent.change(key, { target: { value: 'kb' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect((await screen.findByText('KB is taken.')).getAttribute('role')).toBe('alert');
+    fireEvent.change(key, { target: { value: 'KC' } });
+    expect(screen.queryByText('KB is taken.')).toBeNull();
   });
 
   it('deletes after asking', async () => {

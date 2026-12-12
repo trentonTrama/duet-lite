@@ -11,7 +11,7 @@ import {
   Loading,
   Markdown,
 } from '../../../components/ui/index.ts';
-import { isNotFound } from '../../../lib/apiError.ts';
+import { isNotFound, retryUnlessNotFound } from '../../../lib/apiError.ts';
 import { formatAgo, formatSize } from '../format.ts';
 
 // The API lists at most this many.
@@ -47,7 +47,10 @@ function Folder({
   folder: string;
   onSettings: () => void;
 }) {
-  const files = useQuery(listContextFilesOptions({ path: { projectId: project.id } }));
+  const files = useQuery({
+    ...listContextFilesOptions({ path: { projectId: project.id } }),
+    retry: retryUnlessNotFound,
+  });
   const [open, setOpen] = useState<ContextFile | null>(null);
   const heading = (
     <span className="inline-flex items-center gap-2 font-medium text-strong">
@@ -143,7 +146,10 @@ function FilePreview({
   file: ContextFile;
   onClose: () => void;
 }) {
-  const content = useQuery(getContextFileOptions({ path: { projectId, path: file.path } }));
+  const content = useQuery({
+    ...getContextFileOptions({ path: { projectId, path: file.path } }),
+    retry: retryUnlessNotFound,
+  });
   const isMarkdown = /\.(md|markdown)$/i.test(file.path);
   return (
     <Dialog
