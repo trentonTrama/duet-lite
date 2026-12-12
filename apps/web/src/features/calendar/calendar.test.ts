@@ -1,8 +1,9 @@
-import type { CalendarSync, Meeting } from '@duet-lite/contract/types';
+import type { CalendarSync, Document, Meeting } from '@duet-lite/contract/types';
 import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
 import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
+import { latestByKind } from './meeting/MeetingDocs.tsx';
 import { phase, relative } from './meeting/when.ts';
 import { isStale, lastSynced } from './useSync.ts';
 
@@ -170,5 +171,33 @@ describe('where a meeting stands', () => {
     // It ends as the clock reaches its end.
     expect(phase(m, new Date(2026, 11, 8, 10, 30))).toBe('after');
     expect(relative(m, new Date(2026, 11, 11, 10, 30))).toBe('ended 3 days ago');
+  });
+});
+
+describe('a meeting’s documents', () => {
+  const doc = (id: number, kind: Document['kind'], updatedAt: string): Document => ({
+    id,
+    taskId: null,
+    meetingId: 1,
+    conversationId: null,
+    kind,
+    name: `${kind}-${String(id)}.md`,
+    mediaType: 'text/markdown',
+    size: 10,
+    isText: true,
+    createdAt: updatedAt,
+    updatedAt,
+  });
+
+  it('keeps the newest of each kind, in today’s order, and leaves out the rest', () => {
+    const found = latestByKind([
+      doc(1, 'transcript', at(8, 11)),
+      doc(2, 'summary', at(8, 12)),
+      doc(3, 'transcript', at(9, 9)),
+      doc(4, 'artifact', at(9, 10)),
+      doc(5, 'prep', at(7, 9)),
+    ]);
+    expect([...found.keys()]).toEqual(['prep', 'summary', 'transcript']);
+    expect(found.get('transcript')?.id).toBe(3);
   });
 });
