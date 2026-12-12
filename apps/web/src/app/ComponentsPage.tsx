@@ -5,6 +5,7 @@ import { Badge, Button, Card, IconButton, Tag, ToggleTag } from '../components/u
 import { GallerySection as Section } from './GallerySection.tsx';
 import { ChoicesGallery } from './ChoicesGallery.tsx';
 import { InputsGallery } from './InputsGallery.tsx';
+import { OverlaysGallery } from './OverlaysGallery.tsx';
 
 // Every shared component in each of its variants, to check the look in one place. Until the
 // layout lands it's reached at `#/ui`.
@@ -84,6 +85,7 @@ export function ComponentsPage() {
       </Section>
       <InputsGallery />
       <ChoicesGallery />
+      <OverlaysGallery />
     </main>
   );
 }

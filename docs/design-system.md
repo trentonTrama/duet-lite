@@ -117,7 +117,8 @@ variants follow the design system's own:
 | Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. An error is read out as it appears. `required` adds a vermilion star. Set an `id` on the Field, not the control |
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
 | Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset. A description describes its control, it doesn't name it |
-| Dialog, Toast, Tooltip, Tabs | Dialog over an ink scrim; Tabs `underline` or `pills` |
+| Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window like today's. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
+| Menu, Toast, Tooltip, Tabs | Tabs `underline` or `pills` |
 
 ## Patterns from the mockups
 
