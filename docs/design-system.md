@@ -78,6 +78,7 @@ The maps are keyed by the contract's types, so a new status in the spec fails th
 | `text-link` (`accent-500`), `text-strong`, `text-body` | `paper-0`, `paper-1`, `paper-2` |
 | `text-muted` | `paper-0`, `paper-1` only: on `paper-2` it's 4.2:1 |
 | `danger-600` (a field's error, a danger menu item) | `paper-0`, `paper-1`, `paper-2` |
+| `paper-0` (a toast, a tooltip) | `ink-900` |
 | `accent-600` (a selected tag) | `accent-100`, `accent-050` |
 | Each tone's `600` (badges), and `ink-700` for neutral | That tone's `100` wash, and `ink-050` for neutral |
 
@@ -119,7 +120,9 @@ variants follow the design system's own:
 | Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset. A description describes its control, it doesn't name it |
 | Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window like today's. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
 | Menu, MenuItem, MenuSeparator | A menu button: `trigger` renders the Button or IconButton that opens it. Arrows, Home, End and a letter move through it; Escape and Tab close it, and choosing an item puts focus back on the button. `tone="danger"` for an item that deletes |
-| Toast, Tooltip, Tabs | Tabs `underline` or `pills` |
+| Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, like today's, for 4s. `ToastProvider` wraps the app once. Read out politely |
+| Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on focus. Describes the control, replaces its `title`, and Escape hides it |
+| Tabs | `underline` or `pills` |
 
 ## Patterns from the mockups
 

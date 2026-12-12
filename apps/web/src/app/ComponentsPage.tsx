@@ -6,6 +6,7 @@ import { GallerySection as Section } from './GallerySection.tsx';
 import { ChoicesGallery } from './ChoicesGallery.tsx';
 import { InputsGallery } from './InputsGallery.tsx';
 import { OverlaysGallery } from './OverlaysGallery.tsx';
+import { HintsGallery } from './HintsGallery.tsx';
 
 // Every shared component in each of its variants, to check the look in one place. Until the
 // layout lands it's reached at `#/ui`.
@@ -86,6 +87,7 @@ export function ComponentsPage() {
       <InputsGallery />
       <ChoicesGallery />
       <OverlaysGallery />
+      <HintsGallery />
     </main>
   );
 }
