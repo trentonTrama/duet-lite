@@ -1,0 +1,1 @@
+duet-lite policy: "{{tool}}" ({{reason}}) needs the user's approval, so it was NOT run. It is queued as approval {{approvalId}}, showing the user this exact call; it runs only if they approve it. Do not retry it or work around it. In your final reply, say in one line what is awaiting approval (approval {{approvalId}}), and carry on with the rest of the task.

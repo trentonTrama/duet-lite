@@ -194,7 +194,7 @@ test('a run can make the calls its prompts describe, while it lasts', async () =
 test('only a run’s hook checks its tool calls', async () => {
   await expectStatus(checkTool, 403, 'forbidden');
   await expectStatus({ ...checkTool, headers: asApp }, 403, 'forbidden');
-  await expectStatus({ ...checkTool, headers: asRun }, 501);
+  await expectStatus({ ...checkTool, headers: asRun }, 200);
 });
 
 test('anyone may read', async () => {

@@ -144,7 +144,7 @@ test.each([
 });
 
 test('never puts a run’s token in a prompt, only the variable the run has it in', () => {
-  for (const area of ['task', 'meeting']) {
+  for (const area of ['task', 'meeting', 'policy']) {
     const folder = path.resolve(import.meta.dirname, '../prompts', area);
     for (const file of readdirSync(folder)) {
       const text = template(`${area}/${file.replace(/\.md$/, '')}`);

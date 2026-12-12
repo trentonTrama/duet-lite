@@ -2,6 +2,7 @@
 // when it's done. Task runs, conversation runs, schedules (#37) and meetings (#39) each register theirs.
 import type { Run } from '@duet-lite/contract/types';
 import type { Config } from '../config.ts';
+import { runSettings, withPolicy } from './safety.ts';
 import type { Outcome } from './stream.ts';
 
 /** One call to the `claude` CLI. */
@@ -26,8 +27,11 @@ export interface RunWork {
   finish?(run: Run, outcome: Outcome): Promise<void>;
 }
 
-/** The CLI's arguments for one call. */
-export function cliArgs(config: Config, invocation: Invocation): string[] {
+/**
+ * The CLI's arguments for one call, with all three drafts-only layers (safety.ts): the policy in the system prompt,
+ * the hook in the settings, and `blockedTools` taken away. Protected: a human reviews every change (CLAUDE.md).
+ */
+export function cliArgs(config: Config, invocation: Invocation, blockedTools: string[]): string[] {
   const args = [
     '-p',
     invocation.prompt,
@@ -39,10 +43,14 @@ export function cliArgs(config: Config, invocation: Invocation): string[] {
     // A run has no one to ask, so a tool that would need a yes is refused instead of waiting forever.
     '--permission-prompts',
     'none',
+    '--settings',
+    runSettings(),
     '--append-system-prompt',
-    invocation.systemPrompt,
+    withPolicy(invocation.systemPrompt),
   ];
   for (const folder of invocation.addDirs) args.push('--add-dir', folder);
   if (invocation.resumeSessionId) args.push('--resume', invocation.resumeSessionId);
+  // A flag that takes any number of values: last, so it can't swallow the arguments after it.
+  if (blockedTools.length > 0) args.push('--disallowedTools', ...blockedTools);
   return args;
 }

@@ -14,6 +14,7 @@ import type { Events } from '../http/events.ts';
 import type { Tokens } from '../http/tokens.ts';
 import * as runs from '../modules/runs/runs.repository.ts';
 import { spawnCli, type ClaudeCli, type ClaudeProcess } from './cli.ts';
+import { blockedTools, learnBlocked } from './safety.ts';
 import { StreamReader, type Progress } from './stream.ts';
 import { cliArgs, type RunWork } from './work.ts';
 
@@ -222,11 +223,16 @@ export class Runner implements RunQueue {
         // A log that can't be written doesn't stop the run: its record still says how it went.
       });
       const claude = this.cli.start({
-        args: cliArgs(this.config, invocation),
+        args: cliArgs(this.config, invocation, await blockedTools(this.db)),
         cwd: invocation.cwd,
         // The run's own token, which its prompts' API calls send. Only through the environment, never in a
         // prompt or an argument, so it stays out of logs and transcripts. The app's token is never here.
-        env: { ...this.config.claudeEnv, DUET_RUN_TOKEN: this.tokens.startRun(runId) },
+        // DUET_API is where the drafts-only hook asks about each connector call.
+        env: {
+          ...this.config.claudeEnv,
+          DUET_API: `http://127.0.0.1:${String(this.config.port)}`,
+          DUET_RUN_TOKEN: this.tokens.startRun(runId),
+        },
       });
       active.claude = claude;
       if (endAs()) claude.stop();
@@ -235,7 +241,11 @@ export class Runner implements RunQueue {
       let progress: Promise<unknown> = Promise.resolve();
       for await (const line of claude.lines) {
         log.write(`${line}\n`);
-        const change = changeOf(reader.read(line));
+        const read = reader.read(line);
+        const { tools } = read;
+        if (tools)
+          progress = progress.then(() => learnBlocked(this.db, tools)).catch(reportFailure);
+        const change = changeOf(read);
         // Caught here: nothing awaits this chain until Claude exits, and an unhandled failure would stop the server.
         if (change)
           progress = progress.then(() => this.progress(runId, change)).catch(reportFailure);

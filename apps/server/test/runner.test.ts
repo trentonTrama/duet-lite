@@ -7,6 +7,7 @@ import { expect, test, vi } from 'vitest';
 import { spawnCli } from '../src/runner/cli.ts';
 import { Tokens } from '../src/http/tokens.ts';
 import { Runner } from '../src/runner/runner.ts';
+import { runSettings, withPolicy } from '../src/runner/safety.ts';
 import { cliArgs, type Invocation, type RunWork } from '../src/runner/work.ts';
 import { FAKE_CLAUDE, RecordingEvents, runnerDatabase, scriptedCli } from './runner-helpers.ts';
 
@@ -298,6 +299,7 @@ test('asks the CLI for a stream it can read, in the session to carry on, with no
   const args = cliArgs(
     config,
     invocation('/work', { resumeSessionId: 'sess-13', addDirs: ['/docs'] }),
+    ['mcp__gmail__send_message'],
   );
   expect(args).toEqual([
     '-p',
@@ -309,12 +311,16 @@ test('asks the CLI for a stream it can read, in the session to carry on, with no
     'auto',
     '--permission-prompts',
     'none',
+    '--settings',
+    runSettings(),
     '--append-system-prompt',
-    'You are helping with a TODO.',
+    withPolicy('You are helping with a TODO.'),
     '--add-dir',
     '/docs',
     '--resume',
     'sess-13',
+    '--disallowedTools',
+    'mcp__gmail__send_message',
   ]);
 });
 
@@ -329,8 +335,9 @@ test('starts each run in its folder, with the clean environment and a token of i
   await cli.started(1);
   const options = cli.runs[0]?.options;
   expect(options?.cwd).toBe(folder);
-  const { DUET_RUN_TOKEN: token, ...rest } = options?.env ?? {};
+  const { DUET_RUN_TOKEN: token, DUET_API: api, ...rest } = options?.env ?? {};
   expect(rest).toEqual(config.claudeEnv);
+  expect(api).toBe(`http://127.0.0.1:${String(config.port)}`);
   expect(token).toMatch(/^[a-f0-9]{48}$/);
   expect(tokens.runOf(token ?? '')).toBe(run.id);
   // The app's token reaches a run in no form: not its environment, not its arguments.
