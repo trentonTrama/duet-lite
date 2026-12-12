@@ -8,6 +8,7 @@ import {
 import type { ReactNode } from 'react';
 import { AgentsPage } from '../features/agents/index.ts';
 import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
+import { TaskPage } from '../features/tasks/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
@@ -33,6 +34,11 @@ function page<const Path extends string>(path: Path, title: (params: Params) => 
   });
 }
 
+// A page a workstream has filled in.
+function route<const Path extends string>(path: Path, component: () => ReactNode) {
+  return createRoute({ getParentRoute: () => rootRoute, path, component });
+}
+
 const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
 
 // Today's addresses stay as they are, since notifications and links open them: `#/t/12`,
@@ -40,8 +46,8 @@ const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
 const pages = [
   // TODOs (#43, #44)
   page('/', () => 'TODOs'),
-  page('/t/$taskId', todo),
-  page('/t/$taskId/c/$conversationId', todo),
+  route('/t/$taskId', TaskPage),
+  route('/t/$taskId/c/$conversationId', TaskPage),
   page('/t/$taskId/artifacts', todo),
   page('/t/$taskId/a/$', todo),
   page('/t/$taskId/links', todo),
