@@ -1,4 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router';
+import { TaskList } from '../features/tasks/index.ts';
 
 // Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
 // Each owns its own address and the ones under it; Tasks owns a TODO's pages too.
@@ -32,7 +33,11 @@ export function Sidebar() {
         ))}
       </nav>
       {/* The section's list: TODOs, conversations, projects and so on. */}
-      <div className="min-h-0 flex-1 overflow-y-auto" />
+      {pathname === '/' || pathname.startsWith('/t/') ? (
+        <TaskList />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto" />
+      )}
     </aside>
   );
 }
