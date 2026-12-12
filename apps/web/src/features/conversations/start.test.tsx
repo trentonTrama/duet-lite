@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConversationPage } from './components/ConversationPage.tsx';
 import { ConversationsHome } from './components/ConversationsHome.tsx';
 import { agent, conversation, message } from './fixtures.ts';
-import { type Api, fakeApi, renderAt } from './testing.tsx';
+import { type Api, fakeApi, renderAt } from '../../lib/fakeApi.tsx';
 
 afterEach(cleanup);
 // jsdom's <dialog> has no showModal.

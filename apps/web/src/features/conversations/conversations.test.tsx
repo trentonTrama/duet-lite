@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ConversationList } from './components/ConversationList.tsx';
 import { conversation } from './fixtures.ts';
 import { shortWhen } from './lib/time.ts';
-import { fakeApi, renderAt } from './testing.tsx';
+import { fakeApi, renderAt } from '../../lib/fakeApi.tsx';
 
 afterEach(cleanup);
 

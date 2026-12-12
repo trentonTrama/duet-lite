@@ -3,7 +3,7 @@ import { listConversationMessagesQueryKey } from '@duet-lite/contract/react-quer
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ConversationTasks } from './components/ConversationTasks.tsx';
-import { type Api, fakeApi, renderAt } from './testing.tsx';
+import { type Api, fakeApi, renderAt } from '../../lib/fakeApi.tsx';
 
 afterEach(cleanup);
 

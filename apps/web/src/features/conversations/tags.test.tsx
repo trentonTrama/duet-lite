@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ConversationPage } from './components/ConversationPage.tsx';
 import { agent, conversation } from './fixtures.ts';
 import { tagLabel } from './lib/tags.ts';
-import { type Api, fakeApi, renderAt } from './testing.tsx';
+import { type Api, fakeApi, renderAt } from '../../lib/fakeApi.tsx';
 
 afterEach(cleanup);
 beforeAll(() => {

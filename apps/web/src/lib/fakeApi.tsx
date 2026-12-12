@@ -10,7 +10,7 @@ import {
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import { ToastProvider } from '../../components/ui/index.ts';
+import { ToastProvider } from '../components/ui/index.ts';
 
 type Answer = { status?: number; body?: unknown };
 /** What the fake API says, by `METHOD /path?query`. A function sees the request's body. */
