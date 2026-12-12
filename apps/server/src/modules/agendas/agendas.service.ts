@@ -13,7 +13,7 @@ import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import * as repo from './agendas.repository.ts';
 
-type Caller = FastifyRequest['caller'];
+export type Caller = FastifyRequest['caller'];
 
 const agendaChanged = (change: 'created' | 'updated' | 'deleted', id: number, meetingId: number) =>
   changed({ change, resource: 'agenda', id, meetingId });
@@ -46,7 +46,7 @@ function toItem(row: repo.AgendaItemRow): AgendaItem {
  * A run may only change the meeting it works on, and what belongs to it. The app may change any. The guard has
  * already refused anyone else.
  */
-async function checkCaller(db: repo.Db, caller: Caller, meetingId: number): Promise<void> {
+export async function checkCaller(db: repo.Db, caller: Caller, meetingId: number): Promise<void> {
   if (caller.kind !== 'run') return;
   if ((await repo.meetingOfRun(db, caller.runId)) === meetingId) return;
   throw new ApiError(403, 'forbidden', 'A run may only change the meeting it’s working on.');

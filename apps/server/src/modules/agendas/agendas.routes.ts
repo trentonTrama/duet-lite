@@ -1,6 +1,7 @@
 import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
-import { notBuilt, type Handlers } from '../../http/handlers.ts';
+import type { Handlers } from '../../http/handlers.ts';
+import * as actions from './action-items.service.ts';
 import * as agendas from './agendas.service.ts';
 
 export function agendasRoutes(db: Database, events: Events) {
@@ -50,15 +51,43 @@ export function agendasRoutes(db: Database, events: Events) {
       await agendas.deleteItem(db, events, request.params.agendaItemId);
       reply.code(204).send();
     },
-    // Action items: the next item of #39.
-    listActionItems: notBuilt,
-    listAgendaActionItems: notBuilt,
-    createActionItem: notBuilt,
-    listAgendaItemActionItems: notBuilt,
-    listMeetingActionItems: notBuilt,
-    listTaskActionItems: notBuilt,
-    getActionItem: notBuilt,
-    updateActionItem: notBuilt,
-    deleteActionItem: notBuilt,
+    listActionItems: async (request, reply) => {
+      reply.code(200).send(await actions.listActionItems(db, request.query?.status));
+    },
+    listAgendaActionItems: async (request, reply) => {
+      reply.code(200).send(await actions.listAgendaActionItems(db, request.params.agendaId));
+    },
+    createActionItem: async (request, reply) => {
+      const { agendaId } = request.params;
+      const item = await actions.createActionItem(
+        db,
+        events,
+        request.caller,
+        agendaId,
+        request.body,
+      );
+      reply.code(201).send(item);
+    },
+    listAgendaItemActionItems: async (request, reply) => {
+      const { agendaItemId } = request.params;
+      reply.code(200).send(await actions.listAgendaItemActionItems(db, agendaItemId));
+    },
+    listMeetingActionItems: async (request, reply) => {
+      reply.code(200).send(await actions.listMeetingActionItems(db, request.params.meetingId));
+    },
+    listTaskActionItems: async (request, reply) => {
+      reply.code(200).send(await actions.listTaskActionItems(db, request.params.taskId));
+    },
+    getActionItem: async (request, reply) => {
+      reply.code(200).send(await actions.getActionItem(db, request.params.actionItemId));
+    },
+    updateActionItem: async (request, reply) => {
+      const { actionItemId } = request.params;
+      reply.code(200).send(await actions.updateActionItem(db, events, actionItemId, request.body));
+    },
+    deleteActionItem: async (request, reply) => {
+      await actions.deleteActionItem(db, events, request.params.actionItemId);
+      reply.code(204).send();
+    },
   } satisfies Handlers;
 }
