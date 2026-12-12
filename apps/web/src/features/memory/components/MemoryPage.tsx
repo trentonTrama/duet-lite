@@ -43,10 +43,7 @@ export function MemoryPage() {
         ) : (
           <>
             <AboutMe settings={settings.data} />
-            <MemorySection
-              isAutoSaveOn={settings.data.isMemoryAutoSaveOn}
-              aboutMeLength={settings.data.aboutMe.length}
-            />
+            <MemorySection isAutoSaveOn={settings.data.isMemoryAutoSaveOn} />
           </>
         )}
       </div>
@@ -54,13 +51,7 @@ export function MemoryPage() {
   );
 }
 
-function MemorySection({
-  isAutoSaveOn,
-  aboutMeLength,
-}: {
-  isAutoSaveOn: boolean;
-  aboutMeLength: number;
-}) {
+function MemorySection({ isAutoSaveOn }: { isAutoSaveOn: boolean }) {
   const memories = useQuery(listMemoriesOptions());
   // What a TODO outside any project gets: its size, and how many fit.
   const preview = useQuery(getMemoryPreviewOptions());
@@ -83,8 +74,7 @@ function MemorySection({
             {sent && sent.availableCount > sent.memoryIds.length
               ? ` · ${String(sent.memoryIds.length)} fit in each run`
               : ''}
-            {/* What's sent includes About me, which shows its own size. */}
-            {sent ? ` · ${approxTokens(sent.length - aboutMeLength)}` : ''}
+            {sent ? ` · ${approxTokens(sent.length)} sent with About me` : ''}
           </span>
         )}
         <Link

@@ -17,16 +17,19 @@ export function ReviewQueue({ memories }: { memories: Memory[] }) {
   const [deleting, setDeleting] = useState<Memory | null>(null);
   const keep = (memory: Memory) =>
     update.mutateAsync({ path: { memoryId: memory.id }, body: { isReviewed: true } });
+  const [keepingAll, setKeepingAll] = useState(false);
   const keepAll = () => {
+    setKeepingAll(true);
     // One call each: the API reviews one memory at a time.
-    Promise.all(memories.map(keep)).then(
-      () => {
-        toast('Kept them all');
-      },
-      (error: unknown) => {
-        toast(apiErrorMessage(error, 'Couldn’t keep them all.'));
-      },
-    );
+    void Promise.allSettled(memories.map(keep)).then((results) => {
+      setKeepingAll(false);
+      const failed = results.filter(({ status }) => status === 'rejected').length;
+      toast(
+        failed === 0
+          ? 'Kept them all'
+          : `Couldn’t keep ${String(failed)} of ${String(results.length)}. Try again.`,
+      );
+    });
   };
   if (memories.length === 0) return null;
   return (
@@ -40,7 +43,7 @@ export function ReviewQueue({ memories }: { memories: Memory[] }) {
           variant="ghost"
           size="sm"
           className="ml-auto"
-          disabled={update.isPending}
+          disabled={keepingAll}
           onClick={keepAll}
         >
           Keep all
@@ -49,24 +52,37 @@ export function ReviewQueue({ memories }: { memories: Memory[] }) {
       <ul aria-label="To review" className="mt-2 flex flex-col divide-y divide-border-subtle">
         {memories.map((memory) => (
           <li key={memory.id} className="flex flex-wrap items-start gap-3 py-2.5">
-            <Link
-              to="/mem/$memoryId"
-              params={{ memoryId: String(memory.id) }}
-              className="min-w-0 flex-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-focus"
-            >
-              <strong className="font-medium text-strong">{memory.title}</strong>{' '}
+            <div className="min-w-0 flex-1 text-sm">
+              <Link
+                to="/mem/$memoryId"
+                params={{ memoryId: String(memory.id) }}
+                className="font-medium text-strong outline-none hover:underline focus-visible:ring-3 focus-visible:ring-focus"
+              >
+                {memory.title}
+              </Link>{' '}
               <span className="text-muted">
                 {kindLabel[memory.kind]}
-                {memory.taskId === null ? '' : ` · from #${String(memory.taskId)}`}
+                {memory.taskId !== null && (
+                  <>
+                    {' · from '}
+                    <Link
+                      to="/t/$taskId"
+                      params={{ taskId: String(memory.taskId) }}
+                      className="text-link underline decoration-accent-300 underline-offset-2"
+                    >
+                      #{memory.taskId}
+                    </Link>
+                  </>
+                )}
               </span>
               <span className="mt-0.5 line-clamp-2 block text-muted">{memory.body}</span>
-            </Link>
+            </div>
             <span className="flex gap-1">
               <Button
                 variant="ghost"
                 size="sm"
                 title="Looks right"
-                disabled={update.isPending}
+                disabled={keepingAll}
                 onClick={() => {
                   keep(memory).catch((error: unknown) => {
                     toast(apiErrorMessage(error, 'Couldn’t keep it.'));

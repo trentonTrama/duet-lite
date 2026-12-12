@@ -25,7 +25,11 @@ test('About me is shown and saved, and auto-save can be turned off', async ({ pa
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await text.press('ControlOrMeta+Enter');
   await expect(page.getByText('Saved: Claude gets it from the next message')).toBeVisible();
+  const turnedOff = page.waitForRequest(
+    (request) => request.method() === 'PATCH' && request.url().endsWith('/api/settings'),
+  );
   await page.getByRole('switch', { name: 'Let Claude save memories as it works' }).click();
+  expect((await turnedOff).postDataJSON()).toEqual({ isMemoryAutoSaveOn: false });
 });
 
 test('a memory to review is kept from the page', async ({ page }) => {

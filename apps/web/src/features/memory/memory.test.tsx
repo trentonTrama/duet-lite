@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { listMemoriesQueryKey } from '@duet-lite/contract/react-query';
 import type { Memory, Settings } from '@duet-lite/contract/types';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fakeApi, pending, renderPage } from '../../lib/testing.tsx';
 import { MemoryList, MemoryPage } from './index.ts';
@@ -96,6 +97,23 @@ describe('the sidebar list', () => {
       target: { value: 'nothing like it' },
     });
     expect(screen.getByText('Nothing matches.')).toBeTruthy();
+  });
+
+  it('goes back to All when the archived ones are gone', async () => {
+    fakeApi(routes);
+    const { queryClient } = renderPage(MemoryList, '/mem');
+    fireEvent.click(await screen.findByRole('button', { name: 'Archived 1' }));
+    act(() => {
+      queryClient.setQueryData(
+        listMemoriesQueryKey(),
+        memories.filter(({ status }) => status === 'active'),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Archived 1' })).toBeNull();
+    });
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true');
+    expect(titles(screen.getByRole('list', { name: 'Memories' }))).toHaveLength(3);
   });
 
   it('says when there are none, or they failed to load', async () => {

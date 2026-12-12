@@ -46,7 +46,9 @@ export function MemoryList() {
     ...kinds.map((kind): [MemoryFilter, string] => [kind, kindPlural[kind]]),
     ...(archived ? [['archived', `Archived ${String(archived)}`] as [MemoryFilter, string]] : []),
   ];
-  const shown = filterMemories(all, filter, search);
+  // A filter that's gone (the last archived one restored, say) falls back to All.
+  const chosen = filters.some(([value]) => value === filter) ? filter : 'all';
+  const shown = filterMemories(all, chosen, search);
   return (
     <div className="flex flex-col gap-1 p-2">
       <Link to="/mem/new" className={buttonVariants({ size: 'sm', className: 'mb-1 self-start' })}>
@@ -71,7 +73,7 @@ export function MemoryList() {
         {filters.map(([value, label]) => (
           <ToggleTag
             key={value}
-            selected={filter === value}
+            selected={chosen === value}
             onClick={() => {
               setFilter(value);
             }}
