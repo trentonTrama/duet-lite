@@ -27,3 +27,33 @@ test('the conversation list passes axe', async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('a conversation shows its messages in the thread pattern', async ({ page }) => {
+  await page.goto('/#/conversations/5');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Ideas for a spring event' }),
+  ).toBeVisible();
+  const messages = page.getByRole('list', { name: 'Messages' });
+  await expect(messages.getByText('Morning workshops drew the most people.')).toBeVisible();
+  await expect(messages.getByText('@researcher', { exact: true })).toBeVisible();
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test('a message is sent with Enter, and shows in the thread', async ({ page, request }) => {
+  // Its own conversation, so the mock's shared examples stay as they are for other tests.
+  const created = await request.post('/api/conversations', {
+    headers: { 'X-Duet-Token': 'e2e' },
+    data: { title: 'Plan the spring event', agentIds: [1] },
+  });
+  const { id } = (await created.json()) as { id: number };
+  await page.goto(`/?token=e2e#/conversations/${String(id)}`);
+  await expect(page.getByText('No messages yet. Write the first one below.')).toBeVisible();
+  const box = page.getByRole('textbox', { name: 'Message' });
+  await box.fill('What should we do first?');
+  await box.press('Enter');
+  await expect(box).toHaveValue('');
+  await expect(
+    page.getByRole('list', { name: 'Messages' }).getByText('What should we do first?'),
+  ).toBeVisible();
+});

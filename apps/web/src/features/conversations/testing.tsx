@@ -42,13 +42,17 @@ export function fakeApi(api: Api) {
   return calls;
 }
 
-/** Renders a piece of the app at an address, with what it needs around it. */
-export function renderAt(ui: ReactNode, path = '/') {
+/**
+ * Renders a piece of the app at an address, with what it needs around it. `route` is the
+ * pattern it's mounted at, for a page that reads its params.
+ */
+export function renderAt(ui: ReactNode, path = '/', route = '$') {
   // The router restores the scroll position, which jsdom doesn't do.
   window.scrollTo = () => undefined;
+  Element.prototype.scrollIntoView = () => undefined;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const root = createRootRoute();
-  const anyPage = createRoute({ getParentRoute: () => root, path: '$', component: () => ui });
+  const anyPage = createRoute({ getParentRoute: () => root, path: route, component: () => ui });
   const router = createRouter({
     routeTree: root.addChildren([anyPage]),
     history: createMemoryHistory({ initialEntries: [path] }),
