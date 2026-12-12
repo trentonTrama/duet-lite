@@ -18,11 +18,13 @@ interface StepProps {
   step: PlanStep;
   /** Claude is working on the TODO, or a tick is on its way. */
   busy: boolean;
+  /** This step's own tick is on its way. */
+  pending: boolean;
   onCheck: () => void;
 }
 
 /** One step of the plan, to tick. */
-export function PlanStepRow({ step, busy, onCheck }: StepProps) {
+export function PlanStepRow({ step, busy, pending, onCheck }: StepProps) {
   const kind = stepKind(step);
   return (
     <li className="border-b border-border last:border-b-0">
@@ -30,7 +32,7 @@ export function PlanStepRow({ step, busy, onCheck }: StepProps) {
         <Checkbox
           label={<span className="sr-only">{step.title}</span>}
           checked={step.isDone}
-          disabled={busy && kind === 'me' && !step.isDone}
+          disabled={pending || (busy && kind === 'me' && !step.isDone)}
           title={
             kind === 'me' && !step.isDone
               ? 'Mark done — Claude continues the plan'

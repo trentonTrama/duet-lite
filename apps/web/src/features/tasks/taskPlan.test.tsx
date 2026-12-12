@@ -31,14 +31,25 @@ const steps = [
 const offsite = task(12, { title: 'Plan the team offsite', isClaudeEnabled: true });
 
 let calls: { method: string; path: string; body: unknown }[];
-let conversations: { id: number }[];
+let conversations: { id: number; isArchived?: boolean }[];
+let failPosts: boolean;
+// What the API keeps: a tick sticks, as it would.
+let saved: PlanStep[];
 const fetch = vi.fn(async (request: Request) => {
   const path = new URL(request.url).pathname;
   if (request.method === 'GET')
     return Response.json(
-      path.endsWith('/conversations') ? conversations : path.endsWith('/plan-steps') ? steps : [],
+      path.endsWith('/conversations') ? conversations : path.endsWith('/plan-steps') ? saved : [],
     );
-  calls.push({ method: request.method, path, body: await request.json() });
+  const body: unknown = await request.json();
+  calls.push({ method: request.method, path, body });
+  const patched = /plan-steps\/(\d+)$/.exec(path);
+  if (patched)
+    saved = saved.map((one) =>
+      one.id === Number(patched[1]) ? { ...one, ...(body as Partial<PlanStep>) } : one,
+    );
+  if (failPosts && request.method === 'POST')
+    return Response.json({ error: { code: 'internal', message: 'Down' } }, { status: 500 });
   return Response.json({}, { status: request.method === 'POST' ? 201 : 200 });
 });
 
@@ -51,6 +62,8 @@ const show = (list: PlanStep[] = steps, which = offsite) =>
 beforeEach(() => {
   calls = [];
   conversations = [{ id: 7 }, { id: 2 }];
+  failPosts = false;
+  saved = steps;
   localStorage.clear();
   api.setConfig({ baseUrl: 'http://localhost', fetch: fetch as typeof globalThis.fetch });
 });
@@ -111,6 +124,37 @@ describe('Action plan', () => {
         { method: 'PATCH', path: '/api/plan-steps/3', body: { isDone: true } },
         { method: 'PATCH', path: '/api/plan-steps/1', body: { isDone: false } },
       ]);
+    });
+  });
+
+  it('skips an archived conversation, and shows a tick at once', async () => {
+    conversations = [{ id: 1, isArchived: true }, { id: 4 }];
+    show();
+    const box = await screen.findByRole<HTMLInputElement>('checkbox', { name: 'Pick the dates' });
+    fireEvent.click(box);
+    await waitFor(() => {
+      expect(box.checked).toBe(true);
+    });
+    await waitFor(() => {
+      expect(calls.at(-1)?.path).toBe('/api/conversations/4/messages');
+    });
+  });
+
+  it('unticks your step again when Claude couldn’t be told', async () => {
+    failPosts = true;
+    show();
+    const box = await screen.findByRole<HTMLInputElement>('checkbox', { name: 'Pick the dates' });
+    fireEvent.click(box);
+    await waitFor(() => {
+      expect(calls.map((call) => [call.method, call.body])).toEqual([
+        ['PATCH', { isDone: true }],
+        ['POST', { body: '✓ **Done:** Pick the dates' }],
+        ['PATCH', { isDone: false }],
+      ]);
+    });
+    expect(await screen.findByText('Down')).toBeTruthy();
+    await waitFor(() => {
+      expect(box.checked).toBe(false);
     });
   });
 

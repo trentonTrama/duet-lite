@@ -50,12 +50,23 @@ export function usePlanActions(task: Task) {
   const toast = useToast();
   const path = { taskId: task.id };
   const refresh = () => {
-    void client.invalidateQueries({ queryKey: listTaskPlanStepsQueryKey({ path }) });
+    void client.invalidateQueries({ queryKey: stepsKey });
     void client.invalidateQueries({ queryKey: getTaskQueryKey({ path }) });
     void refreshTaskLists(client);
   };
-  const onError = (error: unknown) => {
+  const stepsKey = listTaskPlanStepsQueryKey({ path });
+  const onError = (error: unknown, _: unknown, context?: { before?: PlanStep[] }) => {
+    if (context?.before) client.setQueryData(stepsKey, context.before);
     toast(errorMessage(error, 'Couldn’t update the plan. Try again.'));
+  };
+  // A tick shows at once, rather than when the list comes back, and goes back if it fails.
+  const show = async (step: PlanStep, isDone: boolean) => {
+    await client.cancelQueries({ queryKey: stepsKey });
+    const before = client.getQueryData<PlanStep[]>(stepsKey);
+    client.setQueryData(stepsKey, (all?: PlanStep[]) =>
+      all?.map((one) => (one.id === step.id ? { ...one, isDone } : one)),
+    );
+    return { before };
   };
 
   // A step talks in its own conversation if it has one; otherwise in the TODO's first one, which is
@@ -65,7 +76,10 @@ export function usePlanActions(task: Task) {
     let target = conversationId;
     if (target === null) {
       const { data: all } = await listTaskConversations({ ...options, path });
-      target = all.length ? Math.min(...all.map((c) => c.id)) : null;
+      // The first one still in view, else the first.
+      const shown = all.filter((c) => !c.isArchived);
+      const pick = shown.length ? shown : all;
+      target = pick.length ? Math.min(...pick.map((c) => c.id)) : null;
     }
     if (target === null) await createTaskConversation({ ...options, path, body: { body } });
     else await createMessage({ ...options, path: { conversationId: target }, body: { body } });
@@ -74,16 +88,21 @@ export function usePlanActions(task: Task) {
 
   const go = useMutation({
     mutationFn: async ({ step, go, note }: { step: PlanStep; go: StepGo; note: string }) => {
-      if (go === 'continue' && !step.isDone)
-        await updatePlanStep({
-          throwOnError: true,
-          path: { planStepId: step.id },
-          body: { isDone: true },
-        });
-      // Ticking your step hands the plan back to the conversation as a whole, as today.
-      await post(stepMessage(step, go, note), go === 'continue' ? null : step.conversationId);
+      const ticks = go === 'continue' && !step.isDone;
+      const planStepId = { path: { planStepId: step.id }, throwOnError: true } as const;
+      if (ticks) await updatePlanStep({ ...planStepId, body: { isDone: true } });
+      try {
+        // Ticking your step hands the plan back to the conversation as a whole, as today.
+        await post(stepMessage(step, go, note), go === 'continue' ? null : step.conversationId);
+      } catch (error) {
+        // Claude wasn't told: untick it, so ticking it again hands it over again.
+        if (ticks)
+          await updatePlanStep({ ...planStepId, body: { isDone: false } }).catch(() => null);
+        throw error;
+      }
       return go;
     },
+    onMutate: ({ step, go }) => (go === 'continue' ? show(step, true) : {}),
     onSuccess: (done) => {
       toast(toasts[done]);
     },
@@ -98,6 +117,7 @@ export function usePlanActions(task: Task) {
         path: { planStepId: step.id },
         body: { isDone: !step.isDone },
       }),
+    onMutate: (step) => show(step, !step.isDone),
     onError,
     onSettled: refresh,
   });
@@ -117,8 +137,11 @@ export function usePlanActions(task: Task) {
       go.mutate({ step, go: 'continue', note: '' });
     else tick.mutate(step);
   };
+  const pending = (tick.isPending && tick.variables.id) || (go.isPending && go.variables.step.id);
   return {
     check,
+    /** The step whose tick is on its way. */
+    pendingStep: pending || null,
     replan,
     isBusy: go.isPending || tick.isPending || replan.isPending,
   };

@@ -74,17 +74,19 @@ export function TaskPlan({ task }: { task: Task }) {
   return (
     <section aria-label="Action plan" className="mt-4 rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
-        <button
-          type="button"
-          aria-expanded={expanded}
-          className="flex cursor-pointer items-center gap-1 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-focus"
-          onClick={() => {
-            setExpanded(!expanded);
-          }}
-        >
-          <Chevron aria-hidden className="size-4 text-muted" />
-          <h2 className="m-0 text-sm font-medium text-strong">Action plan</h2>
-        </button>
+        <h2 className="m-0 text-sm font-medium text-strong">
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="flex cursor-pointer items-center gap-1 rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-focus"
+            onClick={() => {
+              setExpanded(!expanded);
+            }}
+          >
+            <Chevron aria-hidden className="size-4 text-muted" />
+            Action plan
+          </button>
+        </h2>
         <span className="font-mono text-2xs text-muted">
           {done}/{list.length} done
         </span>
@@ -109,6 +111,7 @@ export function TaskPlan({ task }: { task: Task }) {
                 key={step.id}
                 step={step}
                 busy={busy}
+                pending={actions.pendingStep === step.id}
                 onCheck={() => {
                   actions.check(step);
                 }}
