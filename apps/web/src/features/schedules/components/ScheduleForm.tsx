@@ -64,7 +64,9 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
     title.draft.trim() !== '' &&
     cron.draft.trim() !== '' &&
     instructions.draft.trim() !== '' &&
-    (target === 'new-task' || conversationId !== null);
+    (target === 'new-task' || conversationId !== null) &&
+    // A saved schedule always has a folder: clearing it can't go back to the default.
+    (!schedule || target !== 'new-task' || cwd.draft.trim() !== '');
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -156,8 +158,15 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
                   ? 'Loading conversations…'
                   : conversations.isError
                     ? 'Couldn’t load the conversations'
-                    : 'Pick a conversation…'}
+                    : conversations.data.length === 0 && conversationId === null
+                      ? 'No conversations yet'
+                      : 'Pick a conversation…'}
               </option>
+              {/* The one it posts into may be archived, so not listed: it still shows. */}
+              {conversationId !== null &&
+                !conversations.data?.some(({ id }) => id === conversationId) && (
+                  <option value={conversationId}>Conversation {conversationId}</option>
+                )}
               {conversations.data?.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title ?? `Conversation ${item.id}`}
@@ -168,7 +177,11 @@ export function ScheduleForm({ schedule }: { schedule?: Schedule }) {
         )}
       </RadioGroup>
       {target === 'new-task' && (
-        <Field label="Working directory">
+        <Field
+          label="Working directory"
+          hint={schedule ? undefined : 'Left empty, Claude works in the default folder.'}
+          required={Boolean(schedule)}
+        >
           <Input
             value={cwd.draft}
             onChange={(event) => {

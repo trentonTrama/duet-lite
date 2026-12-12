@@ -163,6 +163,25 @@ describe('a schedule’s settings', () => {
     });
   });
 
+  it('shows the conversation it posts into, even one that isn’t listed', async () => {
+    fakeApi({ ...routes, 'GET /api/schedules/2': { body: schedule({ conversationId: 7 }) } });
+    renderPage(SchedulePage, '/s/$scheduleId', '/s/2');
+    const picker = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Conversation' });
+    await within(picker).findByRole('option', { name: 'Venue ideas' });
+    expect(picker.selectedOptions[0]?.textContent).toBe('Conversation 7');
+  });
+
+  it('needs a working directory once it has one', async () => {
+    fakeApi(routes);
+    renderPage(SchedulePage, '/s/$scheduleId', '/s/2');
+    fireEvent.change(await screen.findByRole('textbox', { name: /Working directory/ }), {
+      target: { value: '' },
+    });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(
+      true,
+    );
+  });
+
   it('shows what the API refused', async () => {
     fakeApi({
       ...routes,
