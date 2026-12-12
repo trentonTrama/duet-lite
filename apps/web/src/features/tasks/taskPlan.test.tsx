@@ -28,6 +28,7 @@ const steps = [
   step(3, { title: 'Draft the invitation', conversationId: 5 }),
   step(4, { title: 'Book the venue', waitingOn: 'budget approved' }),
 ];
+const row = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 const offsite = task(12, { title: 'Plan the team offsite', isClaudeEnabled: true });
 
 let calls: { method: string; path: string; body: unknown }[];
@@ -81,6 +82,8 @@ describe('Action plan', () => {
     expect(plan.textContent).toContain('1 waiting');
     expect(plan.textContent).toContain('waiting on: budget approved');
     expect(screen.getByRole('button', { name: 'Re-plan' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '▶ Do it' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '🔓 Ready' })).toBeTruthy();
   });
 
   it('offers Plan it when there are no steps, and starts a plan run', async () => {
@@ -156,6 +159,65 @@ describe('Action plan', () => {
     await waitFor(() => {
       expect(box.checked).toBe(false);
     });
+  });
+
+  it('Do it asks in the step’s own conversation; Ready, with no conversation, starts one', async () => {
+    conversations = [];
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '▶ Do it' }));
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    fireEvent.click(await screen.findByRole('button', { name: '🔓 Ready' }));
+    await waitFor(() => {
+      expect(calls).toEqual([
+        {
+          method: 'POST',
+          path: '/api/conversations/5/messages',
+          body: { body: '▶ **Do this step:** Draft the invitation' },
+        },
+        {
+          method: 'POST',
+          path: '/api/tasks/12/conversations',
+          body: { body: '🔓 **Ready:** Book the venue' },
+        },
+      ]);
+    });
+  });
+
+  it('opens a step for its details, with notes for Claude, Just tick it, and Ask', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick the dates' }));
+    expect(screen.getByText('March 9–10 or 10–11.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    expect(screen.getByText('Write a question first')).toBeTruthy();
+    const notes = screen.getByLabelText('Notes');
+    fireEvent.change(notes, { target: { value: 'Went with March 9–10' } });
+    fireEvent.keyDown(notes, { key: 'Enter', metaKey: true });
+    await waitFor(() => {
+      expect(calls.at(-1)).toEqual({
+        method: 'POST',
+        path: '/api/conversations/2/messages',
+        body: { body: '✓ **Done:** Pick the dates\n\nWent with March 9–10' },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Notes')).toBeNull();
+    });
+
+    fireEvent.click(row('Book the venue'));
+    fireEvent.keyDown(screen.getByLabelText('Notes'), { key: 'Escape' });
+    expect(screen.queryByLabelText('Notes')).toBeNull();
+  });
+
+  it('Just tick it ticks your step without handing it over', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick the dates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Just tick it' }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Notes')).toBeNull();
+    });
+    expect(calls).toEqual([{ method: 'PATCH', path: '/api/plan-steps/2', body: { isDone: true } }]);
   });
 
   it('folds away, and remembers it', async () => {

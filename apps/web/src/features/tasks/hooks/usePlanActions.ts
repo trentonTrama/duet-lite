@@ -22,7 +22,7 @@ import { errorMessage, refreshTaskLists } from './useTaskUpdate.ts';
  * - `ready`: what a [Waiting] step waited on has happened;
  * - `ask`: just a question about the step.
  */
-type StepGo = 'continue' | 'run' | 'ready' | 'ask';
+export type StepGo = 'continue' | 'run' | 'ready' | 'ask';
 
 // The line each posts in the conversation, so its history shows what you did, as today.
 const lines: Record<Exclude<StepGo, 'ask'>, string> = {
@@ -138,8 +138,18 @@ export function usePlanActions(task: Task) {
     else tick.mutate(step);
   };
   const pending = (tick.isPending && tick.variables.id) || (go.isPending && go.variables.step.id);
+  // For the step's own buttons, which close it once they've worked.
+  const worked = (call: Promise<unknown>) =>
+    call.then(
+      () => true,
+      () => false,
+    );
+
   return {
     check,
+    tick: (step: PlanStep) => worked(tick.mutateAsync(step)),
+    send: (step: PlanStep, which: StepGo, note: string) =>
+      worked(go.mutateAsync({ step, go: which, note })),
     /** The step whose tick is on its way. */
     pendingStep: pending || null,
     replan,

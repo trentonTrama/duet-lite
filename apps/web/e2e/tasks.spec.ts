@@ -115,3 +115,18 @@ test('a TODO’s action plan', async ({ page }) => {
       .violations,
   ).toEqual([]);
 });
+
+test('a plan step opened for its details', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const plan = page.getByRole('region', { name: 'Action plan' });
+  await expect(plan.getByRole('button', { name: '▶ Do it' })).toBeVisible();
+  await plan.getByRole('button', { name: 'Pick the dates' }).click();
+  await expect(plan.getByRole('link', { name: 'Open its conversation' })).toBeVisible();
+  await expect(plan.getByRole('button', { name: 'Done — continue plan' })).toBeVisible();
+  expect(
+    (await new AxeBuilder({ page }).include('section[aria-label="Action plan"]').analyze())
+      .violations,
+  ).toEqual([]);
+  await plan.getByLabel('Notes').press('Escape');
+  await expect(plan.getByLabel('Notes')).toHaveCount(0);
+});

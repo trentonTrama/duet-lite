@@ -2,6 +2,7 @@ import { listTaskPlanStepsOptions } from '@duet-lite/contract/react-query';
 import type { Task } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { ago, plural } from '../ago.ts';
 import { usePlanActions } from '../hooks/usePlanActions.ts';
@@ -20,6 +21,7 @@ export function TaskPlan({ task }: { task: Task }) {
   const steps = useQuery(listTaskPlanStepsOptions({ path: { taskId: task.id } }));
   const actions = usePlanActions(task);
   const [expanded, setExpanded] = useStored('duet.planOpen', true);
+  const [focus, setFocus] = useState<number | null>(null);
   const now = useNow();
   const running = task.activeRunId !== null;
   const busy = running || actions.isBusy;
@@ -110,16 +112,24 @@ export function TaskPlan({ task }: { task: Task }) {
               <PlanStepRow
                 key={step.id}
                 step={step}
+                taskId={task.id}
+                open={focus === step.id}
                 busy={busy}
                 pending={actions.pendingStep === step.id}
+                onOpen={(next) => {
+                  setFocus(next ? step.id : null);
+                }}
                 onCheck={() => {
                   actions.check(step);
                 }}
+                onTick={() => actions.tick(step)}
+                onGo={(go, note) => actions.send(step, go, note)}
               />
             ))}
           </ul>
           <p className="m-0 border-t border-border px-3 py-1.5 text-xs text-muted">
-            Tick your steps and Claude carries on
+            Tick your steps and Claude carries on · click a step for its details · ▶ Do it / 🔓
+            Ready hand a step to Claude
           </p>
         </>
       )}
