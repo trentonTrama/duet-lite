@@ -238,10 +238,10 @@ describe('Menu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('closes when the page scrolls, which would leave it behind its button', () => {
+  it('stays open when the page scrolls, such as from focusing its button', () => {
     render(<Actions onSelect={vi.fn()} />);
     fireEvent.click(trigger());
     fireEvent.scroll(document);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('menu')).toBeTruthy();
   });
 });

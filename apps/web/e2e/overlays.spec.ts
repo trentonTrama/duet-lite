@@ -43,6 +43,10 @@ test('a press on the scrim closes a dialog', async ({ page }) => {
 
 test('a menu works from the keyboard and passes axe open', async ({ page }) => {
   const more = page.getByRole('button', { name: 'More actions' });
+  // Focus scrolls the button into view, and the scroll arrives after the menu has opened.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   await more.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Mark unread' })).toBeFocused();

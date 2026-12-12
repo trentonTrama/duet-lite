@@ -65,18 +65,30 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
   };
 
   // Placed `fixed` from the button, so a scrolling list or a dialog's body doesn't clip it. Below
-  // the button, or above it when there's no room below.
+  // the button, or above it when there's no room below. It follows the button when the page
+  // scrolls or resizes: closing instead would also close it on the scroll that focusing a
+  // half-hidden button sets off, which arrives a frame after the menu opens.
   useLayoutEffect(() => {
-    if (!open || !button.current || !menu.current) return;
-    const at = button.current.getBoundingClientRect();
-    const height = menu.current.offsetHeight;
-    const below = at.bottom + gap + height <= window.innerHeight || at.top < height + gap;
-    setPlace({
-      ...(below ? { top: at.bottom + gap } : { bottom: window.innerHeight - at.top + gap }),
-      ...(align === 'end'
-        ? { right: document.documentElement.clientWidth - at.right }
-        : { left: at.left }),
-    });
+    if (!open) return;
+    const placeMenu = () => {
+      if (!button.current || !menu.current) return;
+      const at = button.current.getBoundingClientRect();
+      const height = menu.current.offsetHeight;
+      const below = at.bottom + gap + height <= window.innerHeight || at.top < height + gap;
+      setPlace({
+        ...(below ? { top: at.bottom + gap } : { bottom: window.innerHeight - at.top + gap }),
+        ...(align === 'end'
+          ? { right: document.documentElement.clientWidth - at.right }
+          : { left: at.left }),
+      });
+    };
+    placeMenu();
+    window.addEventListener('scroll', placeMenu, true);
+    window.addEventListener('resize', placeMenu);
+    return () => {
+      window.removeEventListener('scroll', placeMenu, true);
+      window.removeEventListener('resize', placeMenu);
+    };
   }, [open, align]);
 
   useEffect(() => {
@@ -84,23 +96,15 @@ export function Menu({ trigger, align = 'start', children }: MenuProps) {
     const items = enabledItems(menu.current);
     // With nothing to choose, the menu itself takes focus, so Escape still reaches it.
     const first = start === 'first' ? items[0] : items.at(-1);
-    // Without scrolling: a scroll closes the menu, and focus can land before it's placed.
+    // Without scrolling: focus can land before the menu is placed.
     (first ?? menu.current)?.focus({ preventScroll: true });
-    // A press anywhere else closes it, without taking focus from what was pressed. So does a
-    // scroll or a resize, which would leave it behind its button.
+    // A press anywhere else closes it, without taking focus from what was pressed.
     const outside = (event: PointerEvent) => {
       if (!wrapper.current?.contains(event.target as Node)) setOpen(false);
     };
-    const away = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) setOpen(false);
-    };
     document.addEventListener('pointerdown', outside);
-    window.addEventListener('scroll', away, true);
-    window.addEventListener('resize', away);
     return () => {
       document.removeEventListener('pointerdown', outside);
-      window.removeEventListener('scroll', away, true);
-      window.removeEventListener('resize', away);
     };
   }, [open, start]);
 
