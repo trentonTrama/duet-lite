@@ -37,7 +37,9 @@ export function useTaskUpdate(taskId: number) {
       client.setQueryData(getTaskQueryKey({ path: { taskId } }), task);
       void refreshTaskLists(client);
     },
-    onError: (error) => {
+    onError: (error, { body }) => {
+      // Marking it read happens by itself, on every visit: a failure there isn't worth a toast.
+      if (Object.keys(body).join() === 'isUnread' && body.isUnread === false) return;
       toast(errorMessage(error, 'Couldn’t save the TODO. Try again.'));
     },
   });

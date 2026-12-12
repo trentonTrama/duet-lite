@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 import { TaskDescription } from './TaskDescription.tsx';
+import { RelatedTodos, SubTodos } from './TaskFamily.tsx';
 import { TaskHeader } from './TaskHeader.tsx';
 import { TaskMeta } from './TaskMeta.tsx';
 
@@ -94,6 +95,8 @@ export function TaskPage() {
       />
       <TaskMeta task={task.data} />
       <TaskDescription task={task.data} />
+      <SubTodos task={task.data} />
+      <RelatedTodos task={task.data} />
     </div>
   );
 }

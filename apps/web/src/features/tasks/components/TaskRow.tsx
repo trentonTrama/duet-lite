@@ -20,7 +20,7 @@ const dotColor: Record<StatusTone, string> = {
 };
 
 /** A TODO's status as a small dot, named for screen readers. */
-function StatusDot({ status }: Pick<Task, 'status'>) {
+export function StatusDot({ status }: Pick<Task, 'status'>) {
   const look = taskStatusLook[status];
   return (
     <span

@@ -61,3 +61,21 @@ test('a TODO that isn’t there says so', async ({ page }) => {
   await page.goto('/#/t/404');
   await expect(page.getByRole('heading', { name: 'TODO not found' })).toBeVisible();
 });
+
+test('a TODO’s sub-TODOs and related TODOs', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const kids = page.getByRole('region', { name: 'Sub-TODOs' });
+  await expect(kids).toContainText('1/2 closed');
+  await expect(kids.getByRole('link', { name: /Compare three venues/ })).toContainText(
+    'Claude working',
+  );
+  const related = page.getByRole('region', { name: 'Related' });
+  await expect(related.getByRole('link', { name: /#18/ })).toBeVisible();
+  await expect(related.getByRole('button', { name: 'Unlink #18' })).toBeVisible();
+  await related.getByRole('button', { name: '+ Link' }).click();
+  const picker = page.getByRole('combobox', { name: 'Find a TODO to link' });
+  await expect(picker).toBeFocused();
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+  await picker.press('Escape');
+  await expect(picker).toHaveCount(0);
+});
