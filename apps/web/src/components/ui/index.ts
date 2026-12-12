@@ -2,6 +2,7 @@ export { Badge } from './Badge.tsx';
 export { Button } from './Button.tsx';
 export { Card } from './Card.tsx';
 export { Checkbox } from './Checkbox.tsx';
+export { Dialog } from './Dialog.tsx';
 export { Field } from './Field.tsx';
 export { IconButton } from './IconButton.tsx';
 export { Input } from './Input.tsx';
