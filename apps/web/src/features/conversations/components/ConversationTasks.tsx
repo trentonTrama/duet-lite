@@ -1,8 +1,13 @@
-import { listConversationTasksOptions } from '@duet-lite/contract/react-query';
+import {
+  listConversationTasksOptions,
+  listConversationTasksQueryKey,
+} from '@duet-lite/contract/react-query';
 import { taskStatusLook } from '@duet-lite/design-system';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useEffect, useRef } from 'react';
 import { Badge, Button } from '../../../components/ui/index.ts';
+import { useMessages } from '../hooks/useThread.ts';
 
 /**
  * The TODOs that came out of a conversation, such as one an agent added when asked. They stay
@@ -10,6 +15,7 @@ import { Badge, Button } from '../../../components/ui/index.ts';
  */
 export function ConversationTasks({ conversationId }: { conversationId: number }) {
   const tasks = useQuery(listConversationTasksOptions({ path: { conversationId } }));
+  useRefreshOnReply(conversationId);
   return (
     <section aria-labelledby="conversation-tasks" className="mb-6">
       <h2
@@ -19,7 +25,7 @@ export function ConversationTasks({ conversationId }: { conversationId: number }
         TODOs from it
       </h2>
       {tasks.isPending ? (
-        <p className="text-sm text-muted">Loading…</p>
+        <p className="text-sm text-muted">Loading its TODOs…</p>
       ) : tasks.isError ? (
         <div role="alert" className="flex items-center gap-3 text-sm text-danger-600">
           Couldn’t load its TODOs.
@@ -33,7 +39,7 @@ export function ConversationTasks({ conversationId }: { conversationId: number }
           </Button>
         </div>
       ) : tasks.data.length === 0 ? (
-        <p className="text-sm text-muted">None yet. Ask an agent to turn something into a TODO.</p>
+        <p className="text-sm text-muted">None yet.</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {tasks.data.map((task) => {
@@ -57,4 +63,23 @@ export function ConversationTasks({ conversationId }: { conversationId: number }
       )}
     </section>
   );
+}
+
+/**
+ * An agent says so when it adds a TODO, and a task's own live event may not name the
+ * conversation it came from, so a new message is also a reason to read the list again.
+ */
+function useRefreshOnReply(conversationId: number) {
+  const queryClient = useQueryClient();
+  const count = useMessages(conversationId).data?.length;
+  const seen = useRef(count);
+  useEffect(() => {
+    if (count === undefined || seen.current === count) return;
+    const first = seen.current === undefined;
+    seen.current = count;
+    if (!first)
+      void queryClient.invalidateQueries({
+        queryKey: listConversationTasksQueryKey({ path: { conversationId } }),
+      });
+  }, [count, conversationId, queryClient]);
 }
