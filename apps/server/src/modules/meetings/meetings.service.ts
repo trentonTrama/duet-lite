@@ -18,7 +18,7 @@ const HALF_HOUR_MS = 30 * 60 * 1000;
 /** What a meeting from a calendar lets the user change. */
 const FOLLOWS_CALENDAR_ALLOWS = new Set(['projectId', 'isUnread']);
 
-export const meetingChanged = (change: 'created' | 'updated' | 'deleted', id: number) =>
+const meetingChanged = (change: 'created' | 'updated' | 'deleted', id: number) =>
   changed({ change, resource: 'meeting', id, meetingId: id });
 
 const iso = (date: Date) => date.toISOString();
