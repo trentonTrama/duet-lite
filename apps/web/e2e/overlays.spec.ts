@@ -40,3 +40,20 @@ test('a press on the scrim closes a dialog', async ({ page }) => {
   await page.mouse.click(8, 8);
   await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('a menu works from the keyboard and passes axe open', async ({ page }) => {
+  const more = page.getByRole('button', { name: 'More actions' });
+  await more.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Mark unread' })).toBeFocused();
+  const results = await new AxeBuilder({ page }).include('[role="menu"]').analyze();
+  expect(results.violations).toEqual([]);
+  // Down past the disabled item, to Delete.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(more).toBeFocused();
+  await expect(page.getByText('Last: Deleted')).toBeVisible();
+});

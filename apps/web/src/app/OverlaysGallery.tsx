@@ -1,10 +1,21 @@
+import { Archive, Ellipsis, MailOpen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button, Dialog, Field, Input } from '../components/ui/index.ts';
+import {
+  Button,
+  Dialog,
+  Field,
+  IconButton,
+  Input,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+} from '../components/ui/index.ts';
 import { GallerySection } from './GallerySection.tsx';
 
-// A dialog, for the `#/ui` page. The examples are invented.
+// A dialog and a menu, for the `#/ui` page. The examples are invented.
 export function OverlaysGallery() {
   const [open, setOpen] = useState(false);
+  const [last, setLast] = useState('Nothing yet');
   const close = () => {
     setOpen(false);
   };
@@ -37,6 +48,42 @@ export function OverlaysGallery() {
           <Input defaultValue="Plan the spring workshop" />
         </Field>
       </Dialog>
+      <Menu
+        align="end"
+        trigger={(props) => (
+          <IconButton label="More actions" variant="outline" {...props}>
+            <Ellipsis />
+          </IconButton>
+        )}
+      >
+        <MenuItem
+          onSelect={() => {
+            setLast('Marked unread');
+          }}
+        >
+          <MailOpen /> Mark unread
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            setLast('Archived');
+          }}
+        >
+          <Archive /> Archive
+        </MenuItem>
+        <MenuItem disabled onSelect={() => undefined}>
+          Move to project
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          tone="danger"
+          onSelect={() => {
+            setLast('Deleted');
+          }}
+        >
+          <Trash2 /> Delete
+        </MenuItem>
+      </Menu>
+      <p className="font-mono text-2xs tracking-caps text-muted uppercase">Last: {last}</p>
     </GallerySection>
   );
 }
