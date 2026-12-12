@@ -94,7 +94,7 @@ test('a tooltip shows on focus, passes axe, and Escape hides it', async ({ page 
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  await page.getByRole('button', { name: 'Back', exact: true }).focus();
+  await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).focus();
   const tip = page.getByRole('tooltip', { name: 'Back (⌘[)' });
   await expect(tip).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
@@ -125,7 +125,7 @@ test('a toast shown over an open dialog is seen and read out', async ({ page }) 
 });
 
 test('a click doesn’t pop a tooltip up at once', async ({ page }) => {
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.getByRole('tooltip')).toBeHidden();
 });
 

@@ -22,7 +22,7 @@ export function ComponentsPage() {
     });
   };
   return (
-    <main className="mx-auto max-w-3xl p-8">
+    <div className="mx-auto max-w-3xl p-8">
       <h1 className="text-3xl">Components</h1>
       <Section title="Buttons">
         <Button variant="primary">
@@ -92,6 +92,6 @@ export function ComponentsPage() {
       <HintsGallery />
       <TabsGallery />
       <MarkdownGallery />
-    </main>
+    </div>
   );
 }

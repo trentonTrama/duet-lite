@@ -3,23 +3,68 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Outlet,
+  useParams,
 } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 import { ComponentsPage } from './ComponentsPage.tsx';
-import { HomePage } from './HomePage.tsx';
+import { Layout } from './Layout.tsx';
+import { NotFound, Page } from './Page.tsx';
 
-const rootRoute = createRootRoute({ component: Outlet });
+const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFound });
 
-const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage });
-const componentsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/ui',
-  component: ComponentsPage,
-});
+type Params = Partial<Record<'taskId' | 'meetingId' | 'conversationId' | 'projectId', string>>;
+
+// A page that's only its title for now, until the workstream that owns it fills it in.
+function page<const Path extends string>(path: Path, title: (params: Params) => ReactNode) {
+  return createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    component: function Placeholder() {
+      const params: Params = useParams({ strict: false });
+      return <Page title={title(params)} />;
+    },
+  });
+}
+
+const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
+
+// Today's addresses stay as they are, since notifications and links open them: `#/t/12`,
+// `#/t/12/artifacts`, `#/c`, `#/p/3`, `#/s/new`, `#/mem`. The pages that are new have plain names.
+const pages = [
+  // TODOs (#43, #44)
+  page('/', () => 'TODOs'),
+  page('/t/$taskId', todo),
+  page('/t/$taskId/c/$conversationId', todo),
+  page('/t/$taskId/artifacts', todo),
+  page('/t/$taskId/a/$', todo),
+  page('/t/$taskId/links', todo),
+  page('/t/$taskId/approvals', todo),
+  // Conversations and agents (#45)
+  page('/conversations', () => 'Conversations'),
+  page('/conversations/$conversationId', () => 'Conversation'),
+  page('/agents', () => 'Agents'),
+  // Calendar and meetings (#47)
+  page('/c', () => 'Calendar'),
+  page('/c/$meetingId', () => 'Meeting'),
+  // Projects, schedules, prompts and memory (#46)
+  page('/p', () => 'Projects'),
+  page('/p/new', () => 'New project'),
+  page('/p/$projectId', () => 'Project'),
+  page('/s', () => 'Scheduled'),
+  page('/s/new', () => 'New schedule'),
+  page('/s/$scheduleId', () => 'Schedule'),
+  page('/prompts', () => 'Prompts'),
+  page('/mem', () => 'Memory'),
+  page('/mem/new', () => 'New memory'),
+  page('/mem/$memoryId', () => 'Memory'),
+  page('/settings', () => 'Settings'),
+  // Every shared component, to check the look in one place.
+  createRoute({ getParentRoute: () => rootRoute, path: '/ui', component: ComponentsPage }),
+];
 
 // `#/` URLs keep today's links (`#/t/12/c/…`), which notifications open.
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, componentsRoute]),
+  routeTree: rootRoute.addChildren(pages),
   history: createHashHistory(),
 });
 
