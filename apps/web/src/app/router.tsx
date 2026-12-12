@@ -6,6 +6,7 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { ProjectPage, ProjectsPage } from '../features/projects/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
@@ -52,9 +53,9 @@ const pages = [
   page('/c', () => 'Calendar'),
   page('/c/$meetingId', () => 'Meeting'),
   // Projects, schedules, prompts and memory (#46)
-  page('/p', () => 'Projects'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p', component: ProjectsPage }),
   page('/p/new', () => 'New project'),
-  page('/p/$projectId', () => 'Project'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p/$projectId', component: ProjectPage }),
   page('/s', () => 'Scheduled'),
   page('/s/new', () => 'New schedule'),
   page('/s/$scheduleId', () => 'Schedule'),

@@ -4,6 +4,7 @@ import type {
   ActionItemStatus,
   ApprovalStatus,
   DocumentKind,
+  ProjectStatus,
   RunStatus,
   SyncStatus,
   TaskStatus,
@@ -47,6 +48,13 @@ export const approvalStatusLook = {
   failed: look('danger', 'Failed'),
   rejected: look('neutral', 'Rejected'),
 } satisfies Record<ApprovalStatus, StatusLook>;
+
+// Only a project that isn't going on now is marked, as today; `active` is there for a picker.
+export const projectStatusLook = {
+  active: look('neutral', 'Active'),
+  paused: look('neutral', 'Paused'),
+  done: look('success', 'Done'),
+} satisfies Record<ProjectStatus, StatusLook>;
 
 export const actionItemStatusLook = {
   open: look('neutral', 'Open'),

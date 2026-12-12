@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import {
   actionItemStatusLook,
   approvalStatusLook,
+  projectStatusLook,
   runStatusLook,
   syncStatusLook,
   taskStatusLook,
@@ -49,6 +50,7 @@ test('no status is shown in vermilion, which is kept for the one main action', (
     approvalStatusLook,
     actionItemStatusLook,
     syncStatusLook,
+    projectStatusLook,
   ];
   for (const map of looks)
     for (const { tone } of Object.values(map)) expect(tone).not.toBe('accent');

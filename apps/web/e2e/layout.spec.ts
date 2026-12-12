@@ -17,7 +17,7 @@ const pages: [string, string][] = [
   ['#/c/7', 'Meeting'],
   ['#/p', 'Projects'],
   ['#/p/new', 'New project'],
-  ['#/p/3', 'Project'],
+  ['#/p/3', 'Team offsite'],
   ['#/s', 'Scheduled'],
   ['#/s/new', 'New schedule'],
   ['#/s/3', 'Schedule'],

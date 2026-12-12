@@ -2,6 +2,7 @@ export {
   actionItemStatusLook,
   approvalStatusLook,
   documentKindLabel,
+  projectStatusLook,
   runStatusLook,
   syncStatusLook,
   taskStatusLook,
