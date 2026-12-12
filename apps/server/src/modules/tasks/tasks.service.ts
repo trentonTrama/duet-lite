@@ -254,7 +254,7 @@ export class TasksService {
   }
 }
 
-export function toTask(row: repo.TaskRow): Task {
+function toTask(row: repo.TaskRow): Task {
   const unreadConversations = row.conversations.filter(
     (conversation) => conversation.lastMessageAt > conversation.lastReadAt,
   ).length;
