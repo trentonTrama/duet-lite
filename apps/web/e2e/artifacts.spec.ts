@@ -1,0 +1,48 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('a TODO lists its artifacts and opens one', async ({ page }) => {
+  await page.goto('/#/t/12/artifacts');
+  const travel = page.getByRole('link', { name: /travel\.md/ });
+  await expect(travel).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await travel.click();
+  await expect(page).toHaveURL(/#\/t\/12\/a\/travel\.md$/);
+  await expect(page.getByRole('heading', { name: 'Travel', exact: true })).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('link', { name: 'All artifacts' }).click();
+  await expect(page).toHaveURL(/#\/t\/12\/artifacts$/);
+});
+
+test('an HTML artifact opens in a sandbox that runs nothing', async ({ page }) => {
+  await page.route('**/api/tasks/12/documents', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 40,
+          taskId: 12,
+          meetingId: null,
+          conversationId: null,
+          kind: 'artifact',
+          name: 'page.html',
+          mediaType: 'text/html',
+          size: 60,
+          isText: true,
+          createdAt: '2026-12-10T15:00:00Z',
+          updatedAt: '2026-12-10T15:00:00Z',
+        },
+      ],
+    }),
+  );
+  await page.route('**/api/documents/40/content', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<p id="hi">Hello</p><script>document.title = "ran"; parent.document.title = "ran"</script>',
+    }),
+  );
+  await page.goto('/#/t/12/a/page.html');
+  const frame = page.frameLocator('iframe[title="page.html"]');
+  await expect(frame.locator('#hi')).toHaveText('Hello');
+  await expect(page.locator('iframe[title="page.html"]')).toHaveAttribute('sandbox', '');
+  expect(await page.title()).not.toBe('ran');
+});
