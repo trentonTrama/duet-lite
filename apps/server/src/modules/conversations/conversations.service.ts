@@ -1,5 +1,4 @@
 // Conversations: standing alone, or belonging to a task or a meeting (never both), with their agents and tags.
-import type { FastifyRequest } from 'fastify';
 import type {
   Conversation,
   ConversationCreate,
@@ -11,6 +10,7 @@ import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { agentsRepository } from './agents.repository.ts';
 import { checkTags } from './tags.service.ts';
+import { writerOf, type Caller } from './writer.ts';
 import {
   conversationsRepository,
   type ConversationFilter,
@@ -18,7 +18,6 @@ import {
   type FirstMessage,
 } from './conversations.repository.ts';
 
-type Caller = FastifyRequest['caller'];
 type Parent = { taskId: number; meetingId: null } | { taskId: null; meetingId: number };
 
 /** How much of the latest message a list shows. */
@@ -106,22 +105,13 @@ export function conversationsService(db: Database, events: Events) {
     return unique;
   }
 
-  /** Who is writing, from their token. The user, or the agent of the run that is calling. */
-  async function authorOf(caller: Caller) {
-    if (caller.kind === 'app') return { author: 'user', agentId: null, runId: null, run: null };
-    if (caller.kind !== 'run') throw forbidden('Only the app or a run can write here.');
-    const run = await repo.findRun(caller.runId);
-    if (!run) throw forbidden('This needs the token of a running Claude run.');
-    return { author: 'agent', agentId: run.agentId, runId: run.id, run };
-  }
-
   async function create(
     caller: Caller,
     input: ConversationCreate,
     parent: Parent | null,
     parentProjectId: number | null,
   ): Promise<Conversation> {
-    const writer = await authorOf(caller);
+    const writer = await writerOf(caller, (id) => repo.findRun(id));
     // A run changes only what it's working on: it may start a conversation about its own task or meeting.
     if (writer.run) {
       const ownsIt =

@@ -3,9 +3,11 @@ import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
 import { notBuilt, type Handlers } from '../../http/handlers.ts';
 import { conversationsService } from './conversations.service.ts';
+import { messagesService } from './messages.service.ts';
 
 export function conversationRoutes(db: Database, events: Events) {
   const conversations = conversationsService(db, events);
+  const messages = messagesService(db, events);
   return {
     listConversations: async (request, reply) => {
       reply.code(200).send(await conversations.list(request.query?.isArchived));
@@ -42,10 +44,20 @@ export function conversationRoutes(db: Database, events: Events) {
       reply.code(204).send();
     },
     // The rest of the tag, in the PRs that follow (#36).
-    listConversationMessages: notBuilt,
-    createMessage: notBuilt,
-    getMessage: notBuilt,
-    deleteMessage: notBuilt,
+    listConversationMessages: async (request, reply) => {
+      reply.code(200).send(await messages.list(request.params.conversationId));
+    },
+    createMessage: async (request, reply) => {
+      const { caller, params, body } = request;
+      reply.code(201).send(await messages.create(caller, params.conversationId, body));
+    },
+    getMessage: async (request, reply) => {
+      reply.code(200).send(await messages.get(request.params.messageId));
+    },
+    deleteMessage: async (request, reply) => {
+      await messages.remove(request.params.messageId);
+      reply.code(204).send();
+    },
     listAgents: notBuilt,
     createAgent: notBuilt,
     getAgent: notBuilt,
