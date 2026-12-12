@@ -87,3 +87,20 @@ export function findMessages(db: Database, where: Prisma.ConversationWhereInput)
     select: { id: true, body: true, createdAt: true },
   });
 }
+
+export function findDocumentByPath(db: Database, stored: string) {
+  return db.document.findUnique({ where: { path: stored } });
+}
+
+/** The documents in a folder that went away, and their tags: the folder's own path, from the data folder. */
+export function deleteDocumentsUnder(db: Database, folder: string) {
+  return db.$transaction(async (tx) => {
+    const documents = await tx.document.findMany({ where: { path: { startsWith: `${folder}/` } } });
+    const ids = documents.map((document) => document.id);
+    await tx.conversationTag.deleteMany({
+      where: { resource: 'document', resourceId: { in: ids } },
+    });
+    await tx.document.deleteMany({ where: { id: { in: ids } } });
+    return documents;
+  });
+}
