@@ -8,6 +8,7 @@ import { plural } from '../ago.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';
 import { groupTasks, isClosed, noFilters, totals, type TaskGroup } from '../taskGroups.ts';
+import { QuestionInboxButton } from './QuestionInbox.tsx';
 import { TaskFilters } from './TaskFilters.tsx';
 import { QuestionCount, Running, TaskRow, UnreadCount } from './TaskRow.tsx';
 
@@ -42,6 +43,7 @@ export function TaskList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <QuestionInboxButton count={totals(all).questions} />
       <TaskFilters
         filters={filters}
         onChange={({ project: nextProject, ...next }) => {

@@ -146,3 +146,17 @@ test('a TODO’s open questions, and its sub-TODO’s view of them', async ({ pa
     panel.getByRole('link', { name: '#12 Plan the team offsite' }).first(),
   ).toBeVisible();
 });
+
+test('the inbox of every open question, from the sidebar', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /^\? \d+ open questions?$/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open questions' });
+  await expect(dialog.getByRole('region', { name: '#12 Plan the team offsite' })).toBeVisible();
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await dialog.getByRole('link', { name: /#12/ }).first().click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#\/t\/12$/);
+});
