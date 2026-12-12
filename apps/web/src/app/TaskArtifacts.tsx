@@ -1,5 +1,5 @@
 import { useParams } from '@tanstack/react-router';
-import { Artifacts } from '../features/artifacts/index.ts';
+import { Artifacts, Links } from '../features/artifacts/index.ts';
 import { NotFound, Page } from './Page.tsx';
 
 // A path's parts are encoded one by one, so a name with a folder keeps its slashes: `#/t/3/a/notes/a.md`.
@@ -25,6 +25,23 @@ export function TaskArtifacts() {
               ? `#/t/${String(taskId)}/artifacts`
               : `#/t/${String(taskId)}/a/${encodeName(open)}`
           }
+        />
+      </div>
+    </Page>
+  );
+}
+
+/** A TODO's links, at today's `#/t/3/links`, until the TODO page (#43) puts them under its tab. */
+export function TaskLinks() {
+  const params: { taskId?: string } = useParams({ strict: false });
+  if (!/^\d+$/.test(params.taskId ?? '')) return <NotFound />;
+  const taskId = Number(params.taskId);
+  return (
+    <Page title={`TODO #${String(taskId)}`}>
+      <div className="mt-4">
+        <Links
+          owner={{ taskId }}
+          artifactHref={(name) => `#/t/${String(taskId)}/a/${encodeName(name)}`}
         />
       </div>
     </Page>

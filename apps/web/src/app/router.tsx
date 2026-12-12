@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { ComponentsPage } from './ComponentsPage.tsx';
-import { TaskArtifacts } from './TaskArtifacts.tsx';
+import { TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
 
@@ -51,7 +51,7 @@ const pages = [
     path: '/t/$taskId/a/$',
     component: TaskArtifacts,
   }),
-  page('/t/$taskId/links', todo),
+  createRoute({ getParentRoute: () => rootRoute, path: '/t/$taskId/links', component: TaskLinks }),
   page('/t/$taskId/approvals', todo),
   // Conversations and agents (#45)
   page('/conversations', () => 'Conversations'),
