@@ -3,6 +3,7 @@ import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
 import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
+import { noCalendar } from '../modules/meetings/calendar.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { Runner } from '../runner/runner.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
@@ -11,6 +12,7 @@ import { registerGuard, requireCaller } from './guard.ts';
 import { resolveHandlers } from './handlers.ts';
 import { callerRulesOf, operationsOf, readSpec } from './spec.ts';
 import { Tokens } from './tokens.ts';
+import { registerWeb } from './web.ts';
 
 /** The spec's limit for any request. */
 const BODY_LIMIT = 8 * 1024 * 1024;
@@ -22,6 +24,7 @@ export async function buildServer(
     logger = false,
     tokens = new Tokens(),
     events = new Events(),
+    calendar = noCalendar,
     runner = new Runner({ config, db, events, tokens }),
   } = {},
 ): Promise<FastifyInstance> {
@@ -30,7 +33,7 @@ export async function buildServer(
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(
     operationsOf(spec),
-    routes(config, db, events, runner),
+    routes(config, db, events, runner, { calendar }),
     NOT_BUILT_TAGS,
   );
   const callerRules = callerRulesOf(spec);
@@ -56,5 +59,6 @@ export async function buildServer(
       return { handler, onRequest: requireCaller(rule) } as RouteOptions;
     },
   });
+  if (config.webFolder) await registerWeb(app, config.webFolder);
   return app;
 }

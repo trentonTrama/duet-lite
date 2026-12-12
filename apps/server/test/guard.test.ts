@@ -32,8 +32,8 @@ async function expectStatus(options: InjectOptions, status: number, code?: strin
   if (code) expect(zError.parse(response.json()).error.code).toBe(code);
 }
 
-// Past the guard, changing the settings answers 200 and operations that aren't built yet answer 501, so 403
-// against those shows what the guard decided.
+// Past the guard, changing the settings answers 200, adding a task 201, deleting a task that isn't there 404, and
+// operations that aren't built yet 501, so 403 against those shows what the guard decided.
 const settings = {
   method: 'PATCH',
   url: '/api/settings',
@@ -159,9 +159,9 @@ test('requires JSON for writes that carry a body', async () => {
 test('only the app can approve, delete or change settings', async () => {
   const requests = [
     [settings, 200],
-    // Past the guard, approving one that doesn't exist.
+    // Past the guard, approving one that doesn't exist, and deleting a task that doesn't.
     [approve, 404],
-    [{ method: 'DELETE', url: '/api/tasks/1' } as const, 501],
+    [{ method: 'DELETE', url: '/api/tasks/1' } as const, 404],
   ] as const;
   for (const [request, allowed] of requests) {
     await expectStatus(request, 403, 'forbidden');
@@ -182,8 +182,8 @@ test('only the app can approve, delete or change settings', async () => {
 
 test('a run can make the calls its prompts describe, while it lasts', async () => {
   await expectStatus(addTask, 403, 'forbidden');
-  await expectStatus({ ...addTask, headers: asRun }, 501);
-  await expectStatus({ ...addTask, headers: asApp }, 501);
+  await expectStatus({ ...addTask, headers: asRun }, 201);
+  await expectStatus({ ...addTask, headers: asApp }, 201);
   await expectStatus(
     { ...addTask, headers: { authorization: `Bearer ${endedRunToken}` } },
     403,
@@ -199,7 +199,7 @@ test('only a run’s hook checks its tool calls', async () => {
 });
 
 test('anyone may read', async () => {
-  await expectStatus({ method: 'GET', url: '/api/tasks' }, 501);
+  await expectStatus({ method: 'GET', url: '/api/tasks' }, 200);
   await expectStatus({ method: 'GET', url: '/api/app' }, 200);
 });
 
