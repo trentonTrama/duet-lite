@@ -6,6 +6,7 @@ import {
   approvalStatusLook,
   projectStatusLook,
   runStatusLook,
+  scheduleStateLook,
   syncStatusLook,
   taskStatusLook,
 } from '../src/index.ts';
@@ -51,6 +52,7 @@ test('no status is shown in vermilion, which is kept for the one main action', (
     actionItemStatusLook,
     syncStatusLook,
     projectStatusLook,
+    scheduleStateLook,
   ];
   for (const map of looks)
     for (const { tone } of Object.values(map)) expect(tone).not.toBe('accent');

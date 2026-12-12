@@ -56,6 +56,18 @@ export const projectStatusLook = {
   done: look('success', 'Done'),
 } satisfies Record<ProjectStatus, StatusLook>;
 
+/**
+ * A schedule's state, worked out from its fields: `broken` when it can't run (`cronError`), else
+ * `paused` when it's off, else `on`.
+ */
+export type ScheduleState = 'on' | 'paused' | 'broken';
+
+export const scheduleStateLook = {
+  on: look('success', 'On'),
+  paused: look('neutral', 'Paused'),
+  broken: look('danger', 'Can’t run'),
+} satisfies Record<ScheduleState, StatusLook>;
+
 export const actionItemStatusLook = {
   open: look('neutral', 'Open'),
   done: look('success', 'Done'),

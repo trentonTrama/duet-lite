@@ -22,3 +22,23 @@ export function formatAgo(iso: string, now = Date.now()) {
     if (Math.abs(seconds) >= size) return words.format(-Math.trunc(seconds / size), unit);
   return 'just now';
 }
+
+/** How long until, as today's schedule list says it: `in 5m`, `in 3h`, `in 2d`. */
+export function formatUntil(iso: string, now = Date.now()) {
+  const seconds = (Date.parse(iso) - now) / 1000;
+  if (seconds < 60) return 'in under a minute';
+  if (seconds < 3600) return `in ${Math.round(seconds / 60)}m`;
+  if (seconds < 86_400) return `in ${Math.round(seconds / 3600)}h`;
+  return `in ${Math.round(seconds / 86_400)}d`;
+}
+
+/** A moment, in the user's own time: `Mon, Dec 14, 9:00 AM`. */
+export function formatWhen(iso: string) {
+  return new Date(iso).toLocaleString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

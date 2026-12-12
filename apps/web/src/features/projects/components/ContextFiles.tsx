@@ -12,7 +12,7 @@ import {
   Markdown,
 } from '../../../components/ui/index.ts';
 import { isNotFound, retryUnlessNotFound } from '../../../lib/apiError.ts';
-import { formatAgo, formatSize } from '../format.ts';
+import { formatAgo, formatSize } from '../../../lib/format.ts';
 
 // The API lists at most this many.
 const MAX_FILES = 1000;
