@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
 import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
+import { phase, relative } from './meeting/when.ts';
 import { isStale, lastSynced } from './useSync.ts';
 
 // Local times, so the tests hold in any time zone.
@@ -156,5 +157,18 @@ describe('syncing a week', () => {
     expect(isStale(done, 60, Date.parse('2026-12-11T09:30:00Z'))).toBe(true);
     expect(isStale(undefined, 60)).toBe(true);
     expect(isStale(undefined, 0)).toBe(false);
+  });
+});
+
+describe('where a meeting stands', () => {
+  const m = meeting(1, at(8, 10), at(8, 10, 30));
+  it('is before, during or after, in today’s words', () => {
+    expect(phase(m, new Date(2026, 11, 8, 8))).toBe('before');
+    expect(relative(m, new Date(2026, 11, 8, 8))).toBe('in 2 hours');
+    expect(phase(m, new Date(2026, 11, 8, 10, 10))).toBe('during');
+    expect(relative(m, new Date(2026, 11, 8, 10, 10))).toBe('happening now');
+    // It ends as the clock reaches its end.
+    expect(phase(m, new Date(2026, 11, 8, 10, 30))).toBe('after');
+    expect(relative(m, new Date(2026, 11, 11, 10, 30))).toBe('ended 3 days ago');
   });
 });

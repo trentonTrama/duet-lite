@@ -1,6 +1,6 @@
 import { createRoute, type AnyRoute } from '@tanstack/react-router';
-import { Page } from '../../app/Page.tsx';
 import { CalendarPage } from './components/CalendarPage.tsx';
+import { MeetingPage } from './meeting/MeetingPage.tsx';
 import { calendarSearch } from './useCalendar.ts';
 
 /**
@@ -19,6 +19,6 @@ export const calendarRoutes = <Parent extends AnyRoute>(parent: Parent) =>
       getParentRoute: () => parent,
       path: '/c/$meetingId',
       validateSearch: calendarSearch,
-      component: () => <Page title="Meeting" />,
+      component: MeetingPage,
     }),
   ] as const;

@@ -100,7 +100,9 @@ function ListHeading({
       <IconLink search={move(-7)} label="Previous week">
         <ChevronLeft className="size-4" />
       </IconLink>
-      <h2 className="font-mono text-xs tracking-caps text-strong uppercase">{weekRange(week)}</h2>
+      <h2 className="font-mono text-xs tracking-caps whitespace-nowrap text-strong uppercase">
+        {weekRange(week)}
+      </h2>
       <IconLink search={move(7)} label="Next week">
         <ChevronRight className="size-4" />
       </IconLink>

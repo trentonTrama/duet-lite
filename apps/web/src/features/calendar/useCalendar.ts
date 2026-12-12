@@ -1,6 +1,5 @@
 import type { Meeting } from '@duet-lite/contract/types';
 import {
-  getMeetingOptions,
   listMeetingSeriesMeetingsOptions,
   listMeetingsOptions,
   listProjectMeetingsOptions,
@@ -8,6 +7,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearch } from '@tanstack/react-router';
 import { addDays, parseYmd, weekStart, ymd } from './dates.ts';
+import { meetingQuery } from './queries.ts';
 
 /**
  * What the calendar shows, in the address as today: `#/c` this week, `#/c?w=2026-12-07` another,
@@ -51,7 +51,7 @@ export function useCalendar(): CalendarView {
   // A meeting opened from a link, with no week in the address, shows its own week, as today.
   const { meetingId } = useParams({ strict: false });
   const open = useQuery({
-    ...getMeetingOptions({ path: { meetingId: Number(meetingId) } }),
+    ...meetingQuery(Number(meetingId)),
     enabled: meetingId !== undefined && !search.w && !search.series && !search.project,
   });
   const week = weekStart(

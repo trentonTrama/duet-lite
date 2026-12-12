@@ -16,6 +16,7 @@ import {
 import { ymd } from '../dates.ts';
 import { useCalendar } from '../useCalendar.ts';
 import { useProjects } from '../useCalendarTitle.ts';
+import { refresh } from '../queries.ts';
 import { problem } from '../useSync.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -90,12 +91,7 @@ function AddMeetingDialog({ onClose }: { onClose: () => void }) {
     ...createMeetingMutation(),
     onSuccess: async (meeting) => {
       // Every list of meetings may hold it now: the week's, its project's.
-      await client.invalidateQueries({
-        predicate: ({ queryKey: [key] }) =>
-          typeof key === 'object' &&
-          key !== null &&
-          /meetings$/i.test(String((key as { _id?: unknown })._id)),
-      });
+      await refresh(client, /meetings$/i);
       onClose();
       void navigate({ to: '/c/$meetingId', params: { meetingId: String(meeting.id) } });
     },

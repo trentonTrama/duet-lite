@@ -53,6 +53,8 @@ test('the sidebar says when this week last synced, and Sync reads it again', asy
   await expect(sidebar(page).getByRole('status', { name: 'Sync' })).toHaveText(
     'Synced 29 minutes ago · 2 new, 1 updated, 1 recording',
   );
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
   await page.goto('/#/c?w=2026-12-14');
   await expect(sidebar(page).getByRole('status', { name: 'Sync' })).toHaveText('Not synced yet');
   await sidebar(page).getByRole('button', { name: 'Sync' }).click();
@@ -62,8 +64,6 @@ test('the sidebar says when this week last synced, and Sync reads it again', asy
     from: '2026-12-14T05:00:00.000Z',
     to: '2026-12-21T05:00:00.000Z',
   });
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
   await sidebar(page).getByRole('button', { name: 'Stop' }).click();
   await expect.poll(() => sent.at(-1)).toEqual({ method: 'PATCH', body: { status: 'stopped' } });
 });
