@@ -9,8 +9,63 @@ const CLAUDE = {
   isBuiltIn: true,
 } as const;
 
+const FIELDS = {
+  id: true,
+  handle: true,
+  name: true,
+  description: true,
+  instructions: true,
+  isEnabled: true,
+  isBuiltIn: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+export interface AgentFields {
+  handle?: string;
+  name?: string;
+  description?: string;
+  instructions?: string;
+  isEnabled?: boolean;
+}
+
 export function agentsRepository(db: Database) {
   return {
+    list() {
+      return db.agent.findMany({ orderBy: { id: 'asc' }, select: FIELDS });
+    },
+
+    find(id: number) {
+      return db.agent.findUnique({ where: { id }, select: FIELDS });
+    },
+
+    /** Whether another agent already has this handle. */
+    async isHandleTaken(handle: string, exceptId?: number): Promise<boolean> {
+      const found = await db.agent.findUnique({ where: { handle }, select: { id: true } });
+      return found !== null && found.id !== exceptId;
+    },
+
+    create(fields: AgentFields & { handle: string; name: string }) {
+      return db.agent.create({ data: fields, select: FIELDS });
+    },
+
+    update(id: number, fields: AgentFields) {
+      return db.agent.update({ where: { id }, data: fields, select: FIELDS });
+    },
+
+    /** Whether it has written a message or done a run: then it's kept, and can only be turned off. */
+    async hasWork(id: number): Promise<boolean> {
+      const [messages, runs] = await Promise.all([
+        db.message.count({ where: { agentId: id } }),
+        db.run.count({ where: { agentId: id } }),
+      ]);
+      return messages + runs > 0;
+    },
+
+    async remove(id: number): Promise<void> {
+      await db.agent.delete({ where: { id } });
+    },
+
     /** Claude's id, adding Claude first if it isn't there yet. */
     async claudeId(): Promise<number> {
       const found = await db.agent.findFirst({

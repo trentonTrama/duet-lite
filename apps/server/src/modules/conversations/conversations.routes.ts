@@ -1,13 +1,15 @@
 // HTTP in and out for conversations. The rules are in the service.
 import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
-import { notBuilt, type Handlers } from '../../http/handlers.ts';
+import type { Handlers } from '../../http/handlers.ts';
+import { agentsService } from './agents.service.ts';
 import { conversationsService } from './conversations.service.ts';
 import { messagesService } from './messages.service.ts';
 
 export function conversationRoutes(db: Database, events: Events) {
   const conversations = conversationsService(db, events);
   const messages = messagesService(db, events);
+  const agents = agentsService(db, events);
   return {
     listConversations: async (request, reply) => {
       reply.code(200).send(await conversations.list(request.query?.isArchived));
@@ -43,7 +45,6 @@ export function conversationRoutes(db: Database, events: Events) {
       await conversations.remove(request.params.conversationId);
       reply.code(204).send();
     },
-    // The rest of the tag, in the PRs that follow (#36).
     listConversationMessages: async (request, reply) => {
       reply.code(200).send(await messages.list(request.params.conversationId));
     },
@@ -58,10 +59,21 @@ export function conversationRoutes(db: Database, events: Events) {
       await messages.remove(request.params.messageId);
       reply.code(204).send();
     },
-    listAgents: notBuilt,
-    createAgent: notBuilt,
-    getAgent: notBuilt,
-    updateAgent: notBuilt,
-    deleteAgent: notBuilt,
+    listAgents: async (_request, reply) => {
+      reply.code(200).send(await agents.list());
+    },
+    createAgent: async (request, reply) => {
+      reply.code(201).send(await agents.create(request.body));
+    },
+    getAgent: async (request, reply) => {
+      reply.code(200).send(await agents.get(request.params.agentId));
+    },
+    updateAgent: async (request, reply) => {
+      reply.code(200).send(await agents.update(request.params.agentId, request.body));
+    },
+    deleteAgent: async (request, reply) => {
+      await agents.remove(request.params.agentId);
+      reply.code(204).send();
+    },
   } satisfies Handlers;
 }
