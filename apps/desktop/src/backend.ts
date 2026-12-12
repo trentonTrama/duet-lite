@@ -33,14 +33,17 @@ export interface Backend {
 const TOKEN_LINE = /^App token \(X-Duet-Token\)[^:]*: ([0-9a-f]{32,})\s*$/;
 const OPEN_LINE = /^Open duet-lite: (http:\/\/127\.0\.0\.1:\d+\/\S*)\s*$/;
 
-/** The app token, if `line` is the one that carries it. */
-export function tokenIn(line: string): string | null {
+/** The app token, and where to open the app if the line says, if `line` is the one that carries it. */
+export function tokenIn(line: string): { token: string; origin: string | null } | null {
   const token = TOKEN_LINE.exec(line)?.[1];
-  if (token) return token;
+  if (token) return { token, origin: null };
   const link = OPEN_LINE.exec(line)?.[1];
   if (!link) return null;
-  const fromLink = new URL(link).searchParams.get('token');
-  return fromLink && /^[0-9a-f]{32,}$/.test(fromLink) ? fromLink : null;
+  const url = new URL(link);
+  const fromLink = url.searchParams.get('token');
+  return fromLink && /^[0-9a-f]{32,}$/.test(fromLink)
+    ? { token: fromLink, origin: url.origin }
+    : null;
 }
 const STOP_GRACE_MS = 5000;
 
@@ -53,8 +56,9 @@ export function startBackend(options: BackendOptions): Promise<Backend> {
   const recent: string[] = [];
   let stopping = false;
 
+  // 'close', not 'exit': it comes once the output is all read, so a failure carries the backend's last words.
   const exited = new Promise<number | null>((resolve) => {
-    child.once('exit', (code) => {
+    child.once('close', (code) => {
       resolve(code);
       if (!stopping) for (const listener of exitListeners) listener(code);
     });
@@ -70,7 +74,10 @@ export function startBackend(options: BackendOptions): Promise<Backend> {
     clearTimeout(forced);
   };
 
-  const remember = (line: string) => {
+  // Once known, the token is blanked in everything passed on: a request log can carry the `?token=` page.
+  let secret: string | null = null;
+  const remember = (raw: string) => {
+    const line = secret ? raw.replaceAll(secret, '<app token>') : raw;
     recent.push(line);
     if (recent.length > 20) recent.shift();
     log(line);
@@ -99,16 +106,18 @@ export function startBackend(options: BackendOptions): Promise<Backend> {
     });
 
     createInterface({ input: child.stdout }).on('line', (line) => {
-      const token = found ? null : tokenIn(line);
-      if (!token) {
+      const given = found ? null : tokenIn(line);
+      if (!given) {
         remember(line);
         return;
       }
       found = true;
+      secret = given.token;
       clearTimeout(timer);
       resolve({
-        url: `http://127.0.0.1:${port}`,
-        token,
+        // Where the backend says it listens, when it says.
+        url: given.origin ?? `http://127.0.0.1:${port}`,
+        token: given.token,
         stop,
         onExit: (listener) => exitListeners.push(listener),
       });

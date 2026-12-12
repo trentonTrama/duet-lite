@@ -49,6 +49,10 @@ test('the window only ever points at this computer, and never at Vite once packa
   ).toBeNull();
 });
 
+test('a packaged app ignores PORT from the shell', () => {
+  expect(loadDesktopConfig({ PORT: '3000' }, '/u', true).port).toBe(4320);
+});
+
 test('refuses a port that isn’t one', () => {
   expect(() => loadDesktopConfig({ PORT: 'http' }, '/u', false)).toThrow(/PORT/);
   expect(() => loadDesktopConfig({ PORT: '70000' }, '/u', false)).toThrow(/PORT/);

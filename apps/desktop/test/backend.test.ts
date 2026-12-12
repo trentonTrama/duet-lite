@@ -96,6 +96,35 @@ test('also takes the token from the link the production start command prints', a
   await backend.stop();
 });
 
+test('the link says where the backend listens', async () => {
+  const { started } = fakeBackend(`
+    console.log('Open duet-lite: http://127.0.0.1:4555/?token=${TOKEN}');
+    setInterval(() => {}, 1000);
+  `);
+  const backend = await started;
+  expect(backend.url).toBe('http://127.0.0.1:4555');
+  await backend.stop();
+});
+
+test('the token is blanked in later output, such as a logged page address', async () => {
+  const { started, lines } = fakeBackend(`
+    ${listening.replace('setInterval(() => {}, 1000);', '')}
+    console.log('{"req":{"url":"/?token=${TOKEN}"}}');
+    setInterval(() => {}, 1000);
+  `);
+  const backend = await started;
+  await expect.poll(() => lines.join('\n')).toContain('/?token=<app token>');
+  expect(lines.join('\n')).not.toContain(TOKEN);
+  await backend.stop();
+});
+
+test('a failure carries the last thing the backend said, however fast it exits', async () => {
+  for (let tries = 0; tries < 5; tries++) {
+    const { started } = fakeBackend(`process.stderr.write('last words\\n'); process.exit(2);`);
+    await expect(started).rejects.toThrow(/exit code 2\)\.\nlast words/);
+  }
+});
+
 test('a link elsewhere, or without a real token, is not the token', () => {
   expect(tokenIn(`Open duet-lite: https://example.com/?token=${TOKEN}`)).toBeNull();
   expect(tokenIn('Open duet-lite: http://127.0.0.1:4399/?token=x')).toBeNull();

@@ -18,7 +18,8 @@ type Env = Record<string, string | undefined>;
 export function loadDesktopConfig(env: Env, userData: string, packaged: boolean): DesktopConfig {
   return {
     webUrl: parseWebUrl(env.DUET_WEB_URL, packaged),
-    port: parsePort(env.PORT),
+    // PORT is for development: a packaged app ignores whatever a shell happened to export.
+    port: packaged ? 4320 : parsePort(env.PORT),
     dataFolder: path.resolve(env.DUET_DATA || path.join(userData, 'data')),
     // Until the backend has a production start command (#40), the desktop runs its source with Node, as
     // `npm run dev:server` does. Node, not Electron: the backend's database driver is built for Node.
