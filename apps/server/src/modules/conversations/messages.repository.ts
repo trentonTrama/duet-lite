@@ -64,8 +64,9 @@ export function messagesRepository(db: Database) {
 
     /** The conversation's agents in order, with what a mention needs, and whether Claude is on for its task. */
     answerers(conversationId: number) {
-      return db.conversation.findUnique({
-        where: { id: conversationId },
+      // Not a deleted task's: those conversations are hidden, and nobody answers there.
+      return db.conversation.findFirst({
+        where: { id: conversationId, OR: [{ taskId: null }, { task: { deletedAt: null } }] },
         select: {
           task: { select: { isClaudeEnabled: true } },
           agents: {

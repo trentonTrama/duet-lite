@@ -137,6 +137,7 @@ describe('who answers', () => {
     ]);
     expect(mentionsIn('mail sam@example.com or @@claude or @x')).toEqual([]);
     expect(mentionsIn('(@editor)')).toEqual(['editor']);
+    expect(mentionsIn('@Researcher?')).toEqual(['researcher']);
   });
 
   const user = (body: string, kind = 'message') => ({
@@ -159,10 +160,19 @@ describe('who answers', () => {
   test('never a turned-off agent, and nobody when Claude is off for the task', async () => {
     await db.agent.update({ where: { id: 1 }, data: { isEnabled: false } });
     expect(await whoAnswers(db, user('Anyone?'))).toEqual([2]);
+    // Asked by name, a turned-off agent doesn't answer, and nobody answers in its place.
+    expect(await whoAnswers(db, user('@claude, again?'))).toEqual([]);
     await db.agent.update({ where: { id: 1 }, data: { isEnabled: true } });
 
     await db.task.update({ where: { id: 12 }, data: { isClaudeEnabled: false } });
     expect(await whoAnswers(db, { ...user('@claude'), conversationId: 1 })).toEqual([]);
     await db.task.update({ where: { id: 12 }, data: { isClaudeEnabled: true } });
+
+    // A deleted task's conversations are hidden, and nobody answers in them.
+    const task = await db.task.create({ data: { cwd: '/work', deletedAt: new Date() } });
+    const hidden = await db.conversation.create({
+      data: { taskId: task.id, agents: { create: { agentId: 1 } } },
+    });
+    expect(await whoAnswers(db, { ...user('Hello?'), conversationId: hidden.id })).toEqual([]);
   });
 });

@@ -24,10 +24,27 @@ interface Owner {
   meetingId: number | null;
 }
 
-/** `@handle`, as an agent's handle is written, and not inside an email address or a longer word. */
-const MENTION = /(?<![\w@.-])@([a-z][a-z0-9-]{1,29})(?![a-z0-9-])/g;
+/** `@handle`, in any case, and not inside an email address or a longer word. */
+const MENTION = /(?<![\w@.-])@([a-z][a-z0-9-]{1,29})(?![a-z0-9-])/gi;
 
 const notFound = (what: string) => new ApiError(404, 'not_found', `There is no such ${what}.`);
+
+/** A write to something deleted meanwhile answers 404, the same as never there. */
+async function gone<T>(write: () => Promise<T>, what: string): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    // P2025: the row went away. P2003: what it points at did.
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      (error.code === 'P2025' || error.code === 'P2003')
+    ) {
+      throw notFound(what);
+    }
+    throw error;
+  }
+}
 
 function toMessage(row: MessageRow): Message {
   const { id, conversationId, author, agentId, runId, kind, body, createdAt } = row;
@@ -46,7 +63,9 @@ const eventsOf = (change: 'created' | 'deleted', id: number, owner: Owner) => {
 
 /** The handles a message mentions, each once, in the order they come. */
 export function mentionsIn(body: string): string[] {
-  return [...new Set(Array.from(body.matchAll(MENTION), (match) => match[1] ?? ''))];
+  return [
+    ...new Set(Array.from(body.matchAll(MENTION), (match) => (match[1] ?? '').toLowerCase())),
+  ];
 }
 
 /**
@@ -61,11 +80,12 @@ export async function whoAnswers(
   if (message.author !== 'user' || message.kind !== 'message') return [];
   const conversation = await messagesRepository(db).answerers(message.conversationId);
   if (!conversation || conversation.task?.isClaudeEnabled === false) return [];
-  const agents = conversation.agents.map(({ agent }) => agent).filter((agent) => agent.isEnabled);
+  const agents = conversation.agents.map(({ agent }) => agent);
   const mentioned = new Set(mentionsIn(message.body));
-  const answering = agents.filter(({ handle }) => mentioned.has(handle));
-  const chosen = answering.length > 0 ? answering : agents.slice(0, 1);
-  return chosen.map(({ id }) => id);
+  const named = agents.filter(({ handle }) => mentioned.has(handle));
+  // Mentioning only turned-off agents means nobody answers: the user asked them, not someone else.
+  const chosen = named.length > 0 ? named : agents.filter((agent) => agent.isEnabled).slice(0, 1);
+  return chosen.filter((agent) => agent.isEnabled).map(({ id }) => id);
 }
 
 export function messagesService(db: Database, events: Events) {
@@ -105,14 +125,18 @@ export function messagesService(db: Database, events: Events) {
       }
       const created = await events.afterSave(
         () =>
-          repo.create({
-            conversationId,
-            author: writer.author,
-            agentId: writer.agentId,
-            runId: writer.runId,
-            kind: input.kind ?? 'message',
-            body: input.body,
-          }),
+          gone(
+            () =>
+              repo.create({
+                conversationId,
+                author: writer.author,
+                agentId: writer.agentId,
+                runId: writer.runId,
+                kind: input.kind ?? 'message',
+                body: input.body,
+              }),
+            'conversation',
+          ),
         (created) => eventsOf('created', created.id, created.conversation),
       );
       return toMessage(created);
@@ -121,17 +145,7 @@ export function messagesService(db: Database, events: Events) {
     async remove(id: number): Promise<void> {
       const { conversation: owner } = await find(id);
       await events.afterSave(
-        async () => {
-          try {
-            await repo.remove(id);
-          } catch (error) {
-            // Deleted meanwhile: the same as never there.
-            if (error instanceof Error && 'code' in error && error.code === 'P2025') {
-              throw notFound('message');
-            }
-            throw error;
-          }
-        },
+        () => gone(() => repo.remove(id), 'message'),
         () => eventsOf('deleted', id, owner),
       );
     },
