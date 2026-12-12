@@ -71,13 +71,17 @@ describe('a memory’s page', () => {
 
   it('edits in place, from ?edit=true too, and marks it reviewed', async () => {
     const api = fakeApi(routes);
-    open('/mem/22?edit=true');
+    const { router } = open('/mem/22?edit=true');
     const title = await screen.findByRole<HTMLInputElement>('textbox', { name: /Title/ });
     expect(title.value).toBe('Priya Shah (operations)');
     fireEvent.change(title, { target: { value: 'Priya Shah (ops)' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /Pin/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Saved')).toBeTruthy();
+    // Off the edit address, so a reload doesn't open the form again.
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
     expect(patches(api.calls)).toEqual([
       {
         title: 'Priya Shah (ops)',

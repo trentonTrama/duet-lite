@@ -63,7 +63,14 @@ export function MemoryItemPage() {
         />
       </div>
     );
-  return <MemoryView key={id} memory={memory.data} startEditing={edit === true} />;
+  // Edit from the review queue opens a fresh view in its form.
+  return (
+    <MemoryView
+      key={`${String(id)}:${String(edit === true)}`}
+      memory={memory.data}
+      startEditing={edit === true}
+    />
+  );
 }
 
 function MemoryView({ memory, startEditing }: { memory: Memory; startEditing: boolean }) {
@@ -105,6 +112,14 @@ function MemoryView({ memory, startEditing }: { memory: Memory; startEditing: bo
           memory={memory}
           onDone={() => {
             setEditing(false);
+            // Off the `?edit=true` address, so a reload or Back doesn't open the form again.
+            if (startEditing)
+              void navigate({
+                to: '/mem/$memoryId',
+                params: { memoryId: String(memory.id) },
+                search: {},
+                replace: true,
+              });
           }}
         />
       </div>
@@ -185,7 +200,8 @@ function MemoryView({ memory, startEditing }: { memory: Memory; startEditing: bo
         <p className="mt-4 text-sm text-muted">Nothing written yet.</p>
       )}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        <Button onClick={buttons.edit}>Edit</Button>
+        {/* While it's to review, Edit and Delete are in the banner above. */}
+        {memory.isReviewed && <Button onClick={buttons.edit}>Edit</Button>}
         <Button
           variant="ghost"
           disabled={update.isPending}
@@ -208,9 +224,11 @@ function MemoryView({ memory, startEditing }: { memory: Memory; startEditing: bo
         >
           {memory.status === 'archived' ? 'Restore' : 'Archive'}
         </Button>
-        <Button variant="ghost" className="ml-auto" onClick={buttons.delete}>
-          Delete
-        </Button>
+        {memory.isReviewed && (
+          <Button variant="ghost" className="ml-auto" onClick={buttons.delete}>
+            Delete
+          </Button>
+        )}
       </div>
       {del}
     </div>

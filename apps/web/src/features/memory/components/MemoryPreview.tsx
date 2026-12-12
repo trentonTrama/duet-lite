@@ -70,7 +70,7 @@ function PreviewText() {
             ))}
           </Select>
         </div>
-        {preview.data && (
+        {preview.data && !preview.isError && (
           <span className="text-muted">
             {preview.data.memoryIds.length} of {preview.data.availableCount} memories ·{' '}
             {approxTokens(preview.data.length)}
@@ -81,7 +81,8 @@ function PreviewText() {
         <p role="status" className="text-sm text-muted">
           Loading…
         </p>
-      ) : !preview.data ? (
+      ) : preview.isError ? (
+        // Even with the last project's text to hand: it isn't this one's.
         <LoadError
           error={preview.error}
           what="Couldn’t load what Claude gets."
