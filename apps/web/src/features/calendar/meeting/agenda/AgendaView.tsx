@@ -19,7 +19,7 @@ export function timeBudget(minutes: (number | null)[], meeting: Meeting): string
 /** The agenda, as today: what it's for, the items in order, and asking Claude to improve it. */
 export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agenda }) {
   const { items } = useAgenda(meeting.id);
-  const { byItem, onAgenda } = useAgendaComments(meeting.id, agenda.id);
+  const { conversations, byItem, onAgenda } = useAgendaComments(meeting.id, agenda.id);
   return (
     <div className="flex flex-col gap-3">
       <Goal agenda={agenda} />
@@ -52,6 +52,14 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
                   </li>
                 ))}
               </ol>
+              {conversations.isError && (
+                <p role="alert" className="text-sm text-body">
+                  Couldn’t load the comments on the items.{' '}
+                  <Button variant="link" onClick={() => void conversations.refetch()}>
+                    Try again
+                  </Button>
+                </p>
+              )}
               <p className="text-xs text-muted">
                 💬 on an item to comment on it, or to ask for a change to just that item.
               </p>

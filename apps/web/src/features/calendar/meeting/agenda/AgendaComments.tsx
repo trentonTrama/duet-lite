@@ -6,7 +6,7 @@ import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
-import { useId, useState, type SyntheticEvent } from 'react';
+import { useId, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
 import { Button, Textarea, useToast } from '../../../../components/ui/index.ts';
 import { refresh } from '../../queries.ts';
 import { problem } from '../../useSync.ts';
@@ -21,13 +21,17 @@ export function useAgendaComments(meetingId: number, agendaId: number) {
   const onAgenda: Conversation[] = [];
   for (const conversation of conversations.data ?? []) {
     for (const tag of conversation.tags) {
-      if (tag.resource === 'agenda-item') {
-        byItem.set(tag.resourceId, [...(byItem.get(tag.resourceId) ?? []), conversation]);
+      // Once per item, though a conversation may quote the same item twice.
+      const list = byItem.get(tag.resourceId) ?? [];
+      if (tag.resource === 'agenda-item' && !list.includes(conversation)) {
+        byItem.set(tag.resourceId, [...list, conversation]);
       }
-      if (tag.resource === 'agenda' && tag.resourceId === agendaId) onAgenda.push(conversation);
+      if (tag.resource === 'agenda' && tag.resourceId === agendaId) {
+        if (!onAgenda.includes(conversation)) onAgenda.push(conversation);
+      }
     }
   }
-  return { byItem, onAgenda };
+  return { conversations, byItem, onAgenda };
 }
 
 /** The 💬 beside an item, with how many comments it has. */
@@ -128,6 +132,8 @@ export function ItemComments({
       <form noValidate onSubmit={submit} className="flex flex-col gap-1">
         <Textarea
           rows={2}
+          // Open to write: the box is where the toggle leads.
+          autoFocus
           aria-label={`New comment on ${item.title}`}
           aria-describedby={empty ? noteId : undefined}
           invalid={empty}
@@ -135,6 +141,9 @@ export function ItemComments({
           placeholder="Comment, or ask for a change to just this item…"
           onChange={(event) => {
             setText(event.target.value);
+          }}
+          onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) submit(event);
           }}
         />
         {empty && (

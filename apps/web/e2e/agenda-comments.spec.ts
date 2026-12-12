@@ -36,11 +36,12 @@ test('a comment on an item starts a conversation tagged with it', async ({ page 
   const sent = await answer(page, '**/api/meetings/1/conversations', 'POST', { id: 12 });
   await openAgenda(page);
   await main(page).getByRole('button', { name: 'Comment on Dates' }).click();
+  const box = main(page).getByRole('textbox', { name: 'New comment on Dates' });
+  await expect(box).toBeFocused();
   await main(page).getByRole('button', { name: 'Comment', exact: true }).click();
   await expect(main(page).getByText('Write a comment first')).toBeVisible();
-  const box = main(page).getByRole('textbox', { name: 'New comment on Dates' });
   await box.fill('Keep it to March, please.');
-  await main(page).getByRole('button', { name: 'Comment', exact: true }).click();
+  await box.press('ControlOrMeta+Enter');
   await expect(page.getByText('Comment added. Claude answers in it.')).toBeVisible();
   await expect(box).toHaveValue('');
   expect(sent).toEqual([
@@ -71,4 +72,23 @@ test('comments on the agenda as a whole are listed under it', async ({ page }) =
       .getByRole('link', { name: 'Too long overall' }),
   ).toHaveAttribute('href', '/#/conversations/4');
   await expect(main(page).getByRole('button', { name: 'Comment on Venues' })).toBeVisible();
+});
+
+test('comments that can’t be loaded say so, and can be tried again', async ({ page }) => {
+  let fail = true;
+  await page.route('**/api/meetings/1/conversations', (route) =>
+    fail ? route.fulfill({ status: 500, json: { error: { code: 'internal' } } }) : route.fallback(),
+  );
+  await openAgenda(page);
+  await expect(main(page).getByText('Couldn’t load the comments on the items.')).toBeVisible({
+    timeout: 10_000,
+  });
+  fail = false;
+  // Ask's list below fails too: this is the agenda's.
+  await main(page)
+    .getByRole('alert')
+    .filter({ hasText: 'comments on the items' })
+    .getByRole('button', { name: 'Try again' })
+    .click();
+  await expect(main(page).getByRole('button', { name: 'Comments on Venues: 1' })).toBeVisible();
 });
