@@ -41,6 +41,7 @@ test('a suggestion asks its question', async ({ page }) => {
   await page.goto('/#/c/1');
   await ask(page).getByRole('button', { name: 'What did we decide?' }).click();
   await expect(page).toHaveURL(/#\/conversations\/9$/);
+  await expect(page.getByText('Type a question first')).toHaveCount(0);
   expect(sent).toEqual([{ body: 'What did we decide in this meeting, and who agreed?' }]);
 });
 
@@ -69,4 +70,18 @@ test('conversations that can’t be loaded say so, and can be tried again', asyn
   await expect(
     ask(page).getByRole('list', { name: 'Conversations about this meeting' }),
   ).toBeVisible();
+});
+
+test('a cancelled meeting keeps its conversations but asks nothing, as today', async ({ page }) => {
+  await page.route('**/api/meetings/1', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const meeting = (await response.json()) as Record<string, unknown>;
+    return route.fulfill({ json: { ...meeting, isCancelled: true } });
+  });
+  await page.goto('/#/c/1');
+  await expect(
+    ask(page).getByRole('list', { name: 'Conversations about this meeting' }),
+  ).toBeVisible();
+  await expect(ask(page).getByRole('textbox', { name: 'Your question' })).toHaveCount(0);
 });

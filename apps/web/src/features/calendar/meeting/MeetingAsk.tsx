@@ -6,7 +6,7 @@ import type { Meeting } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import { Button, Input, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { fromNow } from '../dates.ts';
@@ -35,6 +35,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
   const client = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
+  const id = useId();
   const ask = useMutation({
     ...createMeetingConversationMutation(),
     onSuccess: async (conversation) => {
@@ -50,67 +51,73 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
     },
   });
   const send = (text: string) => {
-    setTried(true);
     if (!text.trim() || ask.isPending) return;
     ask.mutate({ path: { meetingId: meeting.id }, body: { body: text.trim() } });
   };
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
+    setTried(true);
     send(question);
   };
   const empty = tried && !question.trim();
   return (
-    <section aria-labelledby="ask-meeting" className="flex flex-col gap-2">
-      <h2 id="ask-meeting" className="text-md">
+    <section aria-labelledby={`${id}-heading`} className="flex flex-col gap-2">
+      <h2 id={`${id}-heading`} className="text-md">
         Ask about this meeting
       </h2>
-      <form noValidate onSubmit={submit} className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Input
-            aria-label="Your question"
-            value={question}
-            invalid={empty}
-            aria-describedby={empty ? 'ask-meeting-note' : undefined}
-            placeholder={
-              after
-                ? 'e.g. what did Sam say about the launch date?'
-                : 'e.g. what did we decide last time about pricing?'
-            }
-            onChange={(event) => {
-              setQuestion(event.target.value);
-              setTried(false);
-            }}
-          />
-          {empty && (
-            <p id="ask-meeting-note" className="text-xs text-danger-600">
-              Type a question first
-            </p>
-          )}
-        </div>
-        <Button type="submit" disabled={ask.isPending}>
-          Ask
-        </Button>
-      </form>
-      {after && (
-        <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map(([label, text]) => (
-            <Button
-              key={label}
-              size="sm"
-              variant="ghost"
-              disabled={ask.isPending}
-              onClick={() => {
-                send(text);
-              }}
-            >
-              {label}
+      {/* Today's page asks nothing about a meeting that's no longer on the calendar. */}
+      {!meeting.isCancelled && (
+        <>
+          <form noValidate onSubmit={submit} className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Input
+                aria-label="Your question"
+                value={question}
+                invalid={empty}
+                aria-describedby={empty ? `${id}-note` : undefined}
+                placeholder={
+                  after
+                    ? 'e.g. what did Sam say about the launch date?'
+                    : 'e.g. what did we decide last time about pricing?'
+                }
+                onChange={(event) => {
+                  setQuestion(event.target.value);
+                  setTried(false);
+                }}
+              />
+              {empty && (
+                <p id={`${id}-note`} className="text-xs text-danger-600">
+                  Type a question first
+                </p>
+              )}
+            </div>
+            <Button type="submit" disabled={ask.isPending}>
+              Ask
             </Button>
-          ))}
-        </div>
+          </form>
+          {after && (
+            <div className="flex flex-wrap gap-2">
+              {SUGGESTIONS.map(([label, text]) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  variant="ghost"
+                  disabled={ask.isPending}
+                  onClick={() => {
+                    send(text);
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-muted">
+            Claude answers in a conversation about this meeting, quoting the transcript with
+            timestamps.
+          </p>
+        </>
       )}
-      <p className="text-xs text-muted">
-        Claude answers in a conversation about this meeting, quoting the transcript with timestamps.
-      </p>
       <MeetingConversations meetingId={meeting.id} />
     </section>
   );
@@ -149,7 +156,8 @@ function MeetingConversations({ meetingId }: { meetingId: number }) {
             <span
               className={cn('min-w-0 flex-1 truncate', c.isUnread && 'font-semibold text-strong')}
             >
-              {c.title ?? c.snippet ?? 'Conversation'}
+              {/* `||`, not `??`: an empty snippet would leave the link without a name. */}
+              {c.title || c.snippet || 'Conversation'}
               {c.isUnread && <span className="sr-only"> (unread)</span>}
             </span>
             <span className="shrink-0 text-xs text-muted">
