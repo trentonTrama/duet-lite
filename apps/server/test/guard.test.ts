@@ -159,7 +159,8 @@ test('requires JSON for writes that carry a body', async () => {
 test('only the app can approve, delete or change settings', async () => {
   const requests = [
     [settings, 200],
-    [approve, 501],
+    // Past the guard, approving one that doesn't exist, and deleting a task that doesn't.
+    [approve, 404],
     [{ method: 'DELETE', url: '/api/tasks/1' } as const, 404],
   ] as const;
   for (const [request, allowed] of requests) {
@@ -194,7 +195,7 @@ test('a run can make the calls its prompts describe, while it lasts', async () =
 test('only a run’s hook checks its tool calls', async () => {
   await expectStatus(checkTool, 403, 'forbidden');
   await expectStatus({ ...checkTool, headers: asApp }, 403, 'forbidden');
-  await expectStatus({ ...checkTool, headers: asRun }, 501);
+  await expectStatus({ ...checkTool, headers: asRun }, 200);
 });
 
 test('anyone may read', async () => {

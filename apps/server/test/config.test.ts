@@ -41,9 +41,36 @@ test('reads every setting from the environment', () => {
     permissionMode: 'default',
     claudeBin: '/opt/claude',
     searchPath: '/bin',
+    claudeEnv: {
+      PATH: '/bin',
+      MCP_CONNECTION_NONBLOCKING: 'false',
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'true',
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    },
     devOrigin: null,
     webFolder: web,
     exitWithStdin: true,
+  });
+});
+
+test('starts runs with a clean environment: nothing of duet-lite’s, or of what started it', () => {
+  const { claudeEnv } = loadConfig({
+    HOME: '/Users/alex',
+    PATH: '/bin',
+    DUET_DATA: '/tmp/duet',
+    DUET_APP_TOKEN: 'secret',
+    CLAUDECODE: '1',
+    CLAUDE_CODE_ENTRYPOINT: 'desktop',
+    MCP_CONNECTION_NONBLOCKING: 'true',
+    ELECTRON_RUN_AS_NODE: '1',
+    DISABLE_AUTOUPDATER: '1',
+  });
+  expect(claudeEnv).toEqual({
+    HOME: '/Users/alex',
+    PATH: '/bin',
+    MCP_CONNECTION_NONBLOCKING: 'false',
+    ENABLE_CLAUDEAI_MCP_SERVERS: 'true',
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
   });
 });
 

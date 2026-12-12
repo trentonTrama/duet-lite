@@ -2,8 +2,10 @@ import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
+import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
 import { noCalendar } from '../modules/meetings/calendar.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
+import { Runner } from '../runner/runner.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
 import { Events } from './events.ts';
 import { registerGuard, requireCaller } from './guard.ts';
@@ -18,13 +20,20 @@ const BODY_LIMIT = 8 * 1024 * 1024;
 export async function buildServer(
   config: Config,
   db: Database,
-  { logger = false, tokens = new Tokens(), events = new Events(), calendar = noCalendar } = {},
+  {
+    logger = false,
+    tokens = new Tokens(),
+    events = new Events(),
+    calendar = noCalendar,
+    runner = new Runner({ config, db, events, tokens }),
+  } = {},
 ): Promise<FastifyInstance> {
+  runner.register('approved-call', approvedCallWork(config, db, events));
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(
     operationsOf(spec),
-    routes(config, db, events, { calendar }),
+    routes(config, db, events, runner, { calendar }),
     NOT_BUILT_TAGS,
   );
   const callerRules = callerRulesOf(spec);
@@ -35,10 +44,10 @@ export async function buildServer(
   app.removeContentTypeParser('text/plain');
   registerErrorHandlers(app);
   registerGuard(app, { port: config.port, devOrigin: config.devOrigin, tokens });
-  // Event streams never end on their own, and closing waits for them.
-  app.addHook('preClose', (done) => {
+  // Event streams never end on their own, and closing waits for them. Runs end as `interrupted`.
+  app.addHook('preClose', async () => {
+    await runner.close();
     events.close();
-    done();
   });
   await app.register(openapiGlue, {
     specification: spec,

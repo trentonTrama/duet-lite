@@ -11,6 +11,9 @@
       "project": ["*.js"]
     },
     "apps/*": {},
+    "apps/server": {
+      "entry": ["hooks/*.mjs"]
+    },
     "packages/*": {},
     "packages/design-system": {
       "ignoreDependencies": ["@fontsource/*"]
