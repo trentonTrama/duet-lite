@@ -24,8 +24,14 @@ export interface Config {
   claudeBin: string;
   /** Searched for `claudeBin` when it isn't a path. */
   searchPath: string;
+  /** The environment each `claude` run starts with: this one, less what would tie it to whatever started us. */
+  claudeEnv: Record<string, string>;
   /** One more page that may call the API, such as Vite's in development. Never in production. */
   devOrigin: string | null;
+  /** The built frontend (`apps/web` after `vite build`), served at `/`. Null when only the API runs. */
+  webFolder: string | null;
+  /** Stop when standard input closes: the desktop app's pipe closes if it quits or crashes, so none is left behind. */
+  exitWithStdin: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -48,7 +54,10 @@ export function loadConfig(env: Env = process.env, cwd: string = process.cwd()):
     permissionMode: env.DUET_PERMISSION_MODE || 'auto',
     claudeBin: env.DUET_CLAUDE_BIN || 'claude',
     searchPath: env.PATH ?? '',
+    claudeEnv: claudeEnvOf(env),
     devOrigin: parseDevOrigin(env),
+    webFolder: parseWebFolder(env.DUET_WEB, cwd),
+    exitWithStdin: env.DUET_EXIT_WITH_STDIN === '1',
   };
 }
 
@@ -86,6 +95,30 @@ function isSymlink(file: string): boolean {
   }
 }
 
+// A run must behave like a fresh terminal session, not inherit the state of what started the server: the Claude
+// desktop app, for one, sets variables that make MCP connections non-blocking or hand sign-in to the parent.
+// Nothing of duet-lite's own goes through either: a run gets only what the runner gives it.
+const INHERITED_BY_ACCIDENT = /^(CLAUDE|CLAUDECODE|MCP_|ELECTRON_|DUET_)/;
+// PORT is the server's own, and would point anything a run starts at duet-lite.
+const NOT_INHERITED = ['DISABLE_MICROCOMPACT', 'DISABLE_AUTOUPDATER', 'PORT'];
+
+function claudeEnvOf(env: Env): Record<string, string> {
+  const kept: Record<string, string> = {};
+  for (const [name, value] of Object.entries(env)) {
+    if (value === undefined || INHERITED_BY_ACCIDENT.test(name) || NOT_INHERITED.includes(name))
+      continue;
+    kept[name] = value;
+  }
+  return {
+    ...kept,
+    // Wait for MCP servers before the first turn, include claude.ai's connectors (Slack, Jira…), and keep the
+    // CLI's own memory off: duet-lite's is the only one runs use.
+    MCP_CONNECTION_NONBLOCKING: 'false',
+    ENABLE_CLAUDEAI_MCP_SERVERS: 'true',
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+  };
+}
+
 function parseDevOrigin(env: Env): string | null {
   const origin = env.DUET_DEV_ORIGIN;
   // The packaged app runs with NODE_ENV=production, and lets no other page in, whatever the environment says.
@@ -95,6 +128,19 @@ function parseDevOrigin(env: Env): string | null {
     throw new Error(`DUET_DEV_ORIGIN must be like http://127.0.0.1:5173, not "${origin}".`);
   }
   return origin.toLowerCase();
+}
+
+// Only when asked for: in development the frontend comes from Vite, and an old build here would be stale.
+function parseWebFolder(value: string | undefined, cwd: string): string | null {
+  if (!value) return null;
+  const folder = path.resolve(cwd, value);
+  // Checked now, so a wrong path stops the server instead of every page being a 404.
+  if (!existsSync(path.join(folder, 'index.html'))) {
+    throw new Error(
+      `DUET_WEB (${folder}) has no index.html. Build it with npm run build -w @duet-lite/web.`,
+    );
+  }
+  return folder;
 }
 
 function parsePort(value: string | undefined): number {

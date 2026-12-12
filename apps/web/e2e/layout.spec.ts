@@ -4,8 +4,8 @@ import { expect, type Page, test } from '@playwright/test';
 // Every page, by today's address where there is one, and the heading it opens on.
 const pages: [string, string][] = [
   ['#/', 'TODOs'],
-  ['#/t/12', 'TODO #12'],
-  ['#/t/12/c/3', 'TODO #12'],
+  ['#/t/12', '#12 Plan the team offsite'],
+  ['#/t/12/c/3', '#12 Plan the team offsite'],
   ['#/t/12/artifacts', 'TODO #12'],
   ['#/t/12/a/drafts/plan.md', 'TODO #12'],
   ['#/t/12/links', 'TODO #12'],
@@ -17,14 +17,14 @@ const pages: [string, string][] = [
   ['#/c/1', 'Offsite planning'],
   ['#/p', 'Projects'],
   ['#/p/new', 'New project'],
-  ['#/p/3', 'Project'],
-  ['#/s', 'Scheduled'],
+  ['#/p/3', 'Team offsite'],
+  ['#/s', 'Scheduled tasks'],
   ['#/s/new', 'New schedule'],
-  ['#/s/3', 'Schedule'],
+  ['#/s/2', 'Weekly digest'],
   ['#/prompts', 'Prompts'],
-  ['#/mem', 'Memory'],
+  ['#/mem', 'Context & memory'],
   ['#/mem/new', 'New memory'],
-  ['#/mem/3', 'Memory'],
+  ['#/mem/21', 'Prefers short emails'],
   ['#/settings', 'Settings'],
 ];
 

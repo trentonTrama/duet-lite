@@ -1,6 +1,11 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
 import { MeetingList } from '../features/calendar/index.ts';
+import { ConversationList } from '../features/conversations/index.ts';
+import { MemoryList } from '../features/memory/index.ts';
+import { ProjectList } from '../features/projects/index.ts';
+import { ScheduleList } from '../features/schedules/index.ts';
+import { TaskList } from '../features/tasks/index.ts';
 
 // Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
 // Each owns its own address and the ones under it; Tasks owns a TODO's pages too.
@@ -15,6 +20,10 @@ const sections = [
 
 // Each section's list, by the section's `to`. A workstream adds its own line here.
 const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
+  '/conversations': ConversationList,
+  '/p': ProjectList,
+  '/s': ScheduleList,
+  '/mem': MemoryList,
   '/c': MeetingList,
 };
 
@@ -41,7 +50,12 @@ export function Sidebar() {
         ))}
       </nav>
       {/* The section's list: TODOs, conversations, projects and so on. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">{List && <List />}</div>
+      {/* TODOs lay out their own filters and scrolling; the other lists scroll here. */}
+      {current?.to === '/' ? (
+        <TaskList />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto">{List && <List />}</div>
+      )}
     </aside>
   );
 }

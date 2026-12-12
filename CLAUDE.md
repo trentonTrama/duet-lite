@@ -126,6 +126,7 @@ npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
 npm run dev:web    # the new frontend on 5173, against the mock (started if it isn't running)
 npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token
+npm run start:server # builds apps/web and serves it from the backend, as the desktop app runs it. Prints the link to open
 npm run contract   # regenerate everything that comes from the API spec
 npm run test:new   # tests for the new code; `npm test` is the old app's
 npm run test:postgres # the server's database tests on Postgres, as CI runs them: see the `postgres` job in ci.yml

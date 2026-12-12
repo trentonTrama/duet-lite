@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 // server: one already on 5173 may be pointed at the backend instead of the mock.
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/warm-mock.ts',
   forbidOnly: !!process.env['CI'],
   // On CI the `github` reporter alone prints nothing until the end, so a hang leaves no clue.
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',

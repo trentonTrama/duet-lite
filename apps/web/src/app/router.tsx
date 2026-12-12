@@ -6,8 +6,16 @@ import {
   useParams,
 } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
+import { AgentsPage } from '../features/agents/index.ts';
+import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
+import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/index.ts';
+import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
+import { PromptsPage } from '../features/prompts/index.ts';
+import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
+import { TaskPage } from '../features/tasks/index.ts';
 import { calendarRoutes } from '../features/calendar/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
+import { TaskApprovals, TaskArtifacts, TaskLinks } from './TaskArtifacts.tsx';
 import { Layout } from './Layout.tsx';
 import { NotFound, Page } from './Page.tsx';
 
@@ -32,36 +40,66 @@ function page<const Path extends string>(path: Path, title: (params: Params) => 
   });
 }
 
-const todo = ({ taskId = '' }: Params) => `TODO #${taskId}`;
+// A page a workstream has filled in.
+function route<const Path extends string>(path: Path, component: () => ReactNode) {
+  return createRoute({ getParentRoute: () => rootRoute, path, component });
+}
 
 // Today's addresses stay as they are, since notifications and links open them: `#/t/12`,
 // `#/t/12/artifacts`, `#/c`, `#/p/3`, `#/s/new`, `#/mem`. The pages that are new have plain names.
 const pages = [
   // TODOs (#43, #44)
   page('/', () => 'TODOs'),
-  page('/t/$taskId', todo),
-  page('/t/$taskId/c/$conversationId', todo),
-  page('/t/$taskId/artifacts', todo),
-  page('/t/$taskId/a/$', todo),
-  page('/t/$taskId/links', todo),
-  page('/t/$taskId/approvals', todo),
+  route('/t/$taskId', TaskPage),
+  route('/t/$taskId/c/$conversationId', TaskPage),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/artifacts',
+    component: TaskArtifacts,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/a/$',
+    component: TaskArtifacts,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/t/$taskId/links', component: TaskLinks }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/t/$taskId/approvals',
+    component: TaskApprovals,
+  }),
   // Conversations and agents (#45)
-  page('/conversations', () => 'Conversations'),
-  page('/conversations/$conversationId', () => 'Conversation'),
-  page('/agents', () => 'Agents'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations',
+    component: ConversationsHome,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/conversations/$conversationId',
+    component: ConversationPage,
+  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/agents', component: AgentsPage }),
   // Calendar and meetings (#47)
   ...calendarRoutes(rootRoute),
   // Projects, schedules, prompts and memory (#46)
-  page('/p', () => 'Projects'),
-  page('/p/new', () => 'New project'),
-  page('/p/$projectId', () => 'Project'),
-  page('/s', () => 'Scheduled'),
-  page('/s/new', () => 'New schedule'),
-  page('/s/$scheduleId', () => 'Schedule'),
-  page('/prompts', () => 'Prompts'),
-  page('/mem', () => 'Memory'),
-  page('/mem/new', () => 'New memory'),
-  page('/mem/$memoryId', () => 'Memory'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p', component: ProjectsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p/new', component: NewProjectPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/p/$projectId', component: ProjectPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s', component: SchedulesPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s/new', component: NewSchedulePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/s/$scheduleId', component: SchedulePage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/prompts', component: PromptsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/mem', component: MemoryPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/mem/new', component: NewMemoryPage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mem/$memoryId',
+    component: MemoryItemPage,
+    // `?edit=true` opens it in its form, as Edit in the review queue does today.
+    validateSearch: (search: Record<string, unknown>): { edit?: true } =>
+      search.edit === true || search.edit === 'true' ? { edit: true } : {},
+  }),
   page('/settings', () => 'Settings'),
   // Every shared component, to check the look in one place.
   createRoute({ getParentRoute: () => rootRoute, path: '/ui', component: ComponentsPage }),
