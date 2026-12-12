@@ -39,7 +39,8 @@ export function MeetingPage() {
       </Frame>
     );
   }
-  return <MeetingView meeting={meeting.data} />;
+  // Keyed, so what's typed or open on one meeting doesn't carry over to the next.
+  return <MeetingView key={meeting.data.id} meeting={meeting.data} />;
 }
 
 function Frame({ title, children }: { title: ReactNode; children?: ReactNode }) {

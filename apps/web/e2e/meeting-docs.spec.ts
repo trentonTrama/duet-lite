@@ -116,3 +116,12 @@ test('documents that can’t be loaded say so, and can be tried again', async ({
   await main(page).getByRole('button', { name: 'Try again' }).click();
   await expect(main(page).getByRole('tab', { name: 'Summary' })).toBeVisible();
 });
+
+test('an open editor doesn’t follow the user to another meeting', async ({ page }) => {
+  await page.goto('/#/c/1');
+  await main(page).getByRole('button', { name: 'Edit' }).click();
+  await main(page).getByRole('textbox', { name: 'Edit summary.md' }).fill('Half done');
+  await page.goto('/#/c/3');
+  await page.goto('/#/c/1');
+  await expect(main(page).getByRole('textbox', { name: 'Edit summary.md' })).toHaveCount(0);
+});
