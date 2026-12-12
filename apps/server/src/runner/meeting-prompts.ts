@@ -127,7 +127,10 @@ export function agendaPrompt(
     });
   }
   return render(m('agenda-new'), {
-    replace: options.hasAgenda ? ' (replace the current one)' : '',
+    // A meeting has one agenda, and only the app changes its goal: replacing it means replacing its items.
+    replace: options.hasAgenda
+      ? ' (replace the current one: keep the agenda and its goal, delete its items and add the new ones)'
+      : '',
     brief: meetingBrief(meeting),
     prep: options.hasPrep ? `My prep notes are in \`${docs.prepFile}\`: build on them.\n` : '',
     wanted: options.instructions ? `What I want from it: ${options.instructions}\n` : '',

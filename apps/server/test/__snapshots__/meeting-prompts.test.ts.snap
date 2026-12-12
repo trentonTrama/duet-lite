@@ -134,7 +134,7 @@ Reply in one or two sentences: the goal, and anything you weren't sure about."
 `;
 
 exports[`new agenda, replacing 1`] = `
-"Draft an agenda for this meeting and save it in duet-lite (replace the current one).
+"Draft an agenda for this meeting and save it in duet-lite (replace the current one: keep the agenda and its goal, delete its items and add the new ones).
 
 ## Meeting: Offsite planning sync
 - When: Thu 11 Dec, 10:00–10:30
