@@ -34,11 +34,14 @@ export function Tooltip({ content, children }: TooltipProps) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const id = useId();
 
+  // Fixed, from the control, so a scrolling box doesn't clip it.
+  const placeTip = () => {
+    const at = wrapper.current?.getBoundingClientRect();
+    if (at) setPlace({ left: at.left + at.width / 2, bottom: window.innerHeight - at.top + gap });
+  };
   const show = () => {
     clearTimeout(timer.current);
-    const at = wrapper.current?.getBoundingClientRect();
-    // Fixed, from the control, so a scrolling box doesn't clip it.
-    if (at) setPlace({ left: at.left + at.width / 2, bottom: window.innerHeight - at.top + gap });
+    placeTip();
     setShown(true);
   };
   const hide = () => {
@@ -46,17 +49,18 @@ export function Tooltip({ content, children }: TooltipProps) {
     setShown(false);
   };
 
-  // Escape hides it. So does a scroll, which would leave it behind its control.
+  // Escape hides it. A scroll moves it with its control: hiding it instead would also hide it on
+  // the scroll that tabbing to a half-hidden control sets off, a frame after it shows.
   useEffect(() => {
     if (!shown) return;
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') hide();
     };
     document.addEventListener('keydown', escape);
-    window.addEventListener('scroll', hide, true);
+    window.addEventListener('scroll', placeTip, true);
     return () => {
       document.removeEventListener('keydown', escape);
-      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('scroll', placeTip, true);
     };
   }, [shown]);
   useEffect(

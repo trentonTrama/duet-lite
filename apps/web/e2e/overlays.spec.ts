@@ -90,6 +90,10 @@ test('a toast is read out and goes', async ({ page }) => {
 });
 
 test('a tooltip shows on focus, passes axe, and Escape hides it', async ({ page }) => {
+  // Focus scrolls Back into view, and that scroll arrives after the tooltip shows.
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
   await page.getByRole('button', { name: 'Back', exact: true }).focus();
   const tip = page.getByRole('tooltip', { name: 'Back (⌘[)' });
   await expect(tip).toBeVisible();
