@@ -13,6 +13,14 @@ import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '../../components/ui/index.ts';
 
+// jsdom has `<dialog>` but not its modal methods: these do what the browser does to `open`.
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
+
 export function task(id: number, fields: Partial<Task> = {}): Task {
   return {
     id,

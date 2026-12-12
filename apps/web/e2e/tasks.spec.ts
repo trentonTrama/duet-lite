@@ -28,3 +28,36 @@ test('the list stays only on the TODO pages', async ({ page }) => {
   await page.goto('/#/c');
   await expect(page.getByRole('list', { name: 'TODOs' })).toHaveCount(0);
 });
+
+test('a TODO’s page: title, status, project, description, and Delete asks first', async ({
+  page,
+}) => {
+  await page.goto('/#/t/13');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('#13');
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Compare three venues');
+  await expect(page.getByRole('combobox', { name: 'Status' })).toHaveValue('in-progress');
+  await expect(page.getByRole('link', { name: /sub-TODO of #12/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Delete' }).click();
+  const dialog = page.getByRole('dialog', { name: /Delete #13/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('textbox', { name: 'Description' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('No description.')).toBeVisible();
+});
+
+test('a TODO that isn’t there says so', async ({ page }) => {
+  await page.route('**/api/tasks/404', (route) =>
+    route.fulfill({
+      status: 404,
+      json: { error: { code: 'not_found', message: 'There is no such thing', details: {} } },
+    }),
+  );
+  await page.goto('/#/t/404');
+  await expect(page.getByRole('heading', { name: 'TODO not found' })).toBeVisible();
+});
