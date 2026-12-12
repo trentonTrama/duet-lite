@@ -1,6 +1,6 @@
 // The one window. It shows the web app and nothing else, since that page holds the app token:
 // no Node, no preload, its own isolated world, and every way off the app's origin closed.
-import { BrowserWindow, shell, type Session, type WebContents } from 'electron';
+import { app, BrowserWindow, shell, type Session, type WebContents } from 'electron';
 import { firstPage, isAppPage, laterPage, opensOutside } from './navigation.ts';
 
 export interface AppWindowOptions {
@@ -57,6 +57,13 @@ export class AppWindow {
       if (!this.#options.keepRunning()) return;
       event.preventDefault();
       window.hide();
+    });
+    // With the window hidden, the app lives in the menu bar only, as today.
+    window.on('hide', () => {
+      app.dock?.hide();
+    });
+    window.on('show', () => {
+      void app.dock?.show();
     });
     open(window, firstPage(this.#options.appUrl, this.#options.token, hash));
   }

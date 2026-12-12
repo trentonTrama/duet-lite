@@ -1,9 +1,12 @@
-// The desktop app: starts the backend and shows the web app in a window. Closing the window keeps
-// it running, so schedules keep firing. `npm run dev:desktop` runs it in development.
-import { app, dialog } from 'electron';
+// The desktop app: starts the backend, shows the web app in a window, and lives in the menu bar so
+// schedules keep running when the window is closed. `npm run dev:desktop` runs it in development.
+import { app, dialog, Menu, nativeImage, shell, Tray } from 'electron';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { startBackend, type Backend } from './backend.ts';
 import { backendEnv, loadDesktopConfig } from './config.ts';
+import { appMenu, trayMenu, type MenuActions } from './menus.ts';
+import { loadSettings, saveSettings } from './settings.ts';
 import { loginShellPath } from './shellPath.ts';
 import { AppWindow } from './window.ts';
 
@@ -28,7 +31,7 @@ async function start(): Promise<void> {
   app.on('before-quit', () => {
     quitting = true;
   });
-  // Stay alive with no window: the schedules keep running. The menu-bar icon brings it back (next PR).
+  // Stay alive with no window: the menu-bar icon and the schedules keep running.
   app.on('window-all-closed', () => {});
 
   // Stop the backend before going: quit waits for it, so it never outlives the app. Registered before
@@ -49,6 +52,8 @@ async function start(): Promise<void> {
 
   await app.whenReady();
   const config = loadDesktopConfig(process.env, app.getPath('userData'), app.isPackaged);
+  const settingsFile = path.join(app.getPath('userData'), 'settings.json');
+  const settings = loadSettings(settingsFile);
 
   starting = loginShellPath().then((searchPath) =>
     startBackend({
@@ -75,11 +80,51 @@ async function start(): Promise<void> {
     keepRunning: () => !quitting,
   });
 
+  let tray: Tray | null = null;
+  const refreshTray = () =>
+    tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(menuState(), actions)));
+  const menuState = () => ({
+    notify: settings.notify,
+    openAtLogin: app.getLoginItemSettings().openAtLogin,
+    dataFolder: config.dataFolder.replace(homedir(), '~'),
+  });
+  const actions: MenuActions = {
+    open: (hash) => {
+      window.show(hash);
+    },
+    setNotify: (notify) => {
+      settings.notify = notify;
+      saveSettings(settingsFile, settings);
+      refreshTray();
+    },
+    setOpenAtLogin: (openAtLogin) => {
+      app.setLoginItemSettings({ openAtLogin });
+      refreshTray();
+    },
+    showDataFolder: () => void shell.openPath(config.dataFolder),
+    hideWindow: () => {
+      window.hide();
+    },
+    quit: () => {
+      app.quit();
+    },
+  };
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(appMenu(process.platform === 'darwin', actions)));
+  const icon = nativeImage.createFromPath(
+    path.join(import.meta.dirname, '../assets/trayTemplate.png'),
+  );
+  icon.setTemplateImage(true);
+  tray = new Tray(icon);
+  tray.setToolTip('duet-lite');
+  refreshTray();
+
   app.on('second-instance', () => {
     window.show();
   });
   app.on('activate', () => {
     window.show();
   });
-  window.show();
+  // Started at login: stay in the menu bar until clicked, as today.
+  if (!app.getLoginItemSettings().wasOpenedAtLogin) window.show();
 }
