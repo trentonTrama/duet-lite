@@ -42,8 +42,8 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
                     <AgendaItemRow
                       item={item}
                       number={i + 1}
-                      first={i === 0}
-                      last={i === items.data.length - 1}
+                      above={items.data[i - 1]?.position}
+                      below={items.data[i + 1]?.position}
                     />
                   </li>
                 ))}
@@ -59,7 +59,8 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
           <ItemForm agendaId={agenda.id} />
         </>
       )}
-      <ImproveAgenda meetingId={meeting.id} />
+      {/* While Claude works on the meeting, asking again waits, as today. */}
+      {meeting.activeRunId === null && <ImproveAgenda meetingId={meeting.id} />}
     </div>
   );
 }

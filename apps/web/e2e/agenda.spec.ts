@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
   await noAutoSync(page);
 });
+// Routes below fetch from the mock; one still out as a test ends would fail it.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 const main = (page: Page) => page.getByRole('main');
 const items = (page: Page) => main(page).getByRole('list', { name: 'Agenda items' });
@@ -42,10 +44,13 @@ test('an item is marked covered, moved and removed', async ({ page }) => {
     return route.fulfill({ status: 204 });
   });
   await openAgenda(page);
+  // A click, not uncheck(): the mock still says covered, so the box goes back once it reloads.
   await main(page).getByRole('checkbox', { name: 'Covered: Dates' }).click();
   await expect(main(page).getByRole('button', { name: 'Move Dates up' })).toBeDisabled();
   await main(page).getByRole('button', { name: 'Move Venues up' }).click();
   await main(page).getByRole('button', { name: 'Remove Venues' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Remove “Venues”?' });
+  await dialog.getByRole('button', { name: 'Remove item' }).click();
   await expect.poll(() => removed).toEqual([expect.stringMatching(/agenda-items\/2$/)]);
   expect(changed).toEqual([{ isDone: false }, { position: 1 }]);
 });
@@ -125,4 +130,51 @@ test('items that can’t be loaded say so, and can be tried again', async ({ pag
   fail = false;
   await main(page).getByRole('button', { name: 'Try again' }).click();
   await expect(items(page).getByRole('listitem')).toHaveCount(2);
+});
+
+test('a move takes the neighbour’s place, even with a gap left by a removed item', async ({
+  page,
+}) => {
+  await page.route('**/api/agendas/1/agenda-items', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const list = (await response.json()) as { position: number }[];
+    // Positions 1 and 3: item 2 is gone.
+    return route.fulfill({ json: list.map((item, i) => ({ ...item, position: i * 2 + 1 })) });
+  });
+  const changed = await answer(page, '**/api/agenda-items/*', 'PATCH', { id: 2 });
+  await openAgenda(page);
+  await main(page).getByRole('button', { name: 'Move Venues up' }).click();
+  await expect.poll(() => changed).toEqual([{ position: 1 }]);
+});
+
+test('while Claude works on the meeting, the agenda can’t be sent to it again', async ({
+  page,
+}) => {
+  await page.route('**/api/meetings/1', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const meeting = (await response.json()) as Record<string, unknown>;
+    return route.fulfill({ json: { ...meeting, activeRunId: 3 } });
+  });
+  await openAgenda(page);
+  await expect(items(page).getByRole('listitem')).toHaveCount(2);
+  await expect(main(page).getByRole('button', { name: 'Improve' })).toHaveCount(0);
+});
+
+test('Covered changes at once, before it’s saved', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const saved = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/agenda-items/1', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await saved;
+    return route.fulfill({ json: { id: 1 } });
+  });
+  await openAgenda(page);
+  const covered = main(page).getByRole('checkbox', { name: 'Covered: Dates' });
+  await covered.click();
+  await expect(covered).not.toBeChecked();
+  release();
 });

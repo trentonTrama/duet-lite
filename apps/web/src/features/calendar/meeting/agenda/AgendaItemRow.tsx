@@ -1,9 +1,12 @@
+import { listAgendaAgendaItemsQueryKey } from '@duet-lite/contract/react-query';
 import type { AgendaItem } from '@duet-lite/contract/types';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
 import { useState, type SyntheticEvent } from 'react';
 import {
   Button,
   Checkbox,
+  Dialog,
   Field,
   IconButton,
   Input,
@@ -11,28 +14,37 @@ import {
   Textarea,
 } from '../../../../components/ui/index.ts';
 import { cn } from '../../../../lib/cn.ts';
-import { useAgendaChanges } from './useAgenda.ts';
+import { useAgendaBusy, useAgendaChanges } from './useAgenda.ts';
 
 /** One item: its number, title, time and notes; covered or not; moved, changed or removed. */
 export function AgendaItemRow({
   item,
   number,
-  first,
-  last,
+  above,
+  below,
 }: {
   item: AgendaItem;
   number: number;
-  first: boolean;
-  last: boolean;
+  /** The positions of the items either side, if any: a move takes the neighbour's place. */
+  above?: number;
+  below?: number;
 }) {
   const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const client = useQueryClient();
   const changes = useAgendaChanges();
-  const busy = changes.change.isPending || changes.remove.isPending;
-  const move = (by: number) => {
-    changes.change.mutate({
-      path: { agendaItemId: item.id },
-      body: { position: item.position + by },
-    });
+  const busy = useAgendaBusy();
+  const move = (position: number) => {
+    changes.change.mutate({ path: { agendaItemId: item.id }, body: { position } });
+  };
+  const cover = (isDone: boolean) => {
+    // Ticked at once: the list catches up when it's saved, and goes back if it isn't.
+    client.setQueryData(
+      listAgendaAgendaItemsQueryKey({ path: { agendaId: item.agendaId } }),
+      (list: AgendaItem[] | undefined) =>
+        list?.map((i) => (i.id === item.id ? { ...i, isDone } : i)),
+    );
+    changes.change.mutate({ path: { agendaItemId: item.id }, body: { isDone } });
   };
   if (editing) {
     return (
@@ -68,19 +80,16 @@ export function AgendaItemRow({
         checked={item.isDone}
         disabled={busy}
         onChange={(event) => {
-          changes.change.mutate({
-            path: { agendaItemId: item.id },
-            body: { isDone: event.target.checked },
-          });
+          cover(event.target.checked);
         }}
       />
       <div className="flex">
         <IconButton
           size="sm"
           label={`Move ${item.title} up`}
-          disabled={first || busy}
+          disabled={above === undefined || busy}
           onClick={() => {
-            move(-1);
+            if (above !== undefined) move(above);
           }}
         >
           <ArrowUp />
@@ -88,9 +97,9 @@ export function AgendaItemRow({
         <IconButton
           size="sm"
           label={`Move ${item.title} down`}
-          disabled={last || busy}
+          disabled={below === undefined || busy}
           onClick={() => {
-            move(1);
+            if (below !== undefined) move(below);
           }}
         >
           <ArrowDown />
@@ -109,12 +118,45 @@ export function AgendaItemRow({
           label={`Remove ${item.title}`}
           disabled={busy}
           onClick={() => {
-            changes.remove.mutate({ path: { agendaItemId: item.id } });
+            setRemoving(true);
           }}
         >
           <Trash2 />
         </IconButton>
       </div>
+      <Dialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={`Remove “${item.title}”?`}
+        description="Its notes go with it. This can’t be undone."
+        footer={
+          <>
+            <Button
+              onClick={() => {
+                setRemoving(false);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={changes.remove.isPending}
+              onClick={() => {
+                changes.remove.mutate(
+                  { path: { agendaItemId: item.id } },
+                  {
+                    onSuccess: () => {
+                      setRemoving(false);
+                    },
+                  },
+                );
+              }}
+            >
+              Remove item
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }
