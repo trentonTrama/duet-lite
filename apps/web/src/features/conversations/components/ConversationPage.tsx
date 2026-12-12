@@ -4,6 +4,7 @@ import { Page } from '../../../app/Page.tsx';
 import { useAgentsById, useConversation, useMarkRead } from '../hooks/useThread.ts';
 import { isNotFound } from '../lib/errors.ts';
 import { conversationTitle } from '../lib/title.ts';
+import { ChangeAgents } from './ChangeAgents.tsx';
 import { ConversationThread } from './ConversationThread.tsx';
 
 /** `#/conversations/5`: one conversation, who's in it, and its thread. */
@@ -46,10 +47,13 @@ export function ConversationPage() {
     .map((agent) => `@${agent.handle}`);
   return (
     <Page title={conversationTitle(conversation.data)}>
-      <p className="mt-1 mb-6 font-mono text-2xs text-muted">
-        <span className="sr-only">With </span>
-        {['You', ...handles].join(' · ')}
-      </p>
+      <div className="mt-1 mb-6 flex items-center gap-3">
+        <p className="font-mono text-2xs text-muted">
+          <span className="sr-only">With </span>
+          {['You', ...handles].join(' · ')}
+        </p>
+        <ChangeAgents conversation={conversation.data} />
+      </div>
       <ConversationThread conversationId={id} />
     </Page>
   );

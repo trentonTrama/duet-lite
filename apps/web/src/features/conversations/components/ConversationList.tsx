@@ -6,6 +6,7 @@ import { Button, IconButton, Menu, MenuItem, ToggleTag } from '../../../componen
 import { useArchive, useConversations } from '../hooks/useConversations.ts';
 import { shortWhen } from '../lib/time.ts';
 import { conversationTitle } from '../lib/title.ts';
+import { NewConversation } from './NewConversation.tsx';
 
 /**
  * The sidebar's list on the Conversations section, like Slack's: the latest first, unread ones in
@@ -24,6 +25,9 @@ export function ConversationList() {
       aria-labelledby="conversation-list"
       className="flex flex-col outline-none"
     >
+      <div className="px-4 pt-3">
+        <NewConversation />
+      </div>
       <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
         <h2
           id="conversation-list"

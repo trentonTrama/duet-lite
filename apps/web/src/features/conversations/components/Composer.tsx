@@ -1,15 +1,21 @@
-import type { KeyboardEvent } from 'react';
+import type { Agent } from '@duet-lite/contract/types';
+import { useId, type KeyboardEvent } from 'react';
 import { Button, Textarea } from '../../../components/ui/index.ts';
+import { cn } from '../../../lib/cn.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
-import { useSend } from '../hooks/useThread.ts';
+import { useMentions } from '../hooks/useMentions.ts';
+import { useAgentsById, useConversation, useSend } from '../hooks/useThread.ts';
 
 /**
- * The box to write in. Enter sends, Shift+Enter starts a new line. What's typed stays until the
- * message is saved, so a failed send or a live update never loses it.
+ * The box to write in. Enter sends, Shift+Enter starts a new line, and `@` offers the
+ * conversation's agents to mention. What's typed stays until the message is saved, so a failed
+ * send or a live update never loses it.
  */
 export function Composer({ conversationId }: { conversationId: number }) {
   const { draft, setDraft } = useDraft('');
   const { send, isSending } = useSend(conversationId);
+  const mentions = useMentions(useMentionable(conversationId), draft, setDraft);
+  const listId = useId();
   const body = draft.trim();
 
   const submit = async () => {
@@ -21,26 +27,64 @@ export function Composer({ conversationId }: { conversationId: number }) {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     // Not while an input method is still composing a character.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (event.nativeEvent.isComposing || mentions.onKeyDown(event)) return;
+    if (event.key !== 'Enter' || event.shiftKey) return;
     event.preventDefault();
     void submit();
   };
+  const optionId = (index: number) => `${listId}-${String(index)}`;
 
   return (
     <form
-      className="flex items-end gap-2"
+      className="relative flex items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
+      {mentions.open && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Agents to mention"
+          className="absolute bottom-full left-0 mb-1 w-64 rounded-md border border-border bg-card py-1 shadow-md"
+        >
+          {mentions.options.map((agent, index) => (
+            <li
+              key={agent.id}
+              id={optionId(index)}
+              role="option"
+              aria-selected={index === mentions.active}
+              // Keeps focus in the box, so the caret stays where the mention goes.
+              onMouseDown={(event) => {
+                event.preventDefault();
+                const box = event.currentTarget.closest('form')?.querySelector('textarea');
+                if (box) mentions.choose(agent, box);
+              }}
+              className={cn(
+                'flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm text-body',
+                index === mentions.active && 'bg-sunk text-strong',
+              )}
+            >
+              {agent.name}
+              <span className="font-mono text-2xs text-muted">@{agent.handle}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <Textarea
         aria-label="Message"
+        aria-controls={mentions.open ? listId : undefined}
+        aria-activedescendant={mentions.open ? optionId(mentions.active) : undefined}
         placeholder="Write a message. @ to mention an agent"
         rows={2}
         value={draft}
         onChange={(event) => {
           setDraft(event.target.value);
+          mentions.track(event.target);
+        }}
+        onSelect={(event) => {
+          mentions.track(event.currentTarget);
         }}
         onKeyDown={onKeyDown}
         className="flex-1 resize-none"
@@ -50,4 +94,13 @@ export function Composer({ conversationId }: { conversationId: number }) {
       </Button>
     </form>
   );
+}
+
+/** The agents in the conversation that answer, in its order. */
+function useMentionable(conversationId: number): Agent[] {
+  const agentIds = useConversation(conversationId).data?.agentIds ?? [];
+  const agents = useAgentsById();
+  return agentIds
+    .map((agentId) => agents.get(agentId))
+    .filter((agent): agent is Agent => agent?.isEnabled === true);
 }

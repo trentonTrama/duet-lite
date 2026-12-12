@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// What a test made on the shared mock, taken away after it whether it passed or not.
+const cleanups: (() => Promise<unknown>)[] = [];
+test.afterEach(async () => {
+  await Promise.all(cleanups.splice(0).map((cleanup) => cleanup()));
+});
+
 test('the conversations are listed in the sidebar, and one opens', async ({ page }) => {
   await page.goto('/#/conversations');
   await expect(page.getByRole('heading', { level: 1, name: 'Conversations' })).toBeVisible();
@@ -47,6 +53,9 @@ test('a message is sent with Enter, and shows in the thread', async ({ page, req
     data: { title: 'Plan the spring event', agentIds: [1] },
   });
   const { id } = (await created.json()) as { id: number };
+  cleanups.push(() =>
+    request.delete(`/api/conversations/${String(id)}`, { headers: { 'X-Duet-Token': 'e2e' } }),
+  );
   await page.goto(`/?token=e2e#/conversations/${String(id)}`);
   await expect(page.getByText('No messages yet. Write the first one below.')).toBeVisible();
   const box = page.getByRole('textbox', { name: 'Message' });
@@ -56,5 +65,41 @@ test('a message is sent with Enter, and shows in the thread', async ({ page, req
   await expect(
     page.getByRole('list', { name: 'Messages' }).getByText('What should we do first?'),
   ).toBeVisible();
-  await request.delete(`/api/conversations/${String(id)}`, { headers: { 'X-Duet-Token': 'e2e' } });
+});
+
+test('start a conversation with two agents, and mention one', async ({ page, request }) => {
+  // So axe checks the dialog once it's shown, not halfway through fading in.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?token=e2e#/conversations');
+  await page.getByRole('main').getByRole('button', { name: 'New conversation' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New conversation' });
+  await expect(dialog.getByRole('checkbox', { name: /Claude/ })).toBeChecked();
+  await dialog.getByRole('checkbox', { name: /Researcher/ }).check();
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Venues for the spring event');
+  expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+  await dialog.getByRole('button', { name: 'Start' }).click();
+
+  await expect(page).toHaveURL(/#\/conversations\/\d+$/);
+  const id = /(\d+)$/.exec(page.url())?.[1] ?? '';
+  // Deleted even if the test fails, so the shared mock doesn't fill up.
+  cleanups.push(() =>
+    request.delete(`/api/conversations/${id}`, { headers: { 'X-Duet-Token': 'e2e' } }),
+  );
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Venues for the spring event' }),
+  ).toBeVisible();
+  await expect(page.getByText('You · @claude · @researcher')).toBeVisible();
+
+  const box = page.getByRole('textbox', { name: 'Message' });
+  await box.fill('@res');
+  await expect(page.getByRole('option', { name: /Researcher/ })).toBeVisible();
+  await box.press('Enter');
+  await expect(box).toHaveValue('@researcher ');
+  await box.pressSequentially('how much do small venues cost?');
+  await box.press('Enter');
+  await expect(
+    page
+      .getByRole('list', { name: 'Messages' })
+      .getByText('@researcher how much do small venues cost?'),
+  ).toBeVisible();
 });
