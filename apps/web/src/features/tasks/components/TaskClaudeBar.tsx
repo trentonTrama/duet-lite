@@ -56,9 +56,7 @@ export function TaskClaudeBar({ task }: { task: Task }) {
             {Math.round(tokens / 1000)}k tokens
           </span>
         )}
-        {task.activeRunId === null && task.isClaudeEnabled && hasSession && (
-          <SessionButtons taskId={task.id} />
-        )}
+        {task.activeRunId === null && hasSession && <SessionButtons taskId={task.id} />}
         <Switch
           size="sm"
           label="Claude"
