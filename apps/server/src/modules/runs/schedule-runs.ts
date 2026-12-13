@@ -72,6 +72,15 @@ export function registerSchedule(runner: Runner, db: Database, events: Events, t
         const placed = await makeTask(db, events, tasks, run, schedule);
         return tasks.invoke(placed, 'Working…', (task) => prompts.startTaskPrompt(infoOf(task)));
       }
+      // A task's conversation answers only while the task is there with Claude on, as the user's messages do.
+      // Checked before posting, so a post nothing will answer isn't left behind.
+      if (run.taskId !== null) {
+        const task = await findTask(db, run.taskId);
+        if (!task) throw new Error('That task no longer exists.');
+        if (!task.isClaudeEnabled) {
+          throw new Error('Claude is off for this task, so its schedule didn’t post.');
+        }
+      }
       // What the old app posted in the thread, so the conversation shows what was asked, and by what.
       const opening = `**⏰ ${schedule.title}**\n\n${schedule.instructions}`;
       await writeMessage(db, events, 'system', run.conversationId, 'message', opening);
@@ -108,6 +117,8 @@ async function makeTask(
   const task = await findTask(db, made.id);
   if (!task) throw new Error('The schedule’s task went before it started.');
   const conversationId = await tasks.mainConversation(task, run.agentId);
+  // The run keeps the lane it started in (`run:<id>`) until it ends: a message the user sends the new task
+  // meanwhile is answered beside it. Rare, as the task is minutes old; the runner would have to move lanes.
   const placed = await events.afterSave(
     () => db.run.update({ where: { id: run.id }, data: { taskId: task.id, conversationId } }),
     (row) => [{ type: 'run' as const, run: toRun(row) }],

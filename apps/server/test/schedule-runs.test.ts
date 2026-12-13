@@ -145,3 +145,25 @@ test('a schedule deleted before its run starts fails the run, saying why', async
     error: expect.stringContaining('That schedule no longer exists.') as unknown,
   });
 });
+
+test('a task with Claude off gets no post and no answer from its schedule', async () => {
+  const task = await db.task.create({
+    data: { title: 'Renew passport', cwd: folder, isClaudeEnabled: false },
+  });
+  const conversation = await db.conversation.create({ data: { taskId: task.id } });
+  await dueSchedule({
+    title: 'Nudge',
+    instructions: 'Check the form.',
+    conversationId: conversation.id,
+  });
+  const at = cli.runs.length;
+  await scheduler.tick();
+  await runner.idle();
+  expect(cli.runs).toHaveLength(at);
+  expect(await lastRun()).toMatchObject({
+    taskId: task.id,
+    status: 'failed',
+    error: expect.stringContaining('Claude is off for this task') as unknown,
+  });
+  expect(await messagesIn(conversation.id)).toEqual([]);
+});

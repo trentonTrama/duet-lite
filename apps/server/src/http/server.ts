@@ -29,6 +29,7 @@ export async function buildServer(
     events = new Events(),
     calendar = noCalendar,
     runner = new Runner({ config, db, events, tokens }),
+    scheduler = undefined as { stop(): Promise<void> } | undefined,
   } = {},
 ): Promise<FastifyInstance> {
   runner.register('approved-call', approvedCallWork(config, db, events));
@@ -58,6 +59,8 @@ export async function buildServer(
   registerGuard(app, { port: config.port, devOrigin: config.devOrigin, tokens });
   // Event streams never end on their own, and closing waits for them. Runs end as `interrupted`.
   app.addHook('preClose', async () => {
+    // First, so no schedule starts a run on a runner that's closing.
+    await scheduler?.stop();
     await runner.close();
     events.close();
   });

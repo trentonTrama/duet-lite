@@ -29,14 +29,14 @@ const db = openDatabase(config);
 await addStarterPromptsOnce(db);
 await endNamingLeftOver(db);
 const runner = new Runner({ config, db, events, tokens });
-const app = await buildServer(config, db, { logger: true, tokens, events, runner });
+// Schedules start their runs through the runner, once it's resumed below. It stops first when the server closes.
+const scheduler = new Scheduler(db, events, scheduleStarter(db, runner));
+const app = await buildServer(config, db, { logger: true, tokens, events, runner, scheduler });
 // Claude and the user's editor change documents' files directly: their records follow.
 const documents = watchDocuments(config, db, events);
-// Schedules start their runs through the runner, once it's resumed below.
-const scheduler = new Scheduler(db, events, scheduleStarter(db, runner));
-app.addHook('onClose', async () => {
+app.addHook('onClose', (_app, done) => {
   documents.close();
-  await scheduler.stop();
+  done();
 });
 const say = (message: string) => process.stdout.write(`${message}\n`);
 // Before listening, so a stop that comes while it starts up still closes the database.
