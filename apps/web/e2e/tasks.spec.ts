@@ -175,3 +175,39 @@ test('choosing Done opens the wrap-up', async ({ page }) => {
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('combobox', { name: 'Status' })).not.toHaveValue('done');
 });
+
+test('a TODO’s thread: collapsed, opened to reply, and the box for a new one', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const thread = page.getByRole('region', { name: 'Thread' });
+  const dates = thread.getByRole('button', { name: /Dates/ });
+  await expect(dates).toContainText('I compared dates. Two questions for you.');
+  await expect(thread.getByRole('textbox', { name: 'New thread' })).toBeVisible();
+  await dates.click();
+  const open = thread.getByRole('region', { name: 'Dates' });
+  await expect(open.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await expect(open.getByRole('checkbox', { name: 'Ask Claude' })).toBeChecked();
+  expect(
+    (await new AxeBuilder({ page }).include('section[aria-labelledby="task-thread"]').analyze())
+      .violations,
+  ).toEqual([]);
+  await open.getByRole('textbox', { name: 'Message' }).press('Escape');
+  await expect(open).toHaveCount(0);
+});
+
+test('a TODO’s Claude bar: where Claude works, the switch, and what the last run loaded', async ({
+  page,
+}) => {
+  await page.goto('/#/t/12');
+  await expect(page.getByText('✻ Claude in')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Claude' })).toBeChecked();
+  await expect(page.getByLabel('What the last run loaded')).toContainText('Last run: auto mode');
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});
+
+test('the prompts for the open TODO sit under the Claude bar', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const prompts = page.getByRole('group', { name: 'Prompts' });
+  await expect(prompts.getByRole('link', { name: 'Add or edit prompts' })).toBeVisible();
+  await expect(prompts.getByRole('button')).not.toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});

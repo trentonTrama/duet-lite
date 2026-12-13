@@ -88,7 +88,19 @@ export async function whoAnswers(
   return chosen.filter((agent) => agent.isEnabled).map(({ id }) => id);
 }
 
-export function messagesService(db: Database, events: Events) {
+/** Starts the runs that answer a message once it's saved: the runner's. Nothing answers without one. */
+export interface Answerer {
+  answer(message: {
+    conversationId: number;
+    author: string;
+    kind: string;
+    body: string;
+  }): Promise<void>;
+}
+
+export const noAnswerer: Answerer = { answer: () => Promise.resolve() };
+
+export function messagesService(db: Database, events: Events, answerer: Answerer = noAnswerer) {
   const repo = messagesRepository(db);
   const conversations = conversationsRepository(db);
 
@@ -139,6 +151,7 @@ export function messagesService(db: Database, events: Events) {
           ),
         (created) => eventsOf('created', created.id, created.conversation),
       );
+      await answerer.answer(created);
       return toMessage(created);
     },
 

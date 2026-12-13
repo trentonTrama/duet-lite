@@ -1907,7 +1907,7 @@ function findStep(line) {
 async function planStepApi(st, body) {
   try {
     const ths = stepThreads(state.task, st);
-    state.task = await api(`/api/tasks/${state.task.id}/plan/step`, { method: 'POST', body: { line: st.line, text: st.raw, ...body, thread: body.go && body.go !== 'continue' ? ths.at(-1)?.root.id : undefined } });
+    state.task = await api(`/api/tasks/${state.task.id}/plan/step`, { method: 'POST', body: { line: st.line, text: st.raw, ...body, thread: body.go ? ths.at(-1)?.root.id : undefined } });
     return true;
   } catch (e) { toast(e.message); return false; }
 }

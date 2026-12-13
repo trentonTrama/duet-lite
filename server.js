@@ -1266,11 +1266,23 @@ function threadRoot(comments, id) {
   return c || null;
 }
 
+// The thread a TODO's back-and-forth goes on in: the one with the latest message, leaving out
+// comments on an artifact (those are about that file). Answers to questions and ticked steps land
+// here, so one TODO reads as one conversation instead of a new thread per click.
+function mainThread(comments) {
+  for (let i = comments.length - 1; i >= 0; i--) {
+    const root = threadRoot(comments, comments[i].id);
+    if (root && !root.doc) return root.id;
+  }
+  return undefined;
+}
+
 // Claude may split one reply into threads, each starting with a "@@ Title" line.
 const THREAD_MARK = /^@@[ \t]+(.+?)[ \t]*$/gm;
 function splitThreads(text = '') {
   const marks = [...String(text).matchAll(THREAD_MARK)];
-  if (!marks.length) return [{ title: null, body: String(text).trim() }];
+  // One topic isn't worth a thread of its own: it stays in the reply, as a heading.
+  if (marks.length < 2) return [{ title: null, body: stripThreadMarks(text).trim() }];
   const out = [];
   const lead = text.slice(0, marks[0].index).trim();
   if (lead) out.push({ title: null, body: lead });
@@ -1364,8 +1376,9 @@ async function answerQuestion(id, { line, raw, answer, mode = 'send' }) {
   const run = runs.get(task.id);
   const pending = run?.queue.find((j) => j.answers);
   if (pending) { pending.answers.push(item); pending.body = answersPrompt(pending.answers); broadcast(); }
-  const cid = await writeComment(dir, { body: `❓ ${q.text}\n\n**Answer:** ${a}`, author: USER });
-  if (!pending) enqueue(task.id, { kind: 'comment', commentId: cid, answers: [item], body: answersPrompt([item]) });
+  const parent = mainThread(await readComments(dir));
+  const cid = await writeComment(dir, { body: `❓ ${q.text}\n\n**Answer:** ${a}`, parent, author: USER });
+  if (!pending) enqueue(task.id, { kind: 'comment', commentId: cid, answers: [item], body: answersPrompt([item]), parent });
   return readTask(dir);
 }
 const answersPrompt = (items) => `I answered ${items.length === 1 ? 'an open question' : `${items.length} open questions`} in the action plan (already marked answered there):
@@ -1408,7 +1421,7 @@ async function planStep(id, { line, text, done, go, note = '', thread }) {
   if (!say) return readTask(dir);
   if (go === 'ask' && !n) throw httpError(400, 'write a question');
   const human = n && go !== 'ask' ? `${say[0]}\n\n${n}` : say[0];
-  return addComment(id, { body: human, prompt: say[1], parent: thread || undefined });
+  return addComment(id, { body: human, prompt: say[1], parent: thread || mainThread(await readComments(dir)) });
 }
 
 // prompt: what Claude is sent, when it differs from what the thread shows (plan step buttons).
@@ -1562,9 +1575,10 @@ async function meetingNote(task) {
 const THREAD_NOTE = `## How your replies are shown
 The app shows each message collapsed to its first paragraph until the user clicks it, and the user replies per thread.
 - Open every message (and every thread) with one or two plain sentences: the outcome, or the decision you need. Details after.
-- When a reply covers several separate things the user may want to discuss or act on separately (a draft to review,
-  an open question, a finding), split it into threads: put a line "@@ <short title>" before each one. At most 5.
-  Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
+- Keep the TODO one conversation. Only when a reply covers two or more separate things the user will discuss or act
+  on separately (a draft to review, a finding), split it into threads: put a line "@@ <short title>" before each one.
+  At most 4. Anything before the first @@ line becomes its own short overview message. Don't split a single answer,
+  a single decision you need, or a list of options to pick from.
 - When the message says it is a reply in a thread, answer in that thread only and don't use @@ lines.`;
 
 // The TODOs linked to this one, so Claude keeps them consistent and reuses what was done there.

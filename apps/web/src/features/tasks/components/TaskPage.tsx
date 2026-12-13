@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
+import { PromptButtons } from '../../prompts/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
+import { TaskClaudeBar } from './TaskClaudeBar.tsx';
 import { TaskDescription } from './TaskDescription.tsx';
 import { RelatedTodos, SubTodos } from './TaskFamily.tsx';
 import { TaskLessons } from './TaskLessons.tsx';
@@ -11,6 +13,7 @@ import { TaskPlan } from './TaskPlan.tsx';
 import { TaskQuestions } from './TaskQuestions.tsx';
 import { TaskHeader } from './TaskHeader.tsx';
 import { TaskMeta } from './TaskMeta.tsx';
+import { TaskThreads } from './TaskThreads.tsx';
 
 // A network failure has no API error in it, so this can't assume one.
 const isNotFound = (error: unknown) =>
@@ -97,12 +100,24 @@ export function TaskPage() {
         }}
       />
       <TaskMeta task={task.data} />
+      <TaskClaudeBar task={task.data} />
+      {/* Today's "On this TODO" prompts, under the Claude bar while Claude is on. */}
+      {task.data.isClaudeEnabled && (
+        <div className="mt-2">
+          <PromptButtons
+            place="task"
+            taskId={task.data.id}
+            isRunning={task.data.activeRunId !== null}
+          />
+        </div>
+      )}
       <TaskLessons task={task.data} />
       <TaskDescription task={task.data} />
       <TaskQuestions task={task.data} />
       <TaskPlan task={task.data} />
       <SubTodos task={task.data} />
       <RelatedTodos task={task.data} />
+      <TaskThreads task={task.data} />
     </div>
   );
 }

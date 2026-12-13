@@ -153,7 +153,12 @@ test('requires JSON for writes that carry a body', async () => {
     headers: { ...asApp, 'content-type': 'application/x-www-form-urlencoded' },
   };
   await expectStatus(asForm, 415, 'not_json');
-  await expectStatus({ method: 'POST', url: '/api/schedules/1/runs', headers: asApp }, 501);
+  // A write with no body gets past the guard: here, to running a schedule that doesn't exist.
+  await expectStatus(
+    { method: 'POST', url: '/api/schedules/1/runs', headers: asApp },
+    404,
+    'not_found',
+  );
 });
 
 test('only the app can approve, delete or change settings', async () => {
