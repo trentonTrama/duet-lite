@@ -20,10 +20,12 @@ import {
   meetingSetting,
   type MeetingRow,
 } from './meeting-context.ts';
+import { MeetingReplies } from './meeting-replies.ts';
 import { writeMessage } from './run-messages.ts';
 import { apiOf, sessionOf } from './task-context.ts';
+import type { SavedMessage } from './task-runs.ts';
 
-/** The kinds of run this file does. Compact and fresh are the meeting's conversation's (meeting replies). */
+/** The kinds of run this file does. Replies, compact and fresh are meeting-replies.ts's. */
 const KINDS = ['agenda', 'prep', 'summary'] as const;
 type MeetingKind = (typeof KINDS)[number];
 const isMeetingKind = (kind: string): kind is MeetingKind => KINDS.includes(kind as MeetingKind);
@@ -41,29 +43,33 @@ export class MeetingRuns {
   private readonly db: Database;
   private readonly events: Events;
   private readonly queue: RunQueue;
+  /** Replies in its conversations, compact and fresh. */
+  private readonly replies: MeetingReplies;
 
   constructor(config: Config, db: Database, events: Events, queue: RunQueue) {
     this.config = config;
     this.db = db;
     this.events = events;
     this.queue = queue;
+    this.replies = new MeetingReplies(config, db, queue, this);
   }
 
+  /** After the task's kinds, before the standalone conversation's: replies wrap the task's work. */
   register(runner: Runner): void {
     for (const kind of KINDS) runner.register(kind, this.work(kind));
+    this.replies.register(runner);
+  }
+
+  /** The user wrote in one of a meeting's conversations. */
+  answer(message: SavedMessage): Promise<void> {
+    return this.replies.answer(message);
   }
 
   /** createMeetingRun. Shows in the meeting's conversation as the user asking, as the old app's buttons did. */
   async start(meetingId: number, body: MeetingRunCreate): Promise<Run> {
     const meeting = await findMeeting(this.db, meetingId);
     if (!meeting) throw new ApiError(404, 'not_found', 'That meeting no longer exists.');
-    if (!isMeetingKind(body.kind)) {
-      throw new ApiError(
-        400,
-        'bad_request',
-        'Compacting or starting afresh on a meeting isn’t built yet.',
-      );
-    }
+    if (!isMeetingKind(body.kind)) return this.replies.start(meeting, body.kind);
     const instructions = body.instructions?.trim().slice(0, NOTES_LENGTH) || null;
     const agentId = await agentsRepository(this.db).claudeId();
     const conversationId = await this.mainConversation(meeting, agentId);

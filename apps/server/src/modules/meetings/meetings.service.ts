@@ -183,11 +183,17 @@ export async function updateMeeting(
 }
 
 /** Only one added by hand: the rest come back on the next sync. */
-export async function deleteMeeting(db: Database, events: Events, id: number): Promise<void> {
+export async function deleteMeeting(
+  db: Database,
+  events: Events,
+  id: number,
+  deleting: (meetingId: number) => Promise<void> = () => Promise.resolve(),
+): Promise<void> {
   const row = await mustFind(db, id);
   if (row.source !== 'manual') {
     throw new ApiError(409, 'conflict', 'Only a meeting added by hand can be deleted.');
   }
+  await deleting(id);
   await events.afterSave(
     () => repo.deleteMeeting(db, id),
     () => [meetingChanged('deleted', id)],

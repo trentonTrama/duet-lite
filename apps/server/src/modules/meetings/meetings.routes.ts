@@ -5,7 +5,13 @@ import type { CalendarReader } from './calendar.ts';
 import { CalendarSyncs } from './calendar-syncs.service.ts';
 import * as meetings from './meetings.service.ts';
 
-export function meetingsRoutes(db: Database, events: Events, calendar: CalendarReader) {
+export function meetingsRoutes(
+  db: Database,
+  events: Events,
+  calendar: CalendarReader,
+  /** Before a meeting is deleted: its runs stop, so none goes on working on something that's gone. */
+  deleting: (meetingId: number) => Promise<void> = () => Promise.resolve(),
+) {
   const syncs = new CalendarSyncs(db, events, calendar);
   return {
     listMeetings: async (request, reply) => {
@@ -28,7 +34,7 @@ export function meetingsRoutes(db: Database, events: Events, calendar: CalendarR
       reply.code(200).send(await meetings.updateMeeting(db, events, meetingId, request.body));
     },
     deleteMeeting: async (request, reply) => {
-      await meetings.deleteMeeting(db, events, request.params.meetingId);
+      await meetings.deleteMeeting(db, events, request.params.meetingId, deleting);
       reply.code(204).send();
     },
     listMeetingSeries: async (_request, reply) => {

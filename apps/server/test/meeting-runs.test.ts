@@ -179,7 +179,6 @@ test('the next meeting in the series hears how the last one went', async () => {
   await answer(at, 'Ready.', 'sess-next');
 });
 
-test('refuses a meeting that isn’t there, and kinds not built yet', async () => {
+test('refuses a meeting that isn’t there', async () => {
   await startRun(999, { kind: 'prep' }, 404);
-  await startRun(meeting.id, { kind: 'compact' }, 400);
 });
