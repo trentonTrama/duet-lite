@@ -1,6 +1,6 @@
 import type { Prompt } from '@duet-lite/contract/types';
 import { useRef, useState, type ReactNode } from 'react';
-import { Button, Dialog, Textarea } from '../../../components/ui/index.ts';
+import { Button, Dialog, Dictate, stopDictation, Textarea } from '../../../components/ui/index.ts';
 import { useRunPrompt, type RunPlace } from '../hooks/useRunPrompt.ts';
 
 /**
@@ -44,11 +44,14 @@ function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
   const sent = useRef(false);
   if (prompt === null) sent.current = false;
   const close = () => {
+    stopDictation();
     onClose();
     setAnswer('');
   };
+  const box = useRef<HTMLTextAreaElement>(null);
   const run = () => {
     if (sent.current) return;
+    stopDictation();
     sent.current = true;
     onRun(answer);
     close();
@@ -77,21 +80,26 @@ function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
         </>
       }
     >
-      <Textarea
-        aria-label={prompt?.question ?? 'Details'}
-        placeholder={prompt?.question ?? undefined}
-        rows={4}
-        value={answer}
-        onChange={(event) => {
-          setAnswer(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            run();
-          }
-        }}
-      />
+      <div className="flex flex-col gap-2">
+        <Textarea
+          ref={box}
+          aria-label={prompt?.question ?? 'Details'}
+          placeholder={prompt?.question ?? undefined}
+          rows={4}
+          value={answer}
+          onChange={(event) => {
+            setAnswer(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              run();
+            }
+          }}
+        />
+        {/* An answer can be spoken, as today. */}
+        <Dictate target={box} onChange={setAnswer} labelled />
+      </div>
     </Dialog>
   );
 }

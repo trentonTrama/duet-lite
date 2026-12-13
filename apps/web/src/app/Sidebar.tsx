@@ -2,7 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
 import { MeetingList } from '../features/calendar/index.ts';
 import { ConversationList } from '../features/conversations/index.ts';
-import { MemoryList } from '../features/memory/index.ts';
+import { MemoryList, ReviewCount } from '../features/memory/index.ts';
 import { ProjectList } from '../features/projects/index.ts';
 import { ScheduleList } from '../features/schedules/index.ts';
 import { TaskList } from '../features/tasks/index.ts';
@@ -15,8 +15,8 @@ const sections = [
   { to: '/c', label: 'Calendar', under: '/c/' },
   { to: '/p', label: 'Projects', under: '/p/' },
   { to: '/s', label: 'Scheduled', under: '/s/' },
-  { to: '/mem', label: 'Memory', under: '/mem/' },
-] as const;
+  { to: '/mem', label: 'Memory', under: '/mem/', Count: ReviewCount },
+] as const satisfies { to: string; label: string; under: string; Count?: ComponentType }[];
 
 // Each section's list, by the section's `to`. A workstream adds its own line here.
 const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
@@ -38,7 +38,7 @@ export function Sidebar() {
   return (
     <aside className="flex min-h-0 flex-col border-r border-border bg-paper-1">
       <nav aria-label="Sections" className="flex flex-wrap border-b border-border px-1">
-        {sections.map(({ to, label, under }) => (
+        {sections.map(({ to, label, under, ...rest }) => (
           <Link
             key={to}
             to={to}
@@ -46,6 +46,8 @@ export function Sidebar() {
             className="-mb-px flex-1 border-b-2 border-transparent px-2 py-2 text-center text-sm font-medium whitespace-nowrap text-muted outline-none [transition:var(--transition-control)] hover:text-strong focus-visible:ring-3 focus-visible:ring-focus aria-[current=page]:border-ink-900 aria-[current=page]:text-strong"
           >
             {label}
+            {/* Today's count beside a section, such as memories to review. */}
+            {'Count' in rest && <rest.Count />}
           </Link>
         ))}
       </nav>

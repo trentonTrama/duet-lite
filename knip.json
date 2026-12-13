@@ -11,6 +11,9 @@
       "project": ["*.js"]
     },
     "apps/*": {},
+    "apps/desktop": {
+      "entry": ["src/preload.cjs"]
+    },
     "apps/server": {
       "entry": ["hooks/*.mjs"]
     },

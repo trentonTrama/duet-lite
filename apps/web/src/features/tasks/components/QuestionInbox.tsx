@@ -5,20 +5,34 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Dialog } from '../../../components/ui/index.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { plural } from '../ago.ts';
 import { isClosed } from '../taskGroups.ts';
 import { QuestionItem } from './QuestionItem.tsx';
 import { StatusDot } from './TaskRow.tsx';
 
-/** The sidebar's "? N open questions" button, as today, with the inbox it opens. */
-export function QuestionInboxButton({ count }: { count: number }) {
-  // Where it was opened: going anywhere else, by a link in it, Back or the address, closes it.
+/** Open on the page it was opened on: going anywhere else, by a link in it, Back or the address, closes it. */
+function useOpenHere() {
   const here = useRouterState({ select: (state) => state.location.href });
   const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === here;
   const setOpen = (next: boolean) => {
     setOpenAt(next ? here : null);
   };
+  return [openAt === here, setOpen] as const;
+}
+
+/** Q opens the inbox from any page, as today, whether or not the sidebar shows its button. */
+export function QuestionInboxShortcut() {
+  const [open, setOpen] = useOpenHere();
+  useCommand('questions', () => {
+    setOpen(true);
+  });
+  return createPortal(<QuestionInbox open={open} onOpenChange={setOpen} />, document.body);
+}
+
+/** The sidebar's "? N open questions" button, as today, with the inbox it opens. */
+export function QuestionInboxButton({ count }: { count: number }) {
+  const [open, setOpen] = useOpenHere();
   if (!count && !open) return null;
   return (
     <>

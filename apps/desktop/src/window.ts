@@ -1,7 +1,9 @@
 // The one window. It shows the web app and nothing else, since that page holds the app token:
-// no Node, no preload, its own isolated world, and every way off the app's origin closed.
+// no Node, its own isolated world, and every way off the app's origin closed. Its one preload
+// (preload.cjs) lends only requests, such as dictation, and nothing to read.
 import { app, BrowserWindow, shell, type Session, type WebContents } from 'electron';
-import { firstPage, isAppPage, laterPage, opensOutside } from './navigation.ts';
+import path from 'node:path';
+import { firstPage, isAppPage, laterPage, opensOutside, showsPlace } from './navigation.ts';
 
 export interface AppWindowOptions {
   /** The web app: the backend's own address, or Vite's in development. */
@@ -42,6 +44,7 @@ export class AppWindow {
         nodeIntegration: false,
         nodeIntegrationInSubFrames: false,
         sandbox: true,
+        preload: path.join(import.meta.dirname, 'preload.cjs'),
         webviewTag: false,
         // Electron's default, said out loud: the same-origin policy stays on.
         webSecurity: true,
@@ -70,6 +73,13 @@ export class AppWindow {
 
   hide(): void {
     this.#window?.hide();
+  }
+
+  /** Whether it's in front showing `place`, a page such as `#/t/12`, or one under it. */
+  isShowing(place: string): boolean {
+    const window = this.#window;
+    if (!window || window.isDestroyed() || !window.isVisible() || !window.isFocused()) return false;
+    return showsPlace(window.webContents.getURL(), place);
   }
 }
 

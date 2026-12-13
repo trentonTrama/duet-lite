@@ -7,7 +7,9 @@ import {
   Button,
   Checkbox,
   Dialog,
+  Dictate,
   Field,
+  stopDictation,
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
@@ -78,6 +80,7 @@ function WrapUpForm({ task, onOpenChange }: Omit<WrapUpProps, 'open'>) {
     // isPending only changes on the next render: a second ⌘↵ in the same tick must not post twice.
     if (sending.current) return;
     sending.current = true;
+    stopDictation();
     wrapUp.mutate();
   };
 
@@ -126,6 +129,8 @@ function WrapUpForm({ task, onOpenChange }: Omit<WrapUpProps, 'open'>) {
             }}
           />
         </Field>
+        {/* Notes can be spoken, as today. */}
+        <Dictate target={field} onChange={setNotes} labelled />
         <Checkbox
           label="Ask Claude for lessons learned: how it could have helped better on this TODO"
           description={

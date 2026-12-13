@@ -6,6 +6,12 @@ export function isAppPage(url: string, appOrigin: string): boolean {
   return parse(url)?.origin === appOrigin;
 }
 
+/** Whether `url` shows `place`, a page such as `#/t/12`, or a page under it such as `#/t/12/c/5`. */
+export function showsPlace(url: string, place: string): boolean {
+  const hash = parse(url)?.hash;
+  return hash === place || (hash?.startsWith(`${place}/`) ?? false);
+}
+
 /** Whether `url` is one to hand to the default browser or mail app. Never a file, or an app's own scheme. */
 export function opensOutside(url: string): boolean {
   const protocol = parse(url)?.protocol;

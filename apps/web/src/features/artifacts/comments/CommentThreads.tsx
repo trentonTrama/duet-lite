@@ -1,6 +1,6 @@
 import type { Conversation, Document } from '@duet-lite/contract/types';
-import type { KeyboardEvent } from 'react';
-import { Button, Textarea } from '../../../components/ui/index.ts';
+import { useRef, type KeyboardEvent } from 'react';
+import { Button, Dictate, stopDictation, Textarea } from '../../../components/ui/index.ts';
 import { ago } from '../format.ts';
 import { errorMessage } from '../hooks/useArtifacts.ts';
 import { documentTag, threadHref, useAddComment, type CommentTarget } from './useDocComments.ts';
@@ -92,8 +92,10 @@ function Composer({
         ? `“${target.section}”`
         : 'the whole document';
 
+  const box = useRef<HTMLTextAreaElement>(null);
   const send = () => {
     if (!body.trim() || add.isPending) return;
+    stopDictation();
     add.mutate(
       { target, body },
       {
@@ -117,6 +119,7 @@ function Composer({
     <div className="flex flex-col gap-2">
       {target.quote !== null && <blockquote className={quoteClass}>{target.quote}</blockquote>}
       <Textarea
+        ref={box}
         aria-label={`Comment on ${where}`}
         placeholder={`Comment on ${where}: ask a question or say what to change…`}
         value={body}
@@ -133,9 +136,11 @@ function Composer({
         </p>
       )}
       <div className="flex justify-end gap-2">
+        <Dictate target={box} onChange={setBody} />
         <Button
           size="sm"
           onClick={() => {
+            stopDictation();
             setBody('');
             onDone();
           }}

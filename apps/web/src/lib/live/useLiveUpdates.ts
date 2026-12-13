@@ -4,6 +4,7 @@ import { getHealthQueryKey } from '@duet-lite/contract/react-query';
 import { matchQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { holds, runChanged, runOwners } from './holds.ts';
+import { announceRun } from './runs.ts';
 
 // The longest wait between tries once the stream is closed for good.
 const maxWait = 30_000;
@@ -44,6 +45,7 @@ export function useLiveUpdates() {
       if (!event.success) return queryClient.invalidateQueries();
       if (event.data.type === 'changed') return refresh(event.data);
       const { run } = event.data;
+      announceRun(run);
       const moved = statuses.get(run.id) !== run.status;
       if (finished.has(run.status)) statuses.delete(run.id);
       else statuses.set(run.id, run.status);

@@ -1,7 +1,14 @@
 import type { Agent, MessageCreate } from '@duet-lite/contract/types';
-import { useEffect, useId, useState, type KeyboardEvent } from 'react';
-import { Button, Checkbox, Textarea } from '../../../components/ui/index.ts';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Button,
+  Checkbox,
+  Dictate,
+  stopDictation,
+  Textarea,
+} from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { useMentions } from '../hooks/useMentions.ts';
 
 export type MessageKind = NonNullable<MessageCreate['kind']>;
@@ -59,9 +66,21 @@ export function MessageBox({
   const mentions = useMentions(asking ? mentionable : [], draft, setDraft);
   const listId = useId();
   const body = draft.trim();
+  // C, from the app's keymap, as on today's TODO: to the page's main box, in the middle of the window.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useCommand(
+    'comment',
+    () => {
+      box.current?.scrollIntoView({ block: 'center' });
+      box.current?.focus();
+    },
+    primary,
+  );
 
   const submit = async () => {
     if (!body || isSending) return;
+    // Posting stops dictation, as today.
+    stopDictation();
     const sent = draft;
     if (!(await send(body, asking ? 'message' : 'note'))) return;
     // Only what was sent goes: anything typed while it was sending stays.
@@ -121,6 +140,7 @@ export function MessageBox({
           : ''}
       </p>
       <Textarea
+        ref={box}
         aria-label={label}
         aria-autocomplete="list"
         aria-controls={mentions.open ? listId : undefined}
@@ -138,6 +158,7 @@ export function MessageBox({
         onKeyDown={onKeyDown}
         className="flex-1 resize-none"
       />
+      <Dictate target={box} onChange={setDraft} />
       <div className="flex flex-col items-end gap-2">
         {claude && (
           <Checkbox

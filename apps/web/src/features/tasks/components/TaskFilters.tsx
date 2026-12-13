@@ -1,8 +1,10 @@
 import type { Project, TaskStatus } from '@duet-lite/contract/types';
 import { taskStatusLook } from '@duet-lite/design-system';
 import { Search } from 'lucide-react';
+import { useRef } from 'react';
 import { Input, Select } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import type { Filters, StatusFilter } from '../taskGroups.ts';
 
 const statuses = Object.keys(taskStatusLook) as TaskStatus[];
@@ -16,6 +18,11 @@ interface TaskFiltersProps {
 
 /** Above the list, as today: the text filter, the project picker and the status chips. */
 export function TaskFilters({ filters, onChange, projects, totals }: TaskFiltersProps) {
+  const text = useRef<HTMLInputElement>(null);
+  // `/`, from the app's keymap.
+  useCommand('filter', () => {
+    text.current?.focus();
+  });
   const chips: [StatusFilter, string][] = [
     ['active', 'Active'],
     ['unread', totals.unread ? `Unread ${totals.unread}` : 'Unread'],
@@ -32,6 +39,7 @@ export function TaskFilters({ filters, onChange, projects, totals }: TaskFilters
       <div className="flex gap-1.5">
         <div className="min-w-0 flex-1">
           <Input
+            ref={text}
             type="search"
             size="sm"
             aria-label="Filter TODOs"

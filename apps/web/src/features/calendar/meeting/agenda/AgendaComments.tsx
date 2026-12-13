@@ -6,8 +6,14 @@ import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
-import { useId, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
-import { Button, Textarea, useToast } from '../../../../components/ui/index.ts';
+import { useId, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react';
+import {
+  Button,
+  Dictate,
+  stopDictation,
+  Textarea,
+  useToast,
+} from '../../../../components/ui/index.ts';
 import { refresh } from '../../queries.ts';
 import { problem } from '../../useSync.ts';
 
@@ -102,6 +108,7 @@ export function ItemComments({
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
   const noteId = useId();
+  const box = useRef<HTMLTextAreaElement>(null);
   const client = useQueryClient();
   const toast = useToast();
   const add = useMutation({
@@ -121,6 +128,7 @@ export function ItemComments({
     event.preventDefault();
     setTried(true);
     if (!text.trim() || add.isPending) return;
+    stopDictation();
     add.mutate({
       path: { meetingId },
       body: { body: text.trim(), tags: [{ resource: 'agenda-item', resourceId: item.id }] },
@@ -131,6 +139,7 @@ export function ItemComments({
       {comments.length > 0 && <CommentLinks conversations={comments} />}
       <form noValidate onSubmit={submit} className="flex flex-col gap-1">
         <Textarea
+          ref={box}
           rows={2}
           // Open to write: the box is where the toggle leads.
           autoFocus
@@ -151,7 +160,8 @@ export function ItemComments({
             Write a comment first
           </p>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <Dictate target={box} onChange={setText} />
           <Button size="sm" type="submit" disabled={add.isPending}>
             Comment
           </Button>

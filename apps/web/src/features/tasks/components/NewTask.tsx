@@ -7,14 +7,18 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Button,
+  canDictate,
   Checkbox,
   Dialog,
+  Dictate,
   Field,
   Input,
   Select,
+  stopDictation,
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { errorMessage, refreshTaskLists } from '../hooks/useTaskUpdate.ts';
 
 // The folder last used, offered again next time, as today.
@@ -39,6 +43,8 @@ interface NewTaskProps {
   onOpenChange: (open: boolean) => void;
   /** Makes it a sub-TODO of this one. */
   parent?: Task;
+  /** Starts dictating into the description, as V does. */
+  voice?: boolean;
 }
 
 /**
@@ -48,11 +54,26 @@ interface NewTaskProps {
 /** The header's New TODO button, with its form. */
 export function NewTaskButton() {
   const [open, setOpen] = useState(false);
+  const [voice, setVoice] = useState(false);
+  // N, from the app's keymap; and V, which starts dictating too, where there's dictation.
+  useCommand('new-task', () => {
+    setVoice(false);
+    setOpen(true);
+  });
+  useCommand(
+    'voice-task',
+    () => {
+      setVoice(true);
+      setOpen(true);
+    },
+    canDictate(),
+  );
   return (
     <>
       <Button
         size="sm"
         onClick={() => {
+          setVoice(false);
           setOpen(true);
         }}
       >
@@ -60,17 +81,17 @@ export function NewTaskButton() {
         New TODO
       </Button>
       {/* Outside the page's header, whose banner landmark mustn't hold the form's own header. */}
-      {createPortal(<NewTask open={open} onOpenChange={setOpen} />, document.body)}
+      {createPortal(<NewTask open={open} onOpenChange={setOpen} voice={voice} />, document.body)}
     </>
   );
 }
 
-export function NewTask({ open, onOpenChange, parent }: NewTaskProps) {
+export function NewTask({ open, onOpenChange, parent, voice }: NewTaskProps) {
   // Mounted only while open, so each time starts from a clean form.
-  return open ? <NewTaskForm onOpenChange={onOpenChange} parent={parent} /> : null;
+  return open ? <NewTaskForm onOpenChange={onOpenChange} parent={parent} voice={voice} /> : null;
 }
 
-function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
+function NewTaskForm({ onOpenChange, parent, voice = false }: Omit<NewTaskProps, 'open'>) {
   const client = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
@@ -87,8 +108,10 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
   // The dialog's own effect opens it first (a child's effects run before its parent's), and Chrome
   // then focuses its scrolling body; the title is where typing should start, as today.
   const titleRef = useRef<HTMLInputElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    titleRef.current?.focus();
+    // By voice, dictation has the description instead.
+    if (!voice) titleRef.current?.focus();
   }, []);
   // isPending only changes on the next render: a second submit in the same tick must not post again.
   const sending = useRef(false);
@@ -118,6 +141,7 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
       return;
     }
     sending.current = true;
+    stopDictation();
     create.mutate({
       body: {
         ...(title.trim() && { title: title.trim() }),
@@ -198,6 +222,7 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
           error={missing ? 'Write a title or a description' : undefined}
         >
           <Textarea
+            ref={descriptionRef}
             rows={6}
             placeholder="What do you need to do? Details, links, people, deadline… (Markdown)"
             value={description}
@@ -207,6 +232,7 @@ function NewTaskForm({ onOpenChange, parent }: Omit<NewTaskProps, 'open'>) {
             }}
           />
         </Field>
+        <Dictate target={descriptionRef} onChange={setDescription} labelled autoStart={voice} />
         <Field id="new-task-project" label="Project">
           <Select
             value={projectId ?? ''}
