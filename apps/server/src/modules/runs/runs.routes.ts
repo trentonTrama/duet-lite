@@ -1,9 +1,10 @@
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
-import { notBuilt, type Handlers } from '../../http/handlers.ts';
+import type { Handlers } from '../../http/handlers.ts';
 import type { RunQueue } from '../../runner/runner.ts';
 import { getRun, listRuns, listRunsOf, readRunLog } from './runs.service.ts';
 import type { ConversationRuns } from './conversation-runs.ts';
+import type { MeetingRuns } from './meeting-runs.ts';
 import { runScheduleNow } from './schedule-runs.ts';
 import type { TaskRuns } from './task-runs.ts';
 
@@ -11,7 +12,7 @@ export function runsRoutes(
   config: Config,
   db: Database,
   queue: RunQueue,
-  work: { tasks: TaskRuns; conversations: ConversationRuns },
+  work: { tasks: TaskRuns; conversations: ConversationRuns; meetings: MeetingRuns },
 ) {
   return {
     listRuns: async (request, reply) => {
@@ -48,7 +49,8 @@ export function runsRoutes(
     createScheduleRun: async (request, reply) => {
       reply.code(201).send(await runScheduleNow(db, queue, request.params.scheduleId));
     },
-    // Meeting runs are #39's. They add a run through RunQueue.add.
-    createMeetingRun: notBuilt,
+    createMeetingRun: async (request, reply) => {
+      reply.code(201).send(await work.meetings.start(request.params.meetingId, request.body));
+    },
   } satisfies Handlers;
 }

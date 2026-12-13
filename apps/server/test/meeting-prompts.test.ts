@@ -1,6 +1,7 @@
 // Every meeting prompt, as it is sent. A changed snapshot is a change in what Claude does: review it like one.
 import { expect, test } from 'vitest';
 import * as prompts from '../src/runner/meeting-prompts.ts';
+import { render } from '../src/runner/prompts.ts';
 
 const api = 'http://127.0.0.1:4320';
 const planning: prompts.MeetingInfo = {
@@ -105,6 +106,22 @@ test.each([
         projects: [],
       }),
   ],
+])('%s', (_name, build) => {
+  expect(build()).toMatchSnapshot();
+});
+
+test.each([
+  [
+    'project, with its brief',
+    () =>
+      render('meeting/project', {
+        key: 'OFF',
+        title: 'Team offsite',
+        status: 'active',
+        brief: '\n### Project brief\nTwo days in March.\n',
+      }),
+  ],
+  ['documents folder', () => render('meeting/documents', { folder: '/data/meetings/5' })],
 ])('%s', (_name, build) => {
   expect(build()).toMatchSnapshot();
 });

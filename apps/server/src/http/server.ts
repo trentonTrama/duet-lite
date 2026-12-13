@@ -6,6 +6,7 @@ import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
 import { noCalendar } from '../modules/meetings/calendar.ts';
 import { TaskRuns } from '../modules/runs/task-runs.ts';
 import { ConversationRuns } from '../modules/runs/conversation-runs.ts';
+import { MeetingRuns } from '../modules/runs/meeting-runs.ts';
 import { registerSchedule } from '../modules/runs/schedule-runs.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { Runner } from '../runner/runner.ts';
@@ -36,8 +37,10 @@ export async function buildServer(
   const work = {
     tasks: new TaskRuns(config, db, events, runner),
     conversations: new ConversationRuns(config, db, events, runner),
+    meetings: new MeetingRuns(config, db, events, runner),
   };
   work.tasks.register(runner);
+  work.meetings.register(runner);
   // After the task's: it shares their kinds of run.
   work.conversations.register(runner);
   // Last: a schedule's run answers as a reply in the place it posts in.
