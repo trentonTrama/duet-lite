@@ -1,6 +1,6 @@
 // `npm run dev:desktop`: the desktop app in development, with Vite for the page and the real backend
 // on throwaway data. Claude is the fake CLI, so nothing here starts a real, billed run.
-// `npm run dev:desktop -- --live`: the real `claude`, so runs are real and billed, and the data kept in
+// `npm run dev:desktop:live`: the real `claude`, so runs are real and billed, and the data kept in
 // .dev-data/ (or DUET_DATA), shared with `npm run dev:server`.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
