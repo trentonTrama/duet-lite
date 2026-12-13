@@ -67,7 +67,10 @@ export async function sessionOf(db: Database, run: Run, taskId: number): Promise
   return { sessionId: null, handoff: handoffIn(handoff?.body ?? '') };
 }
 
-/** How a fresh run's message starts. The handoff follows it, and the next run starts from that. */
+/**
+ * How a fresh run's message starts. The handoff follows it, and the next run starts from that. Written and read
+ * through this one constant: rewording it would lose the handoffs already posted.
+ */
 export const FRESH_START =
   '**Started a fresh session.** Your next message opens a new Claude session that starts from this handoff summary:';
 function handoffIn(body: string): string {
@@ -111,14 +114,17 @@ async function projectOf(config: Config, db: Database, task: TaskRow) {
   let context: prompts.ProjectInfo['context'] = null;
   let contextFolder: string | null = null;
   if (project.contextFolder) {
-    const isFound = isFolder(project.contextFolder);
-    const files = isFound ? await listContextFiles(db, project.id).catch(() => []) : [];
+    // One that can't be listed is as good as gone to Claude: say so, rather than call it empty.
+    const files = isFolder(project.contextFolder)
+      ? await listContextFiles(db, project.id).catch(() => null)
+      : null;
+    const isFound = files !== null;
     if (isFound) contextFolder = project.contextFolder;
     context = {
       folder: project.contextFolder,
       isFound,
-      files: files.slice(0, CONTEXT_FILES_SHOWN).map((file) => file.path),
-      isTruncated: files.length > CONTEXT_FILES_SHOWN,
+      files: (files ?? []).slice(0, CONTEXT_FILES_SHOWN).map((file) => file.path),
+      isTruncated: (files ?? []).length > CONTEXT_FILES_SHOWN,
     };
   }
   const note = prompts.projectNote({
