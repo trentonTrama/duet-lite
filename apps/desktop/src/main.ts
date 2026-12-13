@@ -14,6 +14,10 @@ app.setName('duet-lite');
 // Its own folder, apart from the old app's (`duet-lite`): their settings and single-copy locks stay separate.
 app.setPath('userData', path.join(app.getPath('appData'), 'duet-lite-desktop'));
 
+// Started from a terminal that has since closed, writing to it fails (EIO, EPIPE) as an 'error' event,
+// and an unheard one crashes the app. The log is only for whoever's watching: lose it, keep running.
+for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+
 // One copy only: two would start two backends, and run every schedule twice.
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
@@ -123,7 +127,7 @@ async function start(): Promise<void> {
       env: backendEnv(config, process.env, searchPath),
       port: config.port,
       log: (line) => {
-        process.stdout.write(`${line}\n`);
+        if (!process.stdout.destroyed) process.stdout.write(`${line}\n`);
       },
     }),
   );
