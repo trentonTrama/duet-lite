@@ -4,6 +4,7 @@ import { app, dialog, Menu, nativeImage, shell, Tray } from 'electron';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { startBackend, type Backend } from './backend.ts';
+import { serveBridge } from './bridge.ts';
 import { backendEnv, loadDesktopConfig } from './config.ts';
 import { appMenu, shortPath, trayMenu, type MenuActions } from './menus.ts';
 import { loadSettings, saveSettings } from './settings.ts';
@@ -140,8 +141,10 @@ async function start(): Promise<void> {
     app.exit(1);
   });
 
+  const appUrl = config.webUrl ?? running.url;
+  serveBridge(new URL(appUrl).origin);
   window = new AppWindow({
-    appUrl: config.webUrl ?? running.url,
+    appUrl,
     token: running.token,
     keepRunning: () => !quitting,
   });

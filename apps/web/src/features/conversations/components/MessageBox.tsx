@@ -1,6 +1,12 @@
 import type { Agent, MessageCreate } from '@duet-lite/contract/types';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, Checkbox, Textarea } from '../../../components/ui/index.ts';
+import {
+  Button,
+  Checkbox,
+  Dictate,
+  stopDictation,
+  Textarea,
+} from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { useCommand } from '../../../lib/commands.ts';
 import { useMentions } from '../hooks/useMentions.ts';
@@ -73,6 +79,8 @@ export function MessageBox({
 
   const submit = async () => {
     if (!body || isSending) return;
+    // Posting stops dictation, as today.
+    stopDictation();
     const sent = draft;
     if (!(await send(body, asking ? 'message' : 'note'))) return;
     // Only what was sent goes: anything typed while it was sending stays.
@@ -150,6 +158,7 @@ export function MessageBox({
         onKeyDown={onKeyDown}
         className="flex-1 resize-none"
       />
+      <Dictate target={box} onChange={setDraft} />
       <div className="flex flex-col items-end gap-2">
         {claude && (
           <Checkbox
