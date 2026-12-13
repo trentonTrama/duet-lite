@@ -36,7 +36,8 @@ The new code is npm workspaces. `npm run check` fails if it breaks a rule below 
 
 - **Never run `npm start` or `npm run server` to try something.** They use the user's personal data in `data/` and start
   real, billed Claude runs.
-- Nothing new reads or writes `data/`, except the importer in issue 13, which only reads it. Never commit it.
+- Nothing new reads or writes `data/`: the new app starts with fresh data and imports nothing from the old one. Never
+  commit it.
 - Port 4317 belongs to the old app. The new one uses 4010 (mock), 4011 (mock events), 4320 (backend) and 5173 (frontend).
 
 To look at the old app, use throwaway data and the fake CLI, then open the `?token=…` link it prints:
