@@ -15,6 +15,7 @@ import { planRoutes } from './modules/plan/plan.routes.ts';
 import { projectRoutes } from './modules/projects/projects.routes.ts';
 import { promptRoutes } from './modules/prompts/prompts.routes.ts';
 import { runsRoutes } from './modules/runs/runs.routes.ts';
+import { TaskRuns } from './modules/runs/task-runs.ts';
 import { scheduleRoutes } from './modules/schedules/schedules.routes.ts';
 import { tasksRoutes } from './modules/tasks/tasks.routes.ts';
 import type { RunQueue } from './runner/runner.ts';
@@ -32,11 +33,17 @@ export function routes(
   events: Events,
   runs: RunQueue,
   outside: Outside = { calendar: noCalendar },
+  /** What Claude does on a task. The server registers its kinds of run with the runner. */
+  taskRuns: TaskRuns = new TaskRuns(config, db, events, runs),
 ): Handlers {
+  const taskHooks = {
+    added: (taskId: number) => taskRuns.added(taskId),
+    deleting: (taskId: number) => runs.stopAllOn({ taskId }),
+  };
   return {
     ...appRoutes(config, db, events),
-    ...conversationRoutes(db, events),
-    ...tasksRoutes(config, db, events),
+    ...conversationRoutes(db, events, taskRuns),
+    ...tasksRoutes(config, db, events, taskHooks),
     ...planRoutes(config, db, events),
     ...documentsRoutes(config, db, events),
     ...projectRoutes(db, events),
@@ -45,7 +52,7 @@ export function routes(
     ...scheduleRoutes(config, db, events),
     ...meetingsRoutes(db, events, outside.calendar),
     ...agendasRoutes(db, events),
-    ...runsRoutes(config, db, runs),
+    ...runsRoutes(config, db, runs, taskRuns),
     ...approvalsRoutes(db, events, runs),
     streamEvents: events.stream,
   };

@@ -20,10 +20,10 @@ export function findTask(db: Database, id: number) {
   return db.task.findFirst({ where: { id, deletedAt: null } });
 }
 
-const apiOf = (config: Config) => `http://127.0.0.1:${String(config.port)}`;
+export const apiOf = (config: Config) => `http://127.0.0.1:${String(config.port)}`;
 
 /** A TODO is on the user's list; a task a schedule made is Claude's to do. */
-function infoOf(task: TaskRow): prompts.TaskInfo {
+export function infoOf(task: TaskRow): prompts.TaskInfo {
   const { id, title, description } = task;
   return { id, title, description, isTodo: task.scheduleId === null };
 }

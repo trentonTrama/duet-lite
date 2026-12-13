@@ -23,15 +23,27 @@ const MAX_CLAUDE_TASKS_FROM_ONE_PLACE = 12;
 const SNIPPET_LENGTH = 140;
 const TITLE_LENGTH = 80;
 
+/** What Claude's runs do as tasks come and go: the runner's. Nothing runs without one. */
+export interface TaskHooks {
+  /** Once a task is saved: Claude starts on it, if it should. */
+  added(taskId: number): Promise<void>;
+  /** Before a task is deleted: its runs stop, so none goes on working on something that's gone. */
+  deleting(taskId: number): Promise<void>;
+}
+
+const noHooks: TaskHooks = { added: () => Promise.resolve(), deleting: () => Promise.resolve() };
+
 export class TasksService {
   private readonly config: Config;
   private readonly db: Database;
   private readonly events: Events;
+  private readonly hooks: TaskHooks;
 
-  constructor(config: Config, db: Database, events: Events) {
+  constructor(config: Config, db: Database, events: Events, hooks: TaskHooks = noHooks) {
     this.config = config;
     this.db = db;
     this.events = events;
+    this.hooks = hooks;
   }
 
   async list(filter: repo.TaskFilter = {}): Promise<Task[]> {
@@ -95,6 +107,7 @@ export class TasksService {
         ...(parentId === null ? [] : [taskUpdated(parentId)]),
       ],
     );
+    await this.hooks.added(id);
     return this.get(id);
   }
 
@@ -140,6 +153,7 @@ export class TasksService {
 
   async delete(id: number): Promise<void> {
     await this.mustExist(id);
+    await this.hooks.deleting(id);
     await this.events.afterSave(
       async () => {
         const deleted = await repo.deleteTask(this.db, id, new Date());

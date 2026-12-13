@@ -104,7 +104,8 @@ describe('sending', () => {
 
 describe('deleting', () => {
   test('deletes one, and the conversation shows the one before', async () => {
-    const message = zMessage.parse((await send(2, { body: 'Ignore this.' })).json());
+    // A note, which nobody answers, so no run's events come between.
+    const message = zMessage.parse((await send(2, { body: 'Ignore this.', kind: 'note' })).json());
     events.take();
     const response = await call({ method: 'DELETE', url: `/api/messages/${message.id}` });
     expect(response.statusCode).toBe(204);

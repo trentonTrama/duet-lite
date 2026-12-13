@@ -1,0 +1,323 @@
+// Claude's runs on a task: planning it, and answering in its conversations. Adding a TODO plans it, and the user's
+// message in one of its conversations is answered (the spec's createTaskRun). The runner does the rest.
+import type { Run, ServerEvent, TaskRunCreate } from '@duet-lite/contract/types';
+import type { Config } from '../../config.ts';
+import type { Database } from '../../db/database.ts';
+import { ApiError } from '../../http/errors.ts';
+import { changed, type Events } from '../../http/events.ts';
+import type { Runner, RunQueue } from '../../runner/runner.ts';
+import type { Outcome } from '../../runner/stream.ts';
+import * as prompts from '../../runner/task-prompts.ts';
+import type { Invocation, RunWork } from '../../runner/work.ts';
+import { agentsRepository } from '../conversations/agents.repository.ts';
+import { whoAnswers } from '../conversations/messages.service.ts';
+import { findTask, infoOf, sessionOf, taskSetting, apiOf, type TaskRow } from './task-context.ts';
+
+/** Claude may split a reply into threads, each starting with a "@@ Title" line. */
+const THREAD_MARK = /^@@[ \t]+(.+?)[ \t]*$/gm;
+/** As many threads as the old app made from one reply. */
+const MAX_THREADS = 8;
+const TITLE_LENGTH = 120;
+
+/** A message, once saved, for the runs that answer it. */
+export interface SavedMessage {
+  conversationId: number;
+  author: string;
+  kind: string;
+  body: string;
+}
+
+export class TaskRuns {
+  private readonly config: Config;
+  private readonly db: Database;
+  private readonly events: Events;
+  private readonly queue: RunQueue;
+
+  constructor(config: Config, db: Database, events: Events, queue: RunQueue) {
+    this.config = config;
+    this.db = db;
+    this.events = events;
+    this.queue = queue;
+  }
+
+  register(runner: Runner): void {
+    runner.register('plan', this.work('plan'));
+    runner.register('reply', this.work('reply'));
+  }
+
+  /** A task was added: Claude plans a TODO it's on for. Never fails the request that added it. */
+  async added(taskId: number): Promise<void> {
+    try {
+      const task = await findTask(this.db, taskId);
+      if (!task?.isClaudeEnabled || task.scheduleId !== null) return;
+      await this.start(taskId, { kind: 'plan' }, 'user');
+    } catch (error) {
+      report(error);
+    }
+  }
+
+  /** createTaskRun, and the runs duet-lite starts by itself. */
+  async start(taskId: number, body: TaskRunCreate, trigger: Run['trigger'] = 'user'): Promise<Run> {
+    const task = await findTask(this.db, taskId);
+    if (!task) throw new ApiError(404, 'not_found', 'That task no longer exists.');
+    if (body.kind !== 'plan') {
+      throw new ApiError(400, 'bad_request', `duet-lite can’t start “${body.kind}” runs yet.`);
+    }
+    const agentId = await agentsRepository(this.db).claudeId();
+    return this.queue.add({
+      agentId,
+      kind: body.kind,
+      taskId,
+      conversationId: await this.mainConversation(task, agentId),
+      trigger,
+      instructions: body.instructions?.trim() || null,
+    });
+  }
+
+  /** The user wrote in one of a task's conversations: the agents it's for answer, one run each. */
+  async answer(message: SavedMessage): Promise<void> {
+    const conversation = await this.db.conversation.findUnique({
+      where: { id: message.conversationId },
+      select: { taskId: true },
+    });
+    if (conversation?.taskId == null) return;
+    for (const agentId of await whoAnswers(this.db, message)) {
+      await this.queue.add({
+        agentId,
+        kind: 'reply',
+        taskId: conversation.taskId,
+        conversationId: message.conversationId,
+        trigger: 'user',
+        instructions: message.body,
+      });
+    }
+  }
+
+  private work(kind: 'plan' | 'reply'): RunWork {
+    return {
+      prepare: async (run) => {
+        const task = await this.taskOf(run);
+        const session = await sessionOf(this.db, run, task.id);
+        const setting = await taskSetting(this.config, this.db, task);
+        const prompt =
+          kind === 'plan'
+            ? withNotes(planPrompt(this.config, task, session.sessionId), run.instructions)
+            : await this.replyPrompt(run, task, session);
+        return {
+          ...setting,
+          prompt,
+          cwd: task.cwd,
+          resumeSessionId: session.sessionId,
+          activity:
+            kind === 'reply'
+              ? 'Thinking…'
+              : session.sessionId
+                ? 'Planning…'
+                : 'Reviewing the TODO…',
+        } satisfies Invocation;
+      },
+      finish: (run, outcome) => this.post(run, outcome),
+    };
+  }
+
+  private async taskOf(run: Run): Promise<TaskRow> {
+    const task = run.taskId === null ? null : await findTask(this.db, run.taskId);
+    if (!task) throw new Error('That task no longer exists.');
+    return task;
+  }
+
+  private async replyPrompt(
+    run: Run,
+    task: TaskRow,
+    session: { sessionId: string | null; handoff: string },
+  ) {
+    let message = run.instructions ?? '';
+    const conversationId = run.conversationId;
+    if (conversationId !== null && conversationId !== (await this.firstConversation(task.id))) {
+      message = prompts.replyInThreadPrompt({
+        thread: await this.threadName(conversationId),
+        where: '',
+        unsentNotes: await this.unsentNotes(run, conversationId),
+        message,
+      });
+    }
+    // No session yet (a fresh start, or Claude turned on later): give the new session its bearings.
+    if (session.sessionId === null) {
+      message = prompts.newSessionPrompt(infoOf(task), session.handoff, message);
+    }
+    return message;
+  }
+
+  /** "the thread "Venue"", or who started it with what, as the old app named threads. */
+  private async threadName(conversationId: number): Promise<string> {
+    const conversation = await this.db.conversation.findUnique({
+      where: { id: conversationId },
+      select: { title: true },
+    });
+    if (conversation?.title) return `the thread "${conversation.title}"`;
+    const opening = await this.db.message.findFirst({
+      where: { conversationId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const who = opening?.author === 'user' ? 'I' : 'you';
+    const gist = (opening?.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    return `the thread ${who} started with: "${gist}"`;
+  }
+
+  /** The user's notes in a conversation since this agent last worked there: never sent to Claude before. */
+  private async unsentNotes(run: Run, conversationId: number): Promise<string[]> {
+    const before = await this.db.run.findFirst({
+      where: { conversationId, agentId: run.agentId, id: { lt: run.id } },
+      orderBy: { id: 'desc' },
+      select: { createdAt: true },
+    });
+    const notes = await this.db.message.findMany({
+      where: {
+        conversationId,
+        kind: 'note',
+        createdAt: { gt: before?.createdAt ?? new Date(0), lte: new Date(run.createdAt) },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    return notes.map((note) => `- ${note.body.replace(/\s+/g, ' ').slice(0, 800)}`);
+  }
+
+  /** The task's conversation Claude plans in: the first one still in view, else the first, else a new one. */
+  private async mainConversation(task: TaskRow, agentId: number): Promise<number> {
+    const existing = await this.firstConversation(task.id);
+    if (existing !== null) return existing;
+    const made = await this.events.afterSave(
+      () =>
+        this.db.conversation.create({
+          data: { taskId: task.id, projectId: task.projectId, agents: { create: { agentId } } },
+        }),
+      (row) => [conversationEvent('created', row.id, task.id)],
+    );
+    return made.id;
+  }
+
+  /** A task's main conversation, the old app's top level: the first still in view, else the first. */
+  private async firstConversation(taskId: number): Promise<number | null> {
+    const first = await this.db.conversation.findFirst({
+      where: { taskId },
+      orderBy: [{ isArchived: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return first?.id ?? null;
+  }
+
+  /**
+   * Claude's final message goes in the run's conversation. A reply that covers several separate things may open
+   * more threads with "@@ Title" lines: each becomes a conversation of the task's. In a thread, they're headings.
+   */
+  private async post(run: Run, outcome: Outcome): Promise<void> {
+    if (run.conversationId === null || run.taskId === null) return;
+    const isThread = run.conversationId !== (await this.firstConversation(run.taskId));
+    const sections =
+      outcome.isError || isThread
+        ? [{ title: null, body: outcome.text.replace(THREAD_MARK, '**$1**') }]
+        : splitThreads(outcome.text);
+    const kind = outcome.isError ? 'error' : 'message';
+    for (const [index, section] of sections.entries()) {
+      const conversationId =
+        index === 0 ? run.conversationId : await this.newThread(run, section.title);
+      await this.write(run, conversationId, kind, section.body || '(no response)');
+    }
+  }
+
+  private async newThread(run: Run, title: string | null): Promise<number> {
+    const task = await this.taskOf(run);
+    const made = await this.events.afterSave(
+      () =>
+        this.db.conversation.create({
+          data: {
+            taskId: task.id,
+            projectId: task.projectId,
+            title,
+            agents: { create: { agentId: run.agentId } },
+          },
+        }),
+      (row) => [conversationEvent('created', row.id, task.id)],
+    );
+    return made.id;
+  }
+
+  /** As the run's agent: who wrote it comes from the run, never from what Claude says. */
+  private async write(run: Run, conversationId: number, kind: string, body: string) {
+    await this.events.afterSave(
+      () =>
+        this.db.$transaction(async (tx) => {
+          const now = new Date();
+          const message = await tx.message.create({
+            data: {
+              conversationId,
+              author: 'agent',
+              agentId: run.agentId,
+              runId: run.id,
+              kind,
+              body,
+              createdAt: now,
+            },
+          });
+          await tx.conversation.update({
+            where: { id: conversationId },
+            data: { lastMessageAt: now },
+          });
+          return message;
+        }),
+      (message): ServerEvent[] => [
+        changed({
+          change: 'created',
+          resource: 'message',
+          id: message.id,
+          taskId: run.taskId,
+          conversationId,
+        }),
+        conversationEvent('updated', conversationId, run.taskId),
+      ],
+    );
+  }
+}
+
+function planPrompt(config: Config, task: TaskRow, sessionId: string | null): string {
+  const info = infoOf(task);
+  return info.isTodo
+    ? prompts.planPrompt(info, apiOf(config), sessionId !== null)
+    : prompts.startTaskPrompt(info);
+}
+
+/** What the user added when they asked, after the prompt, as the old app added notes. */
+function withNotes(prompt: string, instructions: string | null): string {
+  return instructions ? `${prompt}\n\nMy notes on this:\n${instructions}` : prompt;
+}
+
+function splitThreads(text: string): { title: string | null; body: string }[] {
+  const marks = [...text.matchAll(THREAD_MARK)];
+  const first = marks[0];
+  if (!first) return [{ title: null, body: text.trim() }];
+  const sections: { title: string | null; body: string }[] = [];
+  const lead = text.slice(0, first.index).trim();
+  if (lead) sections.push({ title: null, body: lead });
+  marks.forEach((mark, index) => {
+    const end = marks[index + 1]?.index ?? text.length;
+    const heading = mark[1] ?? '';
+    const body = text.slice(mark.index + mark[0].length, end).trim();
+    const title = heading
+      .replace(/[*_`#]+/g, '')
+      .trim()
+      .slice(0, TITLE_LENGTH);
+    sections.push({ title, body: body || heading });
+  });
+  return sections.slice(0, MAX_THREADS);
+}
+
+function conversationEvent(change: 'created' | 'updated', id: number, taskId: number | null) {
+  return changed({ change, resource: 'conversation', id, taskId, conversationId: id });
+}
+
+// Starting a run is extra to what the request did, so its failure goes to the server's output instead.
+function report(error: unknown): void {
+  process.stderr.write(
+    `Couldn’t start Claude: ${error instanceof Error ? error.stack : String(error)}\n`,
+  );
+}
