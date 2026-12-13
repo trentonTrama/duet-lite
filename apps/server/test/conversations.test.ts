@@ -83,6 +83,8 @@ describe('starting one', () => {
     expect(events.take()).toMatchObject([
       { change: 'created', resource: 'conversation', id: started.id, conversationId: started.id },
       { change: 'created', resource: 'message', id: messages[0]?.id, conversationId: started.id },
+      // Claude answers it (conversation-runs.test.ts runs it).
+      { type: 'run', run: { kind: 'reply', agentId: 1, conversationId: started.id } },
     ]);
   });
 
@@ -210,7 +212,12 @@ describe('deleting one', () => {
 
     const response = await call({ method: 'DELETE', url: `/api/conversations/${id}` });
     expect(response.statusCode).toBe(204);
-    expect(events.take()).toMatchObject([{ change: 'deleted', resource: 'conversation', id }]);
+    const sent = events.take();
+    expect(sent.at(-1)).toMatchObject({ change: 'deleted', resource: 'conversation', id });
+    // Its runs stop first, so none goes on working in something that's gone: the answer to its message, and both
+    // made here.
+    const stopped = { type: 'run', run: { status: 'stopped' } };
+    expect(sent.slice(0, -1)).toMatchObject([stopped, stopped, stopped]);
     expect(await db.message.count({ where: { conversationId: id } })).toBe(0);
     expect(await db.task.findUnique({ where: { id: task.id } })).toMatchObject({
       conversationId: null,

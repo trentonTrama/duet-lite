@@ -17,7 +17,8 @@ export interface TaskInfo {
 const FOLLOW_UP_CAP = 8;
 /** How many memories one reply may save, as the prompt asks. */
 const MEMORY_SAVE_CAP = 3;
-const LESSONS_FILE = 'lessons-learned.md';
+/** The document a lessons run writes. */
+export const LESSONS_FILE = 'lessons-learned.md';
 
 const t = (name: string) => `task/${name}`;
 const optional = (text: string, prefix: string) => (text ? `${prefix}${text}` : '');
@@ -58,6 +59,20 @@ export function lessonsPrompt(task: TaskInfo, hasSession: boolean, notes: string
 }
 
 export const handoffPrompt = (): string => template(t('handoff'));
+
+/** To a TODO's session, once a TODO inside it is done, so the plan hears about it. */
+export function parentDonePrompt(
+  child: { id: number; title: string },
+  notes: string,
+  hasPlan: boolean,
+): string {
+  return render(t('parent-done'), {
+    taskId: child.id,
+    title: child.title,
+    notes: optional(notes, '\n\nWrap-up notes: '),
+    next: template(t(hasPlan ? 'parent-done-plan' : 'parent-done-no-plan')),
+  });
+}
 
 /** A quiet check that the plan still matches the conversation. */
 export function planCheckPrompt(reason: string = template(t('plan-check-conversation'))): string {

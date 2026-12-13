@@ -67,6 +67,8 @@ describe('sending', () => {
     expect(events.take()).toMatchObject([
       { change: 'created', resource: 'message', id: message.id, conversationId: 5 },
       { change: 'updated', resource: 'conversation', id: 5, conversationId: 5 },
+      // The agent it mentions answers it (conversation-runs.test.ts runs it).
+      { type: 'run', run: { kind: 'reply', agentId: 2, conversationId: 5, status: 'queued' } },
     ]);
   });
 
@@ -104,7 +106,8 @@ describe('sending', () => {
 
 describe('deleting', () => {
   test('deletes one, and the conversation shows the one before', async () => {
-    const message = zMessage.parse((await send(2, { body: 'Ignore this.' })).json());
+    // A note, which nobody answers, so no run's events come between.
+    const message = zMessage.parse((await send(2, { body: 'Ignore this.', kind: 'note' })).json());
     events.take();
     const response = await call({ method: 'DELETE', url: `/api/messages/${message.id}` });
     expect(response.statusCode).toBe(204);

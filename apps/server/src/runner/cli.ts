@@ -60,7 +60,9 @@ export function spawnCli(bin: string): ClaudeCli {
         lines: createInterface({ input: child.stdout, crlfDelay: Infinity }),
         stderr: () => stderr,
         stop() {
-          if (child.exitCode !== null || child.signalCode !== null) return;
+          // No pid: it never started. Signalling it anyway would signal pid 0, duet-lite's whole process group.
+          if (child.pid === undefined || child.exitCode !== null || child.signalCode !== null)
+            return;
           child.kill('SIGTERM');
           killTimer = setTimeout(() => child.kill('SIGKILL'), STOP_GRACE_MS);
           killTimer.unref();

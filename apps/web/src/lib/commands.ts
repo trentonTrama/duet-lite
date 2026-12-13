@@ -15,12 +15,13 @@ const waiting = new Set<Command>();
  * Offers `command` while the component is on screen. The one mounted last wins, so a dialog's
  * box takes C from the page under it, and the page gets it back when the dialog goes.
  */
-export function useCommand(command: Command, run: () => void) {
+export function useCommand(command: Command, run: () => void, enabled = true) {
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;
   });
   useEffect(() => {
+    if (!enabled) return;
     const handler = () => {
       latest.current();
     };
@@ -32,7 +33,7 @@ export function useCommand(command: Command, run: () => void) {
         (offered.get(command) ?? []).filter((other) => other !== handler),
       );
     };
-  }, [command]);
+  }, [command, enabled]);
 }
 
 /**

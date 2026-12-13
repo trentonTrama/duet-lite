@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
+import { LESSONS_FILE } from '../../runner/task-prompts.ts';
 import * as repo from './documents.repository.ts';
 import { documentChanged } from './documents.service.ts';
 import { cleanName, filePath, isTextType, mediaTypeOf, writingNow, type Owner } from './files.ts';
@@ -152,6 +153,8 @@ class DocumentSync {
       () =>
         repo.createDocument(this.db, {
           ...owner,
+          // What a task's lessons run writes is its lessons.
+          ...(owner.taskId !== null && name === LESSONS_FILE ? { kind: 'lessons' } : {}),
           name,
           path: stored,
           mediaType,
