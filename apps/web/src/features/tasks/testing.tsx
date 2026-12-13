@@ -20,6 +20,8 @@ HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogEleme
 HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute('open');
 };
+// Nor layout, so nothing to scroll: the list keeps the open TODO in sight.
+Element.prototype.scrollIntoView = () => undefined;
 
 export function task(id: number, fields: Partial<Task> = {}): Task {
   return {

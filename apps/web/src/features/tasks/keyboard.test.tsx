@@ -4,8 +4,8 @@ import {
   listQuestionsQueryKey,
   listTasksQueryKey,
 } from '@duet-lite/contract/react-query';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useShortcuts } from '../../lib/useShortcuts.ts';
 import { NewTaskButton, QuestionInboxShortcut, TaskList } from './index.ts';
 import { renderAt, task } from './testing.tsx';
@@ -42,10 +42,6 @@ const press = (key: string, init: KeyboardEventInit = {}) =>
   fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init });
 
 describe('the keyboard on TODOs', () => {
-  beforeAll(() => {
-    // jsdom lays nothing out, so it has nothing to scroll.
-    Element.prototype.scrollIntoView = () => undefined;
-  });
   beforeEach(() => {
     localStorage.clear();
   });
@@ -70,6 +66,19 @@ describe('the keyboard on TODOs', () => {
     press('k');
     await waitFor(() => {
       expect(at()).toBe('/t/12');
+    });
+  });
+
+  it('J from another page goes to the list, and keys still work from a filter chip', async () => {
+    const { router } = show('/');
+    await screen.findByRole('link', { name: /Plan the team offsite/ });
+    const chip = screen.getByRole('radio', { name: 'All' });
+    act(() => {
+      chip.focus();
+    });
+    press('j');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/t/120');
     });
   });
 

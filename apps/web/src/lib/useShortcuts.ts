@@ -6,10 +6,10 @@ import { isBusy, runCommand, type Command } from './commands.ts';
 const commands: Partial<Record<string, Command>> = {
   a: 'prompts',
   q: 'questions',
-  j: 'next-task',
-  k: 'previous-task',
   c: 'comment',
 };
+// J and K move through the TODO list; from another page they go to it first, as today's did.
+const moves: Partial<Record<string, Command>> = { j: 'next-task', k: 'previous-task' };
 const pages: Partial<Record<string, string>> = { p: '/p', m: '/c', r: '/mem' };
 
 /** The app's keymap, as today's: single letters when not typing. */
@@ -17,7 +17,9 @@ export function useShortcuts() {
   const router = useRouter();
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
-      if (event.isComposing || event.repeat) return;
+      if (event.isComposing) return;
+      // Held down, only J and K go on, as today; the rest would open things over and over.
+      if (event.repeat && !['j', 'k'].includes(event.key)) return;
       if (event.metaKey || event.ctrlKey || event.altKey || isBusy(event.target)) return;
       // ⇧A isn't A, as today; but a `/` that needs ⇧ on some keyboards still counts.
       if (event.shiftKey && /^[a-z]$/i.test(event.key)) return;
@@ -25,8 +27,11 @@ export function useShortcuts() {
       const { pathname } = router.state.location;
       const command = commands[key];
       const page = pages[key];
+      const move = moves[key];
       if (command) {
         if (!runCommand(command)) return;
+      } else if (move) {
+        if (!runCommand(move, { later: true })) void router.navigate({ to: '/' });
       } else if (page) {
         void router.navigate({ to: page });
       } else if (key === 'n') {

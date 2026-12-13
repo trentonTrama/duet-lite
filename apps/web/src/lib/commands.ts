@@ -15,13 +15,12 @@ const waiting = new Set<Command>();
  * Offers `command` while the component is on screen. The one mounted last wins, so a dialog's
  * box takes C from the page under it, and the page gets it back when the dialog goes.
  */
-export function useCommand(command: Command, run: () => void, enabled = true) {
+export function useCommand(command: Command, run: () => void) {
   const latest = useRef(run);
   useEffect(() => {
     latest.current = run;
   });
   useEffect(() => {
-    if (!enabled) return;
     const handler = () => {
       latest.current();
     };
@@ -33,7 +32,7 @@ export function useCommand(command: Command, run: () => void, enabled = true) {
         (offered.get(command) ?? []).filter((other) => other !== handler),
       );
     };
-  }, [command, enabled]);
+  }, [command]);
 }
 
 /**
@@ -55,16 +54,30 @@ export function clearWaitingCommands() {
   waiting.clear();
 }
 
+// Inputs that take no typing: a filter chip or a plan step's box keeps focus after a click, and
+// the keys should still work there.
+const untyped = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'range',
+  'color',
+  'file',
+]);
+
 /**
  * Whether a key belongs to where it was pressed rather than to the app: typing in a field, or a
  * menu or dialog that's open, which keep their own keys, as today.
  */
 export function isBusy(target: EventTarget | null): boolean {
   if (document.querySelector('dialog[open]')) return true;
+  if (!(target instanceof HTMLElement)) return false;
+  if (target instanceof HTMLInputElement) return !untyped.has(target.type);
   return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-      target.closest('[role=menu]') !== null)
+    target.isContentEditable ||
+    ['TEXTAREA', 'SELECT'].includes(target.tagName) ||
+    target.closest('[role=menu]') !== null
   );
 }

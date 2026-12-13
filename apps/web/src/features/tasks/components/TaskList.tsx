@@ -2,7 +2,7 @@ import { listProjectsOptions, listTasksOptions } from '@duet-lite/contract/react
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { useCommand } from '../../../lib/commands.ts';
 import { plural } from '../ago.ts';
@@ -56,10 +56,12 @@ export function TaskList() {
     const at = shown.findIndex((task) => task.id === current);
     const next = shown[at < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, at + by))];
     if (!next || next.id === current) return;
-    void navigate({ to: '/t/$taskId', params: { taskId: String(next.id) } }).then(() => {
-      list.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' });
-    });
+    void navigate({ to: '/t/$taskId', params: { taskId: String(next.id) } });
   };
+  // The open TODO's row stays in sight, once it's drawn as the current one.
+  useEffect(() => {
+    list.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
   useCommand('next-task', step(1));
   useCommand('previous-task', step(-1));
 

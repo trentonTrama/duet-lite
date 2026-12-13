@@ -31,6 +31,9 @@ function Filter() {
   });
   return <input ref={box} aria-label="Filter TODOs" />;
 }
+function ListAtHome({ list }: { list: ReactNode }) {
+  return useLocation().pathname === '/' ? list : null;
+}
 function Offers({ name, run }: { name: string; run: () => void }) {
   useCommand('comment', run);
   return <textarea aria-label={name} />;
@@ -104,6 +107,21 @@ describe('the keymap', () => {
       box.focus();
     });
     press('p');
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('takes J to the TODO list from a page without it, and moves once there', async () => {
+    const moved = vi.fn();
+    function List() {
+      useCommand('next-task', moved);
+      return null;
+    }
+    const router = show('/c', <ListAtHome list={<List />} />);
+    await screen.findByText('At /c');
+    press('j');
+    await waitFor(() => {
+      expect(moved).toHaveBeenCalledOnce();
+    });
     expect(router.state.location.pathname).toBe('/');
   });
 
