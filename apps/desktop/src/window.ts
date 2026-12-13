@@ -3,7 +3,7 @@
 // (preload.cjs) lends only requests, such as dictation, and nothing to read.
 import { app, BrowserWindow, shell, type Session, type WebContents } from 'electron';
 import path from 'node:path';
-import { firstPage, isAppPage, laterPage, opensOutside } from './navigation.ts';
+import { firstPage, isAppPage, laterPage, opensOutside, showsPlace } from './navigation.ts';
 
 export interface AppWindowOptions {
   /** The web app: the backend's own address, or Vite's in development. */
@@ -73,6 +73,13 @@ export class AppWindow {
 
   hide(): void {
     this.#window?.hide();
+  }
+
+  /** Whether it's in front showing `place`, a page such as `#/t/12`, or one under it. */
+  isShowing(place: string): boolean {
+    const window = this.#window;
+    if (!window || window.isDestroyed() || !window.isVisible() || !window.isFocused()) return false;
+    return showsPlace(window.webContents.getURL(), place);
   }
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { firstPage, isAppPage, laterPage, opensOutside } from '../src/navigation.ts';
+import { firstPage, isAppPage, laterPage, opensOutside, showsPlace } from '../src/navigation.ts';
 
 const origin = 'http://127.0.0.1:4320';
 
@@ -34,4 +34,13 @@ test('the first page carries the token for the app to take; later ones only chan
   );
   expect(firstPage('http://127.0.0.1:4320/', 'abc')).toBe('http://127.0.0.1:4320/?token=abc');
   expect(laterPage('http://127.0.0.1:4320/', '#/prompts')).toBe('http://127.0.0.1:4320/#/prompts');
+});
+
+test('a TODO’s page and the pages under it show that TODO, and no other', () => {
+  const page = 'http://127.0.0.1:4320/';
+  expect(showsPlace(`${page}#/t/12`, '#/t/12')).toBe(true);
+  expect(showsPlace(`${page}#/t/12/c/5`, '#/t/12')).toBe(true);
+  expect(showsPlace(`${page}#/t/120`, '#/t/12')).toBe(false);
+  expect(showsPlace(page, '#/t/12')).toBe(false);
+  expect(showsPlace('', '#/t/12')).toBe(false);
 });
