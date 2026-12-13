@@ -74,6 +74,7 @@ export class TaskRuns {
     };
     const cli = task.isTitlePending ? this.queue.quickCli() : null;
     if (!cli) {
+      // Closing: the next start ends its naming (endNamingLeftOver).
       await plan().catch(report);
       return;
     }

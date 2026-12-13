@@ -123,12 +123,19 @@ export class TasksService {
     if (body.cwd !== undefined) checkCwd(body.cwd);
     const { isUnread, ...fields } = body;
     const before = await repo.findTaskBasics(this.db, id);
-    const status = await this.db.task.findUnique({ where: { id }, select: { status: true } });
-    const isDoneNow = fields.status === 'done' && status?.status !== 'done';
     const parentMoved = fields.parentId !== undefined && fields.parentId !== before?.parentId;
-    await this.events.afterSave(
+    const { isDoneNow } = await this.events.afterSave(
       () =>
         this.db.$transaction(async (tx) => {
+          // Done now, not already: decided by the write itself, so two saves at once tell the parent once.
+          const closing =
+            fields.status === 'done' &&
+            (
+              await tx.task.updateMany({
+                where: { id, status: { not: 'done' } },
+                data: { status: 'done' },
+              })
+            ).count > 0;
           // The task's own fields only: the validator refused anything the spec doesn't allow.
           const updated = await repo.updateTask(tx, id, {
             ...pick(fields, ['title', 'description', 'status', 'isClaudeEnabled', 'cwd']),
@@ -137,9 +144,11 @@ export class TasksService {
             ...(fields.title === undefined ? {} : { isTitlePending: false }),
           });
           if (!updated) throw notFound('That task no longer exists.');
-          return isUnread === undefined ? [] : repo.markTaskRead(tx, id, isUnread);
+          const conversations =
+            isUnread === undefined ? [] : await repo.markTaskRead(tx, id, isUnread);
+          return { isDoneNow: closing, conversations };
         }),
-      (conversations) => [
+      ({ conversations }) => [
         taskUpdated(id),
         // Moving it changes both parents' lists.
         ...(parentMoved ? [before?.parentId, fields.parentId] : [])

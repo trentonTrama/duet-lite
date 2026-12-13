@@ -37,6 +37,34 @@ export async function nameTask(
   cli: ClaudeCli,
   task: TaskRow,
 ): Promise<void> {
+  // Named or not, naming ends: a call that fails mustn't leave the task "being named" for good.
+  const title = await askTitle(config, db, cli, task).catch((error: unknown) => {
+    process.stderr.write(`Couldn't name task ${task.id}: ${String(error)}\n`);
+    return '';
+  });
+  await events.afterSave(
+    async () => {
+      if (title) {
+        await db.task.updateMany({
+          where: { id: task.id, isTitlePending: true, title: task.title },
+          data: { title, isTitlePending: false },
+        });
+      }
+      return db.task.updateMany({ where: { id: task.id }, data: { isTitlePending: false } });
+    },
+    () => [changed({ change: 'updated', resource: 'task', id: task.id, taskId: task.id })],
+  );
+}
+
+/**
+ * Tasks still waiting for a name when duet-lite last stopped: naming happens in memory, so nothing will name them
+ * now. They keep the title they have. Before the server listens, so no event is needed.
+ */
+export async function endNamingLeftOver(db: Database): Promise<void> {
+  await db.task.updateMany({ where: { isTitlePending: true }, data: { isTitlePending: false } });
+}
+
+async function askTitle(config: Config, db: Database, cli: ClaudeCli, task: TaskRow) {
   const claude = cli.start({
     args: [
       '-p',
@@ -73,24 +101,11 @@ export async function nameTask(
     clearTimeout(timer);
   }
   const outcome = reader.finish(await claude.exited, claude.stderr());
-  const title = outcome.isError ? '' : titleIn(outcome.text);
-  await events.afterSave(
-    async () => {
-      if (title) {
-        await db.task.updateMany({
-          where: { id: task.id, isTitlePending: true, title: task.title },
-          data: { title, isTitlePending: false },
-        });
-      }
-      // Named or not, Claude is done naming it.
-      return db.task.updateMany({ where: { id: task.id }, data: { isTitlePending: false } });
-    },
-    () => [changed({ change: 'updated', resource: 'task', id: task.id, taskId: task.id })],
-  );
+  return outcome.isError ? '' : titleIn(outcome.text);
 }
 
 function titleIn(text: string): string {
-  const line = (text.split('\n')[0] ?? '').replace(/^["'“]+|["'”.]+$/g, '').trim();
+  const line = (text.split('\n')[0] ?? '').replace(/^["'“‘*]+|["'”’*.]+$/g, '').trim();
   return line.length <= TITLE_LENGTH ? line : '';
 }
 

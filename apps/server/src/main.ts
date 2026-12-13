@@ -12,6 +12,7 @@ import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
 import { watchDocuments } from './modules/documents/watcher.ts';
 import { addStarterPromptsOnce } from './modules/prompts/starters.ts';
+import { endNamingLeftOver } from './modules/runs/task-follow-ups.ts';
 import { Runner } from './runner/runner.ts';
 import { stopper, stopWhenAsked } from './shutdown.ts';
 
@@ -24,6 +25,7 @@ const tokens = new Tokens();
 const events = new Events();
 const db = openDatabase(config);
 await addStarterPromptsOnce(db);
+await endNamingLeftOver(db);
 const runner = new Runner({ config, db, events, tokens });
 const app = await buildServer(config, db, { logger: true, tokens, events, runner });
 // Claude and the user's editor change documents' files directly: their records follow.
