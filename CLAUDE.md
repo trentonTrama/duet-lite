@@ -138,7 +138,7 @@ npm run db:check   # the database schema and its migrations agree
 npm run db:migrate # after changing the schema: makes a migration and applies it to .dev-data/ (or DUET_DATA)
 npm run db:seed    # fills an empty .dev-data/ (or DUET_DATA) with the spec's examples. Development only
 npm run package    # build the old app's .app
-npm run package:new # build the new desktop app: dist/desktop/duet-lite-darwin-arm64/duet-lite.app. Its data is in ~/Library/Application Support/duet-lite-desktop/data (or DUET_DATA)
+npm run package:new # build the new desktop app: dist/desktop/duet-lite-darwin-arm64/duet-lite.app. Its data is in ~/Library/Application Support/duet-lite-desktop/data (or DUET_DATA). Beside a running copy: DUET_PORT=4399 and --user-data-dir=<folder>
 ```
 
 `npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code

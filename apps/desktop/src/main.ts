@@ -16,7 +16,11 @@ import { AppWindow } from './window.ts';
 
 app.setName('duet-lite');
 // Its own folder, apart from the old app's (`duet-lite`): their settings and single-copy locks stay separate.
-app.setPath('userData', path.join(app.getPath('appData'), 'duet-lite-desktop'));
+// Unless Electron's own --user-data-dir names one: with it and DUET_PORT, a second copy can be tried on
+// throwaway data beside one already running, with its own settings and lock.
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'duet-lite-desktop'));
+}
 
 // Started from a terminal that has since closed, writing to it fails (EIO, EPIPE) as an 'error' event,
 // and an unheard one crashes the app. The log is only for whoever's watching: lose it, keep running.

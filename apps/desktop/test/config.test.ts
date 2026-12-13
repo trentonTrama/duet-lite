@@ -68,8 +68,10 @@ test('the window only ever points at this computer, and never at Vite once packa
   ).toBeNull();
 });
 
-test('a packaged app ignores PORT from the shell', () => {
+test('a packaged app ignores PORT from the shell, and takes its own DUET_PORT', () => {
   expect(loadDesktopConfig({ PORT: '3000' }, '/u', true).port).toBe(4320);
+  expect(loadDesktopConfig({ PORT: '3000', DUET_PORT: '4399' }, '/u', true).port).toBe(4399);
+  expect(() => loadDesktopConfig({ DUET_PORT: 'x' }, '/u', true)).toThrow(/DUET_PORT/);
 });
 
 test('refuses a port that isn’t one', () => {

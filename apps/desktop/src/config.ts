@@ -25,8 +25,9 @@ export function loadDesktopConfig(
 ): DesktopConfig {
   return {
     webUrl: parseWebUrl(env.DUET_WEB_URL, packaged),
-    // PORT is for development: a packaged app ignores whatever a shell happened to export.
-    port: packaged ? 4320 : parsePort(env.PORT),
+    // PORT is for development: a packaged app ignores whatever a shell happened to export, and takes
+    // only its own DUET_PORT, for when something else holds 4320.
+    port: parsePort(packaged ? env.DUET_PORT : env.PORT, packaged ? 'DUET_PORT' : 'PORT'),
     dataFolder: path.resolve(env.DUET_DATA || path.join(userData, 'data')),
     backend: packaged ? packagedBackend(execPath) : developmentBackend(),
   };
@@ -77,11 +78,11 @@ function parseWebUrl(value: string | undefined, packaged: boolean): string | nul
   return new URL(value).toString();
 }
 
-function parsePort(value: string | undefined): number {
+function parsePort(value: string | undefined, name: string): number {
   if (!value) return 4320;
   const port = Number(value);
   if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
-    throw new Error(`PORT must be a whole number from 1 to 65535, not "${value}".`);
+    throw new Error(`${name} must be a whole number from 1 to 65535, not "${value}".`);
   }
   return port;
 }
