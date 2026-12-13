@@ -49,7 +49,7 @@ export function routes(
     meetings: new MeetingRuns(config, db, events, runs),
   },
 ): Handlers {
-  const { tasks: taskRuns, conversations: conversationRuns } = work;
+  const { tasks: taskRuns, conversations: conversationRuns, meetings: meetingRuns } = work;
   const taskHooks = {
     added: (taskId: number) => taskRuns.added(taskId),
     closed: (taskId: number) => taskRuns.closed(taskId),
@@ -60,6 +60,7 @@ export function routes(
     answer: async (message: SavedMessage) => {
       await taskRuns.answer(message);
       await conversationRuns.answer(message);
+      await meetingRuns.answer(message);
     },
   };
   return {
@@ -74,7 +75,7 @@ export function routes(
     ...memoryRoutes(db, events),
     ...promptRoutes(db, events),
     ...scheduleRoutes(config, db, events),
-    ...meetingsRoutes(db, events, outside.calendar),
+    ...meetingsRoutes(db, events, outside.calendar, (meetingId) => runs.stopAllOn({ meetingId })),
     ...agendasRoutes(db, events),
     ...runsRoutes(config, db, runs, work),
     ...approvalsRoutes(db, events, runs),
