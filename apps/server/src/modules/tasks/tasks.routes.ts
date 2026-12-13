@@ -5,14 +5,14 @@ import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
 import type { Handlers } from '../../http/handlers.ts';
 import { TaskLinksService } from './task-links.service.ts';
-import { type Asker, TasksService } from './tasks.service.ts';
+import { type Asker, type TaskHooks, TasksService } from './tasks.service.ts';
 
 const askerOf = ({ caller }: FastifyRequest): Asker => ({
   runId: caller.kind === 'run' ? caller.runId : null,
 });
 
-export function tasksRoutes(config: Config, db: Database, events: Events) {
-  const tasks = new TasksService(config, db, events);
+export function tasksRoutes(config: Config, db: Database, events: Events, hooks: TaskHooks) {
+  const tasks = new TasksService(config, db, events, hooks);
   const links = new TaskLinksService(db, events, tasks);
   return {
     listTasks: async (request, reply) => {

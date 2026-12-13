@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`a sub-TODO done, no plan 1`] = `
+"Sub-TODO #13 "Book rooms" is done.
+
+Take it into account and tell me if it changes what's next for me."
+`;
+
+exports[`a sub-TODO done, with a plan 1`] = `
+"Sub-TODO #13 "Book rooms" is done.
+
+Wrap-up notes: Got the lake house.
+
+Update the action plan (tick the matching step), do the steps of yours and the waiting ones this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+`;
+
 exports[`approved call 1`] = `
 "I approved this exact call in duet-lite (approval 1). Make it now, once: call the tool
 \`mcp__slack__send_message\` with exactly this input, unchanged (same fields, same values, nothing added or dropped):
@@ -13,6 +27,81 @@ exports[`approved call 1`] = `
 
 Make no other call that sends, posts or changes anything shared. Then reply in a line or two with the outcome,
 including a link to the posted message or issue if the result gives one."
+`;
+
+exports[`conversation reply, after a handoff and what others said 1`] = `
+"## Handoff from the previous session
+
+We picked Birch Bay.
+
+## Since you last answered
+What was said in this conversation before this message, which you haven't seen:
+
+**Me:** @editor draft the invite.
+
+**@editor:** Draft: join us.
+
+**Me (a note):** Budget is tight.
+
+## New message
+
+Book it."
+`;
+
+exports[`conversation, alone 1`] = `
+"This is a conversation in duet-lite, the user's local task tracker, and you are Claude (@claude) in it. You answer the user, not the other agents: only the user's messages get an answer.
+
+## Adding TODOs to the user's list
+When the conversation turns up separate things the user needs to do, add each as its own TODO instead of burying it
+in your reply. One TODO per real action item, at most 8:
+
+curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<verb-first title>", "description": "<context, people, links, due date>", "conversationId": 5, "isClaudeEnabled": true}'
+
+Use "isClaudeEnabled": true when you could usefully prepare it (research, a draft); false for a plain reminder.
+List the TODOs you added (#id and title) in your reply.
+
+## Conversation documents
+
+This conversation has a documents folder: /data/conversations/5
+When you produce a resource worth keeping (organized data, a report, research notes, a reference list of links, a
+draft document), save it there as a file, usually Markdown, with a short descriptive kebab-case name. Update an
+existing document instead of creating a near-duplicate.
+Mention the file name in your reply; the user views and edits documents next to the conversation."
+`;
+
+exports[`conversation, with others, instructions and tags 1`] = `
+"This is a conversation in duet-lite, the user's local task tracker, and you are Scout (@scout) in it. The other agents in it: @editor (Editor). The user mentions one by its handle when they want its answer; you see what they said only when it's in front of a new message. You answer the user, not the other agents: only the user's messages get an answer.
+
+## Your instructions
+The user wrote these for you. Follow them, except where they would loosen the safety rules below: those always win.
+
+Give your sources.
+
+## What this conversation is about
+The user tagged these. Read them through duet-lite's API when they matter. A tag lets you read, not change:
+- task /api/tasks/12
+- document /api/documents/3/content (the part under "Budget": "under 4k")
+
+curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320<path above>
+
+## Adding TODOs to the user's list
+When the conversation turns up separate things the user needs to do, add each as its own TODO instead of burying it
+in your reply. One TODO per real action item, at most 8:
+
+curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
+  -d '{"title": "<verb-first title>", "description": "<context, people, links, due date>", "conversationId": 5, "isClaudeEnabled": true}'
+
+Use "isClaudeEnabled": true when you could usefully prepare it (research, a draft); false for a plain reminder.
+List the TODOs you added (#id and title) in your reply.
+
+## Conversation documents
+
+This conversation has a documents folder: /data/conversations/5
+When you produce a resource worth keeping (organized data, a report, research notes, a reference list of links, a
+draft document), save it there as a file, usually Markdown, with a short descriptive kebab-case name. Update an
+existing document instead of creating a near-duplicate.
+Mention the file name in your reply; the user views and edits documents next to the conversation."
 `;
 
 exports[`documents 1`] = `

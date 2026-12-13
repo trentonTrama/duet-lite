@@ -31,14 +31,15 @@ test('adds a task with the defaults, and tells the app', async () => {
     parentId: null,
     isUnread: false,
     snippet: null,
-    activeRunId: null,
-    lastRunStatus: null,
-    counts: { conversations: 0, documents: 0, planSteps: 0, openQuestions: 0 },
+    // Claude starts planning it, in a conversation of its own (task-runs.test.ts).
+    counts: { conversations: 1, documents: 0, planSteps: 0, openQuestions: 0 },
   });
-  expect(events.take()).toEqual([
+  expect(events.take()[0]).toEqual(
     expect.objectContaining({ change: 'created', resource: 'task', id: task.id, taskId: task.id }),
-  ]);
-  expect(await getTask(task.id)).toEqual(task);
+  );
+  // The same task, but for its run, which has moved on meanwhile.
+  const butRun = (read: Task) => ({ ...read, activeRunId: null, lastRunStatus: null });
+  expect(butRun(await getTask(task.id))).toEqual(butRun(task));
 });
 
 test('needs a title, a description or a saved prompt', async () => {
@@ -133,7 +134,8 @@ test('lists tasks by status, and under a project, conversation or schedule', asy
 });
 
 test('works out read and unread, counts, the snippet and runs', async () => {
-  const task = await addTask({ title: 'Plan the offsite' });
+  // Claude off, so only the runs and conversations made here count.
+  const task = await addTask({ title: 'Plan the offsite', isClaudeEnabled: false });
   const old = new Date('2026-12-01T09:00:00Z');
   const latest = new Date('2026-12-02T09:00:00Z');
   const { run } = await startRun({ taskId: task.id });
@@ -197,7 +199,7 @@ test('works out read and unread, counts, the snippet and runs', async () => {
   expect(again).toMatchObject({ isUnread: true, counts: { unreadConversations: 1 } });
 
   // Nothing to read: a conversation with no messages stays read.
-  const quiet = await addTask({ title: 'Quiet' });
+  const quiet = await addTask({ title: 'Quiet', isClaudeEnabled: false });
   await db.conversation.create({ data: { taskId: quiet.id } });
   const unchanged = zTask.parse(
     await ok({ method: 'PATCH', url: `/api/tasks/${quiet.id}`, payload: { isUnread: true } }),

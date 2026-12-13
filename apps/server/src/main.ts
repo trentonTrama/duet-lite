@@ -12,6 +12,9 @@ import { buildServer } from './http/server.ts';
 import { Tokens } from './http/tokens.ts';
 import { watchDocuments } from './modules/documents/watcher.ts';
 import { addStarterPromptsOnce } from './modules/prompts/starters.ts';
+import { scheduleStarter } from './modules/runs/schedule-runs.ts';
+import { endNamingLeftOver } from './modules/runs/task-follow-ups.ts';
+import { Scheduler } from './modules/schedules/scheduler.ts';
 import { Runner } from './runner/runner.ts';
 import { stopper, stopWhenAsked } from './shutdown.ts';
 
@@ -24,8 +27,11 @@ const tokens = new Tokens();
 const events = new Events();
 const db = openDatabase(config);
 await addStarterPromptsOnce(db);
+await endNamingLeftOver(db);
 const runner = new Runner({ config, db, events, tokens });
-const app = await buildServer(config, db, { logger: true, tokens, events, runner });
+// Schedules start their runs through the runner, once it's resumed below. It stops first when the server closes.
+const scheduler = new Scheduler(db, events, scheduleStarter(db, runner));
+const app = await buildServer(config, db, { logger: true, tokens, events, runner, scheduler });
 // Claude and the user's editor change documents' files directly: their records follow.
 const documents = watchDocuments(config, db, events);
 app.addHook('onClose', (_app, done) => {
@@ -48,6 +54,8 @@ try {
 }
 // Once the app can hear about them: runs cut off last time are marked, and waiting ones start.
 await runner.resume();
+// After the runner: a time missed while duet-lite was closed catches up now.
+scheduler.start();
 // To the terminal only, not the log: a log may end up in a file a run can read.
 say(`App token (X-Duet-Token), for the app or the Postman collection: ${tokens.app}`);
 // Last, once it's listening: the desktop app waits for this line and opens its address.

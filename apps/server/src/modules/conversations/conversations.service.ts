@@ -9,6 +9,7 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { agentsRepository } from './agents.repository.ts';
+import { type Answerer, noAnswerer } from './messages.service.ts';
 import { checkTags } from './tags.service.ts';
 import { writerOf, type Caller } from './writer.ts';
 import {
@@ -75,7 +76,13 @@ const changeOf = (change: 'created' | 'updated' | 'deleted', row: ConversationRo
     conversationId: row.id,
   });
 
-export function conversationsService(db: Database, events: Events) {
+export function conversationsService(
+  db: Database,
+  events: Events,
+  answerer: Answerer = noAnswerer,
+  /** Before a conversation is deleted: its runs stop, so none goes on answering in something that's gone. */
+  deleting: (conversationId: number) => Promise<void> = () => Promise.resolve(),
+) {
   const repo = conversationsRepository(db);
   const agents = agentsRepository(db);
 
@@ -168,6 +175,7 @@ export function conversationsService(db: Database, events: Events) {
             ]),
       ],
     );
+    if (message) await answerer.answer({ ...message, conversationId: conversation.id });
     return toConversation(conversation);
   }
 
@@ -231,6 +239,7 @@ export function conversationsService(db: Database, events: Events) {
 
     async remove(id: number): Promise<void> {
       const row = await find(id);
+      await deleting(id);
       await events.afterSave(
         () => unlessGone(() => repo.remove(id)),
         () => [changeOf('deleted', row)],
