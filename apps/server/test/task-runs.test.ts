@@ -74,6 +74,7 @@ test('adding a TODO plans it, in a conversation of its own, and Claude’s answe
   // Its second thread is a conversation of the task's, with the title Claude gave it.
   const thread = await db.conversation.findFirstOrThrow({ where: { title: 'Venue shortlist' } });
   expect(thread.taskId).toBe(task.id);
+  expect(thread.lastReadAt.getTime()).toBeLessThan(thread.lastMessageAt.getTime());
   expect((await messagesIn(thread.id))[0]?.body).toBe('The lake house fits 20.');
 });
 
@@ -139,6 +140,7 @@ test('nothing runs for a task with Claude off, a note, or Claude’s own message
   const before = cli.runs.length;
   const off = await addTask({ title: 'Renew the passport', isClaudeEnabled: false });
   expect(await runsOf(off.id)).toEqual([]);
+  await call({ method: 'POST', url: `/api/tasks/${off.id}/runs`, payload: { kind: 'plan' } }, 400);
 
   const task = await addTask({ title: 'Send the agenda' });
   await answer(before, 'Planned.');

@@ -60,6 +60,9 @@ export class TaskRuns {
   async start(taskId: number, body: TaskRunCreate, trigger: Run['trigger'] = 'user'): Promise<Run> {
     const task = await findTask(this.db, taskId);
     if (!task) throw new ApiError(404, 'not_found', 'That task no longer exists.');
+    if (!task.isClaudeEnabled) {
+      throw new ApiError(400, 'bad_request', 'Claude is off for this task: turn it on first.');
+    }
     if (body.kind !== 'plan') {
       throw new ApiError(400, 'bad_request', `duet-lite can’t start “${body.kind}” runs yet.`);
     }
@@ -76,6 +79,11 @@ export class TaskRuns {
 
   /** The user wrote in one of a task's conversations: the agents it's for answer, one run each. */
   async answer(message: SavedMessage): Promise<void> {
+    // The message is saved by now: a run that can't start mustn't fail the request that saved it.
+    await this.answerRuns(message).catch(report);
+  }
+
+  private async answerRuns(message: SavedMessage): Promise<void> {
     const conversation = await this.db.conversation.findUnique({
       where: { id: message.conversationId },
       select: { taskId: true },
@@ -234,6 +242,8 @@ export class TaskRuns {
             taskId: task.id,
             projectId: task.projectId,
             title,
+            // Unread: it holds only Claude's message, which the user hasn't seen.
+            lastReadAt: new Date(0),
             agents: { create: { agentId: run.agentId } },
           },
         }),
