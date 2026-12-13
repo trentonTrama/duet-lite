@@ -1,8 +1,7 @@
 import type { Agent, MessageCreate } from '@duet-lite/contract/types';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { Button, Checkbox, Textarea } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
-import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useMentions } from '../hooks/useMentions.ts';
 
 export type MessageKind = NonNullable<MessageCreate['kind']>;
@@ -19,12 +18,17 @@ export interface MessageBoxProps {
   sendLabel?: string;
   /** False where another box on the page is the main action, as a thread's reply is on a TODO. */
   primary?: boolean;
+  /** Keeps what's typed while the box is away, such as a TODO's thread folded and opened again. */
+  draftKey?: string;
   /**
    * On a TODO: true offers "Ask Claude", which unticked keeps it as a note Claude doesn't answer;
    * false, when Claude is off for the TODO, only takes notes. Left out, every message is asked.
    */
   claude?: boolean;
 }
+
+// Drafts of boxes that aren't on screen, for this window's life.
+const drafts = new Map<string, string>();
 
 const notePlaceholder = 'Add a note: saved here, Claude won’t reply…';
 
@@ -42,8 +46,14 @@ export function MessageBox({
   sendLabel = 'Send',
   primary = true,
   claude,
+  draftKey,
 }: MessageBoxProps) {
-  const { draft, setDraft } = useDraft('');
+  const [draft, setDraft] = useState(() => (draftKey ? (drafts.get(draftKey) ?? '') : ''));
+  useEffect(() => {
+    if (!draftKey) return;
+    if (draft) drafts.set(draftKey, draft);
+    else drafts.delete(draftKey);
+  }, [draftKey, draft]);
   const [ask, setAsk] = useState(true);
   const asking = claude === undefined || (claude && ask);
   const mentions = useMentions(asking ? mentionable : [], draft, setDraft);

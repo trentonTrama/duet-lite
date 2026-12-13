@@ -26,6 +26,7 @@ export function Composer({
       placeholder={placeholder}
       sendLabel={sendLabel}
       primary={primary}
+      draftKey={`conversation:${String(conversationId)}`}
     />
   );
 }

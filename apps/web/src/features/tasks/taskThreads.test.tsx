@@ -103,8 +103,18 @@ describe('a TODO’s thread', () => {
         body: { body: 'Is 8:00 too early?' },
       });
     });
+    // What's typed when it folds is still there when it opens again.
+    await waitFor(() => {
+      expect((box as HTMLTextAreaElement).value).toBe('');
+    });
+    fireEvent.change(box, { target: { value: 'And the way back?' } });
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByText('A bus leaves at 8:00.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /New thread/ }));
+    expect(
+      (await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Message' })).value,
+    ).toBe('And the way back?');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: /New thread/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Collapse' }));
     expect(opened()).toHaveLength(0);
@@ -124,6 +134,17 @@ describe('a TODO’s thread', () => {
     fakeApi(api());
     show('/t/12/c/2');
     expect(await screen.findByText('A bus leaves at 8:00.')).toBeTruthy();
+  });
+
+  it('shows an archived thread when a link points to it', async () => {
+    fakeApi(
+      api({
+        'GET /api/conversations/1': { body: threads[2] },
+        'GET /api/conversations/1/messages': { body: [message(101, 1, 'Friday works.')] },
+      }),
+    );
+    show('/t/12/c/1');
+    expect(await screen.findByText('Friday works.')).toBeTruthy();
   });
 
   it('starts a new thread, or leaves a note Claude won’t answer', async () => {

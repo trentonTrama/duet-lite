@@ -79,6 +79,9 @@ export const memoryStateLook = {
   archived: look('neutral', 'Archived'),
 } satisfies Record<MemoryState, StatusLook>;
 
+/** How a conversation with a message the user hasn't seen (`isUnread`) is marked, such as a TODO's thread. */
+export const conversationUnreadLook = look('info', 'New');
+
 export const actionItemStatusLook = {
   open: look('neutral', 'Open'),
   done: look('success', 'Done'),

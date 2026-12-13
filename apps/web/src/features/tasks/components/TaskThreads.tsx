@@ -26,7 +26,7 @@ export function TaskThreads({ task }: { task: Task }) {
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   // Which link and which first answer the open set was last set from.
   const [seen, setSeen] = useState<{ link?: string; loaded: boolean }>({ loaded: false });
-  const shown = sortThreads(conversations.data ?? []);
+  const shown = sortThreads(conversations.data ?? [], linked);
 
   // Adjusted while rendering, so the newest thread never shows closed for a moment first.
   if (conversations.data && (!seen.loaded || seen.link !== conversationId)) {
@@ -41,9 +41,9 @@ export function TaskThreads({ task }: { task: Task }) {
   // A link to a thread scrolls to it once it's on the page.
   const ready = conversations.data !== undefined;
   useEffect(() => {
-    if (ready && conversationId !== undefined)
-      document.getElementById(`thread-${conversationId}`)?.scrollIntoView({ block: 'start' });
-  }, [ready, conversationId]);
+    if (ready && Number.isInteger(linked))
+      document.getElementById(`thread-${String(linked)}`)?.scrollIntoView({ block: 'start' });
+  }, [ready, linked]);
 
   const toggle = (id: number, on: boolean) => {
     setOpen((now) => {
@@ -157,8 +157,9 @@ function NewThread({ task, onStarted }: { task: Task; onStarted: (id: number) =>
   );
 }
 
-// The API lists the latest first; today's thread reads down, oldest first. Archived ones stay out.
-const sortThreads = (all: Conversation[]) =>
+// The API lists the latest first; today's thread reads down, oldest first. Archived ones stay out,
+// unless a link points to one.
+const sortThreads = (all: Conversation[], linked: number) =>
   all
-    .filter((c) => !c.isArchived)
+    .filter((c) => !c.isArchived || c.id === linked)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);

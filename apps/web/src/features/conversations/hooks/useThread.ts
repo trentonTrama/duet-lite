@@ -3,10 +3,13 @@ import {
   getConversationOptions,
   getConversationQueryKey,
   getRunOptions,
+  getTaskQueryKey,
   listAgentsOptions,
   listConversationMessagesOptions,
   listConversationMessagesQueryKey,
   listConversationsQueryKey,
+  listTaskConversationsQueryKey,
+  listTasksQueryKey,
   updateConversationMutation,
   updateRunMutation,
 } from '@duet-lite/contract/react-query';
@@ -79,7 +82,20 @@ export function useMarkRead(conversationId: number, isUnread: boolean | undefine
     ...updateConversationMutation(),
     onSuccess: (conversation) => {
       queryClient.setQueryData(getConversationQueryKey({ path: { conversationId } }), conversation);
-      return queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() });
+      const { taskId } = conversation;
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() }),
+        // A TODO's thread list and its unread count change with it.
+        ...(taskId === null
+          ? []
+          : [
+              queryClient.invalidateQueries({
+                queryKey: listTaskConversationsQueryKey({ path: { taskId } }),
+              }),
+              queryClient.invalidateQueries({ queryKey: getTaskQueryKey({ path: { taskId } }) }),
+              queryClient.invalidateQueries({ queryKey: listTasksQueryKey() }),
+            ]),
+      ]);
     },
   });
   useEffect(() => {

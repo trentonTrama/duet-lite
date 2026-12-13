@@ -1,5 +1,6 @@
 import type { Conversation, Task } from '@duet-lite/contract/types';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { conversationUnreadLook } from '@duet-lite/design-system';
 import { Badge, Button } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { ConversationThread, useMarkRead } from '../../conversations/index.ts';
@@ -28,7 +29,7 @@ export function ThreadCard({ task, conversation, open, onOpen }: ThreadCardProps
       <span className={cn('truncate text-strong', isUnread ? 'font-bold' : 'font-medium')}>
         {title}
       </span>
-      {hadNew && <Badge tone="info">New</Badge>}
+      {hadNew && <Badge tone={conversationUnreadLook.tone}>{conversationUnreadLook.label}</Badge>}
       <time dateTime={conversation.lastMessageAt} className="font-mono text-2xs text-muted">
         {ago(conversation.lastMessageAt)}
       </time>
@@ -50,7 +51,7 @@ export function ThreadCard({ task, conversation, open, onOpen }: ThreadCardProps
           {conversation.snippet && (
             <span className="line-clamp-2 text-body">{conversation.snippet}</span>
           )}
-          <span className="text-xs text-muted">{replying ? 'Claude is replying…' : 'Reply'}</span>
+          <span className="text-xs text-muted">{replying ? 'Replying…' : 'Reply'}</span>
         </button>
       </li>
     );
@@ -105,6 +106,7 @@ function OpenThread({
         placeholder="Reply in this thread. Claude answers here…"
         sendLabel="Reply"
         primary={false}
+        follow={false}
       />
     </section>
   );
