@@ -11,7 +11,16 @@ import * as prompts from '../../runner/task-prompts.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { agentsRepository } from '../conversations/agents.repository.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
-import { findTask, infoOf, sessionOf, taskSetting, apiOf, type TaskRow } from './task-context.ts';
+import { checkPlanAfter, registerKinds, startFields } from './task-run-kinds.ts';
+import {
+  apiOf,
+  findTask,
+  infoOf,
+  sessionOf,
+  taskSetting,
+  type Session,
+  type TaskRow,
+} from './task-context.ts';
 
 /** Claude may split a reply into threads, each starting with a "@@ Title" line. */
 const THREAD_MARK = /^@@[ \t]+(.+?)[ \t]*$/gm;
@@ -43,6 +52,7 @@ export class TaskRuns {
   register(runner: Runner): void {
     runner.register('plan', this.work('plan'));
     runner.register('reply', this.work('reply'));
+    registerKinds(runner, this.db, this);
   }
 
   /** A task was added: Claude plans a TODO it's on for. Never fails the request that added it. */
@@ -63,18 +73,16 @@ export class TaskRuns {
     if (!task.isClaudeEnabled) {
       throw new ApiError(400, 'bad_request', 'Claude is off for this task: turn it on first.');
     }
-    if (body.kind !== 'plan') {
-      throw new ApiError(400, 'bad_request', `duet-lite can’t start “${body.kind}” runs yet.`);
+    if (body.kind === 'lessons') {
+      throw new ApiError(400, 'bad_request', 'duet-lite can’t start “lessons” runs yet.');
     }
     const agentId = await agentsRepository(this.db).claudeId();
-    return this.queue.add({
-      agentId,
-      kind: body.kind,
-      taskId,
-      conversationId: await this.mainConversation(task, agentId),
-      trigger,
-      instructions: body.instructions?.trim() || null,
-    });
+    const { opening, ...fields } = await startFields(this.db, task, body, agentId);
+    const conversationId = await this.mainConversation(task, agentId);
+    // A saved prompt shows in the conversation as the user's, as the old app's actions did. Not answered as a
+    // message: its own run answers it.
+    if (opening) await this.write(null, conversationId, 'message', opening);
+    return this.queue.add({ agentId, kind: body.kind, taskId, conversationId, trigger, ...fields });
   }
 
   /** The user wrote in one of a task's conversations: the agents it's for answer, one run each. */
@@ -103,29 +111,37 @@ export class TaskRuns {
 
   private work(kind: 'plan' | 'reply'): RunWork {
     return {
-      prepare: async (run) => {
-        const task = await this.taskOf(run);
-        const session = await sessionOf(this.db, run, task.id);
-        const setting = await taskSetting(this.config, this.db, task);
-        const prompt =
+      prepare: (run) =>
+        this.invoke(run, kind === 'reply' ? 'Thinking…' : planActivity, (task, session) =>
           kind === 'plan'
             ? withNotes(planPrompt(this.config, task, session.sessionId), run.instructions)
-            : await this.replyPrompt(run, task, session);
-        return {
-          ...setting,
-          prompt,
-          cwd: task.cwd,
-          resumeSessionId: session.sessionId,
-          activity:
-            kind === 'reply'
-              ? 'Thinking…'
-              : session.sessionId
-                ? 'Planning…'
-                : 'Reviewing the TODO…',
-        } satisfies Invocation;
+            : this.replyPrompt(run, task, session),
+        ),
+      finish: async (run, outcome) => {
+        await this.post(run, outcome);
+        if (kind === 'reply') await checkPlanAfter(this.db, this.queue, run, outcome);
       },
-      finish: (run, outcome) => this.post(run, outcome),
     };
+  }
+
+  async invoke(
+    run: Run,
+    activity: string | ((session: Session) => string),
+    prompt: (task: TaskRow, session: Session) => string | Promise<string>,
+  ): Promise<Invocation> {
+    const task = await this.taskOf(run);
+    const session = await sessionOf(this.db, run, task.id);
+    return {
+      ...(await taskSetting(this.config, this.db, task)),
+      prompt: await prompt(task, session),
+      cwd: task.cwd,
+      resumeSessionId: session.sessionId,
+      activity: typeof activity === 'string' ? activity : activity(session),
+    };
+  }
+
+  async say(run: Run, kind: 'status' | 'error', body: string): Promise<void> {
+    if (run.conversationId !== null) await this.write(run, run.conversationId, kind, body);
   }
 
   private async taskOf(run: Run): Promise<TaskRow> {
@@ -218,7 +234,7 @@ export class TaskRuns {
    * Claude's final message goes in the run's conversation. A reply that covers several separate things may open
    * more threads with "@@ Title" lines: each becomes a conversation of the task's. In a thread, they're headings.
    */
-  private async post(run: Run, outcome: Outcome): Promise<void> {
+  async post(run: Run, outcome: Outcome): Promise<void> {
     if (run.conversationId === null || run.taskId === null) return;
     const isThread = run.conversationId !== (await this.firstConversation(run.taskId));
     const sections =
@@ -252,8 +268,11 @@ export class TaskRuns {
     return made.id;
   }
 
-  /** As the run's agent: who wrote it comes from the run, never from what Claude says. */
-  private async write(run: Run, conversationId: number, kind: string, body: string) {
+  /** As the run's agent, or the user for none: who wrote it comes from the run, never from what Claude says. */
+  private async write(run: Run | null, conversationId: number, kind: string, body: string) {
+    const taskId = await this.db.conversation
+      .findUnique({ where: { id: conversationId }, select: { taskId: true } })
+      .then((found) => found?.taskId ?? null);
     await this.events.afterSave(
       () =>
         this.db.$transaction(async (tx) => {
@@ -261,9 +280,9 @@ export class TaskRuns {
           const message = await tx.message.create({
             data: {
               conversationId,
-              author: 'agent',
-              agentId: run.agentId,
-              runId: run.id,
+              author: run ? 'agent' : 'user',
+              agentId: run?.agentId ?? null,
+              runId: run?.id ?? null,
               kind,
               body,
               createdAt: now,
@@ -271,7 +290,8 @@ export class TaskRuns {
           });
           await tx.conversation.update({
             where: { id: conversationId },
-            data: { lastMessageAt: now },
+            // The user has read what they wrote.
+            data: { lastMessageAt: now, ...(run ? {} : { lastReadAt: now }) },
           });
           return message;
         }),
@@ -280,14 +300,17 @@ export class TaskRuns {
           change: 'created',
           resource: 'message',
           id: message.id,
-          taskId: run.taskId,
+          taskId,
           conversationId,
         }),
-        conversationEvent('updated', conversationId, run.taskId),
+        conversationEvent('updated', conversationId, taskId),
       ],
     );
   }
 }
+
+const planActivity = (session: Session) =>
+  session.sessionId === null ? 'Reviewing the TODO…' : 'Planning…';
 
 function planPrompt(config: Config, task: TaskRow, sessionId: string | null): string {
   const info = infoOf(task);

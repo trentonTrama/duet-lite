@@ -42,7 +42,11 @@ export interface Session {
  * The agent's session on the task: the latest one an earlier run of its had, unless a `fresh` run has moved it
  * on since. Then the next run starts a new session, from the handoff that run posted.
  */
-export async function sessionOf(db: Database, run: Run, taskId: number): Promise<Session> {
+export async function sessionOf(
+  db: Database,
+  run: Pick<Run, 'id' | 'agentId'>,
+  taskId: number,
+): Promise<Session> {
   const latest = await db.run.findFirst({
     where: {
       taskId,
