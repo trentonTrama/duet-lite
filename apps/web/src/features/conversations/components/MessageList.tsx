@@ -1,8 +1,14 @@
 import type { Approval, Message } from '@duet-lite/contract/types';
 import { useEffect, useRef } from 'react';
 import { Button } from '../../../components/ui/index.ts';
-import { ThreadApproval, useApprovals } from '../../artifacts/index.ts';
-import { useAgentsById, useMessages } from '../hooks/useThread.ts';
+import {
+  ArtifactChips,
+  ThreadApproval,
+  useApprovals,
+  useWrittenByRun,
+  type Written,
+} from '../../artifacts/index.ts';
+import { useAgentsById, useConversation, useMessages } from '../hooks/useThread.ts';
 import { MessageItem } from './MessageItem.tsx';
 
 // How close to the end counts as reading the latest, in px.
@@ -26,6 +32,14 @@ function entries(messages: Message[], approvals: Approval[]): Entry[] {
     Date.parse('message' in entry ? entry.message.createdAt : entry.approval.createdAt);
   // Sorting is stable, so messages keep the API's order among themselves.
   return all.sort((a, b) => at(a) - at(b));
+}
+
+/** A run's documents go under the last message it wrote, by message id. */
+function chipsByMessage(messages: Message[], byRun: Map<number, Written[]>) {
+  const last = new Map<number, number>();
+  for (const message of messages)
+    if (message.runId !== null && byRun.has(message.runId)) last.set(message.runId, message.id);
+  return new Map([...last].map(([runId, messageId]) => [messageId, byRun.get(runId) ?? []]));
 }
 
 /**
@@ -74,20 +88,23 @@ export function MessageList({
 
   return (
     <>
-      <Messages messages={messages} approvals={approvals} />
+      <Messages conversationId={conversationId} messages={messages} approvals={approvals} />
       <div ref={end} />
     </>
   );
 }
 
 function Messages({
+  conversationId,
   messages,
   approvals,
 }: {
+  conversationId: number;
   messages: ReturnType<typeof useMessages>;
   approvals: ReturnType<typeof useApprovals>;
 }) {
   const agents = useAgentsById();
+  const written = useWrittenByRun(useConversation(conversationId).data);
   if (messages.isPending) return <p className="text-sm text-muted">Loading messages…</p>;
   if (messages.isError)
     return (
@@ -104,6 +121,7 @@ function Messages({
       </div>
     );
   const list = entries(messages.data, approvals.data ?? []);
+  const chips = chipsByMessage(messages.data, written);
   // The Approvals panel still has them all; this says the thread may be missing some.
   const missing = approvals.isError && (
     <p className="flex items-center gap-3 text-sm text-muted">
@@ -134,7 +152,11 @@ function Messages({
               key={`message-${String(entry.message.id)}`}
               message={entry.message}
               agent={entry.message.agentId === null ? undefined : agents.get(entry.message.agentId)}
-            />
+            >
+              {chips.has(entry.message.id) && (
+                <ArtifactChips written={chips.get(entry.message.id) ?? []} />
+              )}
+            </MessageItem>
           ) : (
             <ThreadApproval
               key={`approval-${String(entry.approval.id)}`}

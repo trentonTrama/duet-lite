@@ -43,8 +43,8 @@ function listOptions(owner: ArtifactOwner) {
 }
 
 /** The owner's artifacts, newest first, as the API lists them. */
-export function useArtifactList(owner: ArtifactOwner) {
-  return useQuery(listOptions(owner));
+export function useArtifactList(owner: ArtifactOwner, enabled = true) {
+  return useQuery({ ...listOptions(owner), enabled });
 }
 
 /**
