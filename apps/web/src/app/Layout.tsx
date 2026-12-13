@@ -6,6 +6,7 @@ import { PromptPalette } from '../features/prompts/index.ts';
 import { QuestionInboxShortcut } from '../features/tasks/index.ts';
 import { useLiveUpdates } from '../lib/live/useLiveUpdates.ts';
 import { useShortcuts } from '../lib/useShortcuts.ts';
+import { useUnread } from './useUnread.ts';
 import { Header } from './Header.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
@@ -13,6 +14,7 @@ import { Sidebar } from './Sidebar.tsx';
 export function Layout() {
   useLiveUpdates();
   useShortcuts();
+  useUnread();
   return (
     <div className="grid h-dvh grid-cols-[320px_1fr] grid-rows-[48px_auto_1fr] max-md:grid-cols-1 max-md:grid-rows-[48px_auto_auto_1fr]">
       <a

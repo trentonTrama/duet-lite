@@ -6,9 +6,11 @@ import path from 'node:path';
 import { startBackend, type Backend } from './backend.ts';
 import { serveBridge } from './bridge.ts';
 import { backendEnv, loadDesktopConfig } from './config.ts';
+import { followEvents } from './events.ts';
 import { appMenu, shortPath, trayMenu, type MenuActions } from './menus.ts';
 import { loadSettings, saveSettings } from './settings.ts';
 import { loginShellPath } from './shellPath.ts';
+import { unreadBadge } from './unread.ts';
 import { AppWindow } from './window.ts';
 
 app.setName('duet-lite');
@@ -140,6 +142,22 @@ async function start(): Promise<void> {
     dialog.showErrorBox('duet-lite stopped', `The backend stopped (exit code ${String(code)}).`);
     app.exit(1);
   });
+
+  // The unread count on the Dock and beside the menu-bar icon, as today, kept up by the app
+  // itself: started at login, the window may not open for hours.
+  const refreshBadge = unreadBadge(running.url, (count) => {
+    app.setBadgeCount(count);
+    tray.setTitle(count ? ` ${String(count)}` : '');
+    tray.setToolTip(count ? `duet-lite — ${String(count)} unread` : 'duet-lite');
+  });
+  const unfollow = followEvents(running.url, {
+    open: refreshBadge,
+    // Something saved may be a new message or one read; a run's progress reports aren't.
+    message: ({ type }) => {
+      if (type === 'changed') refreshBadge();
+    },
+  });
+  app.on('before-quit', unfollow);
 
   const appUrl = config.webUrl ?? running.url;
   serveBridge(new URL(appUrl).origin);
