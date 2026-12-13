@@ -50,3 +50,20 @@ test('follows the stream, and tries again when it drops', async () => {
   await new Promise((resolve) => setTimeout(resolve, 10));
   expect(fetch.mock.calls.length).toBe(calls);
 });
+
+test('a stream gone silent is given up on, and opened again', async () => {
+  // One that never sends anything, until it's aborted.
+  const silent = (_url: string, init: { signal: AbortSignal }) =>
+    new Promise<Response>((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        reject(new Error('aborted'));
+      });
+    });
+  const fetch = vi.fn(silent);
+  vi.stubGlobal('fetch', fetch);
+  const stop = followEvents('http://127.0.0.1:4320', { message: vi.fn(), retryMs: 1, idleMs: 5 });
+  await vi.waitFor(() => {
+    expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+  stop();
+});

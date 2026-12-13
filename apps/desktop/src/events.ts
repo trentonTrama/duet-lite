@@ -15,6 +15,11 @@ export interface FollowOptions {
   open?(): void;
   /** How long to wait before trying again once it drops. */
   retryMs?: number;
+  /**
+   * How long silence means it's dead. The server writes a keep-alive every 30 seconds, but a
+   * connection left half-open, as after the Mac sleeps, neither closes nor errors.
+   */
+  idleMs?: number;
 }
 
 /** Splits what has arrived into whole messages, and returns what's left of a message still coming. */
@@ -37,16 +42,25 @@ export function parseMessages(buffer: string, message: (message: StreamMessage) 
 
 /** Follows `${url}/api/events` until stopped, trying again whenever it drops. Returns how to stop. */
 export function followEvents(url: string, options: FollowOptions): () => void {
-  const { retryMs = 2000 } = options;
+  const { retryMs = 2000, idleMs = 75_000 } = options;
   let stopped = false;
   let controller = new AbortController();
   let retry: ReturnType<typeof setTimeout> | undefined;
   const connect = async () => {
-    controller = new AbortController();
+    const current = new AbortController();
+    controller = current;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        current.abort();
+      }, idleMs);
+    };
     try {
+      alive();
       const response = await fetch(`${url}/api/events`, {
         headers: { accept: 'text/event-stream' },
-        signal: controller.signal,
+        signal: current.signal,
       });
       if (response.ok && response.body) {
         options.open?.();
@@ -56,14 +70,16 @@ export function followEvents(url: string, options: FollowOptions): () => void {
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
+          alive();
           buffer = parseMessages(buffer + decoder.decode(value, { stream: true }), (message) => {
             options.message(message);
           });
         }
       }
     } catch {
-      // The backend restarting, or stopping with the app: try again below, unless stopped.
+      // The backend restarting, stopping with the app, or silent too long: try again, unless stopped.
     }
+    clearTimeout(idle);
     if (!stopped) retry = setTimeout(() => void connect(), retryMs);
   };
   void connect();
