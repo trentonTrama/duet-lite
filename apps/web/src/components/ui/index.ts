@@ -9,6 +9,7 @@ export { Input } from './Input.tsx';
 export { LoadError, Loading } from './LoadState.tsx';
 export { Markdown } from './Markdown.tsx';
 export { Menu, MenuItem, MenuSeparator } from './Menu.tsx';
+export { Palette } from './Palette.tsx';
 export { Radio, RadioGroup } from './Radio.tsx';
 export { Select } from './Select.tsx';
 export { Switch } from './Switch.tsx';

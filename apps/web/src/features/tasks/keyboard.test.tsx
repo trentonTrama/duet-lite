@@ -4,10 +4,10 @@ import {
   listQuestionsQueryKey,
   listTasksQueryKey,
 } from '@duet-lite/contract/react-query';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useShortcuts } from '../../lib/useShortcuts.ts';
-import { NewTaskButton, QuestionInboxShortcut, TaskList } from './index.ts';
+import { JumpToTask, NewTaskButton, QuestionInboxShortcut, TaskList } from './index.ts';
 import { renderAt, task } from './testing.tsx';
 
 const tasks = [
@@ -27,6 +27,7 @@ const show = (path = '/') =>
     ui: (
       <>
         <Keys />
+        <JumpToTask />
         <NewTaskButton />
         <QuestionInboxShortcut />
         <TaskList />
@@ -46,6 +47,33 @@ describe('the keyboard on TODOs', () => {
     localStorage.clear();
   });
   afterEach(cleanup);
+
+  it('⌘K jumps to a TODO by its number first, then by words in its title', async () => {
+    const { router } = show();
+    await screen.findByRole('link', { name: /Plan the team offsite/ });
+    press('k', { metaKey: true });
+    const box = await screen.findByRole('combobox', { name: 'TODO' });
+    fireEvent.change(box, { target: { value: '#12' } });
+    const listbox = screen.getByRole('listbox', { name: 'TODOs' });
+    // #12 itself, then the number that starts with it.
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['#12Plan the team offsite', '#120Order the team shirts']);
+    fireEvent.change(box, { target: { value: 'team plan' } });
+    expect(within(listbox).getAllByRole('option')).toHaveLength(1);
+    fireEvent.change(box, { target: { value: 'nothing like it' } });
+    expect(screen.getByText('No matching TODOs.')).toBeTruthy();
+    fireEvent.change(box, { target: { value: 'team' } });
+    // The most recently active first among equals; ↓ and Enter open the second.
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/t/12');
+    });
+    expect(screen.queryByRole('combobox', { name: 'TODO' })).toBeNull();
+  });
 
   it('J and K move through the list as shown, sub-TODOs included', async () => {
     const { router } = show();

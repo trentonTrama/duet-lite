@@ -2,9 +2,8 @@ import { listPromptsOptions } from '@duet-lite/contract/react-query';
 import type { Prompt } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Dialog, Input } from '../../../components/ui/index.ts';
-import { cn } from '../../../lib/cn.ts';
+import { useState } from 'react';
+import { Dialog, Palette } from '../../../components/ui/index.ts';
 import { useCommand } from '../../../lib/commands.ts';
 import { useStartPrompt } from './AskFirst.tsx';
 
@@ -67,87 +66,41 @@ export function PromptPalette() {
 
 function Picker({ taskId, onPick }: { taskId?: number; onPick: (prompt: Prompt) => void }) {
   const prompts = useQuery(listPromptsOptions());
-  const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
-  const words = query.trim().toLowerCase();
-  const results = (prompts.data ?? []).filter(
-    (prompt) =>
-      (prompt.place === 'new-task' || taskId !== undefined) &&
-      prompt.title.toLowerCase().includes(words),
-  );
-  const current = Math.min(active, Math.max(0, results.length - 1));
-  const list = useRef<HTMLUListElement>(null);
-  // Keeps the highlighted one in sight as the arrows move through a long list.
-  useEffect(() => {
-    list.current?.children[current]?.scrollIntoView({ block: 'nearest' });
-  }, [current]);
-  const pick = (index: number) => {
-    const prompt = results[index];
-    if (prompt) onPick(prompt);
-  };
-  const keys = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowDown') setActive(Math.min(current + 1, results.length - 1));
-    else if (event.key === 'ArrowUp') setActive(Math.max(current - 1, 0));
-    else if (event.key === 'Enter') pick(current);
-    else if (/^[1-9]$/.test(event.key) && !query) pick(Number(event.key) - 1);
-    else return;
-    event.preventDefault();
-  };
-  const listId = 'prompt-palette-results';
   return (
-    <div className="flex flex-col gap-3">
-      <Input
-        role="combobox"
-        aria-label="Prompt"
-        aria-expanded
-        aria-controls={listId}
-        aria-activedescendant={results.length ? `${listId}-${String(current)}` : undefined}
-        placeholder="Type to filter, 1–9 to pick…"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setActive(0);
-        }}
-        onKeyDown={keys}
-      />
-      {prompts.isPending ? (
-        <p className="text-sm text-muted">Loading prompts…</p>
-      ) : results.length === 0 ? (
-        <p className="text-sm text-muted">
-          {prompts.isError
+    <Palette
+      label="Prompt"
+      listLabel="Prompts"
+      placeholder="Type to filter, 1–9 to pick…"
+      numbered
+      results={(query) => {
+        const words = query.trim().toLowerCase();
+        return (prompts.data ?? []).filter(
+          (prompt) =>
+            (prompt.place === 'new-task' || taskId !== undefined) &&
+            prompt.title.toLowerCase().includes(words),
+        );
+      }}
+      itemKey={(prompt) => prompt.id}
+      onPick={onPick}
+      status={
+        prompts.isPending
+          ? 'Loading prompts…'
+          : prompts.isError
             ? 'Couldn’t load the prompts.'
-            : 'No prompts. Use Manage prompts to add one.'}
-        </p>
-      ) : (
-        <ul ref={list} id={listId} role="listbox" aria-label="Prompts" className="flex flex-col">
-          {results.map((prompt, index) => (
-            <li
-              key={prompt.id}
-              id={`${listId}-${String(index)}`}
-              role="option"
-              aria-selected={index === current}
-              onClick={() => {
-                pick(index);
-              }}
-              className={cn(
-                'flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-sm',
-                index === current && 'bg-paper-1',
-              )}
-            >
-              <span aria-hidden className="w-3 text-xs text-muted">
-                {index < 9 ? index + 1 : ''}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-strong">
-                <span aria-hidden>{prompt.icon} </span>
-                {prompt.title}
-              </span>
-              <span className="text-xs text-muted">
-                {prompt.place === 'new-task' ? 'new TODO' : `on #${String(taskId)}`}
-              </span>
-            </li>
-          ))}
-        </ul>
+            : undefined
+      }
+      empty="No prompts. Use Manage prompts to add one."
+      renderItem={(prompt) => (
+        <>
+          <span className="min-w-0 flex-1 truncate text-strong">
+            <span aria-hidden>{prompt.icon} </span>
+            {prompt.title}
+          </span>
+          <span className="text-xs text-muted">
+            {prompt.place === 'new-task' ? 'new TODO' : `on #${String(taskId)}`}
+          </span>
+        </>
       )}
-    </div>
+    />
   );
 }

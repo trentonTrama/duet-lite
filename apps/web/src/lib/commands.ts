@@ -5,7 +5,14 @@ import { useEffect, useRef } from 'react';
  * they act on (a form, a list, a box to write in) belongs to a feature, which offers it here.
  */
 export type Command =
-  'new-task' | 'prompts' | 'questions' | 'next-task' | 'previous-task' | 'filter' | 'comment';
+  | 'jump'
+  | 'new-task'
+  | 'prompts'
+  | 'questions'
+  | 'next-task'
+  | 'previous-task'
+  | 'filter'
+  | 'comment';
 
 const offered = new Map<Command, (() => void)[]>();
 // Asked for before anything on screen offered it, such as `/` from a page without the TODO list.
