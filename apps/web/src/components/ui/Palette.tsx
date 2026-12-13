@@ -43,10 +43,11 @@ export function Palette<Item>({
   const list = useRef<HTMLUListElement>(null);
   const listId = useId();
   const optionId = (index: number) => `${listId}-${String(index)}`;
-  // Keeps the highlighted one in sight as the arrows move through a long list.
+  // Keeps the highlighted one in sight as the arrows move through a long list, and as typing
+  // narrows it.
   useEffect(() => {
     list.current?.children[current]?.scrollIntoView({ block: 'nearest' });
-  }, [current]);
+  }, [current, query]);
   const pick = (index: number) => {
     const item = items[index];
     if (item !== undefined) onPick(item);

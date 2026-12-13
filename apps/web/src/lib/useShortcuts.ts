@@ -23,9 +23,9 @@ export function useShortcuts() {
       const mod = event.metaKey || event.ctrlKey;
       // ⌘K works even from a field, as today, but not over another dialog.
       if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
-        if (document.querySelector('dialog[open]')) return;
+        // Kept from the browser either way, so it doesn't take focus out of an open dialog.
         event.preventDefault();
-        runCommand('jump');
+        if (!document.querySelector('dialog[open]')) runCommand('jump');
         return;
       }
       if (mod || event.altKey || isBusy(event.target)) return;

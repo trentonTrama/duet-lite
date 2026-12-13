@@ -84,7 +84,8 @@ function Jump({ onDone }: { onDone: () => void }) {
         void navigate({ to: '/t/$taskId', params: { taskId: String(task.id) } });
       }}
       status={
-        tasks.isPending ? 'Loading TODOs…' : tasks.isError ? 'Couldn’t load your TODOs.' : undefined
+        // A refetch that fails keeps the TODOs it had, so they're still offered.
+        tasks.isPending ? 'Loading TODOs…' : !tasks.data ? 'Couldn’t load your TODOs.' : undefined
       }
       empty={tasks.data?.length ? 'No matching TODOs.' : 'No TODOs yet.'}
       renderItem={(task) => (

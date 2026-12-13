@@ -85,7 +85,7 @@ function Picker({ taskId, onPick }: { taskId?: number; onPick: (prompt: Prompt) 
       status={
         prompts.isPending
           ? 'Loading prompts…'
-          : prompts.isError
+          : !prompts.data
             ? 'Couldn’t load the prompts.'
             : undefined
       }
