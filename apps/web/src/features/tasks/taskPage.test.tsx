@@ -107,8 +107,10 @@ describe('TaskPage', () => {
   it('shows the prompts for the open TODO while Claude is on, and runs one', async () => {
     show();
     const group = await screen.findByRole('group', { name: 'Prompts' });
+    const dig = await within(group).findByRole('button', { name: /Dig deeper/ });
+    // Checked once they've loaded: a prompt that makes a new TODO isn't one for this TODO.
     expect(group.textContent).not.toContain('After a meeting');
-    fireEvent.click(await within(group).findByRole('button', { name: /Dig deeper/ }));
+    fireEvent.click(dig);
     await waitFor(() => {
       expect(calls).toContainEqual({
         method: 'POST',
