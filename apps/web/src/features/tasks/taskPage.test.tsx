@@ -32,7 +32,9 @@ const fetch = vi.fn(async (request: Request) => {
     );
   if (request.url.endsWith('/api/tasks')) return Response.json([offsite, kid]);
   if (
-    /\/(subtasks|task-links|plan-steps|questions|documents|conversations)(\?|$)/.test(request.url)
+    /\/(subtasks|task-links|plan-steps|questions|documents|conversations|runs)(\?|$)/.test(
+      request.url,
+    )
   )
     return Response.json([]);
   return Response.json({ ...offsite, ...(body as object) });

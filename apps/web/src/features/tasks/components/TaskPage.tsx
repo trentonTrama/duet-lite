@@ -4,6 +4,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
+import { TaskClaudeBar } from './TaskClaudeBar.tsx';
 import { TaskDescription } from './TaskDescription.tsx';
 import { RelatedTodos, SubTodos } from './TaskFamily.tsx';
 import { TaskLessons } from './TaskLessons.tsx';
@@ -98,6 +99,7 @@ export function TaskPage() {
         }}
       />
       <TaskMeta task={task.data} />
+      <TaskClaudeBar task={task.data} />
       <TaskLessons task={task.data} />
       <TaskDescription task={task.data} />
       <TaskQuestions task={task.data} />

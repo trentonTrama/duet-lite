@@ -193,3 +193,13 @@ test('a TODO’s thread: collapsed, opened to reply, and the box for a new one',
   await open.getByRole('textbox', { name: 'Message' }).press('Escape');
   await expect(open).toHaveCount(0);
 });
+
+test('a TODO’s Claude bar: where Claude works, the switch, and what the last run loaded', async ({
+  page,
+}) => {
+  await page.goto('/#/t/12');
+  await expect(page.getByText('✻ Claude in')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Claude' })).toBeChecked();
+  await expect(page.getByLabel('What the last run loaded')).toContainText('Last run: auto mode');
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});
