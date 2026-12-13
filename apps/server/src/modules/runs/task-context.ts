@@ -45,8 +45,8 @@ export interface Session {
 export async function sessionOf(
   db: Database,
   run: Pick<Run, 'agentId'> & { id?: number },
-  /** A task's session, or a standalone conversation's: one per agent either way. */
-  place: { taskId: number } | { conversationId: number },
+  /** A task's session, a meeting's or a standalone conversation's: one per agent in each. */
+  place: { taskId: number } | { meetingId: number } | { conversationId: number },
 ): Promise<Session> {
   const latest = await db.run.findFirst({
     where: {

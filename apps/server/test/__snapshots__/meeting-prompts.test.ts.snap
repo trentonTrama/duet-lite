@@ -81,6 +81,13 @@ Reply with exactly one JSON object and nothing else:
 Use null for "calendar" or "recordings" if you couldn't check that source at all (an empty list means none found)."
 `;
 
+exports[`documents folder 1`] = `
+"## Meeting documents
+
+This meeting has a documents folder: /data/meetings/5
+Its documents are files there. Save what's worth keeping there too, usually as Markdown with a short descriptive kebab-case name, and update an existing document instead of creating a near-duplicate. The user views and edits them next to the meeting."
+`;
+
 exports[`new agenda 1`] = `
 "Draft an agenda for this meeting and save it in duet-lite.
 
@@ -210,6 +217,15 @@ curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/mee
 curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
 
 Reply in two or three sentences: the one thing to know going in, and anything I must do beforehand."
+`;
+
+exports[`project, with its brief 1`] = `
+"## Project OFF: Team offsite (active)
+The user filed this meeting under this project. Keep what you prepare and follow up consistent with it.
+
+### Project brief
+Two days in March.
+"
 `;
 
 exports[`question 1`] = `

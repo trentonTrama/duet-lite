@@ -15,6 +15,7 @@ import { planRoutes } from './modules/plan/plan.routes.ts';
 import { projectRoutes } from './modules/projects/projects.routes.ts';
 import { promptRoutes } from './modules/prompts/prompts.routes.ts';
 import { ConversationRuns } from './modules/runs/conversation-runs.ts';
+import { MeetingRuns } from './modules/runs/meeting-runs.ts';
 import { runsRoutes } from './modules/runs/runs.routes.ts';
 import { type SavedMessage, TaskRuns } from './modules/runs/task-runs.ts';
 import { scheduleRoutes } from './modules/schedules/schedules.routes.ts';
@@ -25,6 +26,7 @@ import type { RunQueue } from './runner/runner.ts';
 export interface RunPlaces {
   tasks: TaskRuns;
   conversations: ConversationRuns;
+  meetings: MeetingRuns;
 }
 
 export const NOT_BUILT_TAGS: readonly string[] = [];
@@ -44,6 +46,7 @@ export function routes(
   work: RunPlaces = {
     tasks: new TaskRuns(config, db, events, runs),
     conversations: new ConversationRuns(config, db, events, runs),
+    meetings: new MeetingRuns(config, db, events, runs),
   },
 ): Handlers {
   const { tasks: taskRuns, conversations: conversationRuns } = work;
