@@ -2,6 +2,7 @@ import { getHealthOptions } from '@duet-lite/contract/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
 import { Button } from '../components/ui/index.ts';
+import { useRunNotifications } from '../features/notifications/index.ts';
 import { PromptPalette } from '../features/prompts/index.ts';
 import { QuestionInboxShortcut } from '../features/tasks/index.ts';
 import { useLiveUpdates } from '../lib/live/useLiveUpdates.ts';
@@ -15,6 +16,7 @@ export function Layout() {
   useLiveUpdates();
   useShortcuts();
   useUnread();
+  useRunNotifications();
   return (
     <div className="grid h-dvh grid-cols-[320px_1fr] grid-rows-[48px_auto_1fr] max-md:grid-cols-1 max-md:grid-rows-[48px_auto_auto_1fr]">
       <a

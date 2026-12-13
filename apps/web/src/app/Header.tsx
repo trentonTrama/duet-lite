@@ -2,6 +2,7 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
 import { useEffect } from 'react';
 import { IconButton, Menu, MenuItem, Tooltip } from '../components/ui/index.ts';
+import { NotifyButton } from '../features/notifications/index.ts';
 import { JumpToTask, NewTaskButton } from '../features/tasks/index.ts';
 import { useHistoryNav } from './useHistoryNav.ts';
 
@@ -14,7 +15,7 @@ const more = [
 
 /**
  * Across the top, as today: Back and Forward, the name, and on the right what's always at hand.
- * Notifications come with their workstream (#48).
+ * In a browser, that includes today's notifications button; the desktop app has its own in its menu.
  */
 export function Header() {
   const { history, navigate } = useRouter();
@@ -75,6 +76,7 @@ export function Header() {
         lite
       </Link>
       <div className="flex-1" />
+      <NotifyButton />
       <JumpToTask />
       <NewTaskButton />
       <Menu
