@@ -12,6 +12,7 @@ import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/in
 import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
 import { PromptsPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
+import { SettingsPage } from '../features/settings/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
 import { calendarRoutes } from '../features/calendar/index.ts';
 import { ComponentsPage } from './ComponentsPage.tsx';
@@ -100,7 +101,7 @@ const pages = [
     validateSearch: (search: Record<string, unknown>): { edit?: true } =>
       search.edit === true || search.edit === 'true' ? { edit: true } : {},
   }),
-  page('/settings', () => 'Settings'),
+  createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: SettingsPage }),
   // Every shared component, to check the look in one place.
   createRoute({ getParentRoute: () => rootRoute, path: '/ui', component: ComponentsPage }),
 ];
