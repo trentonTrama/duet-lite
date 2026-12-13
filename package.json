@@ -12,6 +12,7 @@
     "dev:desktop": "npm run dev -w @duet-lite/desktop",
     "start:server": "npm run build -w @duet-lite/web && NODE_ENV=production DUET_WEB=apps/web/dist node apps/server/src/main.ts",
     "package": "electron-packager . duet-lite --out=dist --overwrite --no-asar --app-bundle-id=dev.duetlite.app --ignore=\"^/(data|dist|apps|packages|postman|node_modules|\\\\.claude)($|/)\"",
+    "package:new": "node apps/desktop/scripts/package.ts",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p .",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run typecheck:new && npm run boundaries && npm run unused && npm run contract:lint && npm run contract:check && npm run db:check && npm run test:new && npm test",
