@@ -15,6 +15,7 @@ import {
 import type { Runner, RunQueue } from '../../runner/runner.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
+import { ConversationNaming } from './conversation-naming.ts';
 import { writeMessage } from './run-messages.ts';
 import { apiOf, sessionOf, type Session } from './task-context.ts';
 import { sessionKinds } from './task-run-kinds.ts';
@@ -31,12 +32,15 @@ export class ConversationRuns {
   private readonly db: Database;
   private readonly events: Events;
   private readonly queue: RunQueue;
+  /** Names any conversation started without a title, not only one standing alone. */
+  readonly naming: ConversationNaming;
 
   constructor(config: Config, db: Database, events: Events, queue: RunQueue) {
     this.config = config;
     this.db = db;
     this.events = events;
     this.queue = queue;
+    this.naming = new ConversationNaming(config, db, events, queue);
   }
 
   /** After the task's kinds: a run of these kinds on no task or meeting is this conversation's. */
@@ -48,6 +52,7 @@ export class ConversationRuns {
 
   /** The user wrote in a conversation standing alone: the agents it's for answer, one run each. */
   async answer(message: SavedMessage): Promise<void> {
+    await this.naming.answer(message);
     // The message is saved by now: a run that can't start mustn't fail the request that saved it.
     await this.answerRuns(message).catch(report);
   }
@@ -117,7 +122,7 @@ export class ConversationRuns {
             include: {
               agents: { orderBy: { position: 'asc' }, include: { agent: true } },
               tags: { orderBy: { id: 'asc' } },
-              project: { select: { cwd: true } },
+              project: { select: { cwd: true, key: true, title: true, status: true, brief: true } },
             },
           });
     if (!conversation) throw new Error('That conversation no longer exists.');
@@ -134,6 +139,7 @@ export class ConversationRuns {
           .map((included) => included.agent)
           .filter((other) => other.id !== agent.id && other.isEnabled),
         tags: conversation.tags,
+        project: conversation.project,
         conversationId: conversation.id,
         folder,
         api: apiOf(this.config),

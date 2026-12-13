@@ -38,10 +38,12 @@ export async function nameTask(
   task: TaskRow,
 ): Promise<void> {
   // Named or not, naming ends: a call that fails mustn't leave the task "being named" for good.
-  const title = await askTitle(config, db, cli, task).catch((error: unknown) => {
-    process.stderr.write(`Couldn't name task ${task.id}: ${String(error)}\n`);
-    return '';
-  });
+  const title = await quickTitle(config, db, cli, prompts.titlePrompt(task.description)).catch(
+    (error: unknown) => {
+      process.stderr.write(`Couldn't name task ${task.id}: ${String(error)}\n`);
+      return '';
+    },
+  );
   await events.afterSave(
     async () => {
       if (title) {
@@ -64,11 +66,15 @@ export async function endNamingLeftOver(db: Database): Promise<void> {
   await db.task.updateMany({ where: { isTitlePending: true }, data: { isTitlePending: false } });
 }
 
-async function askTitle(config: Config, db: Database, cli: ClaudeCli, task: TaskRow) {
+/**
+ * A title from one quick call: no tools, no session, no project or memory, and all three drafts-only layers. Empty
+ * if Claude fails, or answers with something that isn't one short line.
+ */
+export async function quickTitle(config: Config, db: Database, cli: ClaudeCli, prompt: string) {
   const claude = cli.start({
     args: [
       '-p',
-      prompts.titlePrompt(task.description),
+      prompt,
       '--model',
       'haiku',
       '--output-format',
