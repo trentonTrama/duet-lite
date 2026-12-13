@@ -1,9 +1,10 @@
 import { listProjectsOptions, listTasksOptions } from '@duet-lite/contract/react-query';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { useNavigate, useParams } from '@tanstack/react-router';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { plural } from '../ago.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';
@@ -41,6 +42,27 @@ export function TaskList() {
   const keyOf = (id: number | null) =>
     id === null || id === filters.project ? undefined : keys.get(id);
 
+  // J and K move down and up the list as it's shown, from the first TODO if none is open.
+  const navigate = useNavigate();
+  const list = useRef<HTMLUListElement>(null);
+  const shown = groups.flatMap((group) => [
+    group.root,
+    ...(folded.includes(group.root.id)
+      ? group.shown.filter((kid) => kid.id === current)
+      : group.shown),
+  ]);
+  const step = (by: number) => () => {
+    if (!shown.length) return;
+    const at = shown.findIndex((task) => task.id === current);
+    const next = shown[at < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, at + by))];
+    if (!next || next.id === current) return;
+    void navigate({ to: '/t/$taskId', params: { taskId: String(next.id) } }).then(() => {
+      list.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  useCommand('next-task', step(1));
+  useCommand('previous-task', step(-1));
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <QuestionInboxButton count={totals(all).questions} />
@@ -68,7 +90,7 @@ export function TaskList() {
             {all.length ? 'No TODOs match.' : 'No TODOs yet.'}
           </p>
         ) : (
-          <ul aria-label="TODOs" className="m-0 list-none p-0">
+          <ul ref={list} aria-label="TODOs" className="m-0 list-none p-0">
             {groups.map((group) => (
               <Group
                 key={group.root.id}

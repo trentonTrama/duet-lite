@@ -5,14 +5,8 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog, Input } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { useStartPrompt } from './AskFirst.tsx';
-
-// Typing in a field, or a menu or dialog that's open, keeps its own keys.
-const isBusy = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-    target.closest('dialog, [role=menu]') !== null);
 
 /**
  * Today's action palette, on A from anywhere: type to filter, ↑↓ and Enter or 1–9 to pick. TODO
@@ -26,19 +20,10 @@ export function PromptPalette() {
   // On a project's page, a new TODO goes in the project, as from its buttons.
   const { start, dialog } = useStartPrompt({ taskId: task, projectId: id(projectId) });
 
-  useEffect(() => {
-    const keys = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'a' || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.isComposing || event.repeat) return;
-      if (isBusy(event.target)) return;
-      event.preventDefault();
-      setOpen(true);
-    };
-    document.addEventListener('keydown', keys);
-    return () => {
-      document.removeEventListener('keydown', keys);
-    };
-  }, []);
+  // A, from the app's keymap.
+  useCommand('prompts', () => {
+    setOpen(true);
+  });
 
   return (
     <>

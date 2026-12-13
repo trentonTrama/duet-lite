@@ -3,6 +3,7 @@ import type { Prompt } from '@duet-lite/contract/types';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { fakeApi, findElsewhere, renderPage } from '../../lib/testing.tsx';
+import { useShortcuts } from '../../lib/useShortcuts.ts';
 import { PromptButtons, PromptPalette } from './index.ts';
 
 // Invented, like the spec's examples.
@@ -84,8 +85,10 @@ describe('the prompt buttons', () => {
   });
 });
 
-// The page is drawn after the first render, so a test waits for it before pressing keys.
+// The page is drawn after the first render, so a test waits for it before pressing keys. A comes
+// from the app's keymap.
 function Palette() {
+  useShortcuts();
   return (
     <>
       <p>Ready</p>
@@ -130,6 +133,7 @@ describe('the palette', () => {
     fireEvent.keyDown(document.body, { key: 'A' });
     const search = await screen.findByRole('combobox', { name: 'Prompt' });
     fireEvent.change(search, { target: { value: 'dig' } });
+    await screen.findByRole('option');
     fireEvent.keyDown(search, { key: 'Enter' });
     await waitFor(() => {
       expect(api.calls.some(({ path }) => path === '/api/tasks/7/runs')).toBe(true);
@@ -138,15 +142,15 @@ describe('the palette', () => {
 
   it('leaves A alone while typing', async () => {
     fakeApi(routes);
-    renderPage(
-      () => (
+    renderPage(function Typing() {
+      useShortcuts();
+      return (
         <>
           <input aria-label="Notes" />
           <PromptPalette />
         </>
-      ),
-      '/p',
-    );
+      );
+    }, '/p');
     fireEvent.keyDown(await screen.findByRole('textbox', { name: 'Notes' }), { key: 'a' });
     expect(screen.queryByRole('combobox', { name: 'Prompt' })).toBeNull();
   });

@@ -15,6 +15,7 @@ import {
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { errorMessage, refreshTaskLists } from '../hooks/useTaskUpdate.ts';
 
 // The folder last used, offered again next time, as today.
@@ -48,6 +49,10 @@ interface NewTaskProps {
 /** The header's New TODO button, with its form. */
 export function NewTaskButton() {
   const [open, setOpen] = useState(false);
+  // N, from the app's keymap.
+  useCommand('new-task', () => {
+    setOpen(true);
+  });
   return (
     <>
       <Button

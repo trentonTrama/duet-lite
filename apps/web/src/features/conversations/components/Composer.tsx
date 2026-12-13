@@ -1,7 +1,8 @@
 import type { Agent } from '@duet-lite/contract/types';
-import { useId, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
 import { Button, Textarea } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { useCommand } from '../../../lib/commands.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useMentions } from '../hooks/useMentions.ts';
 import { useAgentsById, useConversation, useSend } from '../hooks/useThread.ts';
@@ -17,6 +18,12 @@ export function Composer({ conversationId }: { conversationId: number }) {
   const mentions = useMentions(useMentionable(conversationId), draft, setDraft);
   const listId = useId();
   const body = draft.trim();
+  // C, from the app's keymap, as on today's TODO: to the box, in the middle of the window.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useCommand('comment', () => {
+    box.current?.scrollIntoView({ block: 'center' });
+    box.current?.focus();
+  });
 
   const submit = async () => {
     if (!body || isSending) return;
@@ -79,6 +86,7 @@ export function Composer({ conversationId }: { conversationId: number }) {
           : ''}
       </p>
       <Textarea
+        ref={box}
         aria-label="Message"
         aria-autocomplete="list"
         aria-controls={mentions.open ? listId : undefined}

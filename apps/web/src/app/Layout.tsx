@@ -3,13 +3,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Outlet } from '@tanstack/react-router';
 import { Button } from '../components/ui/index.ts';
 import { PromptPalette } from '../features/prompts/index.ts';
+import { QuestionInboxShortcut } from '../features/tasks/index.ts';
 import { useLiveUpdates } from '../lib/live/useLiveUpdates.ts';
+import { useShortcuts } from '../lib/useShortcuts.ts';
 import { Header } from './Header.tsx';
 import { Sidebar } from './Sidebar.tsx';
 
 /** Today's frame: the header across the top, the sidebar down the left, the page beside it. */
 export function Layout() {
   useLiveUpdates();
+  useShortcuts();
   return (
     <div className="grid h-dvh grid-cols-[320px_1fr] grid-rows-[48px_auto_1fr] max-md:grid-cols-1 max-md:grid-rows-[48px_auto_auto_1fr]">
       <a
@@ -33,8 +36,9 @@ export function Layout() {
       >
         <Outlet />
       </main>
-      {/* Today's A shortcut, from any page. */}
+      {/* Today's A and Q, from any page. */}
       <PromptPalette />
+      <QuestionInboxShortcut />
     </div>
   );
 }
