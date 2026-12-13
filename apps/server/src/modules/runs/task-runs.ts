@@ -52,7 +52,7 @@ export class TaskRuns {
   register(runner: Runner): void {
     runner.register('plan', this.work('plan'));
     runner.register('reply', this.work('reply'));
-    registerKinds(runner, this.db, this);
+    registerKinds(runner, this.db, this.queue, this);
   }
 
   /** A task was added: Claude plans a TODO it's on for. Never fails the request that added it. */

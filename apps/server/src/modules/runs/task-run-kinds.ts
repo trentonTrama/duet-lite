@@ -56,7 +56,12 @@ export async function startFields(
   return { promptId: prompt.id, instructions, opening };
 }
 
-export function registerKinds(runner: Runner, db: Database, tools: TaskRunTools): void {
+export function registerKinds(
+  runner: Runner,
+  db: Database,
+  queue: RunQueue,
+  tools: TaskRunTools,
+): void {
   runner.register('compact', {
     prepare: (run) => tools.invoke(run, 'Compacting context…', () => '/compact'),
     finish: (run, outcome) =>
@@ -93,7 +98,11 @@ export function registerKinds(runner: Runner, db: Database, tools: TaskRunTools)
           ? prompts.newSessionPrompt(infoOf(task), session.handoff, message)
           : message;
       }),
-    finish: (run, outcome) => tools.post(run, outcome),
+    // A saved prompt was a message in the old app, so its answer gets the same plan check as a reply.
+    finish: async (run, outcome) => {
+      await tools.post(run, outcome);
+      await checkPlanAfter(db, queue, run, outcome);
+    },
   });
 }
 
