@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
+import { PromptButtons } from '../../prompts/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 import { TaskClaudeBar } from './TaskClaudeBar.tsx';
 import { TaskDescription } from './TaskDescription.tsx';
@@ -100,6 +101,16 @@ export function TaskPage() {
       />
       <TaskMeta task={task.data} />
       <TaskClaudeBar task={task.data} />
+      {/* Today's "On this TODO" prompts, under the Claude bar while Claude is on. */}
+      {task.data.isClaudeEnabled && (
+        <div className="mt-2">
+          <PromptButtons
+            place="task"
+            taskId={task.data.id}
+            isRunning={task.data.activeRunId !== null}
+          />
+        </div>
+      )}
       <TaskLessons task={task.data} />
       <TaskDescription task={task.data} />
       <TaskQuestions task={task.data} />

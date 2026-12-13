@@ -5,7 +5,7 @@ import {
   listProjectsQueryKey,
   listTasksQueryKey,
 } from '@duet-lite/contract/react-query';
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskPage } from './components/TaskPage.tsx';
 import { renderAt, task } from './testing.tsx';
@@ -17,6 +17,12 @@ const offsite = task(12, {
   projectId: 3,
 });
 const kid = task(13, { title: 'Compare venues', parentId: 12 });
+// One prompt for a new TODO and one for the open TODO, invented like the spec's examples.
+const promptBase = { question: null, cwd: null, createdAt: '', updatedAt: '', instructions: '' };
+const prompts = [
+  { ...promptBase, id: 1, title: 'After a meeting', icon: '📝', place: 'new-task' },
+  { ...promptBase, id: 3, title: 'Dig deeper', icon: '🔎', place: 'task' },
+];
 
 // Every call the page makes, answered with the TODO as it would be after the change.
 let calls: { method: string; url: string; body: unknown }[];
@@ -31,6 +37,7 @@ const fetch = vi.fn(async (request: Request) => {
       { status: 404 },
     );
   if (request.url.endsWith('/api/tasks')) return Response.json([offsite, kid]);
+  if (request.url.endsWith('/api/prompts')) return Response.json(prompts);
   if (
     /\/(subtasks|task-links|plan-steps|questions|documents|conversations|runs)(\?|$)/.test(
       request.url,
@@ -95,6 +102,26 @@ describe('TaskPage', () => {
     fireEvent.blur(title);
     expect(title.value).toBe('Plan the spring offsite');
     expect(calls).toEqual([]);
+  });
+
+  it('shows the prompts for the open TODO while Claude is on, and runs one', async () => {
+    show();
+    const group = await screen.findByRole('group', { name: 'Prompts' });
+    expect(group.textContent).not.toContain('After a meeting');
+    fireEvent.click(await within(group).findByRole('button', { name: /Dig deeper/ }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        method: 'POST',
+        url: '/api/tasks/12/runs',
+        body: { kind: 'prompt', promptId: 3, instructions: null },
+      });
+    });
+  });
+
+  it('hides the prompts while Claude is off for the TODO', async () => {
+    show('/t/12', { ...offsite, isClaudeEnabled: false });
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('group', { name: 'Prompts' })).toBeNull();
   });
 
   it('changes the status and the project', async () => {

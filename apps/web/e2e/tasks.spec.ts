@@ -203,3 +203,11 @@ test('a TODO’s Claude bar: where Claude works, the switch, and what the last r
   await expect(page.getByLabel('What the last run loaded')).toContainText('Last run: auto mode');
   expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
 });
+
+test('the prompts for the open TODO sit under the Claude bar', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const prompts = page.getByRole('group', { name: 'Prompts' });
+  await expect(prompts.getByRole('link', { name: 'Add or edit prompts' })).toBeVisible();
+  await expect(prompts.getByRole('button')).not.toHaveCount(0);
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+});
