@@ -4,6 +4,7 @@ import { notBuilt, type Handlers } from '../../http/handlers.ts';
 import type { RunQueue } from '../../runner/runner.ts';
 import { getRun, listRuns, listRunsOf, readRunLog } from './runs.service.ts';
 import type { ConversationRuns } from './conversation-runs.ts';
+import { runScheduleNow } from './schedule-runs.ts';
 import type { TaskRuns } from './task-runs.ts';
 
 export function runsRoutes(
@@ -44,9 +45,10 @@ export function runsRoutes(
       const { conversationId } = request.params;
       reply.code(201).send(await work.conversations.start(conversationId, request.body));
     },
-    // Each kind of run is its workstream's: meeting runs (#39) and schedules (#37). They add a run through
-    // RunQueue.add.
+    createScheduleRun: async (request, reply) => {
+      reply.code(201).send(await runScheduleNow(db, queue, request.params.scheduleId));
+    },
+    // Meeting runs are #39's. They add a run through RunQueue.add.
     createMeetingRun: notBuilt,
-    createScheduleRun: notBuilt,
   } satisfies Handlers;
 }

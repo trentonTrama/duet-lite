@@ -187,6 +187,8 @@ export class ConversationRuns {
     const said = await this.db.message.findMany({
       where: {
         conversationId: run.conversationId,
+        // What people and agents said: not duet-lite's own notes, such as a schedule's.
+        author: { in: ['user', 'agent'] },
         kind: { in: ['message', 'note'] },
         // Not its own: its session has those. (A plain `not` would drop the user's, whose agentId is null.)
         OR: [{ agentId: null }, { agentId: { not: run.agentId } }],
