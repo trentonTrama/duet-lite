@@ -2,7 +2,7 @@ import { desktop, type DesktopBridge } from './desktop.ts';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-export interface DictationEvents {
+interface DictationEvents {
   /** The field's whole text so far, to put in it. Only the browser's sends this. */
   text(value: string): void;
   /** Listening stopped, however it did. */

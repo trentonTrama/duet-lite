@@ -4,7 +4,7 @@ import { ipcMain, Menu, type IpcMainInvokeEvent } from 'electron';
 import { isAppPage } from './navigation.ts';
 
 /** Whether the request comes from the window's top frame, on the app's own origin. */
-export function fromApp(event: IpcMainInvokeEvent, origin: string): boolean {
+function fromApp(event: IpcMainInvokeEvent, origin: string): boolean {
   const frame = event.senderFrame;
   return frame !== null && frame === event.sender.mainFrame && isAppPage(frame.url, origin);
 }
