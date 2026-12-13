@@ -3,7 +3,7 @@
 import path from 'node:path';
 import type { InjectOptions } from 'fastify';
 import { afterAll, expect, test } from 'vitest';
-import type { Agent, Conversation, Message, Run } from '@duet-lite/contract/types';
+import type { Agent, Conversation, Message, Run, Task } from '@duet-lite/contract/types';
 import { FRESH_START } from '../src/modules/runs/task-context.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
@@ -38,12 +38,12 @@ const flag = (index: number, name: string) => {
 };
 
 /** Ends the CLI start at `index` with this answer, and waits until it has been saved. */
-async function answer(index: number, text: string, sessionId: string) {
+async function answer(index: number, text: string, sessionId: string, idle = true) {
   await cli.started(index + 1);
   cli.runs[index]?.write({ type: 'system', subtype: 'init', session_id: sessionId });
   cli.runs[index]?.write({ type: 'result', result: text, is_error: false, session_id: sessionId });
   cli.runs[index]?.exit(0);
-  await runner.idle();
+  if (idle) await runner.idle();
 }
 
 const scout = await post<Agent>('/api/agents', {
@@ -188,4 +188,40 @@ test('a task’s conversation is the task’s to run, and deleting a conversatio
   const task = await db.task.create({ data: { title: 'Venue', cwd: config.defaultCwd } });
   const own = await db.conversation.create({ data: { taskId: task.id } });
   await post(`/api/conversations/${String(own.id)}/runs`, { kind: 'compact' }, 400);
+});
+
+test('a TODO an agent adds is the conversation’s, and what it missed before a compact still reaches it', async () => {
+  const at = cli.runs.length;
+  const { id } = await post<Conversation>('/api/conversations', {
+    title: 'Garden',
+    agentIds: [scout.id, editor.id],
+    body: 'Which plants?',
+  });
+  await cli.started(at + 1);
+  const token = cli.runs[at]?.options.env.DUET_RUN_TOKEN ?? '';
+  const added = await app.inject({
+    method: 'POST',
+    url: '/api/tasks',
+    headers: { host: 'localhost:4320', authorization: `Bearer ${token}` },
+    payload: { title: 'Buy seeds', conversationId: id, isClaudeEnabled: false },
+  });
+  expect(added.statusCode, added.body).toBe(201);
+  const listed = await call<Task[]>({
+    method: 'GET',
+    url: `/api/conversations/${String(id)}/tasks`,
+  });
+  expect(listed.map((task) => task.title)).toEqual(['Buy seeds']);
+  await answer(at, 'Tomatoes. Added a TODO to buy seeds.', 'sess-g-scout');
+
+  await send(id, '@editor write a shopping list.');
+  await answer(at + 1, 'Seeds, soil.', 'sess-g-editor');
+  // Both agents' sessions, in the conversation's order.
+  await post(`/api/conversations/${String(id)}/runs`, { kind: 'compact' });
+  await answer(at + 2, '', 'sess-g-scout', false);
+  await answer(at + 3, '', 'sess-g-editor');
+  await send(id, 'Anything else?');
+  await cli.started(at + 5);
+  expect(flag(at + 4, '--resume')).toBe('sess-g-scout');
+  expect(flag(at + 4, '-p')).toContain('**@editor:** Seeds, soil.');
+  await answer(at + 4, 'Gloves.', 'sess-g-scout');
 });

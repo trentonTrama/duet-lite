@@ -1,6 +1,6 @@
 // What agents do in a conversation that stands alone: answer the user's messages, each agent in a session of its
 // own, and compact that session or start it afresh. A task's conversations are task-runs.ts's.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { ConversationRunCreate, Run, RunKind } from '@duet-lite/contract/types';
 import type { Config } from '../../config.ts';
@@ -139,7 +139,7 @@ export class ConversationRuns {
         api: apiOf(this.config),
       }),
       addDirs: [folder],
-      cwd: conversation.project?.cwd ?? this.config.defaultCwd,
+      cwd: await workingFolder(conversation.project?.cwd ?? null, this.config.defaultCwd),
       prompt: await prompt(session),
       resumeSessionId: session.sessionId,
       activity,
@@ -172,8 +172,15 @@ export class ConversationRuns {
    */
   private async earlier(run: Run): Promise<SaidInfo[]> {
     if (run.conversationId === null) return [];
+    // Its last answer that finished: compact, fresh or a failed answer showed it nothing new.
     const before = await this.db.run.findFirst({
-      where: { conversationId: run.conversationId, agentId: run.agentId, id: { lt: run.id } },
+      where: {
+        conversationId: run.conversationId,
+        agentId: run.agentId,
+        kind: 'reply',
+        status: 'done',
+        id: { lt: run.id },
+      },
       orderBy: { id: 'desc' },
       select: { createdAt: true },
     });
@@ -215,6 +222,12 @@ function either(mine: RunWork, theirs: RunWork | undefined): RunWork {
       if (isStandalone(run) || theirs) await pick(run).ended?.(run);
     },
   };
+}
+
+/** The project's folder, unless it's gone: then the default, so an answer doesn't fail on a moved folder. */
+async function workingFolder(projectCwd: string | null, fallback: string): Promise<string> {
+  if (projectCwd === null) return fallback;
+  return (await stat(projectCwd).catch(() => null))?.isDirectory() ? projectCwd : fallback;
 }
 
 const badRequest = (message: string) => new ApiError(400, 'bad_request', message);
