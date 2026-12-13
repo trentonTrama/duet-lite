@@ -1,5 +1,7 @@
+import type { Approval, Message } from '@duet-lite/contract/types';
 import { useEffect, useRef } from 'react';
 import { Button } from '../../../components/ui/index.ts';
+import { ThreadApproval, useApprovals } from '../../artifacts/index.ts';
 import { useAgentsById, useMessages } from '../hooks/useThread.ts';
 import { MessageItem } from './MessageItem.tsx';
 
@@ -9,8 +11,25 @@ const nearEnd = 120;
 /** Where the page scrolls: the layout's main, or the window outside it. */
 const scroller = (from: HTMLElement | null) => from?.closest('main') ?? document.scrollingElement;
 
+type Entry = { message: Message } | { approval: Approval };
+
 /**
- * A conversation's messages, oldest first. It opens at the latest, and follows new ones only
+ * Messages and the approvals asked in them, oldest first. An approval goes where it was asked:
+ * a run asks while it works, so before the message it then writes. A tie keeps the message first.
+ */
+function entries(messages: Message[], approvals: Approval[]): Entry[] {
+  const all: Entry[] = [
+    ...messages.map((message) => ({ message })),
+    ...approvals.map((approval) => ({ approval })),
+  ];
+  const at = (entry: Entry) =>
+    Date.parse('message' in entry ? entry.message.createdAt : entry.approval.createdAt);
+  // Sorting is stable, so messages keep the API's order among themselves.
+  return all.sort((a, b) => at(a) - at(b));
+}
+
+/**
+ * A conversation's messages, oldest first, with its approvals among them. It opens at the latest, and follows new ones only
  * while the user is reading the end, so a live update never pulls them away from older ones.
  */
 export function MessageList({
@@ -22,11 +41,14 @@ export function MessageList({
   follow?: boolean;
 }) {
   const messages = useMessages(conversationId);
+  const approvals = useApprovals({ conversationId });
   const end = useRef<HTMLDivElement>(null);
   const opened = useRef(false);
   // Whether the user was reading the end before the latest change, kept up as they scroll.
   const atEnd = useRef(true);
-  const count = messages.data?.length;
+  // A new approval is news too: a run stopped to ask for one.
+  const count =
+    messages.data === undefined ? undefined : messages.data.length + (approvals.data?.length ?? 0);
   const lastIsYours = messages.data?.at(-1)?.author === 'user';
 
   useEffect(() => {
@@ -52,13 +74,19 @@ export function MessageList({
 
   return (
     <>
-      <Messages messages={messages} />
+      <Messages messages={messages} approvals={approvals} />
       <div ref={end} />
     </>
   );
 }
 
-function Messages({ messages }: { messages: ReturnType<typeof useMessages> }) {
+function Messages({
+  messages,
+  approvals,
+}: {
+  messages: ReturnType<typeof useMessages>;
+  approvals: ReturnType<typeof useApprovals>;
+}) {
   const agents = useAgentsById();
   if (messages.isPending) return <p className="text-sm text-muted">Loading messages…</p>;
   if (messages.isError)
@@ -75,17 +103,47 @@ function Messages({ messages }: { messages: ReturnType<typeof useMessages> }) {
         </Button>
       </div>
     );
-  if (messages.data.length === 0)
-    return <p className="text-sm text-muted">No messages yet. Write the first one below.</p>;
+  const list = entries(messages.data, approvals.data ?? []);
+  // The Approvals panel still has them all; this says the thread may be missing some.
+  const missing = approvals.isError && (
+    <p className="flex items-center gap-3 text-sm text-muted">
+      Couldn’t load this conversation’s approvals.
+      <Button
+        size="sm"
+        onClick={() => {
+          void approvals.refetch();
+        }}
+      >
+        Load approvals
+      </Button>
+    </p>
+  );
+  if (list.length === 0)
+    return (
+      <>
+        <p className="text-sm text-muted">No messages yet. Write the first one below.</p>
+        {missing}
+      </>
+    );
   return (
-    <ol aria-label="Messages" className="flex flex-col gap-5">
-      {messages.data.map((message) => (
-        <MessageItem
-          key={message.id}
-          message={message}
-          agent={message.agentId === null ? undefined : agents.get(message.agentId)}
-        />
-      ))}
-    </ol>
+    <>
+      <ol aria-label="Messages" className="flex flex-col gap-5">
+        {list.map((entry) =>
+          'message' in entry ? (
+            <MessageItem
+              key={`message-${String(entry.message.id)}`}
+              message={entry.message}
+              agent={entry.message.agentId === null ? undefined : agents.get(entry.message.agentId)}
+            />
+          ) : (
+            <ThreadApproval
+              key={`approval-${String(entry.approval.id)}`}
+              approval={entry.approval}
+            />
+          ),
+        )}
+      </ol>
+      {missing}
+    </>
   );
 }
