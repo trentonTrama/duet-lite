@@ -74,6 +74,15 @@ test('V starts a new TODO by voice, dictating into its description', async ({ pa
     'aria-pressed',
     'true',
   );
+  // The New TODO button afterwards opens a form that isn't listening.
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
+  await page.getByRole('button', { name: 'New TODO' }).click();
+  await expect(form.getByRole('button', { name: 'Dictate' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(form.getByRole('textbox', { name: 'Description' })).toHaveValue('');
 });
 
 test('wrap-up notes and an open question’s answer take voice too', async ({ page }) => {

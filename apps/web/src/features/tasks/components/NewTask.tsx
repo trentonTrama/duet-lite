@@ -73,6 +73,7 @@ export function NewTaskButton() {
       <Button
         size="sm"
         onClick={() => {
+          setVoice(false);
           setOpen(true);
         }}
       >

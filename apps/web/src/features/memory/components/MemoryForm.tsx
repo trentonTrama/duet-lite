@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   Select,
+  stopDictation,
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
@@ -53,6 +54,7 @@ export function MemoryForm({ memory, onDone }: { memory?: Memory; onDone?: () =>
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     if (!isReady) return;
+    stopDictation();
     const fields = {
       title: title.draft.trim(),
       body: body.draft,

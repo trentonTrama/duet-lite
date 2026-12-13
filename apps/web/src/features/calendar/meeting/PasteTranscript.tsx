@@ -7,6 +7,7 @@ import {
   Dialog,
   Dictate,
   Field,
+  stopDictation,
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
@@ -72,6 +73,7 @@ function PasteDialog({ meetingId, onClose }: { meetingId: number; onClose: () =>
     event.preventDefault();
     setTried(true);
     if (empty) return;
+    stopDictation();
     add.mutate({
       path: { meetingId },
       body: { kind: 'transcript', name: pastedName(new Date()), content: text },

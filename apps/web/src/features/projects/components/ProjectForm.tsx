@@ -9,6 +9,7 @@ import {
   Dictate,
   Field,
   Input,
+  stopDictation,
   Textarea,
   useToast,
 } from '../../../components/ui/index.ts';
@@ -60,6 +61,7 @@ export function ProjectForm({ project, onDone }: { project?: Project; onDone?: (
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     if (keyError) return;
+    stopDictation();
     const body = {
       title: title.draft.trim(),
       ...(key.draft ? { key: key.draft.toUpperCase() } : {}),

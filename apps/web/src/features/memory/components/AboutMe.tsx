@@ -1,6 +1,13 @@
 import type { Settings } from '@duet-lite/contract/types';
 import { useRef, useState } from 'react';
-import { Button, Dictate, Markdown, Textarea, useToast } from '../../../components/ui/index.ts';
+import {
+  Button,
+  Dictate,
+  Markdown,
+  stopDictation,
+  Textarea,
+  useToast,
+} from '../../../components/ui/index.ts';
 import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useUpdateSettings } from '../hooks/useMemoryChanges.ts';
@@ -49,6 +56,8 @@ export function AboutMe({ settings }: { settings: Settings }) {
     setEditing(false);
   };
   const save = () => {
+    // What's saved is what's in the box now: later words would only be lost.
+    stopDictation();
     update.mutate(
       { body: { aboutMe: text.draft } },
       {
