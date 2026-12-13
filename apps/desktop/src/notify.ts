@@ -126,7 +126,8 @@ async function describe(url: string, run: Run): Promise<Note> {
               place: `#/conversations/${String(run.conversationId)}`,
               name: conversation?.title ?? '',
             }
-          : { place: `#/s/${String(run.scheduleId)}`, name: '' };
+          : // A schedule's run that failed before it could make its TODO; otherwise the TODOs.
+            { place: run.scheduleId === null ? '#/' : `#/s/${String(run.scheduleId)}`, name: '' };
   // On a TODO, its conversation; anywhere else the page already shows it.
   const hash =
     run.taskId !== null && run.conversationId !== null

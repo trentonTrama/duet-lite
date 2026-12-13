@@ -108,6 +108,18 @@ describe('a notification when Claude finishes', () => {
     });
   });
 
+  test('a schedule’s run that failed before it made its TODO opens the schedule', async () => {
+    const { show, onRun } = setUp();
+    onRun(run({ id: 43, taskId: null, conversationId: null, scheduleId: 3, status: 'failed' }));
+    await vi.waitFor(() => {
+      expect(show).toHaveBeenCalledOnce();
+    });
+    expect(show.mock.calls[0]?.[0]).toMatchObject({
+      title: 'Scheduled run failed: Monday inbox sweep',
+      hash: '#/s/3',
+    });
+  });
+
   test('none when "Notify me" is Never, or you’re looking at that TODO', async () => {
     const never = setUp('off');
     never.onRun(run());
