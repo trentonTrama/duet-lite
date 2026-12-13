@@ -85,6 +85,11 @@ export class Runner implements RunQueue {
     this.works.set(kind, work);
   }
 
+  /** What runs of `kind` do so far, so another place's runs of that kind can share it. */
+  workOf(kind: RunKind): RunWork | undefined {
+    return this.works.get(kind);
+  }
+
   /**
    * Once at startup: runs that were going when duet-lite last quit are `interrupted`, since nothing is watching
    * them any more. Then the waiting ones start.

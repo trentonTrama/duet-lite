@@ -66,11 +66,17 @@ test('a run carries on the agent’s latest session, until a fresh one starts it
     toRun(await db.run.create({ data: { agentId, taskId: task.id, ...data } }));
   const next = (): Promise<Run> => run({ kind: 'reply', status: 'queued' });
 
-  expect(await sessionOf(db, await next(), task.id)).toEqual({ sessionId: null, handoff: '' });
+  expect(await sessionOf(db, await next(), { taskId: task.id })).toEqual({
+    sessionId: null,
+    handoff: '',
+  });
   await run({ kind: 'plan', status: 'done', sessionId: 'sess-a' });
   // A failed run's session may not exist, so the one before it carries on.
   await run({ kind: 'reply', status: 'failed', sessionId: 'sess-broken' });
-  expect(await sessionOf(db, await next(), task.id)).toEqual({ sessionId: 'sess-a', handoff: '' });
+  expect(await sessionOf(db, await next(), { taskId: task.id })).toEqual({
+    sessionId: 'sess-a',
+    handoff: '',
+  });
 
   const fresh = await run({ kind: 'fresh', status: 'done', sessionId: 'sess-a' });
   const conversation = await db.conversation.create({ data: { taskId: task.id } });
@@ -83,7 +89,7 @@ test('a run carries on the agent’s latest session, until a fresh one starts it
       body: `${FRESH_START}\n\nThe venue is booked.`,
     },
   });
-  expect(await sessionOf(db, await next(), task.id)).toEqual({
+  expect(await sessionOf(db, await next(), { taskId: task.id })).toEqual({
     sessionId: null,
     handoff: 'The venue is booked.',
   });

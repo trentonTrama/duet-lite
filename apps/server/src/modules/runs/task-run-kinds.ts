@@ -6,7 +6,7 @@ import { ApiError } from '../../http/errors.ts';
 import type { Runner, RunQueue } from '../../runner/runner.ts';
 import type { Outcome } from '../../runner/stream.ts';
 import * as prompts from '../../runner/task-prompts.ts';
-import type { Invocation } from '../../runner/work.ts';
+import type { Invocation, RunWork } from '../../runner/work.ts';
 import { FRESH_START, infoOf, sessionOf, type Session, type TaskRow } from './task-context.ts';
 
 /** What these kinds use of TaskRuns. */
@@ -35,7 +35,7 @@ export async function startFields(
   const instructions = body.instructions?.trim() || null;
   if (body.kind === 'compact' || body.kind === 'fresh') {
     // Only a session's next run could compact it or move on from it: queued now, it runs after that one.
-    const { sessionId } = await sessionOf(db, { agentId }, task.id);
+    const { sessionId } = await sessionOf(db, { agentId }, { taskId: task.id });
     if (sessionId === null) {
       throw badRequest(
         body.kind === 'compact'
@@ -56,31 +56,21 @@ export async function startFields(
   return { promptId: prompt.id, instructions, opening };
 }
 
+/** What compact and fresh need: they do the same to a task's session as to a standalone conversation's. */
+export interface SessionTools {
+  invoke(run: Run, activity: string, prompt: () => string): Promise<Invocation>;
+  say(run: Run, kind: 'status' | 'error', body: string): Promise<void>;
+}
+
 export function registerKinds(
   runner: Runner,
   db: Database,
   queue: RunQueue,
   tools: TaskRunTools,
 ): void {
-  runner.register('compact', {
-    prepare: (run) => tools.invoke(run, 'Compacting context…', () => '/compact'),
-    finish: (run, outcome) =>
-      outcome.isError
-        ? tools.say(run, 'error', `Compaction failed.\n\n${outcome.text}`)
-        : tools.say(run, 'status', compacted(outcome)),
-  });
-  runner.register('fresh', {
-    prepare: (run) => tools.invoke(run, 'Writing handoff summary…', () => prompts.handoffPrompt()),
-    // A failed fresh run doesn't count (task-context.ts), so the session carries on.
-    finish: (run, outcome) =>
-      outcome.isError
-        ? tools.say(
-            run,
-            'error',
-            `Couldn’t write the handoff summary, so the session was kept.\n\n${outcome.text}`,
-          )
-        : tools.say(run, 'status', `${FRESH_START}\n\n${outcome.text.trim()}`),
-  });
+  const { compact, fresh } = sessionKinds(tools);
+  runner.register('compact', compact);
+  runner.register('fresh', fresh);
   // Posts nothing: the plan steps it changes show for themselves.
   runner.register('plan-check', {
     prepare: (run) => tools.invoke(run, 'Updating the plan…', () => prompts.planCheckPrompt()),
@@ -104,6 +94,29 @@ export function registerKinds(
       await checkPlanAfter(db, queue, run, outcome);
     },
   });
+}
+
+export function sessionKinds(tools: SessionTools): { compact: RunWork; fresh: RunWork } {
+  const compact: RunWork = {
+    prepare: (run) => tools.invoke(run, 'Compacting context…', () => '/compact'),
+    finish: (run, outcome) =>
+      outcome.isError
+        ? tools.say(run, 'error', `Compaction failed.\n\n${outcome.text}`)
+        : tools.say(run, 'status', compacted(outcome)),
+  };
+  const fresh: RunWork = {
+    prepare: (run) => tools.invoke(run, 'Writing handoff summary…', () => prompts.handoffPrompt()),
+    // A failed fresh run doesn't count (task-context.ts), so the session carries on.
+    finish: (run, outcome) =>
+      outcome.isError
+        ? tools.say(
+            run,
+            'error',
+            `Couldn’t write the handoff summary, so the session was kept.\n\n${outcome.text}`,
+          )
+        : tools.say(run, 'status', `${FRESH_START}\n\n${outcome.text.trim()}`),
+  };
+  return { compact, fresh };
 }
 
 /**

@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { render, template, variablesOf } from '../src/runner/prompts.ts';
+import * as talk from '../src/runner/conversation-prompts.ts';
 import * as prompts from '../src/runner/task-prompts.ts';
 
 const api = 'http://127.0.0.1:4320';
@@ -147,12 +148,52 @@ test.each([
         api,
       ),
   ],
+  [
+    'conversation, with others, instructions and tags',
+    () =>
+      talk.conversationSystem({
+        agent: { handle: 'scout', name: 'Scout', instructions: 'Give your sources.' },
+        others: [{ handle: 'editor', name: 'Editor', instructions: '' }],
+        tags: [
+          { resource: 'task', resourceId: 12, section: null, quote: null },
+          { resource: 'document', resourceId: 3, section: 'Budget', quote: 'under 4k' },
+        ],
+        conversationId: 5,
+        folder: '/data/conversations/5',
+        api,
+      }),
+  ],
+  [
+    'conversation, alone',
+    () =>
+      talk.conversationSystem({
+        agent: { handle: 'claude', name: 'Claude', instructions: '' },
+        others: [],
+        tags: [],
+        conversationId: 5,
+        folder: '/data/conversations/5',
+        api,
+      }),
+  ],
+  [
+    'conversation reply, after a handoff and what others said',
+    () =>
+      talk.conversationReply({
+        message: 'Book it.',
+        handoff: 'We picked Birch Bay.',
+        earlier: [
+          { handle: null, kind: 'message', body: '@editor draft the invite.' },
+          { handle: 'editor', kind: 'message', body: 'Draft: join us.' },
+          { handle: null, kind: 'note', body: 'Budget is tight.' },
+        ],
+      }),
+  ],
 ])('%s', (_name, build) => {
   expect(build()).toMatchSnapshot();
 });
 
 test('never puts a run’s token in a prompt, only the variable the run has it in', () => {
-  for (const area of ['task', 'meeting', 'policy']) {
+  for (const area of ['task', 'meeting', 'conversation', 'policy']) {
     const folder = path.resolve(import.meta.dirname, '../prompts', area);
     for (const file of readdirSync(folder)) {
       const text = template(`${area}/${file.replace(/\.md$/, '')}`);

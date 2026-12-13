@@ -67,6 +67,8 @@ describe('sending', () => {
     expect(events.take()).toMatchObject([
       { change: 'created', resource: 'message', id: message.id, conversationId: 5 },
       { change: 'updated', resource: 'conversation', id: 5, conversationId: 5 },
+      // The agent it mentions answers it (conversation-runs.test.ts runs it).
+      { type: 'run', run: { kind: 'reply', agentId: 2, conversationId: 5, status: 'queued' } },
     ]);
   });
 

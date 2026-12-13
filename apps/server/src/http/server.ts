@@ -5,6 +5,7 @@ import type { Database } from '../db/database.ts';
 import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
 import { noCalendar } from '../modules/meetings/calendar.ts';
 import { TaskRuns } from '../modules/runs/task-runs.ts';
+import { ConversationRuns } from '../modules/runs/conversation-runs.ts';
 import { NOT_BUILT_TAGS, routes } from '../routes.ts';
 import { Runner } from '../runner/runner.ts';
 import { answerFrameworkError, registerErrorHandlers } from './errors.ts';
@@ -30,13 +31,18 @@ export async function buildServer(
   } = {},
 ): Promise<FastifyInstance> {
   runner.register('approved-call', approvedCallWork(config, db, events));
-  const taskRuns = new TaskRuns(config, db, events, runner);
-  taskRuns.register(runner);
+  const work = {
+    tasks: new TaskRuns(config, db, events, runner),
+    conversations: new ConversationRuns(config, db, events, runner),
+  };
+  work.tasks.register(runner);
+  // After the task's: it shares their kinds of run.
+  work.conversations.register(runner);
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(
     operationsOf(spec),
-    routes(config, db, events, runner, { calendar }, taskRuns),
+    routes(config, db, events, runner, { calendar }, work),
     NOT_BUILT_TAGS,
   );
   const callerRules = callerRulesOf(spec);

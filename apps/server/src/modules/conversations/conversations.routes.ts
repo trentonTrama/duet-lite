@@ -6,8 +6,13 @@ import { agentsService } from './agents.service.ts';
 import { conversationsService } from './conversations.service.ts';
 import { type Answerer, messagesService } from './messages.service.ts';
 
-export function conversationRoutes(db: Database, events: Events, answerer: Answerer) {
-  const conversations = conversationsService(db, events, answerer);
+export function conversationRoutes(
+  db: Database,
+  events: Events,
+  answerer: Answerer,
+  deleting?: (conversationId: number) => Promise<void>,
+) {
+  const conversations = conversationsService(db, events, answerer, deleting);
   const messages = messagesService(db, events, answerer);
   const agents = agentsService(db, events);
   return {

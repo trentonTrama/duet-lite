@@ -1,6 +1,6 @@
 // Claude's runs on a task: planning it, and answering in its conversations. Adding a TODO plans it, and the user's
 // message in one of its conversations is answered (the spec's createTaskRun). The runner does the rest.
-import type { Run, ServerEvent, TaskRunCreate } from '@duet-lite/contract/types';
+import type { Run, TaskRunCreate } from '@duet-lite/contract/types';
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
@@ -11,6 +11,7 @@ import * as prompts from '../../runner/task-prompts.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { agentsRepository } from '../conversations/agents.repository.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
+import { writeMessage } from './run-messages.ts';
 import { checkLessons, nameTask, registerLessons, tellParent } from './task-follow-ups.ts';
 import { checkPlanAfter, registerKinds, startFields } from './task-run-kinds.ts';
 import {
@@ -158,7 +159,7 @@ export class TaskRuns {
     prompt: (task: TaskRow, session: Session) => string | Promise<string>,
   ): Promise<Invocation> {
     const task = await this.taskOf(run);
-    const session = await sessionOf(this.db, run, task.id);
+    const session = await sessionOf(this.db, run, { taskId: task.id });
     return {
       ...(await taskSetting(this.config, this.db, task)),
       prompt: await prompt(task, session),
@@ -297,45 +298,8 @@ export class TaskRuns {
   }
 
   /** As the run's agent, the user or duet-lite: who wrote it comes from here, never from what Claude says. */
-  async write(by: Run | 'user' | 'system', conversationId: number, kind: string, body: string) {
-    const run = typeof by === 'string' ? null : by;
-    const author = typeof by === 'string' ? by : 'agent';
-    const taskId = await this.db.conversation
-      .findUnique({ where: { id: conversationId }, select: { taskId: true } })
-      .then((found) => found?.taskId ?? null);
-    await this.events.afterSave(
-      () =>
-        this.db.$transaction(async (tx) => {
-          const now = new Date();
-          const message = await tx.message.create({
-            data: {
-              conversationId,
-              author,
-              agentId: run?.agentId ?? null,
-              runId: run?.id ?? null,
-              kind,
-              body,
-              createdAt: now,
-            },
-          });
-          await tx.conversation.update({
-            where: { id: conversationId },
-            // The user has read what they wrote.
-            data: { lastMessageAt: now, ...(by === 'user' ? { lastReadAt: now } : {}) },
-          });
-          return message;
-        }),
-      (message): ServerEvent[] => [
-        changed({
-          change: 'created',
-          resource: 'message',
-          id: message.id,
-          taskId,
-          conversationId,
-        }),
-        conversationEvent('updated', conversationId, taskId),
-      ],
-    );
+  write(by: Run | 'user' | 'system', conversationId: number, kind: string, body: string) {
+    return writeMessage(this.db, this.events, by, conversationId, kind, body);
   }
 }
 
