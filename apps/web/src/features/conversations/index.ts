@@ -4,3 +4,7 @@ export { ConversationsHome } from './components/ConversationsHome.tsx';
 export { ConversationPage } from './components/ConversationPage.tsx';
 /** @public For a TODO's and a meeting's conversations (#43, #47): the thread without a header. */
 export { ConversationThread } from './components/ConversationThread.tsx';
+/** @public A box to write in that isn't under a conversation yet, such as a TODO's new thread. */
+export { MessageBox, type MessageKind } from './components/MessageBox.tsx';
+/** @public Marks a conversation read once it's open. */
+export { useMarkRead } from './hooks/useThread.ts';

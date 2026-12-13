@@ -11,6 +11,7 @@ import { TaskPlan } from './TaskPlan.tsx';
 import { TaskQuestions } from './TaskQuestions.tsx';
 import { TaskHeader } from './TaskHeader.tsx';
 import { TaskMeta } from './TaskMeta.tsx';
+import { TaskThreads } from './TaskThreads.tsx';
 
 // A network failure has no API error in it, so this can't assume one.
 const isNotFound = (error: unknown) =>
@@ -103,6 +104,7 @@ export function TaskPage() {
       <TaskPlan task={task.data} />
       <SubTodos task={task.data} />
       <RelatedTodos task={task.data} />
+      <TaskThreads task={task.data} />
     </div>
   );
 }
