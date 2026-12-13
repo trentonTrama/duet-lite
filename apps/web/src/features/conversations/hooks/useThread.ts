@@ -3,14 +3,17 @@ import {
   getConversationOptions,
   getConversationQueryKey,
   getRunOptions,
+  getTaskQueryKey,
   listAgentsOptions,
   listConversationMessagesOptions,
   listConversationMessagesQueryKey,
   listConversationsQueryKey,
+  listTaskConversationsQueryKey,
+  listTasksQueryKey,
   updateConversationMutation,
   updateRunMutation,
 } from '@duet-lite/contract/react-query';
-import type { Agent } from '@duet-lite/contract/types';
+import type { Agent, MessageCreate } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useToast } from '../../../components/ui/index.ts';
@@ -57,11 +60,17 @@ export function useSend(conversationId: number) {
     },
   });
   return {
-    send: (body: string) =>
-      mutation.mutateAsync({ path: { conversationId }, body: { body } }).then(
-        () => true,
-        () => false,
-      ),
+    // A plain message is the API's default.
+    send: (body: string, kind: MessageCreate['kind'] = 'message') =>
+      mutation
+        .mutateAsync({
+          path: { conversationId },
+          body: { body, ...(kind !== 'message' && { kind }) },
+        })
+        .then(
+          () => true,
+          () => false,
+        ),
     isSending: mutation.isPending,
   };
 }
@@ -73,7 +82,20 @@ export function useMarkRead(conversationId: number, isUnread: boolean | undefine
     ...updateConversationMutation(),
     onSuccess: (conversation) => {
       queryClient.setQueryData(getConversationQueryKey({ path: { conversationId } }), conversation);
-      return queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() });
+      const { taskId } = conversation;
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() }),
+        // A TODO's thread list and its unread count change with it.
+        ...(taskId === null
+          ? []
+          : [
+              queryClient.invalidateQueries({
+                queryKey: listTaskConversationsQueryKey({ path: { taskId } }),
+              }),
+              queryClient.invalidateQueries({ queryKey: getTaskQueryKey({ path: { taskId } }) }),
+              queryClient.invalidateQueries({ queryKey: listTasksQueryKey() }),
+            ]),
+      ]);
     },
   });
   useEffect(() => {

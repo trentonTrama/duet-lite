@@ -13,7 +13,14 @@ const scroller = (from: HTMLElement | null) => from?.closest('main') ?? document
  * A conversation's messages, oldest first. It opens at the latest, and follows new ones only
  * while the user is reading the end, so a live update never pulls them away from older ones.
  */
-export function MessageList({ conversationId }: { conversationId: number }) {
+export function MessageList({
+  conversationId,
+  follow = true,
+}: {
+  conversationId: number;
+  /** False where several threads share the page, so none of them moves it. */
+  follow?: boolean;
+}) {
   const messages = useMessages(conversationId);
   const end = useRef<HTMLDivElement>(null);
   const opened = useRef(false);
@@ -37,10 +44,11 @@ export function MessageList({ conversationId }: { conversationId: number }) {
 
   useEffect(() => {
     // Your own new message always shows, so you can see it went.
-    if (count === undefined || (opened.current && !atEnd.current && !lastIsYours)) return;
+    if (!follow || count === undefined || (opened.current && !atEnd.current && !lastIsYours))
+      return;
     opened.current = true;
     end.current?.scrollIntoView({ block: 'end' });
-  }, [count, lastIsYours]);
+  }, [count, lastIsYours, follow]);
 
   return (
     <>
