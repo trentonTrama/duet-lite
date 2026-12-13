@@ -61,9 +61,22 @@ export async function afterExplicitIds(db: Database): Promise<void> {
   }
 }
 
+/** The old app's stand-in for `claude`: a short, successful run. Never a real, billed one. */
+export const FAKE_CLAUDE = path.resolve(
+  import.meta.dirname,
+  '../../../test/fixtures/fake-claude.mjs',
+);
+
 export async function testDatabase(env: Record<string, string> = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), 'duet-server-'));
-  const config = loadConfig({ DUET_DATA: folder, ...env });
+  // Adding a task or a message starts Claude, so every test server has the fake one, unless a test says otherwise.
+  // PATH, so its `#!/usr/bin/env node` finds Node, as the real one would on the user's computer.
+  const config = loadConfig({
+    DUET_DATA: folder,
+    DUET_CLAUDE_BIN: FAKE_CLAUDE,
+    PATH: process.env.PATH ?? '',
+    ...env,
+  });
   if (POSTGRES_URL) return { folder, config, db: await postgresDatabase(POSTGRES_URL) };
   migrateDatabase(config);
   return { folder, config, db: openDatabase(config) };
