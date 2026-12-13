@@ -58,6 +58,7 @@ beforeEach(() => {
     'GET /api/tasks/12': { body: { id: 12, title: 'Plan the offsite' } },
     'GET /api/schedules/3': { body: { id: 3, title: 'Monday inbox sweep' } },
     'GET /api/conversations/5': { body: { id: 5, title: 'Venue' } },
+    'GET /api/meetings/7': { body: { id: 7, title: 'Weekly sync' } },
     'GET /api/conversations/5/messages': {
       body: [{ id: 1, runId: 40, body: '**Lake house** fits [20](https://example.com/lake)' }],
     },
@@ -102,6 +103,21 @@ describe('a browser notification when Claude finishes', () => {
       expect(FakeNotification.shown).toHaveLength(1);
     });
     expect(FakeNotification.shown[0]?.title).toBe('Scheduled run failed: Monday inbox sweep');
+  });
+
+  it('on a meeting, says which', async () => {
+    const { router } = await listenAt('/');
+    act(() => {
+      announceRun(run({ id: 42, kind: 'prep', taskId: null, meetingId: 7, conversationId: null }));
+    });
+    await waitFor(() => {
+      expect(FakeNotification.shown).toHaveLength(1);
+    });
+    expect(FakeNotification.shown[0]?.title).toBe('Claude replied · Weekly sync');
+    act(() => {
+      FakeNotification.shown[0]?.onclick?.();
+    });
+    expect(router.state.location.pathname).toBe('/c/7');
   });
 
   it('keeps quiet while you read that TODO, or when they’re off', async () => {

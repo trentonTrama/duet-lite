@@ -56,7 +56,13 @@ export function findNotifier(): Notifier | null {
       const now = choice();
       if (now === 'off' || (now === 'scheduled' && !scheduled)) return;
       if (Notification.permission !== 'granted') return;
-      const shown = new Notification(title, { body, tag });
+      let shown: Notification;
+      try {
+        shown = new Notification(title, { body, tag });
+      } catch {
+        // Chrome on Android makes them only through a service worker, which this page hasn't.
+        return;
+      }
       shown.onclick = () => {
         window.focus();
         open();

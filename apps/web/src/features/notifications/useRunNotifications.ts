@@ -17,7 +17,10 @@ export function useRunNotifications() {
     if (!notifier) return;
     const shown = new Set<number>();
     return onRun((run) => {
-      if (!answers(run) || shown.has(run.id) || notifier.choice() === 'off') return;
+      if (!answers(run) || shown.has(run.id)) return;
+      // Nothing to read for a run that won't be shown.
+      const choice = notifier.choice();
+      if (choice === 'off' || (choice === 'scheduled' && run.scheduleId === null)) return;
       shown.add(run.id);
       void describeRun(client, run).then((note) => {
         const { pathname } = router.state.location;

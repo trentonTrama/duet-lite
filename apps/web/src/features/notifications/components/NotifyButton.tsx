@@ -19,9 +19,12 @@ export function NotifyButton() {
   const toast = useToast();
   // Found once: whether the page can notify doesn't change while it's open.
   const [notifier] = useState(findNotifier);
-  const [choice, setChoice] = useState(() => notifier?.choice() ?? 'off');
+  const [chosen, setChoice] = useState(() => notifier?.choice() ?? 'off');
   if (!notifier) return null;
-  const tip = notifier.blocked()
+  // Blocked in the browser's settings since, nothing shows, whatever was chosen.
+  const blocked = notifier.blocked();
+  const choice = blocked ? 'off' : chosen;
+  const tip = blocked
     ? 'Notifications are blocked for this site in your browser settings'
     : `${words[choice]}. Click to change`;
   return (
@@ -30,9 +33,9 @@ export function NotifyButton() {
         label={words[choice]}
         size="sm"
         onClick={() => {
-          void notifier.choose(next[choice]).then((chosen) => {
-            setChoice(chosen);
-            toast(words[chosen]);
+          void notifier.choose(next[choice]).then((now) => {
+            setChoice(now);
+            toast(words[now]);
           });
         }}
       >

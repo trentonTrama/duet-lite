@@ -87,6 +87,7 @@ export async function describeRun(client: QueryClient, run: Run): Promise<RunNot
           name,
         ]
           .filter(Boolean)
-          .join(' ');
+          // "· #12 Plan the offsite", as today; with no number, "· Weekly sync".
+          .join(taskId === null ? ' · ' : ' ');
   return { title, body, place, to };
 }
