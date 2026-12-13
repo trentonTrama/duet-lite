@@ -19,6 +19,25 @@ test('runs the backend on 4320 with its data in the desktop’s own folder', () 
     command: 'node',
     args: [path.join(repoRoot, 'apps/server/src/main.ts')],
     cwd: repoRoot,
+    env: {},
+  });
+});
+
+test('packaged, runs the backend with the app’s own Node and serves the built page', () => {
+  const config = loadDesktopConfig({}, '/u', true, '/Applications/duet-lite.app/Contents/MacOS/x');
+  expect(config.backend).toEqual({
+    command: '/Applications/duet-lite.app/Contents/MacOS/x',
+    args: [path.join(repoRoot, 'apps/server/src/main.ts')],
+    cwd: repoRoot,
+    env: {
+      ELECTRON_RUN_AS_NODE: '1',
+      NODE_ENV: 'production',
+      DUET_WEB: path.join(repoRoot, 'apps/web/dist'),
+    },
+  });
+  expect(backendEnv(config, { NODE_ENV: 'development' }, '/bin')).toMatchObject({
+    ELECTRON_RUN_AS_NODE: '1',
+    NODE_ENV: 'production',
   });
 });
 
@@ -49,8 +68,10 @@ test('the window only ever points at this computer, and never at Vite once packa
   ).toBeNull();
 });
 
-test('a packaged app ignores PORT from the shell', () => {
+test('a packaged app ignores PORT from the shell, and takes its own DUET_PORT', () => {
   expect(loadDesktopConfig({ PORT: '3000' }, '/u', true).port).toBe(4320);
+  expect(loadDesktopConfig({ PORT: '3000', DUET_PORT: '4399' }, '/u', true).port).toBe(4399);
+  expect(() => loadDesktopConfig({ DUET_PORT: 'x' }, '/u', true)).toThrow(/DUET_PORT/);
 });
 
 test('refuses a port that isn’t one', () => {
