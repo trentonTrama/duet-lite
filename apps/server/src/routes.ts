@@ -38,6 +38,7 @@ export function routes(
 ): Handlers {
   const taskHooks = {
     added: (taskId: number) => taskRuns.added(taskId),
+    closed: (taskId: number) => taskRuns.closed(taskId),
     deleting: (taskId: number) => runs.stopAllOn({ taskId }),
   };
   return {

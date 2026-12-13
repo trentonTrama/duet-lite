@@ -18,7 +18,7 @@ export interface TaskRunTools {
     prompt: (task: TaskRow, session: Session) => string | Promise<string>,
   ): Promise<Invocation>;
   /** Claude's final message, in the run's conversation, as the old app posted replies. */
-  post(run: Run, outcome: Outcome): Promise<void>;
+  post(run: Run, outcome: Outcome, options?: { split?: boolean }): Promise<void>;
   /** A message of the run's agent in its conversation. */
   say(run: Run, kind: 'status' | 'error', body: string): Promise<void>;
 }

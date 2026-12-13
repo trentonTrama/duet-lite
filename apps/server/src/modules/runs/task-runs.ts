@@ -11,6 +11,7 @@ import * as prompts from '../../runner/task-prompts.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { agentsRepository } from '../conversations/agents.repository.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
+import { checkLessons, nameTask, registerLessons, tellParent } from './task-follow-ups.ts';
 import { checkPlanAfter, registerKinds, startFields } from './task-run-kinds.ts';
 import {
   apiOf,
@@ -41,6 +42,8 @@ export class TaskRuns {
   private readonly db: Database;
   private readonly events: Events;
   private readonly queue: RunQueue;
+  /** Tasks being named, one after another. */
+  private naming: Promise<void> = Promise.resolve();
 
   constructor(config: Config, db: Database, events: Events, queue: RunQueue) {
     this.config = config;
@@ -53,17 +56,43 @@ export class TaskRuns {
     runner.register('plan', this.work('plan'));
     runner.register('reply', this.work('reply'));
     registerKinds(runner, this.db, this.queue, this);
+    registerLessons(runner, this.db, this);
   }
 
-  /** A task was added: Claude plans a TODO it's on for. Never fails the request that added it. */
+  /**
+   * A task was added: Claude names it if it has no title, then plans a TODO it's on for, as the old app did, so
+   * the plan uses the real title. Never fails the request that added it.
+   */
   async added(taskId: number): Promise<void> {
-    try {
-      const task = await findTask(this.db, taskId);
-      if (!task?.isClaudeEnabled || task.scheduleId !== null) return;
-      await this.start(taskId, { kind: 'plan' }, 'user');
-    } catch (error) {
-      report(error);
+    const task = await findTask(this.db, taskId).catch(report);
+    if (!task) return;
+    const plan = async () => {
+      const current = await findTask(this.db, taskId);
+      if (current?.isClaudeEnabled && current.scheduleId === null) {
+        await this.start(taskId, { kind: 'plan' }, 'user');
+      }
+    };
+    const cli = task.isTitlePending ? this.queue.quickCli() : null;
+    if (!cli) {
+      await plan().catch(report);
+      return;
     }
+    // In the background: naming takes a few seconds, and the request has its answer already.
+    this.naming = this.naming
+      .then(() => nameTask(this.config, this.db, this.events, cli, task))
+      .catch(report)
+      .then(plan)
+      .catch(report);
+  }
+
+  /** Waits for tasks being named. For tests. */
+  named(): Promise<void> {
+    return this.naming;
+  }
+
+  /** A task is done: the TODO it's inside hears about it. Never fails the request that closed it. */
+  async closed(taskId: number): Promise<void> {
+    await tellParent(this.db, this.queue, this, taskId).catch(report);
   }
 
   /** createTaskRun, and the runs duet-lite starts by itself. */
@@ -73,15 +102,13 @@ export class TaskRuns {
     if (!task.isClaudeEnabled) {
       throw new ApiError(400, 'bad_request', 'Claude is off for this task: turn it on first.');
     }
-    if (body.kind === 'lessons') {
-      throw new ApiError(400, 'bad_request', 'duet-lite can’t start “lessons” runs yet.');
-    }
+    if (body.kind === 'lessons') await checkLessons(this.db, taskId);
     const agentId = await agentsRepository(this.db).claudeId();
     const { opening, ...fields } = await startFields(this.db, task, body, agentId);
     const conversationId = await this.mainConversation(task, agentId);
     // A saved prompt shows in the conversation as the user's, as the old app's actions did. Not answered as a
     // message: its own run answers it.
-    if (opening) await this.write(null, conversationId, 'message', opening);
+    if (opening) await this.write('user', conversationId, 'message', opening);
     return this.queue.add({ agentId, kind: body.kind, taskId, conversationId, trigger, ...fields });
   }
 
@@ -207,7 +234,7 @@ export class TaskRuns {
   }
 
   /** The task's conversation Claude plans in: the first one still in view, else the first, else a new one. */
-  private async mainConversation(task: TaskRow, agentId: number): Promise<number> {
+  async mainConversation(task: TaskRow, agentId: number): Promise<number> {
     const existing = await this.firstConversation(task.id);
     if (existing !== null) return existing;
     const made = await this.events.afterSave(
@@ -234,11 +261,11 @@ export class TaskRuns {
    * Claude's final message goes in the run's conversation. A reply that covers several separate things may open
    * more threads with "@@ Title" lines: each becomes a conversation of the task's. In a thread, they're headings.
    */
-  async post(run: Run, outcome: Outcome): Promise<void> {
+  async post(run: Run, outcome: Outcome, { split = true } = {}): Promise<void> {
     if (run.conversationId === null || run.taskId === null) return;
     const isThread = run.conversationId !== (await this.firstConversation(run.taskId));
     const sections =
-      outcome.isError || isThread
+      outcome.isError || isThread || !split
         ? [{ title: null, body: outcome.text.replace(THREAD_MARK, '**$1**') }]
         : splitThreads(outcome.text);
     const kind = outcome.isError ? 'error' : 'message';
@@ -268,8 +295,10 @@ export class TaskRuns {
     return made.id;
   }
 
-  /** As the run's agent, or the user for none: who wrote it comes from the run, never from what Claude says. */
-  private async write(run: Run | null, conversationId: number, kind: string, body: string) {
+  /** As the run's agent, the user or duet-lite: who wrote it comes from here, never from what Claude says. */
+  async write(by: Run | 'user' | 'system', conversationId: number, kind: string, body: string) {
+    const run = typeof by === 'string' ? null : by;
+    const author = typeof by === 'string' ? by : 'agent';
     const taskId = await this.db.conversation
       .findUnique({ where: { id: conversationId }, select: { taskId: true } })
       .then((found) => found?.taskId ?? null);
@@ -280,7 +309,7 @@ export class TaskRuns {
           const message = await tx.message.create({
             data: {
               conversationId,
-              author: run ? 'agent' : 'user',
+              author,
               agentId: run?.agentId ?? null,
               runId: run?.id ?? null,
               kind,
@@ -291,7 +320,7 @@ export class TaskRuns {
           await tx.conversation.update({
             where: { id: conversationId },
             // The user has read what they wrote.
-            data: { lastMessageAt: now, ...(run ? {} : { lastReadAt: now }) },
+            data: { lastMessageAt: now, ...(by === 'user' ? { lastReadAt: now } : {}) },
           });
           return message;
         }),

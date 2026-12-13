@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`a sub-TODO done, no plan 1`] = `
+"Sub-TODO #13 "Book rooms" is done.
+
+Take it into account and tell me if it changes what's next for me."
+`;
+
+exports[`a sub-TODO done, with a plan 1`] = `
+"Sub-TODO #13 "Book rooms" is done.
+
+Wrap-up notes: Got the lake house.
+
+Update the action plan (tick the matching step), do the steps of yours and the waiting ones this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+`;
+
 exports[`approved call 1`] = `
 "I approved this exact call in duet-lite (approval 1). Make it now, once: call the tool
 \`mcp__slack__send_message\` with exactly this input, unchanged (same fields, same values, nothing added or dropped):

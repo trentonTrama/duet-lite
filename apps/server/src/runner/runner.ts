@@ -34,6 +34,11 @@ export interface RunQueue {
    * before deleting one, so no run goes on working on something that's gone.
    */
   stopAllOn(on: runs.RunsOn): Promise<void>;
+  /**
+   * The CLI, for a quick call that isn't a run, such as naming a task: no record, token or log, so it must pass the
+   * drafts-only layers itself. Null once duet-lite is closing.
+   */
+  quickCli(): ClaudeCli | null;
 }
 
 interface Active {
@@ -143,6 +148,10 @@ export class Runner implements RunQueue {
       });
     }
     await Promise.allSettled(going);
+  }
+
+  quickCli(): ClaudeCli | null {
+    return this.isClosed ? null : this.cli;
   }
 
   /** Stops every run, as `interrupted`, and starts no more: duet-lite is quitting. */

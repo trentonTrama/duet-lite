@@ -26,6 +26,14 @@ test.each([
   ['start a scheduled task', () => prompts.startTaskPrompt(scheduled)],
   ['lessons, new session', () => prompts.lessonsPrompt(todo, false, 'The second venue cancelled.')],
   ['lessons, same session', () => prompts.lessonsPrompt(todo, true, '')],
+  [
+    'a sub-TODO done, with a plan',
+    () => prompts.parentDonePrompt({ id: 13, title: 'Book rooms' }, 'Got the lake house.', true),
+  ],
+  [
+    'a sub-TODO done, no plan',
+    () => prompts.parentDonePrompt({ id: 13, title: 'Book rooms' }, '', false),
+  ],
   ['handoff', () => prompts.handoffPrompt()],
   ['plan check', () => prompts.planCheckPrompt()],
   ['plan check, sub-TODO done', () => prompts.planCheckPrompt('Sub-TODO #14 is done.')],

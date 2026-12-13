@@ -27,11 +27,17 @@ const TITLE_LENGTH = 80;
 export interface TaskHooks {
   /** Once a task is saved: Claude starts on it, if it should. */
   added(taskId: number): Promise<void>;
+  /** Once a task is saved as done: the task it's inside hears about it. */
+  closed(taskId: number): Promise<void>;
   /** Before a task is deleted: its runs stop, so none goes on working on something that's gone. */
   deleting(taskId: number): Promise<void>;
 }
 
-const noHooks: TaskHooks = { added: () => Promise.resolve(), deleting: () => Promise.resolve() };
+const noHooks: TaskHooks = {
+  added: () => Promise.resolve(),
+  closed: () => Promise.resolve(),
+  deleting: () => Promise.resolve(),
+};
 
 export class TasksService {
   private readonly config: Config;
@@ -117,6 +123,8 @@ export class TasksService {
     if (body.cwd !== undefined) checkCwd(body.cwd);
     const { isUnread, ...fields } = body;
     const before = await repo.findTaskBasics(this.db, id);
+    const status = await this.db.task.findUnique({ where: { id }, select: { status: true } });
+    const isDoneNow = fields.status === 'done' && status?.status !== 'done';
     const parentMoved = fields.parentId !== undefined && fields.parentId !== before?.parentId;
     await this.events.afterSave(
       () =>
@@ -148,6 +156,7 @@ export class TasksService {
         ),
       ],
     );
+    if (isDoneNow) await this.hooks.closed(id);
     return this.get(id);
   }
 
