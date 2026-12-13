@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Switch, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
+import { SessionButtons } from './SessionButtons.tsx';
 
 /**
  * Today's Claude bar, under a TODO's details: what Claude is doing and Stop, or where it works;
@@ -25,6 +26,8 @@ export function TaskClaudeBar({ task }: { task: Task }) {
   const tokens = runs.data?.find((run) => run.contextTokens !== null)?.contextTokens;
   // Before #38 the real server may not have runs yet: the bar works without them, and says so.
   const runsFailed = runs.isError;
+  // Compact and Fresh start need a session to act on, as today.
+  const hasSession = runs.data?.some((run) => run.sessionId !== null) === true;
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunk px-3 py-2 text-sm text-body inset-shadow-press">
@@ -53,6 +56,7 @@ export function TaskClaudeBar({ task }: { task: Task }) {
             {Math.round(tokens / 1000)}k tokens
           </span>
         )}
+        {task.activeRunId === null && hasSession && <SessionButtons taskId={task.id} />}
         <Switch
           size="sm"
           label="Claude"
