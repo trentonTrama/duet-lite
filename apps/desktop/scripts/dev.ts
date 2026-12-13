@@ -1,5 +1,7 @@
 // `npm run dev:desktop`: the desktop app in development, with Vite for the page and the real backend
 // on throwaway data. Claude is the fake CLI, so nothing here starts a real, billed run.
+// `npm run dev:desktop -- --live`: the real `claude`, so runs are real and billed, and the data kept in
+// .dev-data/ (or DUET_DATA), shared with `npm run dev:server`.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,12 +17,21 @@ const viteUrl = `http://127.0.0.1:${webPort}`;
 // The backend's port: 4320 unless PORT says otherwise, say when another checkout's backend holds it.
 const port = process.env.PORT ?? '4320';
 
-const data = mkdtempSync(path.join(tmpdir(), 'duet-desktop-'));
-console.log(`Throwaway data in ${data}`);
-// Once every child is gone (they keep this process alive until then), so nothing still writes to it.
-process.on('exit', () => {
-  rmSync(data, { recursive: true, force: true });
-});
+const live = process.argv.includes('--live');
+
+let data: string;
+if (live) {
+  data = path.resolve(process.env.DUET_DATA || path.join(root, '.dev-data'));
+  console.log(`Live: real, billed Claude runs, with data kept in ${data}`);
+} else {
+  const throwaway = mkdtempSync(path.join(tmpdir(), 'duet-desktop-'));
+  data = throwaway;
+  console.log(`Throwaway data in ${data}`);
+  // Once every child is gone (they keep this process alive until then), so nothing still writes to it.
+  process.on('exit', () => {
+    rmSync(throwaway, { recursive: true, force: true });
+  });
+}
 
 // Each child leads its own process group, so stopping reaches Vite and Electron themselves, not
 // just the npx wrappers that started them.
@@ -78,9 +89,14 @@ if (!stopped()) {
     DUET_WEB_URL: viteUrl,
     PORT: port,
     DUET_DATA: data,
-    DUET_CWD: data,
-    // The old app's fake `claude` until the new backend has its own (#36).
-    DUET_CLAUDE_BIN: path.join(root, 'test/fixtures/fake-claude.mjs'),
+    // Live, runs work where DUET_CWD says, else the backend's default. Otherwise in the throwaway folder,
+    // with the old app's fake `claude`, which answers "Done (fake run)." and costs nothing.
+    ...(live
+      ? {}
+      : {
+          DUET_CWD: data,
+          DUET_CLAUDE_BIN: path.join(root, 'test/fixtures/fake-claude.mjs'),
+        }),
   });
 }
 
