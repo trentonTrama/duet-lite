@@ -49,7 +49,9 @@ export function Dictate({ target, onChange, labelled = false, autoStart }: Dicta
     if (!dictation || !field) return;
     listening?.();
     field.focus();
-    field.setSelectionRange(field.value.length, field.value.length);
+    // Words go at the end. Fields such as email have no caret to move, and would throw.
+    if (field.selectionStart !== null)
+      field.setSelectionRange(field.value.length, field.value.length);
     // Set before starting: a start that fails at once ends straight away, and clears them.
     const session: { end?: () => void } = {};
     const halt = () => {
@@ -64,7 +66,9 @@ export function Dictate({ target, onChange, labelled = false, autoStart }: Dicta
       },
       end: () => {
         if (listening === halt) listening = null;
-        if (stop.current === halt) stop.current = null;
+        // A session that ended after another began leaves the newer one shown as listening.
+        if (stop.current !== halt) return;
+        stop.current = null;
         setOn(false);
       },
       problem: toast,

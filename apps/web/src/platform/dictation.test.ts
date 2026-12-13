@@ -84,6 +84,24 @@ describe('dictation', () => {
     box.remove();
   });
 
+  it('in the desktop app, ends once, and keeps quiet about an answer that comes after stopping', async () => {
+    let answer: (started: boolean) => void = () => undefined;
+    const dictate = () =>
+      new Promise<boolean>((resolve) => {
+        answer = resolve;
+      });
+    global['duetDesktop'] = { dictate };
+    const box = field('');
+    const on = events();
+    const stop = findDictation()?.start(box, on);
+    stop?.();
+    box.dispatchEvent(new Event('blur'));
+    answer(false);
+    await Promise.resolve();
+    expect(on.end).toHaveBeenCalledOnce();
+    expect(on.problem).not.toHaveBeenCalled();
+  });
+
   it('in the desktop app, says so when Dictation couldn’t start', async () => {
     global['duetDesktop'] = { dictate: () => Promise.resolve(false) };
     const on = events();

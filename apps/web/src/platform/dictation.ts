@@ -39,28 +39,24 @@ function desktopDictation(bridge: DesktopBridge): Dictation {
     kind: 'desktop',
     label: 'Dictate (macOS Dictation)',
     start(field, on) {
+      // Ends once, however it ends: by the field being left, by the app, or by macOS saying no.
+      let ended = false;
+      const end = () => {
+        if (ended) return;
+        ended = true;
+        field.removeEventListener('blur', end);
+        on.end();
+      };
       // Dictation ends when you press Done or Esc on its popup, or leave the field.
-      const leave = () => {
-        on.end();
-      };
-      field.addEventListener('blur', leave, { once: true });
-      bridge.dictate().then(
-        (started) => {
-          if (started) return;
-          field.removeEventListener('blur', leave);
-          on.problem('Dictation isn’t available. Turn it on in System Settings → Keyboard.');
-          on.end();
-        },
-        () => {
-          field.removeEventListener('blur', leave);
-          on.end();
-        },
-      );
+      field.addEventListener('blur', end, { once: true });
+      bridge.dictate().then((started) => {
+        // An answer after stopping is about a session that's gone: nothing to say.
+        if (started || ended) return;
+        on.problem('Dictation isn’t available. Turn it on in System Settings → Keyboard.');
+        end();
+      }, end);
       // macOS can't be told to stop; the app just stops listening for it.
-      return () => {
-        field.removeEventListener('blur', leave);
-        on.end();
-      };
+      return end;
     },
   };
 }
