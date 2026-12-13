@@ -89,6 +89,18 @@ describe('a TODO’s Claude bar', () => {
       expect(calls).toContainEqual({ key: 'PATCH /api/runs/99', body: { status: 'stopped' } });
     });
     expect(await screen.findByText('Stopping Claude…')).toBeTruthy();
+    // The stopped run's answer is kept, so Stop can't be pressed again.
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Stop' }).hasAttribute('disabled')).toBe(true);
+    });
+  });
+
+  it('says when the runs couldn’t load, and tries again', async () => {
+    const calls = show({ 'GET /api/tasks/12/runs': { status: 500 } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => {
+      expect(calls.filter((c) => c.key === 'GET /api/tasks/12/runs')).toHaveLength(2);
+    });
   });
 
   it('turns Claude off, and says messages are just notes then', async () => {

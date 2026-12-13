@@ -1,5 +1,6 @@
 import {
   getRunOptions,
+  getRunQueryKey,
   getTaskQueryKey,
   listTaskRunsOptions,
   listTaskRunsQueryKey,
@@ -22,6 +23,8 @@ export function TaskClaudeBar({ task }: { task: Task }) {
   // The newest first, so the first that says is the latest.
   const loaded = runs.data?.find((run) => run.environment !== null)?.environment;
   const tokens = runs.data?.find((run) => run.contextTokens !== null)?.contextTokens;
+  // Before #38 the real server may not have runs yet: the bar works without them, and says so.
+  const runsFailed = runs.isError;
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-3 rounded-md bg-sunk px-3 py-2 text-sm text-body inset-shadow-press">
@@ -60,6 +63,14 @@ export function TaskClaudeBar({ task }: { task: Task }) {
         />
       </div>
       {loaded && <Loaded environment={loaded} />}
+      {runsFailed && (
+        <p role="alert" className="mt-1 flex items-center gap-2 px-3 text-xs text-body">
+          Couldn’t load Claude’s runs.
+          <Button size="sm" variant="ghost" onClick={() => void runs.refetch()}>
+            Try again
+          </Button>
+        </p>
+      )}
     </div>
   );
 }
@@ -71,8 +82,9 @@ function Working({ task, runId, queued }: { task: Task; runId: number; queued: n
   const toast = useToast();
   const stop = useMutation({
     ...updateRunMutation(),
-    onSuccess: () => {
+    onSuccess: (stopped) => {
       toast('Stopping Claude…');
+      client.setQueryData(getRunQueryKey({ path: { runId } }), stopped);
       const path = { taskId: task.id };
       return Promise.all([
         client.invalidateQueries({ queryKey: getTaskQueryKey({ path }) }),
@@ -85,6 +97,8 @@ function Working({ task, runId, queued }: { task: Task; runId: number; queued: n
   });
   const status = run.data?.status ?? 'running';
   const look = runStatusLook[status];
+  // Until the TODO says so too, a run that has ended can't be stopped.
+  const ended = status !== 'running' && status !== 'queued';
   return (
     <>
       <Badge tone={look.tone} dot={look.dot}>
@@ -96,7 +110,7 @@ function Working({ task, runId, queued }: { task: Task; runId: number; queued: n
       </span>
       <Button
         size="sm"
-        disabled={stop.isPending}
+        disabled={stop.isPending || ended}
         onClick={() => {
           stop.mutate({ path: { runId }, body: { status: 'stopped' } });
         }}
