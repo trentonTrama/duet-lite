@@ -1,16 +1,11 @@
 // What the runner's tests share: a database with an agent and tasks to run on, events that remember what was sent,
 // and a scripted CLI for what the fake `claude` can't do, such as waiting until a test lets it finish.
-import path from 'node:path';
 import type { ServerEvent } from '@duet-lite/contract/types';
 import { Events } from '../src/http/events.ts';
 import type { ClaudeCli, CliExit, CliStart, ClaudeProcess } from '../src/runner/cli.ts';
-import { testDatabase } from './database.ts';
+import { FAKE_CLAUDE, testDatabase } from './database.ts';
 
-/** The old app's stand-in for `claude`: a short, successful run. Never a real, billed one. */
-export const FAKE_CLAUDE = path.resolve(
-  import.meta.dirname,
-  '../../../test/fixtures/fake-claude.mjs',
-);
+export { FAKE_CLAUDE };
 
 export class RecordingEvents extends Events {
   readonly sent: ServerEvent[] = [];

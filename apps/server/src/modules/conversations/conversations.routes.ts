@@ -4,11 +4,16 @@ import type { Events } from '../../http/events.ts';
 import type { Handlers } from '../../http/handlers.ts';
 import { agentsService } from './agents.service.ts';
 import { conversationsService } from './conversations.service.ts';
-import { messagesService } from './messages.service.ts';
+import { type Answerer, messagesService } from './messages.service.ts';
 
-export function conversationRoutes(db: Database, events: Events) {
-  const conversations = conversationsService(db, events);
-  const messages = messagesService(db, events);
+export function conversationRoutes(
+  db: Database,
+  events: Events,
+  answerer: Answerer,
+  deleting?: (conversationId: number) => Promise<void>,
+) {
+  const conversations = conversationsService(db, events, answerer, deleting);
+  const messages = messagesService(db, events, answerer);
   const agents = agentsService(db, events);
   return {
     listConversations: async (request, reply) => {

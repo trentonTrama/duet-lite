@@ -8,6 +8,7 @@ import type { CalendarReader } from '../src/modules/meetings/calendar.ts';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
+import { Runner, type RunnerOptions } from '../src/runner/runner.ts';
 import { afterExplicitIds, testDatabase } from './database.ts';
 
 /** Keeps every event it sends, so a test can see them without opening a stream. */
@@ -28,6 +29,14 @@ class RecordedEvents extends Events {
   }
 }
 
+// These servers test the API, not Claude: a message or task still adds its run, but no run starts, so no run
+// finishing later sends an event or changes a row behind a test's back (task-runs.test.ts tests the runs).
+async function closedRunner(options: RunnerOptions) {
+  const runner = new Runner(options);
+  await runner.close();
+  return runner;
+}
+
 export type As = 'app' | 'anyone' | { run: string };
 
 export async function seededApi() {
@@ -36,7 +45,8 @@ export async function seededApi() {
   await afterExplicitIds(db);
   const tokens = new Tokens();
   const events = new RecordedEvents();
-  const app = await buildServer(config, db, { tokens, events });
+  const runner = await closedRunner({ config, db, events, tokens });
+  const app = await buildServer(config, db, { tokens, events, runner });
   beforeAll(() => app.ready());
   afterAll(() => app.close());
 
@@ -63,7 +73,13 @@ export async function testApi({ calendar }: { calendar?: CalendarReader } = {}) 
   const { config, db } = await testDatabase();
   const tokens = new Tokens();
   const events = new RecordedEvents();
-  const app = await buildServer(config, db, { tokens, events, ...(calendar && { calendar }) });
+  const runner = await closedRunner({ config, db, events, tokens });
+  const app = await buildServer(config, db, {
+    tokens,
+    events,
+    runner,
+    ...(calendar && { calendar }),
+  });
   beforeAll(() => app.ready());
   afterAll(() => app.close());
 

@@ -74,6 +74,13 @@ test('notices a file Claude adds, changes and deletes, and tells the app', async
   );
 });
 
+test('a task’s lessons-learned.md is its lessons', async () => {
+  writeFileSync(path.join(taskFolder, 'lessons-learned.md'), 'Ask about parking first.');
+  await eventually(async () => {
+    expect(await byName('lessons-learned.md')).toMatchObject({ kind: 'lessons' });
+  });
+});
+
 test('a folder that goes away takes its documents', async () => {
   const sub = path.join(taskFolder, 'old');
   mkdirSync(sub);

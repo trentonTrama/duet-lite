@@ -7,6 +7,7 @@ import { zError } from '@duet-lite/contract/zod';
 import { Events } from '../src/http/events.ts';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
+import { Runner } from '../src/runner/runner.ts';
 import { testDatabase } from './database.ts';
 
 /** Keeps every event a change sends, so a test can check them. */
@@ -31,7 +32,11 @@ export async function tasksServer() {
   const { folder, config, db } = await testDatabase({ DUET_CWD: '/work' });
   const tokens = new Tokens();
   const events = new RecordedEvents();
-  const app = await buildServer(config, db, { tokens, events });
+  // These tests are about tasks, not Claude: adding a task still adds its run, but no run starts, so nothing
+  // changes behind a test's back (task-runs.test.ts tests the runs).
+  const runner = new Runner({ config, db, events, tokens });
+  await runner.close();
+  const app = await buildServer(config, db, { tokens, events, runner });
   afterAll(() => app.close());
 
   type As = 'app' | 'anyone' | { run: string };

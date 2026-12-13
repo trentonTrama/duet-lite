@@ -23,15 +23,33 @@ const MAX_CLAUDE_TASKS_FROM_ONE_PLACE = 12;
 const SNIPPET_LENGTH = 140;
 const TITLE_LENGTH = 80;
 
+/** What Claude's runs do as tasks come and go: the runner's. Nothing runs without one. */
+export interface TaskHooks {
+  /** Once a task is saved: Claude starts on it, if it should. */
+  added(taskId: number): Promise<void>;
+  /** Once a task is saved as done: the task it's inside hears about it. */
+  closed(taskId: number): Promise<void>;
+  /** Before a task is deleted: its runs stop, so none goes on working on something that's gone. */
+  deleting(taskId: number): Promise<void>;
+}
+
+const noHooks: TaskHooks = {
+  added: () => Promise.resolve(),
+  closed: () => Promise.resolve(),
+  deleting: () => Promise.resolve(),
+};
+
 export class TasksService {
   private readonly config: Config;
   private readonly db: Database;
   private readonly events: Events;
+  private readonly hooks: TaskHooks;
 
-  constructor(config: Config, db: Database, events: Events) {
+  constructor(config: Config, db: Database, events: Events, hooks: TaskHooks = noHooks) {
     this.config = config;
     this.db = db;
     this.events = events;
+    this.hooks = hooks;
   }
 
   async list(filter: repo.TaskFilter = {}): Promise<Task[]> {
@@ -95,6 +113,7 @@ export class TasksService {
         ...(parentId === null ? [] : [taskUpdated(parentId)]),
       ],
     );
+    await this.hooks.added(id);
     return this.get(id);
   }
 
@@ -105,9 +124,18 @@ export class TasksService {
     const { isUnread, ...fields } = body;
     const before = await repo.findTaskBasics(this.db, id);
     const parentMoved = fields.parentId !== undefined && fields.parentId !== before?.parentId;
-    await this.events.afterSave(
+    const { isDoneNow } = await this.events.afterSave(
       () =>
         this.db.$transaction(async (tx) => {
+          // Done now, not already: decided by the write itself, so two saves at once tell the parent once.
+          const closing =
+            fields.status === 'done' &&
+            (
+              await tx.task.updateMany({
+                where: { id, status: { not: 'done' } },
+                data: { status: 'done' },
+              })
+            ).count > 0;
           // The task's own fields only: the validator refused anything the spec doesn't allow.
           const updated = await repo.updateTask(tx, id, {
             ...pick(fields, ['title', 'description', 'status', 'isClaudeEnabled', 'cwd']),
@@ -116,9 +144,11 @@ export class TasksService {
             ...(fields.title === undefined ? {} : { isTitlePending: false }),
           });
           if (!updated) throw notFound('That task no longer exists.');
-          return isUnread === undefined ? [] : repo.markTaskRead(tx, id, isUnread);
+          const conversations =
+            isUnread === undefined ? [] : await repo.markTaskRead(tx, id, isUnread);
+          return { isDoneNow: closing, conversations };
         }),
-      (conversations) => [
+      ({ conversations }) => [
         taskUpdated(id),
         // Moving it changes both parents' lists.
         ...(parentMoved ? [before?.parentId, fields.parentId] : [])
@@ -135,11 +165,13 @@ export class TasksService {
         ),
       ],
     );
+    if (isDoneNow) await this.hooks.closed(id);
     return this.get(id);
   }
 
   async delete(id: number): Promise<void> {
     await this.mustExist(id);
+    await this.hooks.deleting(id);
     await this.events.afterSave(
       async () => {
         const deleted = await repo.deleteTask(this.db, id, new Date());
