@@ -65,6 +65,17 @@ export function watchDocuments(config: Config, db: Database, events: Events): Do
   };
 }
 
+/** Brings the records for these stored paths in step with the disk now, without waiting for the watcher. */
+export async function syncPaths(
+  config: Config,
+  db: Database,
+  events: Events,
+  stored: readonly string[],
+): Promise<void> {
+  const sync = new DocumentSync(config, db, events);
+  for (const one of stored) await sync.notice(one);
+}
+
 class DocumentSync {
   private readonly config: Config;
   private readonly db: Database;
