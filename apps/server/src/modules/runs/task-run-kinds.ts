@@ -35,7 +35,7 @@ export async function startFields(
   const instructions = body.instructions?.trim() || null;
   if (body.kind === 'compact' || body.kind === 'fresh') {
     // Only a session's next run could compact it or move on from it: queued now, it runs after that one.
-    const { sessionId } = await sessionOf(db, { id: Number.MAX_SAFE_INTEGER, agentId }, task.id);
+    const { sessionId } = await sessionOf(db, { agentId }, task.id);
     if (sessionId === null) {
       throw badRequest(
         body.kind === 'compact'

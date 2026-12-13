@@ -44,14 +44,15 @@ export interface Session {
  */
 export async function sessionOf(
   db: Database,
-  run: Pick<Run, 'id' | 'agentId'>,
+  run: Pick<Run, 'agentId'> & { id?: number },
   taskId: number,
 ): Promise<Session> {
   const latest = await db.run.findFirst({
     where: {
       taskId,
       agentId: run.agentId,
-      id: { lt: run.id },
+      // Before this run, or, for none yet, the latest.
+      ...(run.id === undefined ? {} : { id: { lt: run.id } }),
       // A failed run's session may never have been saved by Claude, so it can't be resumed (as the old app did).
       OR: [
         { kind: 'fresh', status: 'done' },
