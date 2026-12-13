@@ -91,6 +91,21 @@ describe('the keymap', () => {
     await screen.findByText('At /s/new');
   });
 
+  it('starts a TODO by voice on V, but not on Scheduled', async () => {
+    const byVoice = vi.fn();
+    function Voice() {
+      useCommand('voice-task', byVoice);
+      return null;
+    }
+    const router = show('/s', <Voice />);
+    await screen.findByText('At /s');
+    press('v');
+    expect(byVoice).not.toHaveBeenCalled();
+    await act(() => router.navigate({ to: '/c' }));
+    press('v');
+    expect(byVoice).toHaveBeenCalledOnce();
+  });
+
   it('takes / to the TODO list’s filter from any page', async () => {
     show('/c');
     await screen.findByText('At /c');

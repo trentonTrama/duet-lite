@@ -1,8 +1,15 @@
 import { createMeetingDocumentMutation } from '@duet-lite/contract/react-query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ClipboardPaste } from 'lucide-react';
-import { useState, type SyntheticEvent } from 'react';
-import { Button, Dialog, Field, Textarea, useToast } from '../../../components/ui/index.ts';
+import { useRef, useState, type SyntheticEvent } from 'react';
+import {
+  Button,
+  Dialog,
+  Dictate,
+  Field,
+  Textarea,
+  useToast,
+} from '../../../components/ui/index.ts';
 import { refresh } from '../queries.ts';
 import { problem } from '../useSync.ts';
 import { useMeetingRun } from './useMeetingRun.ts';
@@ -44,6 +51,7 @@ export function PasteTranscript({ meetingId }: { meetingId: number }) {
 
 function PasteDialog({ meetingId, onClose }: { meetingId: number; onClose: () => void }) {
   const [text, setText] = useState('');
+  const box = useRef<HTMLTextAreaElement>(null);
   const [tried, setTried] = useState(false);
   const client = useQueryClient();
   const toast = useToast();
@@ -93,6 +101,7 @@ function PasteDialog({ meetingId, onClose }: { meetingId: number; onClose: () =>
           error={tried && empty ? 'Paste or type something first' : undefined}
         >
           <Textarea
+            ref={box}
             rows={14}
             value={text}
             placeholder="Paste a transcript, or type your notes…"
@@ -101,6 +110,8 @@ function PasteDialog({ meetingId, onClose }: { meetingId: number; onClose: () =>
             }}
           />
         </Field>
+        {/* Notes can be spoken, as today. */}
+        <Dictate target={box} onChange={setText} labelled />
       </form>
     </Dialog>
   );

@@ -3,7 +3,7 @@ export { Button, buttonVariants } from './Button.tsx';
 export { Card } from './Card.tsx';
 export { Checkbox } from './Checkbox.tsx';
 export { Dialog } from './Dialog.tsx';
-export { Dictate, stopDictation } from './Dictate.tsx';
+export { canDictate, Dictate, stopDictation } from './Dictate.tsx';
 export { Field } from './Field.tsx';
 export { IconButton } from './IconButton.tsx';
 export { Input } from './Input.tsx';

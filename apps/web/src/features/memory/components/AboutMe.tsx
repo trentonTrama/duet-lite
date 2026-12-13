@@ -1,6 +1,6 @@
 import type { Settings } from '@duet-lite/contract/types';
-import { useState } from 'react';
-import { Button, Markdown, Textarea, useToast } from '../../../components/ui/index.ts';
+import { useRef, useState } from 'react';
+import { Button, Dictate, Markdown, Textarea, useToast } from '../../../components/ui/index.ts';
 import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useUpdateSettings } from '../hooks/useMemoryChanges.ts';
@@ -35,6 +35,7 @@ export function AboutMe({ settings }: { settings: Settings }) {
   const [editing, setEditing] = useState(false);
   const saved = settings.aboutMe;
   const text = useDraft(saved);
+  const box = useRef<HTMLTextAreaElement>(null);
   const update = useUpdateSettings();
   const toast = useToast();
 
@@ -85,6 +86,7 @@ export function AboutMe({ settings }: { settings: Settings }) {
             </p>
           )}
           <Textarea
+            ref={box}
             aria-label="About me"
             rows={16}
             mono
@@ -108,6 +110,7 @@ export function AboutMe({ settings }: { settings: Settings }) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
+            <Dictate target={box} onChange={text.setDraft} />
             <span className="flex-1 text-xs text-muted">
               Markdown. Keep it to what’s true across all your work; put project details in a
               project brief.

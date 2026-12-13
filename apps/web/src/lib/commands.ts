@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 export type Command =
   | 'jump'
   | 'new-task'
+  | 'voice-task'
   | 'prompts'
   | 'questions'
   | 'next-task'

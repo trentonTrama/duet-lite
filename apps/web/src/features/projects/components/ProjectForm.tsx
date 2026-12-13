@@ -2,8 +2,16 @@ import { getAppInfoOptions } from '@duet-lite/contract/react-query';
 import type { Project } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { useState, type SyntheticEvent } from 'react';
-import { Button, Dialog, Field, Input, Textarea, useToast } from '../../../components/ui/index.ts';
+import { useRef, useState, type SyntheticEvent } from 'react';
+import {
+  Button,
+  Dialog,
+  Dictate,
+  Field,
+  Input,
+  Textarea,
+  useToast,
+} from '../../../components/ui/index.ts';
 import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import {
@@ -36,6 +44,7 @@ export function ProjectForm({ project, onDone }: { project?: Project; onDone?: (
   const title = useDraft(project?.title ?? '');
   const key = useDraft(project?.key ?? '');
   const brief = useDraft(project?.brief ?? '');
+  const briefBox = useRef<HTMLTextAreaElement>(null);
   const contextFolder = useDraft(project?.contextFolder ?? '');
   const cwd = useDraft(project?.cwd ?? '');
   const create = useCreateProject();
@@ -130,6 +139,7 @@ export function ProjectForm({ project, onDone }: { project?: Project; onDone?: (
         hint="Goal, deadline, people, links, constraints, what done looks like"
       >
         <Textarea
+          ref={briefBox}
           rows={10}
           value={brief.draft}
           onChange={(event) => {
@@ -138,6 +148,7 @@ export function ProjectForm({ project, onDone }: { project?: Project; onDone?: (
           placeholder="Renew Acme for FY27 by Jan 15. Buyer: Jane Doe. Legal: Raj. Target: flat price, 2-year term."
         />
       </Field>
+      <Dictate target={briefBox} onChange={brief.setDraft} labelled />
       <Field
         label="Context folder (optional)"
         hint="Notes, specs, past work. Claude reads it on every TODO in the project and doesn’t change it."

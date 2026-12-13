@@ -13,6 +13,9 @@ const getDictation = () => (found ??= findDictation());
 // One field listens at a time, as today: starting another stops this one.
 let listening: (() => void) | null = null;
 
+/** Whether there's anything to dictate with here: not in Firefox, for one. */
+export const canDictate = () => getDictation() !== null;
+
 /** Stops whatever field is listening, such as when its message is sent. */
 export function stopDictation() {
   listening?.();
@@ -76,8 +79,11 @@ export function Dictate({ target, onChange, labelled = false, autoStart }: Dicta
   };
 
   useEffect(() => {
-    if (autoStart) start();
+    // After the commit: a dialog it's in opens in its own effect, which runs after this one, and
+    // its box can't take focus until then.
+    const soon = autoStart ? setTimeout(start, 0) : undefined;
     return () => {
+      clearTimeout(soon);
       stop.current?.();
     };
     // Once, when it's shown.

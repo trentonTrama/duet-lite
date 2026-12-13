@@ -46,6 +46,11 @@ export function useShortcuts() {
         // On Scheduled, N is a new schedule; everywhere else a new TODO.
         if (pathname === '/s' || pathname.startsWith('/s/')) void router.navigate({ to: '/s/new' });
         else runCommand('new-task');
+      } else if (key === 'v') {
+        // A new TODO by voice: the form, with dictation started in the description. Not on
+        // Scheduled, as today.
+        if (pathname === '/s' || pathname.startsWith('/s/')) return;
+        if (!runCommand('voice-task')) return;
       } else if (key === '/') {
         // The filter is above the TODO list, which only some pages show.
         if (!runCommand('filter', { later: true })) void router.navigate({ to: '/' });

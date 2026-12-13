@@ -2,10 +2,11 @@ import { listProjectsOptions } from '@duet-lite/contract/react-query';
 import type { Memory, MemoryKind } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import type { SyntheticEvent } from 'react';
+import { useRef, type SyntheticEvent } from 'react';
 import {
   Button,
   Checkbox,
+  Dictate,
   Field,
   Input,
   Select,
@@ -37,6 +38,7 @@ export function MemoryForm({ memory, onDone }: { memory?: Memory; onDone?: () =>
   const projects = useQuery(listProjectsOptions());
   const title = useDraft(memory?.title ?? '');
   const body = useDraft(memory?.body ?? '');
+  const bodyBox = useRef<HTMLTextAreaElement>(null);
   // Today's default for a new one.
   const kind = useDraft(memory?.kind ?? 'fact');
   const project = useDraft(String(memory?.projectId ?? ''));
@@ -109,6 +111,7 @@ export function MemoryForm({ memory, onDone }: { memory?: Memory; onDone?: () =>
       </Field>
       <Field label="What to remember">
         <Textarea
+          ref={bodyBox}
           rows={6}
           value={body.draft}
           onChange={(event) => {
@@ -117,6 +120,7 @@ export function MemoryForm({ memory, onDone }: { memory?: Memory; onDone?: () =>
           placeholder="Prefers email over Slack. Out on Fridays. Signs off contracts only after legal approves."
         />
       </Field>
+      <Dictate target={bodyBox} onChange={body.setDraft} labelled />
       <div className="flex flex-wrap gap-4">
         <Field label="Kind" className="min-w-40 flex-1">
           <Select

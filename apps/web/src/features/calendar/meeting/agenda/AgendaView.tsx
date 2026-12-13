@@ -1,6 +1,6 @@
 import type { Agenda, Meeting } from '@duet-lite/contract/types';
-import { useState, type SyntheticEvent } from 'react';
-import { Button, Input } from '../../../../components/ui/index.ts';
+import { useRef, useState, type SyntheticEvent } from 'react';
+import { Button, Dictate, Input, stopDictation } from '../../../../components/ui/index.ts';
 import { useMeetingRun } from '../useMeetingRun.ts';
 import { CommentLinks, useAgendaComments } from './AgendaComments.tsx';
 import { AgendaItemRow, ItemForm } from './AgendaItemRow.tsx';
@@ -163,9 +163,11 @@ const IMPROVEMENTS = [
 /** Today's **Improve**: an `agenda` run with what to change. */
 function ImproveAgenda({ meetingId }: { meetingId: number }) {
   const [text, setText] = useState('');
+  const box = useRef<HTMLInputElement>(null);
   const [tried, setTried] = useState(false);
   const run = useMeetingRun();
   const improve = (instructions: string) => {
+    stopDictation();
     run.mutate(
       { path: { meetingId }, body: { kind: 'agenda', instructions } },
       {
@@ -190,6 +192,7 @@ function ImproveAgenda({ meetingId }: { meetingId: number }) {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <Input
+            ref={box}
             aria-label="How to improve the agenda"
             value={text}
             invalid={empty}
@@ -201,6 +204,7 @@ function ImproveAgenda({ meetingId }: { meetingId: number }) {
           />
           {empty && <p className="text-xs text-danger-600">Say what to change</p>}
         </div>
+        <Dictate target={box} onChange={setText} />
         <Button type="submit" disabled={run.isPending}>
           Improve
         </Button>

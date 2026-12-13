@@ -6,8 +6,8 @@ import type { Meeting } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
-import { useId, useState, type SyntheticEvent } from 'react';
-import { Button, Input, useToast } from '../../../components/ui/index.ts';
+import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { Button, Dictate, Input, stopDictation, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { fromNow } from '../dates.ts';
 import { refresh } from '../queries.ts';
@@ -31,6 +31,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
   const now = useNow();
   const after = phase(meeting, now) !== 'before';
   const [question, setQuestion] = useState('');
+  const box = useRef<HTMLInputElement>(null);
   const [tried, setTried] = useState(false);
   const client = useQueryClient();
   const toast = useToast();
@@ -57,6 +58,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTried(true);
+    stopDictation();
     send(question);
   };
   const empty = tried && !question.trim();
@@ -71,6 +73,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
           <form noValidate onSubmit={submit} className="flex items-start gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Input
+                ref={box}
                 aria-label="Your question"
                 value={question}
                 invalid={empty}
@@ -91,6 +94,7 @@ export function MeetingAsk({ meeting }: { meeting: Meeting }) {
                 </p>
               )}
             </div>
+            <Dictate target={box} onChange={setQuestion} />
             <Button type="submit" disabled={ask.isPending}>
               Ask
             </Button>

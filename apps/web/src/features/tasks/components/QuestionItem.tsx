@@ -1,7 +1,14 @@
 import type { Question, Task } from '@duet-lite/contract/types';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
-import { Button, Input, Markdown, useToast } from '../../../components/ui/index.ts';
+import {
+  Button,
+  Dictate,
+  Input,
+  Markdown,
+  stopDictation,
+  useToast,
+} from '../../../components/ui/index.ts';
 import { useQuestionAnswer, type AnswerMode } from '../hooks/useQuestionAnswer.ts';
 
 interface QuestionItemProps {
@@ -28,6 +35,7 @@ export function QuestionItem({ question, task, labelled = false }: QuestionItemP
       toast('Type an answer');
       return;
     }
+    stopDictation();
     if (await answer(question, task, mode, text)) setTyped('');
   };
 
@@ -79,6 +87,8 @@ export function QuestionItem({ question, task, labelled = false }: QuestionItemP
             }
           }}
         />
+        {/* An answer can be spoken, as today. */}
+        <Dictate target={input} onChange={setTyped} />
         <Button
           size="sm"
           disabled={isPending}
