@@ -158,6 +158,7 @@ test.each([
           { resource: 'task', resourceId: 12, section: null, quote: null },
           { resource: 'document', resourceId: 3, section: 'Budget', quote: 'under 4k' },
         ],
+        project: null,
         conversationId: 5,
         folder: '/data/conversations/5',
         api,
@@ -170,11 +171,45 @@ test.each([
         agent: { handle: 'claude', name: 'Claude', instructions: '' },
         others: [],
         tags: [],
+        project: null,
         conversationId: 5,
         folder: '/data/conversations/5',
         api,
       }),
   ],
+  [
+    'conversation in a project, with its brief',
+    () =>
+      talk.conversationSystem({
+        agent: { handle: 'claude', name: 'Claude', instructions: '' },
+        others: [],
+        tags: [],
+        project: {
+          key: 'OFF',
+          title: 'Team offsite',
+          status: 'active',
+          brief: 'Two days in March for about 20 people. Sam decides.',
+        },
+        conversationId: 5,
+        folder: '/data/conversations/5',
+        api,
+      }),
+  ],
+  [
+    'conversation in a project with no brief',
+    () =>
+      talk.conversationSystem({
+        agent: { handle: 'claude', name: 'Claude', instructions: '' },
+        others: [],
+        tags: [],
+        project: { key: 'OFF', title: 'Team offsite', status: 'active', brief: '  ' },
+        conversationId: 5,
+        folder: '/data/conversations/5',
+        api,
+      }),
+  ],
+  ['conversation title', () => talk.conversationTitlePrompt('Where should we hold the offsite?')],
+  ['agent instructions, on a task too', () => talk.agentNote('  Give your sources.  ') ?? ''],
   [
     'conversation reply, after a handoff and what others said',
     () =>

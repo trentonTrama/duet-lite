@@ -11,6 +11,7 @@ import * as prompts from '../../runner/task-prompts.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { agentsRepository } from '../conversations/agents.repository.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
+import { agentNote } from '../../runner/conversation-prompts.ts';
 import { writeMessage } from './run-messages.ts';
 import { checkLessons, nameTask, registerLessons, tellParent } from './task-follow-ups.ts';
 import { checkPlanAfter, registerKinds, startFields } from './task-run-kinds.ts';
@@ -160,8 +161,18 @@ export class TaskRuns {
   ): Promise<Invocation> {
     const task = await this.taskOf(run);
     const session = await sessionOf(this.db, run, { taskId: task.id });
+    const setting = await taskSetting(this.config, this.db, task);
+    // Its own instructions, last: right above the policy, which the runner appends and which always wins.
+    const agent = await this.db.agent.findUnique({
+      where: { id: run.agentId },
+      select: { instructions: true },
+    });
+    const instructions = agentNote(agent?.instructions ?? '');
     return {
-      ...(await taskSetting(this.config, this.db, task)),
+      ...setting,
+      systemPrompt: instructions
+        ? `${setting.systemPrompt}\n\n${instructions}`
+        : setting.systemPrompt,
       prompt: await prompt(task, session),
       cwd: task.cwd,
       resumeSessionId: session.sessionId,

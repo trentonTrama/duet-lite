@@ -8,6 +8,10 @@ const TASKS_CAP = 8;
 /** What was said since an agent last answered: the latest messages, each cut short. */
 const EARLIER_CAP = 20;
 const EARLIER_LENGTH = 1500;
+/** As much of a project's brief as a task's run gets. */
+const BRIEF_LENGTH = 6000;
+/** As much of the first message as naming a task reads of its description. */
+const TITLE_INPUT = 4000;
 
 export interface AgentInfo {
   handle: string;
@@ -22,6 +26,14 @@ export interface TagInfo {
   quote: string | null;
 }
 
+/** The project a conversation is filed under: its agents get its brief. */
+export interface ProjectInfo {
+  key: string;
+  title: string;
+  status: string;
+  brief: string;
+}
+
 export interface SaidInfo {
   /** The agent's handle, or null for the user. */
   handle: string | null;
@@ -34,11 +46,12 @@ export function conversationSystem(input: {
   agent: AgentInfo;
   others: AgentInfo[];
   tags: TagInfo[];
+  project: ProjectInfo | null;
   conversationId: number;
   folder: string;
   api: string;
 }): string {
-  const { agent, others, tags, api } = input;
+  const { agent, others, tags, project, api } = input;
   const agents = others.map((other) => `@${other.handle} (${other.name || other.handle})`);
   return [
     render(c('system'), {
@@ -46,15 +59,39 @@ export function conversationSystem(input: {
       handle: agent.handle,
       others: agents.length > 0 ? render(c('others'), { agents: agents.join(', ') }) : '',
     }),
-    agent.instructions.trim()
-      ? render(c('agent'), { instructions: agent.instructions.trim() })
-      : null,
+    agentNote(agent.instructions),
+    project ? projectNote(project) : null,
     tags.length > 0 ? render(c('tags'), { tags: tags.map(tagLine).join('\n'), api }) : null,
     render(c('add-tasks'), { cap: TASKS_CAP, conversationId: input.conversationId, api }),
     render(c('documents'), { folder: input.folder }),
   ]
     .filter((part): part is string => part !== null)
     .join('\n\n');
+}
+
+/**
+ * The instructions the user wrote for an agent, if any. Every run of the agent's gets them: in a standalone
+ * conversation and on a task alike.
+ */
+export function agentNote(instructions: string): string | null {
+  const trimmed = instructions.trim();
+  return trimmed ? render(c('agent'), { instructions: trimmed }) : null;
+}
+
+/** The project's brief, cut as a task's is (task-prompts.ts), so a long one can't crowd out the rest. */
+function projectNote(project: ProjectInfo): string {
+  const brief = project.brief.trim().slice(0, BRIEF_LENGTH);
+  return render(c('project'), {
+    key: project.key,
+    title: project.title,
+    status: project.status,
+    brief: brief ? `\n### Project brief\n${brief}\n` : '',
+  }).trimEnd();
+}
+
+/** One quick call names a conversation started without a title, from its first message. */
+export function conversationTitlePrompt(message: string): string {
+  return render(c('title'), { message: message.slice(0, TITLE_INPUT) });
 }
 
 /** Where a tag reads from: every tagged resource is at /api/<resource>s/<id>. */

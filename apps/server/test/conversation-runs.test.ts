@@ -2,7 +2,7 @@
 // message, and compact and fresh on those sessions. With a scripted CLI: never a real, billed run.
 import path from 'node:path';
 import type { InjectOptions } from 'fastify';
-import { afterAll, expect, test } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 import type { Agent, Conversation, Message, Run, Task } from '@duet-lite/contract/types';
 import { FRESH_START } from '../src/modules/runs/task-context.ts';
 import { buildServer } from '../src/http/server.ts';
@@ -224,4 +224,100 @@ test('a TODO an agent adds is the conversation’s, and what it missed before a 
   expect(flag(at + 4, '--resume')).toBe('sess-g-scout');
   expect(flag(at + 4, '-p')).toContain('**@editor:** Seeds, soil.');
   await answer(at + 4, 'Gloves.', 'sess-g-scout');
+});
+
+/** The start at or after `from` that's naming a conversation: one quick call, not an agent's run. */
+async function namingStart(from: number) {
+  await cli.started(from + 2);
+  const index = cli.runs.findIndex((_, i) => i >= from && flag(i, '--model') === 'haiku');
+  expect(index).toBeGreaterThanOrEqual(from);
+  return index;
+}
+
+test('a conversation started without a title is named from the user’s first message', async () => {
+  const at = cli.runs.length;
+  const conversation = await post<Conversation>('/api/conversations', {
+    agentIds: [scout.id],
+    body: 'Where should we hold the offsite?',
+  });
+  expect(conversation.title).toBeNull();
+  const naming = await namingStart(at);
+  const reply = naming === at ? at + 1 : at;
+  expect(flag(naming, '-p')).toContain('Write a short title for this conversation');
+  expect(flag(naming, '-p')).toContain('Where should we hold the offsite?');
+  // No tools and no session, but the drafts-only layers, as for every call to Claude.
+  expect(flag(naming, '--tools')).toBe('');
+  expect(flag(naming, '--settings')).toContain('drafts-only');
+  expect(cli.runs[naming]?.options.env.DUET_RUN_TOKEN).toBeUndefined();
+
+  events.sent.splice(0);
+  await answer(naming, 'Choose the offsite venue', 'unused', false);
+  await vi.waitFor(async () => {
+    const named = await db.conversation.findUniqueOrThrow({ where: { id: conversation.id } });
+    expect(named.title).toBe('Choose the offsite venue');
+  });
+  expect(events.sent).toContainEqual(
+    expect.objectContaining({ resource: 'conversation', change: 'updated', id: conversation.id }),
+  );
+  await answer(reply, 'By the lake.', 'sess-named');
+
+  // Named once: the next message starts only the agent's run.
+  const next = cli.runs.length;
+  await send(conversation.id, 'How far is it?');
+  await answer(next, 'An hour.', 'sess-named');
+  expect(cli.runs).toHaveLength(next + 1);
+});
+
+test('a title the user gives while Claude names the conversation stays', async () => {
+  const at = cli.runs.length;
+  const conversation = await post<Conversation>('/api/conversations', {
+    agentIds: [scout.id],
+    body: 'Plan the picnic.',
+  });
+  const naming = await namingStart(at);
+  await call({
+    method: 'PATCH',
+    url: `/api/conversations/${String(conversation.id)}`,
+    payload: { title: 'Picnic' },
+  });
+  await answer(naming, 'Organize a summer picnic', 'unused', false);
+  await answer(naming === at ? at + 1 : at, 'Saturday?', 'sess-picnic');
+  const kept = await db.conversation.findUniqueOrThrow({ where: { id: conversation.id } });
+  expect(kept.title).toBe('Picnic');
+});
+
+test('a conversation in a project gives its agents the project’s brief', async () => {
+  const project = await db.project.create({
+    data: { key: 'OFF', title: 'Team offsite', brief: 'Two days in March. Sam decides.' },
+  });
+  const at = cli.runs.length;
+  await post<Conversation>('/api/conversations', {
+    title: 'Venues',
+    projectId: project.id,
+    agentIds: [scout.id],
+    body: 'Any ideas?',
+  });
+  await cli.started(at + 1);
+  const system = flag(at, '--append-system-prompt') ?? '';
+  expect(system).toContain('## Project OFF: Team offsite');
+  expect(system).toContain('### Project brief\nTwo days in March. Sam decides.');
+  await answer(at, 'A few.', 'sess-brief');
+});
+
+test('an agent gets its own instructions in a task’s conversation too', async () => {
+  const task = await db.task.create({ data: { title: 'Plan the move', cwd: config.defaultCwd } });
+  const own = await db.conversation.create({
+    data: { taskId: task.id, agents: { create: { agentId: scout.id, position: 0 } } },
+  });
+  const at = cli.runs.length;
+  await send(own.id, 'Find movers.');
+  await cli.started(at + 1);
+  const system = flag(at, '--append-system-prompt') ?? '';
+  expect(system).toContain('## Your instructions');
+  expect(system).toContain('Look things up, and give your sources.');
+  // Before the policy, which always wins.
+  expect(system.indexOf('Look things up')).toBeLessThan(system.indexOf('drafts'));
+  // The task's own conversation is named by the task: no naming call.
+  await answer(at, 'Three quotes.', 'sess-move');
+  expect(cli.runs).toHaveLength(at + 1);
 });
