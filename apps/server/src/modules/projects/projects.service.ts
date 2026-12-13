@@ -10,6 +10,7 @@ import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { Prisma } from '../../generated/prisma/client.ts';
 import type { Project as Row } from '../../generated/prisma/client.ts';
+import { deleteTagsOf, tagEvents } from '../conversations/tags.service.ts';
 import { existingFolder } from './folders.ts';
 
 const CLOSED = ['done', 'dismissed'];
@@ -95,8 +96,15 @@ export async function updateProject(
 export async function deleteProject(db: Database, events: Events, id: number): Promise<void> {
   await findProject(db, id);
   await events.afterSave(
-    () => unlessGone(() => db.project.delete({ where: { id } })),
-    () => [changed({ change: 'deleted', resource: 'project', id })],
+    () =>
+      unlessGone(() =>
+        db.$transaction(async (tx) => {
+          const retagged = await deleteTagsOf(tx, 'project', [id]);
+          await tx.project.delete({ where: { id } });
+          return retagged;
+        }),
+      ),
+    (retagged) => [changed({ change: 'deleted', resource: 'project', id }), ...tagEvents(retagged)],
   );
 }
 

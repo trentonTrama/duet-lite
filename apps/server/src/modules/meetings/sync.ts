@@ -25,11 +25,23 @@ class Tally {
   readonly changes: Change[] = [];
   private readonly seen = new Set<string>();
 
-  note(change: Change['change'], resource: Change['resource'], id: number): void {
+  /** `owners` is what the changed thing belongs to; a meeting belongs to itself. */
+  note(
+    change: Change['change'],
+    resource: Change['resource'],
+    id: number,
+    owners: Omit<Change, 'change' | 'resource' | 'id'> = {},
+  ): void {
     const key = `${resource}:${String(id)}`;
     if (this.seen.has(key) && change === 'updated') return;
     this.seen.add(key);
-    this.changes.push({ change, resource, id, ...(resource === 'meeting' && { meetingId: id }) });
+    this.changes.push({
+      change,
+      resource,
+      id,
+      ...owners,
+      ...(resource === 'meeting' && { meetingId: id }),
+    });
   }
 
   summary(): string {
@@ -117,9 +129,16 @@ async function dropGone(
       tally.updated++;
       tally.note('updated', 'meeting', meeting.id);
     } else {
-      await repo.deleteMeeting(db, meeting.id);
+      const retagged = await repo.deleteMeeting(db, meeting.id);
       tally.removed++;
       tally.note('deleted', 'meeting', meeting.id);
+      for (const conversation of retagged) {
+        tally.note('updated', 'conversation', conversation.id, {
+          taskId: conversation.taskId,
+          meetingId: conversation.meetingId,
+          conversationId: conversation.id,
+        });
+      }
     }
   }
 }

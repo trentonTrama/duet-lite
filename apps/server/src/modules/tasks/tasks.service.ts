@@ -12,6 +12,7 @@ import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
+import { tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './tasks.repository.ts';
 
 /** Who is asking: the app, or a run by its id. From the caller's token, never the body. */
@@ -178,7 +179,7 @@ export class TasksService {
         this.moveFilesToTrash(id, deleted.conversationIds);
         return deleted;
       },
-      ({ conversationIds, subtasks, actionItems, links }) => [
+      ({ conversationIds, subtasks, actionItems, links, retagged }) => [
         changed({ change: 'deleted', resource: 'task', id, taskId: id }),
         ...conversationIds.map((conversationId) =>
           changed({
@@ -206,6 +207,7 @@ export class TasksService {
             meetingId: item.agenda.meetingId,
           }),
         ),
+        ...tagEvents(retagged),
       ],
     );
   }

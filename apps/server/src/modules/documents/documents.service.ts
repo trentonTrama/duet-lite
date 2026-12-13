@@ -13,6 +13,7 @@ import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
+import { tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './documents.repository.ts';
 import {
   cleanName,
@@ -162,7 +163,10 @@ export class DocumentsService {
         }
         return deleted;
       },
-      (deleted) => (deleted ? [documentChanged('deleted', deleted)] : []),
+      (deleted) =>
+        deleted
+          ? [documentChanged('deleted', deleted.document), ...tagEvents(deleted.retagged)]
+          : [],
     );
     if (!gone) throw notFound();
   }

@@ -1,5 +1,7 @@
 // Meetings, their series and calendar syncs in the database. The only file in this module that uses Prisma.
 import type { Prisma } from '../../generated/prisma/client.ts';
+import type { Retagged } from '../conversations/tags.repository.ts';
+import { deleteAllTagsOf } from '../conversations/tags.service.ts';
 
 /** The database, or a transaction in it. */
 export type Db = Prisma.TransactionClient;
@@ -36,9 +38,44 @@ export function updateMeeting(db: Db, id: number, data: Prisma.MeetingUncheckedU
   return db.meeting.update({ where: { id }, data, include: withSeries });
 }
 
-/** Its agenda, conversations, documents, runs and approvals go with it: the schema cascades. */
-export async function deleteMeeting(db: Db, id: number): Promise<void> {
+/**
+ * Its agenda, conversations, documents, runs and approvals go with it: the schema cascades. Tags can't, so the
+ * ones on it and on all that are deleted here: call it in a transaction. Returns the other conversations whose tags
+ * changed.
+ */
+export async function deleteMeeting(db: Db, id: number): Promise<Retagged[]> {
+  const meeting = await db.meeting.findUniqueOrThrow({
+    where: { id },
+    select: {
+      agenda: {
+        select: {
+          id: true,
+          items: { select: { id: true } },
+          actionItems: { select: { id: true } },
+        },
+      },
+      conversations: { select: { id: true } },
+    },
+  });
+  const conversationIds = meeting.conversations.map((conversation) => conversation.id);
+  const documents = await db.document.findMany({
+    where: { OR: [{ meetingId: id }, { conversationId: { in: conversationIds } }] },
+    select: { id: true },
+  });
+  const { agenda } = meeting;
+  const retagged = await deleteAllTagsOf(
+    db,
+    {
+      meeting: [id],
+      agenda: agenda ? [agenda.id] : [],
+      'agenda-item': agenda?.items.map((item) => item.id) ?? [],
+      'action-item': agenda?.actionItems.map((item) => item.id) ?? [],
+      document: documents.map((document) => document.id),
+    },
+    conversationIds,
+  );
   await db.meeting.delete({ where: { id } });
+  return retagged;
 }
 
 /** Whether anything hangs off a meeting, so a sync must keep it even when it's gone from the calendar. */

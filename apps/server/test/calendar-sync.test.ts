@@ -274,3 +274,18 @@ test('lists syncs newest first, and refuses a range that’s backwards or over t
   });
   expectError(anyone, 403, 'forbidden');
 });
+
+test('a meeting the sync drops takes its tags with it', async () => {
+  await sync({ events: [event('evt-tagged')] });
+  const meeting = await meetingWith('evt-tagged');
+  const conversation = await db.conversation.create({
+    data: { tags: { create: { resource: 'meeting', resourceId: meeting?.id ?? 0 } } },
+  });
+  sent.splice(0);
+  await sync({ events: [] });
+  expect(await meetingWith('evt-tagged')).toBeUndefined();
+  expect(await db.conversationTag.count({ where: { conversationId: conversation.id } })).toBe(0);
+  expect(sent).toContainEqual(
+    expect.objectContaining({ resource: 'conversation', change: 'updated', id: conversation.id }),
+  );
+});

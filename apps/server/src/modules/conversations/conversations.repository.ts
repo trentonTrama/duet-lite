@@ -1,6 +1,7 @@
 // The only place conversations touch the database.
 import type { Database } from '../../db/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
+import { deleteTags, type Retagged } from './tags.repository.ts';
 
 const TAG_FIELDS = { resource: true, resourceId: true, section: true, quote: true } as const;
 
@@ -133,11 +134,22 @@ export function conversationsRepository(db: Database) {
     /**
      * Deletes it with its messages, tags and documents (they cascade), and the runs that were only its own. A run
      * that also has a task or a meeting stays with that, without the conversation (the schema sets it to null).
+     * Tags elsewhere on its documents can't cascade, so they're deleted here; returns the conversations that had them.
      */
-    remove(id: number): Promise<void> {
+    remove(id: number): Promise<Retagged[]> {
       return db.$transaction(async (tx) => {
+        const documents = await tx.document.findMany({
+          where: { conversationId: id },
+          select: { id: true },
+        });
+        const retagged = await deleteTags(
+          tx,
+          'document',
+          documents.map((document) => document.id),
+        );
         await tx.run.deleteMany({ where: { conversationId: id, taskId: null, meetingId: null } });
         await tx.conversation.delete({ where: { id } });
+        return retagged.filter((conversation) => conversation.id !== id);
       });
     },
 

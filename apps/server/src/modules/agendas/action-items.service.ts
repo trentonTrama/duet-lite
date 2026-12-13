@@ -9,6 +9,7 @@ import type {
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
+import { deleteTagsOf, tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './action-items.repository.ts';
 import { findAgenda, lockAgenda, meetingExists, type Db } from './agendas.repository.ts';
 import { type Caller, checkCaller } from './agendas.service.ts';
@@ -170,7 +171,15 @@ export async function updateActionItem(
 export async function deleteActionItem(db: Database, events: Events, id: number): Promise<void> {
   const found = await mustFind(db, id);
   await events.afterSave(
-    () => repo.deleteActionItem(db, id),
-    () => [actionItemChanged('deleted', id, found.agenda.meetingId, found.taskId)],
+    () =>
+      db.$transaction(async (tx) => {
+        const retagged = await deleteTagsOf(tx, 'action-item', [id]);
+        await repo.deleteActionItem(tx, id);
+        return retagged;
+      }),
+    (retagged) => [
+      actionItemChanged('deleted', id, found.agenda.meetingId, found.taskId),
+      ...tagEvents(retagged),
+    ],
   );
 }

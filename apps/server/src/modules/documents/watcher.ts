@@ -6,6 +6,7 @@ import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
 import { LESSONS_FILE } from '../../runner/task-prompts.ts';
+import { tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './documents.repository.ts';
 import { documentChanged } from './documents.service.ts';
 import { cleanName, filePath, isTextType, mediaTypeOf, writingNow, type Owner } from './files.ts';
@@ -172,12 +173,18 @@ class DocumentSync {
     if (record) {
       await this.events.afterSave(
         () => repo.deleteDocument(this.db, record.id),
-        (row) => (row ? [documentChanged('deleted', row)] : []),
+        (deleted) =>
+          deleted
+            ? [documentChanged('deleted', deleted.document), ...tagEvents(deleted.retagged)]
+            : [],
       );
     }
     await this.events.afterSave(
       () => repo.deleteDocumentsUnder(this.db, stored),
-      (rows) => rows.map((row) => documentChanged('deleted', row)),
+      ({ documents, retagged }) => [
+        ...documents.map((row) => documentChanged('deleted', row)),
+        ...tagEvents(retagged),
+      ],
     );
   }
 

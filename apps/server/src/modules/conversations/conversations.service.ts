@@ -10,7 +10,7 @@ import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { agentsRepository } from './agents.repository.ts';
 import { type Answerer, noAnswerer } from './messages.service.ts';
-import { checkTags } from './tags.service.ts';
+import { checkTags, tagEvents } from './tags.service.ts';
 import { writerOf, type Caller } from './writer.ts';
 import {
   conversationsRepository,
@@ -242,7 +242,7 @@ export function conversationsService(
       await deleting(id);
       await events.afterSave(
         () => unlessGone(() => repo.remove(id)),
-        () => [changeOf('deleted', row)],
+        (retagged) => [changeOf('deleted', row), ...tagEvents(retagged)],
       );
     },
   };
