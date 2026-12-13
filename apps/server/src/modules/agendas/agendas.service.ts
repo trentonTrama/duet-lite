@@ -11,6 +11,7 @@ import type {
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
+import { deleteAllTagsOf, deleteTagsOf, tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './agendas.repository.ts';
 
 export type Caller = FastifyRequest['caller'];
@@ -131,9 +132,16 @@ export async function deleteAgenda(db: Database, events: Events, id: number): Pr
             'That agenda has action items: delete or move those first.',
           );
         }
+        // Its items go with it (the schema cascades), and so do the tags on them.
+        const items = await repo.itemsOf(tx, id);
+        const retagged = await deleteAllTagsOf(tx, {
+          agenda: [id],
+          'agenda-item': items.map((item) => item.id),
+        });
         await repo.deleteAgenda(tx, id);
+        return retagged;
       }),
-    () => [agendaChanged('deleted', id, meetingId)],
+    (retagged) => [agendaChanged('deleted', id, meetingId), ...tagEvents(retagged)],
   );
 }
 
@@ -241,12 +249,20 @@ export async function deleteItem(db: Database, events: Events, id: number): Prom
       db.$transaction(async (tx) => {
         await repo.lockAgenda(tx, found.agendaId);
         const current = await mustFindItem(tx, id);
+        const retagged = await deleteTagsOf(tx, 'agenda-item', [id]);
         await repo.deleteItem(tx, id);
-        return repo.shiftItems(tx, current.agendaId, { from: current.position + 1 }, -1);
+        const shifted = await repo.shiftItems(
+          tx,
+          current.agendaId,
+          { from: current.position + 1 },
+          -1,
+        );
+        return { shifted, retagged };
       }),
-    (shifted) => [
+    ({ shifted, retagged }) => [
       itemChanged('deleted', id, found.agenda.meetingId),
       ...shifted.map((other) => itemChanged('updated', other, found.agenda.meetingId)),
+      ...tagEvents(retagged),
     ],
   );
 }

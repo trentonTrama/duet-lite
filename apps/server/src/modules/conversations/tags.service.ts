@@ -48,6 +48,29 @@ export function deleteTagsOf(
   return deleteTags(client, resource, ids);
 }
 
+/** What a delete takes with it, by kind, for `deleteAllTagsOf`. */
+export type TaggedByKind = Partial<Record<TaggedResource, number[]>>;
+
+/**
+ * `deleteTagsOf` for a delete that takes several kinds of thing with it, such as a meeting with its agenda. Each
+ * conversation is named once, and none in `deleted`: those are going too, and get their own `deleted` event.
+ */
+export async function deleteAllTagsOf(
+  client: Client,
+  tagged: TaggedByKind,
+  deleted: number[] = [],
+): Promise<Retagged[]> {
+  const retagged = new Map<number, Retagged>();
+  for (const [resource, ids] of Object.entries(tagged)) {
+    if (ids.length === 0) continue;
+    for (const conversation of await deleteTagsOf(client, resource as TaggedResource, ids)) {
+      retagged.set(conversation.id, conversation);
+    }
+  }
+  for (const id of deleted) retagged.delete(id);
+  return [...retagged.values()].sort((a, b) => a.id - b.id);
+}
+
 /** `updated` events for the conversations whose tags `deleteTagsOf` removed. */
 export function tagEvents(conversations: Retagged[]): ChangedEvent[] {
   return conversations.map(({ id, taskId, meetingId }) =>

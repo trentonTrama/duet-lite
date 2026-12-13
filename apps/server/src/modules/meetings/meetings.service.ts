@@ -12,6 +12,7 @@ import type {
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
+import { tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './meetings.repository.ts';
 
 const HALF_HOUR_MS = 30 * 60 * 1000;
@@ -189,8 +190,8 @@ export async function deleteMeeting(db: Database, events: Events, id: number): P
     throw new ApiError(409, 'conflict', 'Only a meeting added by hand can be deleted.');
   }
   await events.afterSave(
-    () => repo.deleteMeeting(db, id),
-    () => [meetingChanged('deleted', id)],
+    () => db.$transaction((tx) => repo.deleteMeeting(tx, id)),
+    (retagged) => [meetingChanged('deleted', id), ...tagEvents(retagged)],
   );
 }
 

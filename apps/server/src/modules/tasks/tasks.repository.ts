@@ -2,6 +2,7 @@
 // its id is never reused: everything here leaves those rows out.
 import type { Database } from '../../db/database.ts';
 import { Prisma } from '../../generated/prisma/client.ts';
+import { deleteAllTagsOf } from '../conversations/tags.service.ts';
 
 /** What a task's response is worked out from: its row, and enough of what belongs to it to count. */
 const TASK_SHAPE = {
@@ -216,14 +217,11 @@ export function deleteTask(db: Database, id: number, now: Date) {
     });
 
     // A tag names a resource by kind and id, so it can't go with it on its own.
-    await tx.conversationTag.deleteMany({
-      where: {
-        OR: [
-          { resource: 'task', resourceId: id },
-          { resource: 'document', resourceId: { in: documents.map((document) => document.id) } },
-        ],
-      },
-    });
+    const retagged = await deleteAllTagsOf(
+      tx,
+      { task: [id], document: documents.map((document) => document.id) },
+      conversationIds,
+    );
     await tx.approval.deleteMany({ where: { taskId: id } });
     await tx.run.deleteMany({ where: { taskId: id } });
     // Its conversations take their messages, documents and the rest with them.
@@ -238,7 +236,7 @@ export function deleteTask(db: Database, id: number, now: Date) {
     await tx.task.updateMany({ where: { parentId: id }, data: { parentId: null } });
     await tx.actionItem.updateMany({ where: { taskId: id }, data: { taskId: null } });
     await tx.task.update({ where: { id }, data: { deletedAt: now } });
-    return { conversationIds, subtasks, actionItems, links };
+    return { conversationIds, subtasks, actionItems, links, retagged };
   });
 }
 

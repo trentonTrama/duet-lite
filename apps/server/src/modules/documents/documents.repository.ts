@@ -1,6 +1,7 @@
 // The only place documents touch the database, and where web links find the text they're read from.
 import type { Database } from '../../db/database.ts';
 import { Prisma } from '../../generated/prisma/client.ts';
+import { deleteTagsOf } from '../conversations/tags.service.ts';
 
 export type DocumentRow = NonNullable<Awaited<ReturnType<typeof findDocument>>>;
 
@@ -45,14 +46,17 @@ export async function updateDocument(
   }
 }
 
-/** Deletes a document and the tags on it, which name it by kind and id and so can't go with it on their own. */
+/**
+ * Deletes a document and the tags on it, which name it by kind and id and so can't go with it on their own. Null if
+ * it was deleted meanwhile; else it, and the conversations whose tags changed.
+ */
 export function deleteDocument(db: Database, id: number) {
   return db.$transaction(async (tx) => {
-    await tx.conversationTag.deleteMany({ where: { resource: 'document', resourceId: id } });
+    const retagged = await deleteTagsOf(tx, 'document', [id]);
     const document = await tx.document.findUnique({ where: { id } });
-    // Null if it was deleted meanwhile.
-    if (document) await tx.document.delete({ where: { id } });
-    return document;
+    if (!document) return null;
+    await tx.document.delete({ where: { id } });
+    return { document, retagged };
   });
 }
 
@@ -97,10 +101,8 @@ export function deleteDocumentsUnder(db: Database, folder: string) {
   return db.$transaction(async (tx) => {
     const documents = await tx.document.findMany({ where: { path: { startsWith: `${folder}/` } } });
     const ids = documents.map((document) => document.id);
-    await tx.conversationTag.deleteMany({
-      where: { resource: 'document', resourceId: { in: ids } },
-    });
+    const retagged = await deleteTagsOf(tx, 'document', ids);
     await tx.document.deleteMany({ where: { id: { in: ids } } });
-    return documents;
+    return { documents, retagged };
   });
 }
