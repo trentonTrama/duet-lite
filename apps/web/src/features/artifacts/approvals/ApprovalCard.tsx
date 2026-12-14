@@ -12,16 +12,8 @@ import {
 } from '../../../components/ui/index.ts';
 import { ago } from '../format.ts';
 import { errorMessage } from '../hooks/useArtifacts.ts';
+import { reveal } from './callInWords.ts';
 import { toolName, useDecide } from './useApprovals.ts';
-
-// Format characters (bidi overrides, zero-width spaces) change what text looks like without
-// showing themselves, so a call could read differently from what it sends. Shown as escapes.
-const formatCharacter = /\p{Cf}/gu;
-const reveal = (json: string) =>
-  json.replace(
-    formatCharacter,
-    (c) => `\\u${(c.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`,
-  );
 
 /** Exactly what would be sent: every field of the input, in full, never cut or disguised. */
 function ExactCall({ approval }: { approval: Approval }) {
@@ -44,19 +36,45 @@ const happened: Partial<Record<Approval['status'], string>> = {
   rejected: 'Rejected. Nothing was sent.',
 };
 
-/**
- * One call Claude wants to make, and the user's decision on it. Approving is deliberate (#14):
- * the card shows the whole call, and Approve asks again with the call in front of the user.
- * Rejecting asks why, and Claude gets the reason.
- */
+/** One call Claude wants to make, with when it asked and where it stands, as the panel lists it. */
 export function ApprovalCard({ approval }: { approval: Approval }) {
-  const [asking, setAsking] = useState<'approve' | 'reject' | null>(null);
+  const look = approvalStatusLook[approval.status];
+  return (
+    <Card variant="outlined" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-sm text-body">{approval.reason || 'Wants to make this call'}</span>
+        <span className="font-mono text-2xs tracking-caps text-muted uppercase">
+          {ago(approval.createdAt)}
+        </span>
+        <span className="flex-1" />
+        <Badge tone={look.tone} dot={look.dot}>
+          {look.label}
+        </Badge>
+      </div>
+      <ApprovalBody approval={approval} />
+    </Card>
+  );
+}
+
+/**
+ * The whole call and the user's decision on it, wherever it shows: the panel or the thread.
+ * Approving is deliberate (#14): the call is shown in full, and Approve asks again with the call
+ * in front of the user. Rejecting asks why, and Claude gets the reason. `askFirst` opens on that
+ * second ask, for Retry in the thread; it's still the same ask, never a yes by itself.
+ */
+export function ApprovalBody({
+  approval,
+  askFirst = false,
+}: {
+  approval: Approval;
+  askFirst?: boolean;
+}) {
+  const [asking, setAsking] = useState<'approve' | 'reject' | null>(askFirst ? 'approve' : null);
   const [reason, setReason] = useState('');
   // The decision just saved, until fresh data replaces it: no second yes for the same call.
   const [savedFor, setSavedFor] = useState<string | null | undefined>(undefined);
   const decide = useDecide();
   const toast = useToast();
-  const look = approvalStatusLook[approval.status];
   const canDecide =
     (approval.status === 'pending' || approval.status === 'failed') &&
     savedFor !== approval.decidedAt;
@@ -90,17 +108,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
   );
 
   return (
-    <Card variant="outlined" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-sm text-body">{approval.reason || 'Wants to make this call'}</span>
-        <span className="font-mono text-2xs tracking-caps text-muted uppercase">
-          {ago(approval.createdAt)}
-        </span>
-        <span className="flex-1" />
-        <Badge tone={look.tone} dot={look.dot}>
-          {look.label}
-        </Badge>
-      </div>
+    <>
       <ExactCall approval={approval} />
       {happened[approval.status] && (
         <p className="text-sm text-muted">{happened[approval.status]}</p>
@@ -203,6 +211,6 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
           {failure}
         </div>
       </Dialog>
-    </Card>
+    </>
   );
 }
