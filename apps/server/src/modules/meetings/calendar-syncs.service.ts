@@ -18,6 +18,7 @@ const syncChanged = (change: 'created' | 'updated', id: number) =>
 function toSync(row: repo.CalendarSyncRow): CalendarSync {
   return {
     id: row.id,
+    runId: row.runId,
     from: row.from.toISOString(),
     to: row.to.toISOString(),
     status: row.status as SyncStatus,

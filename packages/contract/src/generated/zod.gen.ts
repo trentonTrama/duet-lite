@@ -465,6 +465,7 @@ export const zSyncStatus = z.enum([
  */
 export const zCalendarSync = z.object({
     id: z.int().readonly(),
+    runId: z.int().readonly().nullable().default(null),
     from: z.iso.datetime(),
     to: z.iso.datetime(),
     status: zSyncStatus.default('running'),
@@ -811,7 +812,7 @@ export const zWebLink = z.object({
 });
 
 /**
- * `fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call the user approved. `agenda`, `prep` and `summary` are for meetings.
+ * `fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call the user approved. `agenda`, `prep` and `summary` are for meetings. `calendar-sync` reads the calendar for a calendar sync.
  */
 export const zRunKind = z.enum([
     'plan',
@@ -825,7 +826,8 @@ export const zRunKind = z.enum([
     'approved-call',
     'agenda',
     'prep',
-    'summary'
+    'summary',
+    'calendar-sync'
 ]);
 
 /**
@@ -936,7 +938,7 @@ export const zConversationRunCreate = z.object({
 });
 
 /**
- * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task. A `calendar-sync` run has none either: its calendar sync points at it.
  */
 export const zRun = z.object({
     id: z.int().readonly(),
@@ -1428,7 +1430,7 @@ export const zDocumentWritable = z.object({
 });
 
 /**
- * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task. A `calendar-sync` run has none either: its calendar sync points at it.
  */
 export const zRunWritable = z.object({
     agentId: z.int().default(0),

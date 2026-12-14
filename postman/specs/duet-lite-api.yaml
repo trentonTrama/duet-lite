@@ -1928,6 +1928,7 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/CalendarSync" } }
               example:
                 - id: 1
+                  runId: 99
                   from: "2026-12-07T05:00:00Z"
                   to: "2026-12-14T05:00:00Z"
                   status: done
@@ -1957,6 +1958,7 @@ paths:
               schema: { $ref: "#/components/schemas/CalendarSync" }
               example:
                 id: 2
+                runId: null
                 from: "2026-12-07T05:00:00Z"
                 to: "2026-12-14T05:00:00Z"
                 status: running
@@ -1984,6 +1986,7 @@ paths:
               schema: { $ref: "#/components/schemas/CalendarSync" }
               example:
                 id: 1
+                runId: 99
                 from: "2026-12-07T05:00:00Z"
                 to: "2026-12-14T05:00:00Z"
                 status: done
@@ -2020,6 +2023,7 @@ paths:
               schema: { $ref: "#/components/schemas/CalendarSync" }
               example:
                 id: 1
+                runId: 99
                 from: "2026-12-07T05:00:00Z"
                 to: "2026-12-14T05:00:00Z"
                 status: stopped
@@ -3868,6 +3872,33 @@ paths:
                   createdAt: "2026-12-11T09:00:01Z"
                   startedAt: "2026-12-11T09:00:02Z"
                   finishedAt: "2026-12-11T09:02:00Z"
+                - id: 99
+                  agentId: 1
+                  taskId: null
+                  meetingId: null
+                  conversationId: null
+                  scheduleId: null
+                  promptId: null
+                  approvalId: null
+                  kind: calendar-sync
+                  status: done
+                  trigger: user
+                  instructions: null
+                  activity: null
+                  sessionId: null
+                  contextTokens: null
+                  costUsd: 0.04
+                  error: null
+                  changedDocumentIds: []
+                  environment:
+                    mcpServers: [ { name: Calendar, status: connected }, { name: Slack, status: connected } ]
+                    mcpToolCount: 42
+                    skillCount: 6
+                    plugins: []
+                    permissionMode: auto
+                  createdAt: "2026-12-11T08:00:00Z"
+                  startedAt: "2026-12-11T08:00:01Z"
+                  finishedAt: "2026-12-11T08:01:10Z"
                 - id: 98
                   agentId: 1
                   taskId: 12
@@ -6138,9 +6169,15 @@ components:
     CalendarSync:
       type: object
       description: One time Claude read the user's calendar and meeting recorders.
-      required: [ id, from, to, status, activity, summary, error, createdAt, finishedAt ]
+      required: [ id, runId, from, to, status, activity, summary, error, createdAt, finishedAt ]
       properties:
         id: { type: integer, readOnly: true }
+        runId:
+          type: [ integer, "null" ]
+          description: The run that reads the calendar, with its log and cost. Null until it's added, and if the
+            sync failed before it could be.
+          readOnly: true
+          default: null
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         status: { $ref: "#/components/schemas/SyncStatus", default: running }
@@ -6508,7 +6545,8 @@ components:
     RunKind:
       type: string
       description: "`fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call
-        the user approved. `agenda`, `prep` and `summary` are for meetings."
+        the user approved. `agenda`, `prep` and `summary` are for meetings. `calendar-sync` reads the calendar for a
+        calendar sync."
       enum:
         [
           plan,
@@ -6522,7 +6560,8 @@ components:
           approved-call,
           agenda,
           prep,
-          summary
+          summary,
+          calendar-sync
         ]
     RunStatus:
       type: string
@@ -6575,7 +6614,8 @@ components:
     Run:
       type: object
       description: "One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in
-        a standalone conversation. A schedule's run with none of these failed before it could make its task."
+        a standalone conversation. A schedule's run with none of these failed before it could make its task. A
+        `calendar-sync` run has none either: its calendar sync points at it."
       required:
         [
           id,

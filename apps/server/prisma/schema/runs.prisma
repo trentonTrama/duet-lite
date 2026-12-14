@@ -42,6 +42,7 @@ model Run {
   approvals    Approval[]    @relation("RunAsksForApproval")
   sent         Approval[]    @relation("RunSentApproval")
   messages     Message[]
+  calendarSync CalendarSync?
 
   @@index([status, createdAt])
   @@index([taskId])

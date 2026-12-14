@@ -130,6 +130,45 @@ response:
           "finishedAt": "2026-12-11T09:02:00Z"
         },
         {
+          "id": 99,
+          "agentId": 1,
+          "taskId": null,
+          "meetingId": null,
+          "conversationId": null,
+          "scheduleId": null,
+          "promptId": null,
+          "approvalId": null,
+          "kind": "calendar-sync",
+          "status": "done",
+          "trigger": "user",
+          "instructions": null,
+          "activity": null,
+          "sessionId": null,
+          "contextTokens": null,
+          "costUsd": 0.04,
+          "error": null,
+          "changedDocumentIds": [],
+          "environment": {
+            "mcpServers": [
+              {
+                "name": "Calendar",
+                "status": "connected"
+              },
+              {
+                "name": "Slack",
+                "status": "connected"
+              }
+            ],
+            "mcpToolCount": 42,
+            "skillCount": 6,
+            "plugins": [],
+            "permissionMode": "auto"
+          },
+          "createdAt": "2026-12-11T08:00:00Z",
+          "startedAt": "2026-12-11T08:00:01Z",
+          "finishedAt": "2026-12-11T08:01:10Z"
+        },
+        {
           "id": 98,
           "agentId": 1,
           "taskId": 12,

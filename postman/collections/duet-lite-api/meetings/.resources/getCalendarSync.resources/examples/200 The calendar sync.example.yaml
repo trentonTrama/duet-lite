@@ -18,6 +18,7 @@ response:
     content: |-
       {
         "id": 1,
+        "runId": 99,
         "from": "2026-12-07T05:00:00Z",
         "to": "2026-12-14T05:00:00Z",
         "status": "done",

@@ -223,7 +223,6 @@ async function seedMeetings(db: Database) {
       };
     }),
   });
-  await db.calendarSync.createMany({ data: examplesOf<Api.CalendarSync>('CalendarSync') });
 }
 
 async function seedAgendas(db: Database) {
@@ -254,4 +253,6 @@ async function seedRuns(db: Database) {
   for (const { id, approvalId } of runs) {
     if (approvalId !== null) await db.run.update({ where: { id }, data: { approvalId } });
   }
+  // After the runs: a sync points at the run that read the calendar.
+  await db.calendarSync.createMany({ data: examplesOf<Api.CalendarSync>('CalendarSync') });
 }

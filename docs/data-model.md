@@ -42,7 +42,7 @@ erDiagram
 ```
 
 A conversation can also be tagged with any of these, which the diagram leaves out. `CalendarSync` and the settings
-stand alone.
+stand alone, except that a calendar sync points at the `calendar-sync` run that reads the calendar.
 
 ## What each one is
 
@@ -104,7 +104,7 @@ Every agent follows the same safety rules. An agent's instructions can't loosen 
 - **Links are ids.** A response holds ids, not whole resources.
 - **Starting something is adding it.** To run Claude, add a run. To stop it, change the run's `status`.
 - **Nothing belongs to both a task and a meeting.** A document belongs to exactly one task, meeting or conversation. A run
-  has a task or a meeting, a conversation, or both. A schedule's run that failed before it could make its task has none.
+  has a task or a meeting, a conversation, or both. A schedule's run that failed before it could make its task has none, and so does a `calendar-sync` run.
 - **Counts are worked out, not stored.** So are `isUnread` on a task or a meeting, `activeRunId` and `lastRunStatus`.
 
 ## What's under what
