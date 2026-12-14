@@ -12,6 +12,7 @@ import type { Database } from '../db/database.ts';
 import { ApiError } from '../http/errors.ts';
 import type { Events } from '../http/events.ts';
 import type { Tokens } from '../http/tokens.ts';
+import { documentsWritten, folderState, runOwner } from '../modules/documents/run-documents.ts';
 import * as runs from '../modules/runs/runs.repository.ts';
 import { spawnCli, type ClaudeCli, type ClaudeProcess } from './cli.ts';
 import { blockedTools, learnBlocked } from './safety.ts';
@@ -217,6 +218,9 @@ export class Runner implements RunQueue {
       await this.ended(runId);
       return;
     }
+    // What its folder held before it began, to tell which documents it wrote.
+    const owner = runOwner(started);
+    const before = folderState(this.config.dataFolder, owner);
     let log: WriteStream | null = null;
     const closeLog = async () => {
       const open = log;
@@ -281,6 +285,17 @@ export class Runner implements RunQueue {
         sessionId: outcome.sessionId,
         costUsd: outcome.costUsd,
         contextTokens: outcome.contextTokens,
+        // Not knowing what it wrote mustn't fail a run that worked.
+        changedDocumentIds: await documentsWritten(
+          this.config,
+          this.db,
+          this.events,
+          owner,
+          before,
+        ).catch((error: unknown) => {
+          reportFailure(error);
+          return [];
+        }),
       };
       const stoppedLate = endAs();
       if (stoppedLate) {
