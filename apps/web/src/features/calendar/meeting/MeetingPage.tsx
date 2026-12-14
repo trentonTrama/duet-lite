@@ -13,11 +13,10 @@ import { isGone, meetingQuery, refresh } from '../queries.ts';
 import { useCalendar } from '../useCalendar.ts';
 import { problem } from '../useSync.ts';
 import { MeetingActions } from './MeetingActions.tsx';
-import { ActionItems } from './actions/ActionItems.tsx';
 import { MeetingAsk } from './MeetingAsk.tsx';
-import { MeetingDocs } from './MeetingDocs.tsx';
 import { MeetingPeople, MeetingWhen, SeriesLink } from './MeetingDetails.tsx';
 import { MeetingProject } from './MeetingProject.tsx';
+import { MeetingTabs } from './MeetingTabs.tsx';
 
 /** `#/c/7`: one meeting, as today's meeting page. */
 export function MeetingPage() {
@@ -84,8 +83,7 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
         {meeting.source === 'manual' && <DeleteMeeting meeting={meeting} />}
       </div>
       <MeetingActions meeting={meeting} />
-      <MeetingDocs meeting={meeting} />
-      <ActionItems meeting={meeting} />
+      <MeetingTabs meeting={meeting} />
       <MeetingAsk meeting={meeting} />
       {meeting.description && (
         <details className="rounded-lg border border-border-subtle bg-card p-3">

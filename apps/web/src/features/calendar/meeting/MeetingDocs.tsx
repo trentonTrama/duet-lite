@@ -1,35 +1,25 @@
 import {
   getDocumentContentOptions,
   getDocumentContentQueryKey,
-  listMeetingDocumentsOptions,
   listMeetingDocumentsQueryKey,
   updateDocumentMutation,
 } from '@duet-lite/contract/react-query';
-import type { Document, Meeting } from '@duet-lite/contract/types';
+import type { Document } from '@duet-lite/contract/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
-import {
-  Button,
-  Markdown,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-  Textarea,
-  useToast,
-} from '../../../components/ui/index.ts';
+import { Button, Markdown, Textarea, useToast } from '../../../components/ui/index.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { refresh } from '../queries.ts';
-import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
-import { AgendaView } from './agenda/AgendaView.tsx';
-import { useAgenda } from './agenda/useAgenda.ts';
-import { phase } from './when.ts';
 
-const KINDS = ['prep', 'summary', 'transcript'] as const;
-type Kind = (typeof KINDS)[number];
-const LABEL: Record<Kind, string> = { prep: 'Prep', summary: 'Summary', transcript: 'Transcript' };
+export const KINDS = ['prep', 'summary', 'transcript'] as const;
+export type Kind = (typeof KINDS)[number];
+export const LABEL: Record<Kind, string> = {
+  prep: 'Prep',
+  summary: 'Summary',
+  transcript: 'Transcript',
+};
 
 /** The newest document of each kind the meeting has, in today's order. */
 export function latestByKind(documents: Document[]): Map<Kind, Document> {
@@ -42,93 +32,8 @@ export function latestByKind(documents: Document[]): Map<Kind, Document> {
   return new Map(KINDS.flatMap((k) => (found.has(k) ? [[k, found.get(k) as Document]] : [])));
 }
 
-/**
- * The meeting's agenda, prep, summary and transcript, a tab each. After the meeting the summary
- * opens first, as today; before it, the first there is.
- */
-export function MeetingDocs({ meeting }: { meeting: Meeting }) {
-  const now = useNow();
-  const documents = useQuery(listMeetingDocumentsOptions({ path: { meetingId: meeting.id } }));
-  const { agendas, agenda } = useAgenda(meeting.id);
-  const [chosen, setChosen] = useState<string>();
-  // The tab being edited, if one is: the others wait, so the edit isn't lost by switching.
-  const [editing, setEditing] = useState<Kind>();
-  if (documents.isPending || agendas.isPending) {
-    return <p className="text-sm text-muted">Loading the documents…</p>;
-  }
-  if (documents.isError || agendas.isError) {
-    return (
-      <p role="alert" className="text-sm text-body">
-        Couldn’t load the meeting’s documents.{' '}
-        <Button
-          variant="link"
-          onClick={() => {
-            void documents.refetch();
-            void agendas.refetch();
-          }}
-        >
-          Try again
-        </Button>
-      </p>
-    );
-  }
-  const byKind = latestByKind(documents.data);
-  if (byKind.size === 0 && !agenda) {
-    return (
-      <p className="text-sm text-muted">
-        No agenda, prep or summary yet. Draft an agenda or prepare before the meeting, or summarize
-        it after.
-      </p>
-    );
-  }
-  const kinds = [...byKind.keys()];
-  const tabs: string[] = [...(agenda ? ['agenda'] : []), ...kinds];
-  const first = phase(meeting, now) === 'after' && byKind.has('summary') ? 'summary' : tabs[0];
-  const shown = tabs.find((t) => t === chosen) ?? first ?? 'agenda';
-  const waits = (tab: string) => editing !== undefined && editing !== tab;
-  return (
-    <Tabs value={shown} onValueChange={setChosen}>
-      <TabList label="Documents">
-        {agenda && (
-          <Tab value="agenda" disabled={waits('agenda')}>
-            Agenda
-          </Tab>
-        )}
-        {kinds.map((kind) => (
-          <Tab key={kind} value={kind} disabled={waits(kind)}>
-            {LABEL[kind]}
-          </Tab>
-        ))}
-      </TabList>
-      {agenda && (
-        <TabPanel value="agenda" className="pt-3">
-          <AgendaView meeting={meeting} agenda={agenda} />
-        </TabPanel>
-      )}
-      {kinds.map((kind) => {
-        const document = byKind.get(kind);
-        return (
-          document && (
-            <TabPanel key={kind} value={kind} className="pt-3">
-              {/* Keyed by kind: a newer file of the kind arriving mid-edit shows as a change. */}
-              <DocumentView
-                key={kind}
-                meetingId={meeting.id}
-                document={document}
-                editing={editing === kind}
-                onEditing={(on) => {
-                  setEditing(on ? kind : undefined);
-                }}
-              />
-            </TabPanel>
-          )
-        );
-      })}
-    </Tabs>
-  );
-}
-
-function DocumentView({
+/** One of the meeting's documents, shown, or edited in Markdown. */
+export function DocumentView({
   meetingId,
   document,
   editing,

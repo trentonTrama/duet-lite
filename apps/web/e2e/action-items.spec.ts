@@ -12,13 +12,14 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
-const section = (page: Page) => page.getByRole('region', { name: /^Action items/ });
+// The meeting page's Action items tab, opened from the address.
+const section = (page: Page) => page.getByRole('tabpanel', { name: /^Action items/ });
 
 test('the meeting lists what it agreed, open first, and passes axe', async ({ page }) => {
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const items = section(page).getByRole('listitem');
   await expect(items).toHaveCount(3);
-  await expect(section(page).getByRole('heading')).toContainText('2 open');
+  await expect(page.getByRole('tab', { name: 'Action items 2' })).toBeVisible();
   await expect(items.nth(0)).toContainText('Plan the offsite for March');
   await expect(items.nth(0)).toContainText('Sam');
   await expect(items.nth(1)).toContainText('Priya');
@@ -34,7 +35,7 @@ test('the meeting lists what it agreed, open first, and passes axe', async ({ pa
 
 test('an action item is done, dismissed and changed', async ({ page }) => {
   const changed = await answer(page, '**/api/action-items/*', 'PATCH', { id: 2 });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
   await lake.getByRole('checkbox').click();
   await expect.poll(() => changed).toEqual([{ status: 'done' }]);
@@ -64,7 +65,7 @@ test('an action item is done, dismissed and changed', async ({ page }) => {
 test('a TODO is made for an action item, in the meeting’s project', async ({ page }) => {
   const made = await answer(page, '**/api/tasks', 'POST', { id: 40 });
   const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
   await lake.getByRole('button', { name: /^Make a TODO/ }).click();
   await expect(page.getByText('Made TODO #40')).toBeVisible();
@@ -74,7 +75,7 @@ test('a TODO is made for an action item, in the meeting’s project', async ({ p
 
 test('an existing TODO is linked to an action item', async ({ page }) => {
   const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
   await lake.getByRole('button', { name: /^Link a TODO/ }).click();
   const dialog = page.getByRole('dialog', { name: /^Link a TODO/ });
@@ -96,7 +97,7 @@ test('an existing TODO is linked to an action item', async ({ page }) => {
 
 test('a new action item is added, and an empty one says so', async ({ page }) => {
   const added = await answer(page, '**/api/agendas/1/action-items', 'POST', { id: 9 });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const form = section(page).getByRole('form', { name: 'Add an action item' });
   await form.getByRole('button', { name: 'Add' }).click();
   await expect(form.getByText('Say what was agreed')).toBeVisible();
@@ -114,7 +115,7 @@ test('a meeting with no agenda gets one for its first action item', async ({ pag
   await page.route('**/api/meetings/1/action-items', (route) => route.fulfill({ json: [] }));
   const agenda = await answer(page, '**/api/meetings/1/agendas', 'POST', { id: 7 });
   const added = await answer(page, '**/api/agendas/7/action-items', 'POST', { id: 9 });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   await expect(section(page).getByText('Nothing agreed yet.')).toBeVisible();
   const form = section(page).getByRole('form', { name: 'Add an action item' });
   await form.getByRole('textbox', { name: 'Action item' }).fill('Book the coach');
@@ -127,7 +128,7 @@ test('action items that can’t be loaded say so', async ({ page }) => {
   await page.route('**/api/meetings/1/action-items', (route) =>
     route.fulfill({ status: 500, json: { error: { code: 'internal' } } }),
   );
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   await expect(section(page).getByText('Couldn’t load the action items.')).toBeVisible({
     timeout: 10_000,
   });
@@ -145,7 +146,7 @@ test('a TODO made but not linked says so, instead of offering to make another', 
         })
       : route.fallback(),
   );
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
   await lake.getByRole('button', { name: /^Make a TODO/ }).click();
   await expect(page.getByText(/Made TODO #40, but couldn’t link it/)).toBeVisible();
@@ -161,7 +162,7 @@ test('nothing is added until the meeting’s agendas are known', async ({ page }
     await loaded;
     return route.fallback();
   });
-  await page.goto('/#/c/1');
+  await page.goto('/#/c/1?tab=action-items');
   const add = section(page)
     .getByRole('form', { name: 'Add an action item' })
     .getByRole('button', { name: 'Add' });
