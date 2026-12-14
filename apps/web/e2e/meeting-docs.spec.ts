@@ -21,8 +21,14 @@ test('after the meeting its summary shows first, beside the agenda and transcrip
   page,
 }) => {
   await page.goto('/#/c/1');
-  const tabs = main(page).getByRole('tablist', { name: 'Documents' });
-  await expect(tabs.getByRole('tab')).toHaveText(['Agenda', 'Summary', 'Transcript']);
+  const tabs = main(page).getByRole('tablist', { name: 'Meeting' });
+  await expect(tabs.getByRole('tab')).toHaveText([
+    'Agenda',
+    'Summary',
+    'Transcript',
+    /^Action items/,
+    /^Artifacts/,
+  ]);
   await expect(tabs.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
   await expect(main(page).getByRole('heading', { name: 'Summary' })).toBeVisible();
   await expect(main(page).getByText('We picked Lisbon.')).toBeVisible();
@@ -110,6 +116,46 @@ test('a meeting with no documents says what to do', async ({ page }) => {
   await expect(
     main(page).getByText('No agenda, prep or summary yet.', { exact: false }),
   ).toBeVisible();
+});
+
+test('the open tab is in the address, so it survives a reload', async ({ page }) => {
+  await page.goto('/#/c/1');
+  await main(page).getByRole('tab', { name: 'Transcript' }).click();
+  await expect(page).toHaveURL(/\/c\/1\?tab=transcript$/);
+  await page.reload();
+  await expect(main(page).getByRole('tab', { name: 'Transcript' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(main(page).getByText('Sam: Lisbon?')).toBeVisible();
+});
+
+test('the Artifacts tab lists the meeting’s files and opens one in the address', async ({
+  page,
+}) => {
+  await page.goto('/#/c/1');
+  await main(page)
+    .getByRole('tab', { name: /^Artifacts/ })
+    .click();
+  const list = main(page).getByRole('region', { name: 'Artifacts' });
+  // Plain, not vermilion: the meeting's main action is Summarize.
+  await expect(list.getByRole('button', { name: 'New artifact' })).toBeVisible();
+  await list.getByRole('link', { name: /summary\.md/ }).click();
+  await expect(page).toHaveURL(/\/c\/1\?tab=artifacts&a=summary\.md$/);
+  await page.reload();
+  await expect(main(page).getByText('We picked Lisbon.')).toBeVisible();
+  await expect(main(page).getByRole('tab', { name: /^Artifacts/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('a tab the meeting doesn’t have opens the first one', async ({ page }) => {
+  await page.goto('/#/c/1?tab=prep');
+  await expect(main(page).getByRole('tab', { name: 'Summary' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });
 
 test('documents that can’t be loaded say so, and can be tried again', async ({ page }) => {

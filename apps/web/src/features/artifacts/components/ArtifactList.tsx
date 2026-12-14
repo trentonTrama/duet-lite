@@ -26,10 +26,12 @@ export type ArtifactListProps = {
   href: (name: string) => string;
   /** Opens an artifact just made, to be written in. */
   onCreated: (name: string) => void;
+  /** New artifact as a plain button, where the page's main action is another one. */
+  quiet?: boolean;
 };
 
 /** The owner's artifacts, newest first, with New artifact. */
-export function ArtifactList({ owner, href, onCreated }: ArtifactListProps) {
+export function ArtifactList({ owner, href, onCreated, quiet = false }: ArtifactListProps) {
   const list = useArtifactList(owner);
   const [creating, setCreating] = useState(false);
   const documents = list.data ?? [];
@@ -40,7 +42,7 @@ export function ArtifactList({ owner, href, onCreated }: ArtifactListProps) {
         <p className="text-sm text-muted">Files Claude or you made here.</p>
         <span className="flex-1" />
         <Button
-          variant="primary"
+          variant={quiet ? 'secondary' : 'primary'}
           size="sm"
           onClick={() => {
             setCreating(true);

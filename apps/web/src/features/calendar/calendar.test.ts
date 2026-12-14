@@ -5,6 +5,7 @@ import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
 import { timeBudget } from './meeting/agenda/AgendaView.tsx';
 import { latestByKind } from './meeting/MeetingDocs.tsx';
+import { artifactHref, meetingSearch } from './meeting/meetingSearch.ts';
 import { phase, relative } from './meeting/when.ts';
 import { isStale, lastSynced } from './useSync.ts';
 
@@ -210,5 +211,28 @@ describe('an agenda’s time', () => {
     expect(timeBudget([15, 10, null], m)).toBe('25 of 30 minutes');
     expect(timeBudget([20, 15], m)).toBe('35 of 30 minutes: 5 over');
     expect(timeBudget([null], m)).toBeNull();
+  });
+});
+
+describe('a meeting’s address', () => {
+  it('keeps the calendar’s search, a known tab, and an artifact only on its tab', () => {
+    expect(meetingSearch({ w: '2026-12-09', tab: 'artifacts', a: 'notes.md' })).toEqual({
+      w: '2026-12-07',
+      tab: 'artifacts',
+      a: 'notes.md',
+    });
+    expect(meetingSearch({ tab: 'thread', a: 'notes.md' })).toEqual({});
+    expect(meetingSearch({ tab: 'summary', a: 'notes.md' })).toEqual({ tab: 'summary' });
+  });
+
+  it('reads a name the router took for a number as a name', () => {
+    expect(meetingSearch({ tab: 'artifacts', a: 2024 })).toEqual({ tab: 'artifacts', a: '2024' });
+  });
+
+  it('writes an artifact’s address that reads back the same', () => {
+    expect(artifactHref(7, { series: 2 }, 'notes/a b+c.md')).toBe(
+      '#/c/7?series=2&tab=artifacts&a=notes%2Fa%20b%2Bc.md',
+    );
+    expect(artifactHref(7, {}, null)).toBe('#/c/7?tab=artifacts');
   });
 });
