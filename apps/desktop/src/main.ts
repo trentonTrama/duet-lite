@@ -9,6 +9,7 @@ import { backendEnv, loadDesktopConfig } from './config.ts';
 import { followEvents } from './events.ts';
 import { appMenu, shortPath, trayMenu, type MenuActions } from './menus.ts';
 import { notifier, type Note } from './notify.ts';
+import { isPromptChange, trayPrompts, type TrayPrompt } from './prompts.ts';
 import { loadSettings, saveSettings } from './settings.ts';
 import { loginShellPath } from './shellPath.ts';
 import { unreadBadge } from './unread.ts';
@@ -76,6 +77,8 @@ async function start(): Promise<void> {
     else wanted = hash;
   };
   let tray: Tray | null = null;
+  // Read from the backend once it's up, and again whenever one changes.
+  let prompts: TrayPrompt[] = [];
   const refreshTray = () =>
     tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(menuState(), actions)));
   const menuState = () => ({
@@ -84,6 +87,7 @@ async function start(): Promise<void> {
     // Unpackaged, a login item would open bare Electron rather than duet-lite.
     canLaunchAtLogin: app.isPackaged,
     dataFolder: shortPath(config.dataFolder, homedir()),
+    prompts,
   });
   const actions: MenuActions = {
     open: show,
@@ -155,6 +159,10 @@ async function start(): Promise<void> {
     tray.setTitle(count ? ` ${String(count)}` : '');
     tray.setToolTip(count ? `duet-lite — ${String(count)} unread` : 'duet-lite');
   });
+  const refreshPrompts = trayPrompts(running.url, (list) => {
+    prompts = list;
+    refreshTray();
+  });
   // When Claude finishes, as today's "Notify me" says. Clicking one opens Claude's answer.
   const onRun = notifier({
     url: running.url,
@@ -165,11 +173,16 @@ async function start(): Promise<void> {
     },
   });
   const unfollow = followEvents(running.url, {
-    open: refreshBadge,
+    open: () => {
+      refreshBadge();
+      refreshPrompts();
+    },
     // Something saved may be a new message or one read; a run's progress reports aren't.
     message: ({ type, data }) => {
-      if (type === 'changed') refreshBadge();
-      else if (type === 'run') onRun(data);
+      if (type === 'changed') {
+        refreshBadge();
+        if (isPromptChange(data)) refreshPrompts();
+      } else if (type === 'run') onRun(data);
     },
   });
   app.on('before-quit', unfollow);

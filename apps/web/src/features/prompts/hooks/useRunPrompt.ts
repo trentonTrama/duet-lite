@@ -5,8 +5,11 @@ import { useNavigate } from '@tanstack/react-router';
 import { useToast } from '../../../components/ui/index.ts';
 import { apiErrorMessage } from '../../../lib/apiError.ts';
 
-/** Where a prompt runs: on the open TODO, or as a new TODO, in a project if one is open. */
-export type RunPlace = { taskId?: number; projectId?: number };
+/**
+ * Where a prompt runs: on the open TODO, or as a new TODO, in a project if one is open. `replace`
+ * opens the new TODO in place of the current address, so Back doesn't return to a page that runs it.
+ */
+export type RunPlace = { taskId?: number; projectId?: number; replace?: boolean };
 
 /**
  * Runs a prompt as today's actions do. A new-TODO prompt makes a TODO from it, with the answer to
@@ -26,7 +29,7 @@ export function useRunPrompt() {
   };
   const newTask = useMutation({ ...createTaskMutation(), onError: fail });
   const onTask = useMutation({ ...createTaskRunMutation(), onError: fail });
-  const run = (prompt: Prompt, answer: string, { taskId, projectId }: RunPlace) => {
+  const run = (prompt: Prompt, answer: string, { taskId, projectId, replace }: RunPlace) => {
     const details = answer.trim();
     if (prompt.place === 'new-task')
       newTask.mutate(
@@ -41,7 +44,7 @@ export function useRunPrompt() {
           onSuccess: (task) => {
             refresh('listTasks', 'listProjectTasks');
             toast(`${prompt.title} → new TODO #${task.id}`);
-            void navigate({ to: '/t/$taskId', params: { taskId: String(task.id) } });
+            void navigate({ to: '/t/$taskId', params: { taskId: String(task.id) }, replace });
           },
         },
       );
@@ -59,5 +62,9 @@ export function useRunPrompt() {
         },
       );
   };
-  return { run, isPending: newTask.isPending || onTask.isPending };
+  return {
+    run,
+    isPending: newTask.isPending || onTask.isPending,
+    isError: newTask.isError || onTask.isError,
+  };
 }

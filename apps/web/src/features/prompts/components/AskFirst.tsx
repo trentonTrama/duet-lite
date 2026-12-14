@@ -8,8 +8,8 @@ import { useRunPrompt, type RunPlace } from '../hooks/useRunPrompt.ts';
  * empty answer is fine); one that doesn't runs at once. Render `dialog` once, wherever the buttons
  * that call `start` are.
  */
-export function useStartPrompt(place: RunPlace) {
-  const { run, isPending } = useRunPrompt();
+export function useStartPrompt(place: RunPlace, onCancel?: () => void) {
+  const { run, isPending, isError } = useRunPrompt();
   const [asking, setAsking] = useState<Prompt | null>(null);
   const start = (prompt: Prompt) => {
     if (prompt.question) setAsking(prompt);
@@ -25,9 +25,10 @@ export function useStartPrompt(place: RunPlace) {
       onClose={() => {
         setAsking(null);
       }}
+      onCancel={onCancel}
     />
   );
-  return { start, dialog, isPending };
+  return { start, dialog, isPending, isError };
 }
 
 type Props = {
@@ -35,10 +36,12 @@ type Props = {
   taskId?: number;
   onRun: (answer: string) => void;
   onClose: () => void;
+  /** Closed without running. */
+  onCancel?: () => void;
 };
 
 /** The question a prompt asks before it runs, as today's: Run, or ⌘↵. */
-function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
+function AskFirst({ prompt, taskId, onRun, onClose, onCancel }: Props) {
   const [answer, setAnswer] = useState('');
   // Sent once: a second press before the dialog has gone would make a second TODO or run.
   const sent = useRef(false);
@@ -47,6 +50,10 @@ function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
     stopDictation();
     onClose();
     setAnswer('');
+  };
+  const cancel = () => {
+    close();
+    onCancel?.();
   };
   const box = useRef<HTMLTextAreaElement>(null);
   const run = () => {
@@ -60,7 +67,7 @@ function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
     <Dialog
       open={prompt !== null}
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) cancel();
       }}
       title={
         <>
@@ -73,7 +80,7 @@ function AskFirst({ prompt, taskId, onRun, onClose }: Props) {
       }
       footer={
         <>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={cancel}>Cancel</Button>
           <Button variant="primary" onClick={run}>
             Run <kbd className="font-sans text-xs opacity-80">⌘↵</kbd>
           </Button>

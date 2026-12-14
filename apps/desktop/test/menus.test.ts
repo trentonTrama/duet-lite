@@ -15,6 +15,7 @@ const state = {
   openAtLogin: true,
   canLaunchAtLogin: true,
   dataFolder: '~/duet',
+  prompts: [],
 };
 
 const find = (items: MenuItemConstructorOptions[], label: string): MenuItemConstructorOptions => {
@@ -60,6 +61,25 @@ test('each item does what it says', () => {
   expect(act.setOpenAtLogin).toHaveBeenCalledWith(false);
   click(find(menu, 'Quit duet-lite'));
   expect(act.quit).toHaveBeenCalled();
+});
+
+test('the prompts that make a new TODO run from the menu, … for one that asks first', () => {
+  const act = actions();
+  const prompts = [
+    { id: 1, icon: '📝', title: 'After a meeting', asks: true },
+    { id: 4, icon: '☀️', title: 'Plan my day', asks: false },
+  ];
+  const menu = trayMenu({ ...state, prompts }, act);
+  expect(menu.slice(2, 7).map((item) => item.label ?? item.type)).toEqual([
+    'Prompts',
+    'separator',
+    '📝 After a meeting…',
+    '☀️ Plan my day',
+    'separator',
+  ]);
+  click(find(menu, '📝 After a meeting…'));
+  click(find(menu, '☀️ Plan my day'));
+  expect(vi.mocked(act.open).mock.calls).toEqual([['#/run/1'], ['#/run/4']]);
 });
 
 test('Notify me shows the current choice and changes it', () => {

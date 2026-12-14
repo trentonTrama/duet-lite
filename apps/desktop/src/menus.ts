@@ -1,6 +1,7 @@
 // The menu-bar menu and the app menu, as plain templates so they can be tested without Electron.
 // Wording and shortcuts are today's (electron/main.js), with Actions renamed Prompts.
 import type { MenuItemConstructorOptions } from 'electron';
+import type { TrayPrompt } from './prompts.ts';
 import type { Notify } from './settings.ts';
 
 export interface MenuState {
@@ -10,6 +11,8 @@ export interface MenuState {
   canLaunchAtLogin: boolean;
   /** The backend's data folder, as shown: `~` for the home folder. */
   dataFolder: string;
+  /** The prompts that make a new TODO, run straight from the menu as today. */
+  prompts: TrayPrompt[];
 }
 
 export interface MenuActions {
@@ -57,6 +60,14 @@ export function trayMenu(state: MenuState, actions: MenuActions): MenuItemConstr
       },
     },
     { type: 'separator' },
+    // One that asks first shows … as today: its question opens in the window.
+    ...state.prompts.map((prompt): MenuItemConstructorOptions => ({
+      label: `${prompt.icon} ${prompt.title}${prompt.asks ? '…' : ''}`.trim(),
+      click: () => {
+        actions.open(`#/run/${String(prompt.id)}`);
+      },
+    })),
+    ...(state.prompts.length ? [{ type: 'separator' } as const] : []),
     {
       label: 'Notify me',
       submenu: [

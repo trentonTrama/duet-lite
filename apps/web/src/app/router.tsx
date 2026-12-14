@@ -10,7 +10,7 @@ import { AgentsPage } from '../features/agents/index.ts';
 import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
 import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/index.ts';
 import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
-import { PromptsPage } from '../features/prompts/index.ts';
+import { PromptsPage, RunPromptPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
 import { SettingsPage } from '../features/settings/index.ts';
 import { TaskPage } from '../features/tasks/index.ts';
@@ -91,6 +91,12 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: '/s/new', component: NewSchedulePage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/s/$scheduleId', component: SchedulePage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/prompts', component: PromptsPage }),
+  // Where the menu bar's prompts open, as today's `#/run/1`.
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/run/$promptId',
+    component: RunPromptPage,
+  }),
   createRoute({ getParentRoute: () => rootRoute, path: '/mem', component: MemoryPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/mem/new', component: NewMemoryPage }),
   createRoute({
