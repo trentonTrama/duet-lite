@@ -1,4 +1,5 @@
 import type { Agent, Message } from '@duet-lite/contract/types';
+import type { ReactNode } from 'react';
 import { Markdown } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { shortWhen } from '../lib/time.ts';
@@ -8,7 +9,16 @@ import { shortWhen } from '../lib/time.ts';
  * handle in mono, the user's a round paper one. A note sits in a well, a wrap-up in an outlined
  * box; duet-lite's own status is a mono line between rules, and an error a danger line.
  */
-export function MessageItem({ message, agent }: { message: Message; agent: Agent | undefined }) {
+export function MessageItem({
+  message,
+  agent,
+  children,
+}: {
+  message: Message;
+  agent: Agent | undefined;
+  /** Under the message, such as the documents its run wrote. */
+  children?: ReactNode;
+}) {
   const { kind, body, createdAt } = message;
   if (kind === 'status')
     return (
@@ -68,6 +78,7 @@ export function MessageItem({ message, agent }: { message: Message; agent: Agent
         >
           <Markdown>{body}</Markdown>
         </div>
+        {children}
       </div>
     </li>
   );

@@ -5,3 +5,5 @@ export { Approvals } from './approvals/Approvals.tsx';
 /** For a conversation's thread (#160): each approval where it was asked, and the list of them. */
 export { ThreadApproval } from './approvals/ThreadApproval.tsx';
 export { useApprovals } from './approvals/useApprovals.ts';
+/** For a conversation's thread (#160): the documents each reply's run wrote, as chips. */
+export { ArtifactChips, useWrittenByRun, type Written } from './chips/ArtifactChips.tsx';
