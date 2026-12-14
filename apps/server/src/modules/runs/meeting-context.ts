@@ -7,6 +7,7 @@ import type { Database } from '../../db/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import * as prompts from '../../runner/meeting-prompts.ts';
 import { render } from '../../runner/prompts.ts';
+import { userInstructions } from '../../runner/user-instructions.ts';
 
 /** How many earlier meetings in a series a brief tells of, and how much of each one's summary: as the old app. */
 const HISTORY_SHOWN = 3;
@@ -149,6 +150,7 @@ export async function hasDocument(db: Database, meetingId: number, name: string)
 /** The system prompt and folders of every run on a meeting. */
 export async function meetingSetting(
   config: Config,
+  db: Database,
   info: prompts.MeetingInfo,
   meeting: MeetingRow,
 ) {
@@ -165,6 +167,8 @@ export async function meetingSetting(
         })
       : null,
     render('meeting/documents', { folder }),
+    // Last before the policy: the user's own additions refine everything above.
+    await userInstructions(db, 'meeting'),
   ];
   const addDirs = [folder, CLEAN_SKILL];
   const contextFolder = project?.contextFolder ?? null;

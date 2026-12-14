@@ -127,7 +127,7 @@ export class MeetingRuns {
       instructions,
       hasAgenda,
     });
-    const setting = await meetingSetting(this.config, info, meeting);
+    const setting = await meetingSetting(this.config, this.db, info, meeting);
     return { ...setting, prompt, resumeSessionId: session.sessionId, activity };
   }
 

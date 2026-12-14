@@ -67,6 +67,33 @@ export type Settings = {
      * A week synced longer ago than this syncs again when opened. 0 turns it off.
      */
     calendarSyncMinutes: number;
+    /**
+     * What the user adds to Claude's instructions on tasks and TODOs. Markdown. Comes after the built-in prompts and before the drafts-only rules, which win.
+     */
+    taskInstructions: string;
+    /**
+     * What the user adds to Claude's instructions in conversations. As `taskInstructions`.
+     */
+    conversationInstructions: string;
+    /**
+     * What the user adds to Claude's instructions on meetings. As `taskInstructions`.
+     */
+    meetingInstructions: string;
+};
+
+/**
+ * One prompt duet-lite sends Claude. `{{name}}`s are filled in on each run.
+ */
+export type BuiltInPrompt = {
+    /**
+     * Its file, such as `task/plan`.
+     */
+    name: string;
+    /**
+     * Where it's used. `policy` is the drafts-only rules, at the end of every run's instructions. `user` frames the user's own instructions.
+     */
+    area: 'task' | 'conversation' | 'meeting' | 'policy' | 'user';
+    text: string;
 };
 
 /**
@@ -85,6 +112,18 @@ export type SettingsUpdate = {
      * A week synced longer ago than this syncs again when opened. 0 turns it off.
      */
     calendarSyncMinutes?: number;
+    /**
+     * What the user adds to Claude's instructions on tasks and TODOs. Markdown. Comes after the built-in prompts and before the drafts-only rules, which win.
+     */
+    taskInstructions?: string;
+    /**
+     * What the user adds to Claude's instructions in conversations. As `taskInstructions`.
+     */
+    conversationInstructions?: string;
+    /**
+     * What the user adds to Claude's instructions on meetings. As `taskInstructions`.
+     */
+    meetingInstructions?: string;
 };
 
 /**
@@ -2320,6 +2359,22 @@ export type UpdateSettingsResponses = {
 };
 
 export type UpdateSettingsResponse = UpdateSettingsResponses[keyof UpdateSettingsResponses];
+
+export type ListBuiltInPromptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/built-in-prompts';
+};
+
+export type ListBuiltInPromptsResponses = {
+    /**
+     * The prompts, in name order
+     */
+    200: Array<BuiltInPrompt>;
+};
+
+export type ListBuiltInPromptsResponse = ListBuiltInPromptsResponses[keyof ListBuiltInPromptsResponses];
 
 export type StreamEventsData = {
     body?: never;

@@ -6,6 +6,7 @@ import type { Run } from '@duet-lite/contract/types';
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import * as prompts from '../../runner/task-prompts.ts';
+import { userInstructions } from '../../runner/user-instructions.ts';
 import { memoryPreview } from '../memories/memory-preview.ts';
 import { listContextFiles } from '../projects/context-files.ts';
 
@@ -97,6 +98,8 @@ export async function taskSetting(config: Config, db: Database, task: TaskRow) {
     prompts.followUpNote({ ...info, parentId: task.parentId }, api),
     prompts.threadNote(),
     prompts.documentsNote(folder),
+    // Last before the policy: the user's own additions refine everything above.
+    await userInstructions(db, 'task'),
   ];
   const addDirs = [folder];
   if (project?.contextFolder && project.contextFolder !== task.cwd)

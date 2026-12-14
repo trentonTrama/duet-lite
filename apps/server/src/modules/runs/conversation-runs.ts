@@ -14,6 +14,7 @@ import {
 } from '../../runner/conversation-prompts.ts';
 import type { Runner, RunQueue } from '../../runner/runner.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
+import { userInstructions } from '../../runner/user-instructions.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
 import { ConversationNaming } from './conversation-naming.ts';
 import { writeMessage } from './run-messages.ts';
@@ -133,17 +134,23 @@ export class ConversationRuns {
     const folder = path.join(this.config.dataFolder, 'conversations', String(conversation.id));
     await mkdir(folder, { recursive: true });
     return {
-      systemPrompt: conversationSystem({
-        agent,
-        others: conversation.agents
-          .map((included) => included.agent)
-          .filter((other) => other.id !== agent.id && other.isEnabled),
-        tags: conversation.tags,
-        project: conversation.project,
-        conversationId: conversation.id,
-        folder,
-        api: apiOf(this.config),
-      }),
+      systemPrompt: [
+        conversationSystem({
+          agent,
+          others: conversation.agents
+            .map((included) => included.agent)
+            .filter((other) => other.id !== agent.id && other.isEnabled),
+          tags: conversation.tags,
+          project: conversation.project,
+          conversationId: conversation.id,
+          folder,
+          api: apiOf(this.config),
+        }),
+        // Last before the policy: the user's own additions refine everything above.
+        await userInstructions(this.db, 'conversation'),
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
       addDirs: [folder],
       cwd: await workingFolder(conversation.project?.cwd ?? null, this.config.defaultCwd),
       prompt: await prompt(session),

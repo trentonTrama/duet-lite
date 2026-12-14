@@ -116,7 +116,7 @@ export class MeetingReplies {
     const session = await sessionOf(this.db, run, { meetingId: meeting.id });
     const info = await meetingInfo(this.config, this.db, meeting);
     return {
-      ...(await meetingSetting(this.config, info, meeting)),
+      ...(await meetingSetting(this.config, this.db, info, meeting)),
       prompt: await prompt(session),
       resumeSessionId: session.sessionId,
       activity,

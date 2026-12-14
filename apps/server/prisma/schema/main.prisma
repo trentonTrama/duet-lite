@@ -30,6 +30,11 @@ model Settings {
   aboutMe             String  @default("")
   isMemoryAutoSaveOn  Boolean @default(true)
   calendarSyncMinutes Int     @default(60)
+  /// What the user adds to Claude's instructions in each place it works. After the built-in prompts, before the
+  /// drafts-only rules.
+  taskInstructions         String @default("")
+  conversationInstructions String @default("")
+  meetingInstructions      String @default("")
 }
 
 /// Tools the drafts-only policy has learned to block. Not in the API.

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Settings } from '@duet-lite/contract/types';
+import type { BuiltInPrompt, Settings } from '@duet-lite/contract/types';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeApi, findElsewhere, pending, renderPage } from '../../lib/testing.tsx';
@@ -10,6 +10,9 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
   aboutMe: 'I run the events team.',
   isMemoryAutoSaveOn: true,
   calendarSyncMinutes: 60,
+  taskInstructions: '',
+  conversationInstructions: '',
+  meetingInstructions: '',
   ...over,
 });
 const forbidden = {
@@ -18,6 +21,13 @@ const forbidden = {
     error: { code: 'forbidden', message: 'Only the duet-lite app can do this.', details: {} },
   },
 };
+
+const prompts: BuiltInPrompt[] = [
+  { name: 'conversation/system', area: 'conversation', text: 'You are {{name}}.' },
+  { name: 'policy/system', area: 'policy', text: 'Draft, never send.' },
+  { name: 'task/plan', area: 'task', text: 'Make a plan for TODO #{{taskId}}.' },
+  { name: 'user/instructions', area: 'user', text: 'They can’t loosen it.' },
+];
 
 afterEach(cleanup);
 
@@ -124,5 +134,40 @@ describe('the settings page', () => {
     expect(
       await screen.findByText(/in the menu-bar menu of the duet-lite desktop app/),
     ).toBeTruthy();
+  });
+
+  it('shows the built-in prompts for each place, and the drafts-only rules apart', async () => {
+    fakeApi({
+      'GET /api/settings': { body: settings() },
+      'GET /api/built-in-prompts': { body: prompts },
+    });
+    renderPage(SettingsPage, '/settings');
+    expect(await screen.findByText('Make a plan for TODO #{{taskId}}.')).toBeTruthy();
+    // Tasks and conversations have one each here; meetings none.
+    expect(screen.getAllByText('Built-in prompts (1)', { selector: 'summary' })).toHaveLength(2);
+    expect(screen.getByText('Draft, never send.')).toBeTruthy();
+    expect(
+      screen.getByText(/Drafts-only rules, and how your additions are framed/, {
+        selector: 'summary',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('saves what the user adds to a place’s instructions', async () => {
+    const api = fakeApi({
+      'GET /api/settings': { body: settings() },
+      'GET /api/built-in-prompts': { body: prompts },
+      'PATCH /api/settings': { body: settings({ meetingInstructions: 'Keep it short.' }) },
+    });
+    renderPage(SettingsPage, '/settings');
+    const box = await screen.findByRole('textbox', { name: 'Your instructions for meetings' });
+    const save = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Save your instructions for meetings',
+    });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: 'Keep it short.' } });
+    fireEvent.click(save);
+    expect(await screen.findByText('Saved')).toBeTruthy();
+    expect(patches(api.calls)).toEqual([{ meetingInstructions: 'Keep it short.' }]);
   });
 });
