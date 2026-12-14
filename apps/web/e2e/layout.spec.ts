@@ -121,8 +121,12 @@ test('an API that stops later is noticed too', async ({ page }) => {
   await page.route('**/api/health', (route) =>
     down ? route.fulfill({ status: 503, body: '{}' }) : route.fallback(),
   );
+  // The page can be up before its first check is back. Stopping the API then, the 30s poll finds
+  // that check still on its way and joins it rather than asking again, so nothing fails.
+  const firstCheck = page.waitForResponse('**/api/health');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'TODOs', level: 1 })).toBeVisible();
+  expect((await firstCheck).ok()).toBe(true);
   down = true;
   await page.clock.runFor(31_000);
   await expect(page.getByRole('alert')).toHaveText(/Can’t reach duet-lite/, { timeout: 10_000 });
