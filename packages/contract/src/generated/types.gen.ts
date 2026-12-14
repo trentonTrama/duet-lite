@@ -706,6 +706,10 @@ export type SyncStatus = 'running' | 'done' | 'failed' | 'stopped';
  */
 export type CalendarSync = {
     readonly id: number;
+    /**
+     * The run that reads the calendar, with its log and cost. Null until it's added, and if the sync failed before it could be.
+     */
+    readonly runId: number | null;
     from: string;
     to: string;
     status: SyncStatus;
@@ -1208,9 +1212,9 @@ export type WebLink = {
 };
 
 /**
- * `fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call the user approved. `agenda`, `prep` and `summary` are for meetings.
+ * `fresh` moves to a new session. `plan-check` is duet-lite's own. `approved-call` makes one call the user approved. `agenda`, `prep` and `summary` are for meetings. `calendar-sync` reads the calendar for a calendar sync.
  */
-export type RunKind = 'plan' | 'reply' | 'plan-check' | 'compact' | 'fresh' | 'lessons' | 'prompt' | 'schedule' | 'approved-call' | 'agenda' | 'prep' | 'summary';
+export type RunKind = 'plan' | 'reply' | 'plan-check' | 'compact' | 'fresh' | 'lessons' | 'prompt' | 'schedule' | 'approved-call' | 'agenda' | 'prep' | 'summary' | 'calendar-sync';
 
 /**
  * `stopped` is by the user. `interrupted` means duet-lite quit while it ran.
@@ -1270,7 +1274,7 @@ export type ConversationRunCreate = {
 };
 
 /**
- * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task. A `calendar-sync` run has none either: its calendar sync points at it.
  */
 export type Run = {
     readonly id: number;
@@ -2065,7 +2069,7 @@ export type DocumentWritable = {
 };
 
 /**
- * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task.
+ * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task. A `calendar-sync` run has none either: its calendar sync points at it.
  */
 export type RunWritable = {
     /**

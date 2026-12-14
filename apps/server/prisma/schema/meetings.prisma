@@ -61,8 +61,10 @@ model Meeting {
   @@index([syncedStartsAt])
 }
 
+/// `run` reads the calendar. Kept if the run is deleted, as a sync's history outlives its log.
 model CalendarSync {
   id         Int       @id @default(autoincrement())
+  runId      Int?      @unique
   from       DateTime
   to         DateTime
   status     String    @default("running")
@@ -71,6 +73,8 @@ model CalendarSync {
   error      String?
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
+
+  run Run? @relation(fields: [runId], references: [id], onDelete: SetNull)
 }
 
 model Agenda {

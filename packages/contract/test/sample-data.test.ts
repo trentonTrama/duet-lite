@@ -116,10 +116,12 @@ test('everything pointed at exists', () => {
 
 test('nothing belongs to both a task and a meeting', () => {
   for (const name of ['Conversation', 'Document', 'Run', 'Approval'])
-    for (const { id, taskId, meetingId, conversationId, scheduleId } of all(name)) {
+    for (const { id, kind, taskId, meetingId, conversationId, scheduleId } of all(name)) {
       const where = `${name} ${id}`;
       expect(taskId !== null && meetingId !== null, where).toBe(false);
       if (name === 'Conversation') continue; // it can stand alone
+      // Its calendar sync points at it instead.
+      if (name === 'Run' && kind === 'calendar-sync') continue;
       const owners = [taskId, meetingId, conversationId, scheduleId];
       const count = owners.filter((owner) => typeof owner === 'number').length;
       expect(count, where).toBeGreaterThan(0);
