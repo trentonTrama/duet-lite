@@ -468,7 +468,7 @@ function __paginate(items, query, cfg, idField) {
 }
 
 // Schemas, seed rows, contracts and headers from the source — edit freely.
-const __CONTRACT_1 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"aboutMe":{"type":"string","maxLength":20000},"isMemoryAutoSaveOn":{"type":"boolean"},"calendarSyncMinutes":{"type":"integer","minimum":0}}},"partial":true,"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}}},"codes":["400","403"]};
+const __CONTRACT_1 = {"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"body":{"type":"object","properties":{"aboutMe":{"type":"string","maxLength":20000},"isMemoryAutoSaveOn":{"type":"boolean"},"calendarSyncMinutes":{"type":"integer","minimum":0},"taskInstructions":{"type":"string","maxLength":20000},"conversationInstructions":{"type":"string","maxLength":20000},"meetingInstructions":{"type":"string","maxLength":20000}}},"partial":true,"invalid":400,"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}}},"codes":["400","403"]};
 const __SEED_2 = [{"id":3,"key":"OFF","title":"Team offsite","status":"active","brief":"Two days in March for about 20 people. Sam decides.","cwd":null,"contextFolder":"/Users/sam/Documents/offsite","counts":{"tasks":4,"open":3,"closed":1,"unread":1,"running":1},"createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-05T09:00:00Z"},{"id":4,"key":"KB","title":"Knowledge base refresh","status":"paused","brief":"","cwd":null,"contextFolder":null,"counts":{"tasks":1,"open":1,"closed":0,"unread":1,"running":0},"createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-05T09:00:00Z"}];
 const __CONTRACT_3 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"409":{"status":409,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
 const __SHAPE_4 = {"fill":{"id":5,"key":"WEBSI","title":"Website launch","status":"active","brief":"Live by June.","cwd":null,"contextFolder":null,"counts":{"tasks":0,"open":0,"closed":0,"unread":0,"running":0},"createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-05T09:00:00Z"}};
@@ -655,7 +655,7 @@ const server = http.createServer(async (req, res) => {
   // @endpoint GET /api/settings
   if (req.method === 'GET' && pathname === '/api/settings') {
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify({"aboutMe":"I run the events team. Keep things short.","isMemoryAutoSaveOn":true,"calendarSyncMinutes":60}));
+    return res.end(JSON.stringify({"aboutMe":"I run the events team. Keep things short.","isMemoryAutoSaveOn":true,"calendarSyncMinutes":60,"taskInstructions":"Put each plan step's owner in bold.","conversationInstructions":"","meetingInstructions":"Keep meeting summaries under a page."}));
   }
 
   // @stateful UNMAPPED PATCH /api/settings — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
@@ -680,7 +680,15 @@ const server = http.createServer(async (req, res) => {
 
     // "The settings" — default
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify({"aboutMe":"I run the events team. Keep things short.","isMemoryAutoSaveOn":true,"calendarSyncMinutes":30}));
+    return res.end(JSON.stringify({"aboutMe":"I run the events team. Keep things short.","isMemoryAutoSaveOn":true,"calendarSyncMinutes":30,"taskInstructions":"Put each plan step's owner in bold.","conversationInstructions":"","meetingInstructions":"Keep meeting summaries under a page."}));
+  }
+
+  // @stateful UNMAPPED GET /api/built-in-prompts — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/built-in-prompts
+  if (req.method === 'GET' && pathname === '/api/built-in-prompts') {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"name":"policy/system","area":"policy","text":"Draft, never send."},{"name":"task/title","area":"task","text":"Give this TODO a short title: {{description}}"}]));
   }
 
   // @stateful UNMAPPED GET /api/events — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
@@ -3130,6 +3138,7 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
   if (pathname === '/api/settings') { allow.add('GET'); allow.add('PATCH'); }
+  if (pathname === '/api/built-in-prompts') { allow.add('GET'); }
   if (pathname === '/api/events') { allow.add('GET'); }
   if (pathname === '/api/projects') { allow.add('GET'); allow.add('POST'); }
   if (/^\/api\/projects\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }

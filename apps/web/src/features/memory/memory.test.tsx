@@ -41,6 +41,9 @@ const settings = (over: Partial<Settings> = {}): Settings => ({
   aboutMe: 'I run the events team.',
   isMemoryAutoSaveOn: true,
   calendarSyncMinutes: 60,
+  taskInstructions: '',
+  conversationInstructions: '',
+  meetingInstructions: '',
   ...over,
 });
 const routes = {

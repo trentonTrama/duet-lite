@@ -1,0 +1,18 @@
+$kind: http-request
+description: |-
+  Read the prompts duet-lite sends Claude
+
+  Every built-in prompt, as written. Read-only: the user adds to them with the settings' instructions, which come after them and before the drafts-only rules.
+url: "{{baseUrl}}/api/built-in-prompts"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/BuiltInPrompt"},"definitions":{"BuiltInPrompt":{"type":"object","required":["name","area","text"],"properties":{"name":{"type":"string"},"area":{"type":"string","enum":["task","conversation","meeting","policy","user"]},"text":{"type":"string"}}}}});
+      });
+examples: ./.resources/listBuiltInPrompts.resources/examples
+order: 5000

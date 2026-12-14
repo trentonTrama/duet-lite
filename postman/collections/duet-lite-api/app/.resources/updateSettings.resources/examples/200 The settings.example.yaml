@@ -22,6 +22,9 @@ response:
       {
         "aboutMe": "I run the events team. Keep things short.",
         "isMemoryAutoSaveOn": true,
-        "calendarSyncMinutes": 30
+        "calendarSyncMinutes": 30,
+        "taskInstructions": "Put each plan step's owner in bold.",
+        "conversationInstructions": "",
+        "meetingInstructions": "Keep meeting summaries under a page."
       }
 order: 1000

@@ -83,6 +83,9 @@ test('reads the settings, with their defaults before anything is saved', async (
     aboutMe: '',
     isMemoryAutoSaveOn: true,
     calendarSyncMinutes: 60,
+    taskInstructions: '',
+    conversationInstructions: '',
+    meetingInstructions: '',
   });
 });
 
@@ -94,6 +97,9 @@ test('changes only the settings that are sent, and keeps them', async () => {
     aboutMe: 'I run the events team.',
     isMemoryAutoSaveOn: true,
     calendarSyncMinutes: 0,
+    taskInstructions: '',
+    conversationInstructions: '',
+    meetingInstructions: '',
   };
   expect(zSettings.parse(response.json())).toEqual(expected);
   expect((await call({ method: 'GET', url: '/api/settings' })).json()).toEqual(expected);

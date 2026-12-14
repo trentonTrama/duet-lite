@@ -47,7 +47,25 @@ export const zAppInfo = z.object({
 export const zSettings = z.object({
     aboutMe: z.string().max(20000),
     isMemoryAutoSaveOn: z.boolean(),
-    calendarSyncMinutes: z.int().gte(0)
+    calendarSyncMinutes: z.int().gte(0),
+    taskInstructions: z.string().max(20000),
+    conversationInstructions: z.string().max(20000),
+    meetingInstructions: z.string().max(20000)
+});
+
+/**
+ * One prompt duet-lite sends Claude. `{{name}}`s are filled in on each run.
+ */
+export const zBuiltInPrompt = z.object({
+    name: z.string(),
+    area: z.enum([
+        'task',
+        'conversation',
+        'meeting',
+        'policy',
+        'user'
+    ]),
+    text: z.string()
 });
 
 /**
@@ -56,7 +74,10 @@ export const zSettings = z.object({
 export const zSettingsUpdate = z.object({
     aboutMe: z.string().max(20000).optional(),
     isMemoryAutoSaveOn: z.boolean().optional(),
-    calendarSyncMinutes: z.int().gte(0).optional()
+    calendarSyncMinutes: z.int().gte(0).optional(),
+    taskInstructions: z.string().max(20000).optional(),
+    conversationInstructions: z.string().max(20000).optional(),
+    meetingInstructions: z.string().max(20000).optional()
 });
 
 /**
@@ -1573,6 +1594,11 @@ export const zUpdateSettingsBody = zSettingsUpdate;
  * The settings
  */
 export const zUpdateSettingsResponse = zSettings;
+
+/**
+ * The prompts, in name order
+ */
+export const zListBuiltInPromptsResponse = z.array(zBuiltInPrompt);
 
 /**
  * The stream

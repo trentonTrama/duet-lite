@@ -2,7 +2,6 @@ import { getSettingsOptions } from '@duet-lite/contract/react-query';
 import type { Settings } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import {
   Button,
   Field,
@@ -12,14 +11,16 @@ import {
   Switch,
   useToast,
 } from '../../../components/ui/index.ts';
-import { apiErrorMessage } from '../../../lib/apiError.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useUpdateSettings } from '../../memory/index.ts';
+import { ClaudeInstructions } from './ClaudeInstructions.tsx';
+import { Section, saveError } from './parts.tsx';
 
 /**
  * `#/settings`: what duet-lite keeps for the user. About me is edited where it always was, on
  * Context & memory; auto-save is the same switch as there. Calendar sync has its own Save, the
- * page's one main action.
+ * page's one main action. Claude's instructions shows the built-in prompts and takes the user's
+ * own additions to them.
  */
 export function SettingsPage() {
   const settings = useQuery(getSettingsOptions());
@@ -40,6 +41,7 @@ export function SettingsPage() {
             <AboutMeSummary aboutMe={settings.data.aboutMe} />
             <AutoSave isOn={settings.data.isMemoryAutoSaveOn} />
             <CalendarSync settings={settings.data} />
+            <ClaudeInstructions settings={settings.data} />
           </>
         )}
         <Section id="desktop" title="In the desktop app">
@@ -51,31 +53,6 @@ export function SettingsPage() {
       </div>
     </div>
   );
-}
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-card p-4"
-    >
-      <h2 id={id} className="text-lg font-medium text-strong">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-// Only the app may change settings (the API answers 403 to anything else): say how to get to it.
-function saveError(error: unknown, fallback: string) {
-  const code =
-    typeof error === 'object' && error !== null && 'error' in error
-      ? (error.error as { code?: unknown } | null)?.code
-      : undefined;
-  return code === 'forbidden'
-    ? 'Only the duet-lite app can change settings. Open it from the desktop app, or from the link the server prints when it starts.'
-    : apiErrorMessage(error, fallback);
 }
 
 function AboutMeSummary({ aboutMe }: { aboutMe: string }) {

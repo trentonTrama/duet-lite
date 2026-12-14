@@ -3,6 +3,7 @@ import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
 import type { Handlers } from '../../http/handlers.ts';
 import { appInfo, health } from './app.service.ts';
+import { builtInPrompts } from '../../runner/user-instructions.ts';
 import { changeSettings, readSettings } from './settings.service.ts';
 
 export function appRoutes(config: Config, db: Database, events: Events) {
@@ -15,6 +16,9 @@ export function appRoutes(config: Config, db: Database, events: Events) {
     },
     getSettings: async (_request, reply) => {
       reply.code(200).send(await readSettings(db));
+    },
+    listBuiltInPrompts: (_request, reply) => {
+      reply.code(200).send(builtInPrompts());
     },
     updateSettings: async (request, reply) => {
       reply.code(200).send(await changeSettings(db, events, request.body));

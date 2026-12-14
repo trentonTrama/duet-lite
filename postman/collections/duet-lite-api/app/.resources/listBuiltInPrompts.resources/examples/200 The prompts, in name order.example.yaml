@@ -1,0 +1,26 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/built-in-prompts"
+  method: GET
+  headers: {}
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "name": "policy/system",
+          "area": "policy",
+          "text": "Draft, never send."
+        },
+        {
+          "name": "task/title",
+          "area": "task",
+          "text": "Give this TODO a short title: {{description}}"
+        }
+      ]
+order: 1000

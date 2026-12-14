@@ -151,6 +151,9 @@ paths:
                 aboutMe: I run the events team. Keep things short.
                 isMemoryAutoSaveOn: true
                 calendarSyncMinutes: 60
+                taskInstructions: Put each plan step's owner in bold.
+                conversationInstructions: ""
+                meetingInstructions: Keep meeting summaries under a page.
     patch:
       operationId: updateSettings
       tags:
@@ -178,10 +181,40 @@ paths:
                 aboutMe: I run the events team. Keep things short.
                 isMemoryAutoSaveOn: true
                 calendarSyncMinutes: 30
+                taskInstructions: Put each plan step's owner in bold.
+                conversationInstructions: ""
+                meetingInstructions: Keep meeting summaries under a page.
         "400":
           $ref: "#/components/responses/BadRequest"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/built-in-prompts:
+    get:
+      operationId: listBuiltInPrompts
+      tags:
+        - app
+      summary: Read the prompts duet-lite sends Claude
+      description: "Every built-in prompt, as written. Read-only: the user adds to
+        them with the settings' instructions, which come after them and before
+        the drafts-only rules."
+      x-duet-caller: any
+      security: []
+      responses:
+        "200":
+          description: The prompts, in name order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BuiltInPrompt"
+              example:
+                - name: policy/system
+                  area: policy
+                  text: Draft, never send.
+                - name: task/title
+                  area: task
+                  text: "Give this TODO a short title: {{description}}"
   /api/events:
     get:
       operationId: streamEvents
@@ -6692,6 +6725,9 @@ components:
         - aboutMe
         - isMemoryAutoSaveOn
         - calendarSyncMinutes
+        - taskInstructions
+        - conversationInstructions
+        - meetingInstructions
       properties:
         aboutMe:
           type: string
@@ -6705,6 +6741,45 @@ components:
           description: A week synced longer ago than this syncs again when opened. 0 turns
             it off.
           minimum: 0
+        taskInstructions:
+          type: string
+          description: What the user adds to Claude's instructions on tasks and TODOs.
+            Markdown. Comes after the built-in prompts and before the
+            drafts-only rules, which win.
+          maxLength: 20000
+        conversationInstructions:
+          type: string
+          description: What the user adds to Claude's instructions in conversations. As
+            `taskInstructions`.
+          maxLength: 20000
+        meetingInstructions:
+          type: string
+          description: What the user adds to Claude's instructions on meetings. As
+            `taskInstructions`.
+          maxLength: 20000
+    BuiltInPrompt:
+      type: object
+      description: One prompt duet-lite sends Claude. `{{name}}`s are filled in on each run.
+      required:
+        - name
+        - area
+        - text
+      properties:
+        name:
+          type: string
+          description: Its file, such as `task/plan`.
+        area:
+          type: string
+          enum:
+            - task
+            - conversation
+            - meeting
+            - policy
+            - user
+          description: Where it's used. `policy` is the drafts-only rules, at the end of
+            every run's instructions. `user` frames the user's own instructions.
+        text:
+          type: string
     SettingsUpdate:
       type: object
       description: Only what's sent is changed.
@@ -6721,6 +6796,22 @@ components:
           description: A week synced longer ago than this syncs again when opened. 0 turns
             it off.
           minimum: 0
+        taskInstructions:
+          type: string
+          description: What the user adds to Claude's instructions on tasks and TODOs.
+            Markdown. Comes after the built-in prompts and before the
+            drafts-only rules, which win.
+          maxLength: 20000
+        conversationInstructions:
+          type: string
+          description: What the user adds to Claude's instructions in conversations. As
+            `taskInstructions`.
+          maxLength: 20000
+        meetingInstructions:
+          type: string
+          description: What the user adds to Claude's instructions on meetings. As
+            `taskInstructions`.
+          maxLength: 20000
     ChangedEvent:
       type: object
       description: Something was saved or deleted. Read it again.

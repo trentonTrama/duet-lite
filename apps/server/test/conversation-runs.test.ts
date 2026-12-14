@@ -321,3 +321,24 @@ test('an agent gets its own instructions in a task’s conversation too', async 
   await answer(at, 'Three quotes.', 'sess-move');
   expect(cli.runs).toHaveLength(at + 1);
 });
+
+test('the user’s instructions for conversations come after the built-in prompts and before the policy', async () => {
+  await db.settings.upsert({
+    where: { id: 1 },
+    create: { conversationInstructions: 'Answer in British English.' },
+    update: { conversationInstructions: 'Answer in British English.' },
+  });
+  const at = cli.runs.length;
+  await post<Conversation>('/api/conversations', {
+    title: 'Spelling',
+    agentIds: [scout.id],
+    body: 'Colour or color?',
+  });
+  await cli.started(at + 1);
+  const system = flag(at, '--append-system-prompt') ?? '';
+  const mine = system.indexOf('Answer in British English.');
+  expect(mine).toBeGreaterThan(system.indexOf('Look things up'));
+  expect(mine).toBeLessThan(system.indexOf('drafts only'));
+  await answer(at, 'Colour.', 'sess-spelling');
+  await db.settings.update({ where: { id: 1 }, data: { conversationInstructions: '' } });
+});

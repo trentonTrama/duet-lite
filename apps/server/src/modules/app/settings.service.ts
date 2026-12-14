@@ -4,7 +4,14 @@ import type { Database } from '../../db/database.ts';
 import { changed, type Events } from '../../http/events.ts';
 
 const ROW = { id: 1 } as const;
-const FIELDS = { aboutMe: true, isMemoryAutoSaveOn: true, calendarSyncMinutes: true } as const;
+const FIELDS = {
+  aboutMe: true,
+  isMemoryAutoSaveOn: true,
+  calendarSyncMinutes: true,
+  taskInstructions: true,
+  conversationInstructions: true,
+  meetingInstructions: true,
+} as const;
 
 export function readSettings(db: Database): Promise<Settings> {
   return db.settings.upsert({ where: ROW, create: {}, update: {}, select: FIELDS });
@@ -16,8 +23,22 @@ export function changeSettings(
   change: SettingsUpdate,
 ): Promise<Settings> {
   // Only the fields the spec allows: the validator already refused anything else, and this keeps `id` out.
-  const { aboutMe, isMemoryAutoSaveOn, calendarSyncMinutes } = change;
-  const data = { aboutMe, isMemoryAutoSaveOn, calendarSyncMinutes };
+  const {
+    aboutMe,
+    isMemoryAutoSaveOn,
+    calendarSyncMinutes,
+    taskInstructions,
+    conversationInstructions,
+    meetingInstructions,
+  } = change;
+  const data = {
+    aboutMe,
+    isMemoryAutoSaveOn,
+    calendarSyncMinutes,
+    taskInstructions,
+    conversationInstructions,
+    meetingInstructions,
+  };
   return events.afterSave(
     () => db.settings.upsert({ where: ROW, create: data, update: data, select: FIELDS }),
     // Settings are one row with no id of their own.
