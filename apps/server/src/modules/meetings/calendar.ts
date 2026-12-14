@@ -46,14 +46,20 @@ export interface CalendarReading {
 }
 
 export interface CalendarReader {
-  /** Only reads. Stops, by rejecting, when `signal` aborts. */
-  read(range: { from: Date; to: Date }, signal: AbortSignal): Promise<CalendarReading>;
+  /**
+   * Only reads. Stops, by rejecting, when `signal` aborts. A reader that reads through a run says which, through
+   * `started`, as soon as it's added.
+   */
+  read(
+    range: { from: Date; to: Date },
+    signal: AbortSignal,
+    started?: (runId: number) => Promise<void>,
+  ): Promise<CalendarReading>;
 }
 
 /**
- * Until Claude runs are built (#38), there's nothing to read the calendar with: Claude reads it through the user's
- * connectors, as the old app does. A sync fails with this instead of finding nothing, which would look like an
- * empty calendar.
+ * For tests of what doesn't read the calendar. The server reads it through Claude (modules/runs/calendar-runs.ts).
+ * A sync fails with this instead of finding nothing, which would look like an empty calendar.
  */
 export const noCalendar: CalendarReader = {
   read: () =>
