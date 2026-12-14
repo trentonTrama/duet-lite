@@ -190,6 +190,11 @@ export function createSync(db: Db, data: { from: Date; to: Date; activity: strin
   return db.calendarSync.create({ data });
 }
 
+/** Which run reads a sync's calendar. */
+export function setSyncRun(db: Db, id: number, runId: number): Promise<CalendarSyncRow> {
+  return db.calendarSync.update({ where: { id }, data: { runId } });
+}
+
 export function runningSyncs(db: Db): Promise<CalendarSyncRow[]> {
   return db.calendarSync.findMany({ where: { status: 'running' } });
 }

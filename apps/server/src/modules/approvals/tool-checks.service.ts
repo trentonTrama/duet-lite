@@ -6,6 +6,8 @@
 // - A call it blocks outright (email, calendar, shares...) is blocked: Claude drafts it instead.
 // - A Slack or Jira call is blocked and held for the user's approval, once per identical call where the run works.
 // - In the run the user started by approving a call, that exact call, and only it, is allowed, once.
+// - A calendar sync's run only reads: what it would need approved is blocked, never held. It has no task, meeting
+//   or conversation for an approval to belong to.
 import type { ToolCheck, ToolVerdict } from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
@@ -33,7 +35,7 @@ export async function checkToolCall(
   if (!approvable(tool)) return blocked;
   // The token only works while its run does, but the run is read anyway: a call is never held for one that's over.
   const run = await db.run.findUnique({ where: { id: runId } });
-  if (run?.status !== 'running') return blocked;
+  if (run?.status !== 'running' || run.kind === 'calendar-sync') return blocked;
 
   const callKey = callKeyOf(tool, input);
   if (run.kind === 'approved-call' && run.approvalId !== null) {

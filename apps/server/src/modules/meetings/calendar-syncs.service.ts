@@ -93,7 +93,7 @@ export class CalendarSyncs {
   }
 
   private async run(id: number, range: { from: Date; to: Date }, signal: AbortSignal) {
-    const outcome = await this.readAndSave(range, signal);
+    const outcome = await this.readAndSave(id, range, signal);
     // Free for the next sync before this one shows as ended: an app that sees it end may start another at once.
     if (this.#active?.id === id) this.#active = null;
     if (!outcome) return;
@@ -104,11 +104,12 @@ export class CalendarSyncs {
 
   /** How a sync ended, or null if it was stopped. */
   private async readAndSave(
+    id: number,
     range: { from: Date; to: Date },
     signal: AbortSignal,
   ): Promise<{ status: SyncStatus; summary?: string; error: string | null } | null> {
     try {
-      const reading = await this.reader.read(range, signal);
+      const reading = await this.reader.read(range, signal, (runId) => this.linkRun(id, runId));
       if (signal.aborted) return null;
       // One transaction, whose events go out once it's saved: a sync that fails halfway changes nothing.
       const result = await this.events.afterSave(
@@ -134,6 +135,14 @@ export class CalendarSyncs {
       if (signal.aborted) return null;
       return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
     }
+  }
+
+  /** So the app can show the run's log and cost beside the sync. */
+  private async linkRun(id: number, runId: number): Promise<void> {
+    await this.events.afterSave(
+      () => repo.setSyncRun(this.db, id, runId),
+      () => [syncChanged('updated', id)],
+    );
   }
 
   /** Ends a sync that's still running. Null if something else ended it first, such as the user stopping it. */

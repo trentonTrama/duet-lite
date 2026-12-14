@@ -3,7 +3,8 @@ import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from '../config.ts';
 import type { Database } from '../db/database.ts';
 import { approvedCallWork } from '../modules/approvals/approved-call.work.ts';
-import { noCalendar } from '../modules/meetings/calendar.ts';
+import type { CalendarReader } from '../modules/meetings/calendar.ts';
+import { CalendarRuns } from '../modules/runs/calendar-runs.ts';
 import { TaskRuns } from '../modules/runs/task-runs.ts';
 import { ConversationRuns } from '../modules/runs/conversation-runs.ts';
 import { MeetingRuns } from '../modules/runs/meeting-runs.ts';
@@ -28,7 +29,7 @@ export async function buildServer(
     logger = false,
     tokens = new Tokens(),
     events = new Events(),
-    calendar = noCalendar,
+    calendar = undefined as CalendarReader | undefined,
     runner = new Runner({ config, db, events, tokens }),
     scheduler = undefined as { stop(): Promise<void> } | undefined,
   } = {},
@@ -45,11 +46,14 @@ export async function buildServer(
   work.conversations.register(runner);
   // Last: a schedule's run answers as a reply in the place it posts in.
   registerSchedule(runner, db, events, work.tasks);
+  // Claude reads the calendar unless a test reads it some other way.
+  const reader = calendar ?? new CalendarRuns(config, db, runner);
+  if (reader instanceof CalendarRuns) reader.register(runner);
   const spec = readSpec();
   // Before Fastify starts, so a missing handler or caller rule stops the server instead of failing a request later.
   const handlers = resolveHandlers(
     operationsOf(spec),
-    routes(config, db, events, runner, { calendar }, work),
+    routes(config, db, events, runner, { calendar: reader }, work),
     NOT_BUILT_TAGS,
   );
   const callerRules = callerRulesOf(spec);
