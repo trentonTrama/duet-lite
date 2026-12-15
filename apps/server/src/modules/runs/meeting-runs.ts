@@ -35,6 +35,9 @@ const NOTES_LENGTH = 4000;
 /** Closed TODOs a summary still matches against: the prompt says how many days (meeting-prompts.ts). */
 const CLOSED_MATCH_DAYS = 90;
 
+/** What its runs' conversation is called, among the meeting's others. */
+const MAIN_TITLE = 'Agenda, prep and summary';
+
 const PREP_DOCUMENT = 'prep.md';
 const RAW_TRANSCRIPT = 'transcript-raw.md';
 
@@ -179,11 +182,18 @@ export class MeetingRuns {
     return (await this.db.agenda.count({ where: { meetingId } })) > 0;
   }
 
-  /** The meeting's conversation its runs post in: the first still in view, else the first, else a new one. */
+  /**
+   * The meeting's conversation its runs post in: the one they're in already, if it's still in view, else a new one.
+   * Not one the user started, such as a question or a comment: this work would be lost inside it.
+   */
   async mainConversation(meeting: MeetingRow, agentId: number): Promise<number> {
     const first = await this.db.conversation.findFirst({
-      where: { meetingId: meeting.id },
-      orderBy: [{ isArchived: 'asc' }, { id: 'asc' }],
+      where: {
+        meetingId: meeting.id,
+        isArchived: false,
+        runs: { some: { kind: { in: [...KINDS] } } },
+      },
+      orderBy: { id: 'asc' },
       select: { id: true },
     });
     if (first) return first.id;
@@ -193,6 +203,7 @@ export class MeetingRuns {
           data: {
             meetingId: meeting.id,
             projectId: meeting.projectId,
+            title: MAIN_TITLE,
             agents: { create: { agentId } },
           },
         }),

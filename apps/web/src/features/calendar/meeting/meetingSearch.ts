@@ -13,20 +13,17 @@ const MEETING_TABS = [
 export type MeetingTab = (typeof MEETING_TABS)[number];
 
 /**
- * The tabs a meeting has, in order; the first opens by default. Once it's over, its conversations
- * have one, and if it's summarized it leads with what came out of it: the summary, then the action
- * items.
+ * The tabs a meeting has, in order; the first opens by default. Once it's over and summarized, it
+ * leads with what came out of it: the summary, then the action items.
  */
 export function meetingTabs(
   kinds: readonly ('prep' | 'summary' | 'transcript')[],
   isOver: boolean,
 ): [MeetingTab, ...MeetingTab[]] {
-  if (!isOver) return ['agenda', ...kinds, 'action-items', 'artifacts'];
-  if (!kinds.includes('summary')) {
-    return ['agenda', ...kinds, 'action-items', 'conversations', 'artifacts'];
-  }
+  const last = ['conversations', 'artifacts'] as const;
+  if (!isOver || !kinds.includes('summary')) return ['agenda', ...kinds, 'action-items', ...last];
   const rest = kinds.filter((kind) => kind !== 'summary');
-  return ['summary', 'action-items', 'agenda', ...rest, 'conversations', 'artifacts'];
+  return ['summary', 'action-items', 'agenda', ...rest, ...last];
 }
 
 /**

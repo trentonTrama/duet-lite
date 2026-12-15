@@ -224,6 +224,30 @@ test('the next meeting in the series hears how the last one went', async () => {
   await answer(at, 'Ready.', 'sess-next');
 });
 
+test('the agenda is drafted in a conversation of its own, not inside the user’s question', async () => {
+  const asked = await db.meeting.create({
+    data: {
+      title: 'Planning',
+      startsAt: hour(20, 15),
+      endsAt: hour(20, 16),
+      conversations: { create: { title: 'Who is coming?' } },
+    },
+    include: { conversations: true },
+  });
+  const at = cli.runs.length;
+  const drafted = await startRun(asked.id, { kind: 'agenda' });
+  await answer(at, 'Drafted.', 'sess-planning');
+  expect(drafted.conversationId).not.toBe(asked.conversations[0]?.id);
+  const made = await db.conversation.findUniqueOrThrow({
+    where: { id: drafted.conversationId ?? 0 },
+  });
+  expect(made).toMatchObject({ meetingId: asked.id, title: 'Agenda, prep and summary' });
+  // Its next work goes on in the same one.
+  const prepared = await startRun(asked.id, { kind: 'prep' });
+  await answer(at + 1, 'Ready.', 'sess-planning');
+  expect(prepared.conversationId).toBe(drafted.conversationId);
+});
+
 test('refuses a meeting that isn’t there', async () => {
   await startRun(999, { kind: 'prep' }, 404);
 });

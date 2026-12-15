@@ -16,9 +16,7 @@ import {
 } from '../../../../components/ui/index.ts';
 import { refresh } from '../../queries.ts';
 import { useCalendar } from '../../useCalendar.ts';
-import { useNow } from '../../useNow.ts';
 import { problem } from '../../useSync.ts';
-import { phase } from '../when.ts';
 
 /**
  * The meeting's conversations about its agenda: those tagged with one of its items, by item, and
@@ -75,8 +73,7 @@ export function CommentsToggle({
 }
 
 /**
- * Links to conversations, each opening its thread: in the meeting's Conversations tab once it's
- * over, and on a page of its own before.
+ * Links to conversations, each opening its thread in the meeting's Conversations tab.
  */
 export function CommentLinks({
   meeting,
@@ -85,7 +82,6 @@ export function CommentLinks({
   meeting: Meeting;
   conversations: Conversation[];
 }) {
-  const isOver = phase(meeting, useNow()) === 'after';
   const { search } = useCalendar();
   const look = 'block rounded-md px-2 py-1 text-sm text-body hover:bg-paper-1';
   return (
@@ -102,24 +98,14 @@ export function CommentLinks({
         );
         return (
           <li key={c.id}>
-            {isOver ? (
-              <Link
-                to="/c/$meetingId"
-                params={{ meetingId: String(meeting.id) }}
-                search={{ ...search, tab: 'conversations', thread: c.id }}
-                className={look}
-              >
-                {text}
-              </Link>
-            ) : (
-              <Link
-                to="/conversations/$conversationId"
-                params={{ conversationId: String(c.id) }}
-                className={look}
-              >
-                {text}
-              </Link>
-            )}
+            <Link
+              to="/c/$meetingId"
+              params={{ meetingId: String(meeting.id) }}
+              search={{ ...search, tab: 'conversations', thread: c.id }}
+              className={look}
+            >
+              {text}
+            </Link>
           </li>
         );
       })}

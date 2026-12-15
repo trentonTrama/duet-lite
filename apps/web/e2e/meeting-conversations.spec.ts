@@ -14,13 +14,8 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 const tab = (page: Page) => page.getByRole('tabpanel', { name: 'Conversations' });
 const box = (page: Page) => tab(page).getByRole('textbox', { name: 'Ask about this meeting' });
 
-test('a meeting that’s over has its conversations as threads in a tab, and passes axe', async ({
-  page,
-}) => {
+test('a meeting has its conversations as threads in a tab, and passes axe', async ({ page }) => {
   await page.goto('/#/c/1');
-  // Ask isn't under the tabs any more.
-  await expect(page.getByRole('tab', { name: 'Conversations' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Ask about this meeting' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Conversations' }).click();
   const threads = tab(page).getByRole('list', { name: 'Threads' });
   const thread = threads.getByRole('button', { name: /Bring the quotes to the next one\./ });
@@ -32,6 +27,41 @@ test('a meeting that’s over has its conversations as threads in a tab, and pas
   await expect(page).toHaveURL(/#\/c\/1\?tab=conversations$/);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+// Before meeting 1, while it's on, and after.
+for (const [when, time] of [
+  ['before', '2026-12-08T09:00:00Z'],
+  ['during', '2026-12-08T15:10:00Z'],
+  ['after', '2026-12-11T08:30:00Z'],
+] as const) {
+  test(`${when} a meeting, Ask is in the Conversations tab and no other`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(time));
+    await page.goto('/#/c/1');
+    const tabs = page.getByRole('tablist', { name: 'Meeting' }).getByRole('tab');
+    await expect(tabs.filter({ hasText: 'Conversations' })).toBeVisible();
+    for (const one of await tabs.all()) {
+      await one.click();
+      await expect(one).toHaveAttribute('aria-selected', 'true');
+      const isHere = (await one.textContent())?.startsWith('Conversations') ?? false;
+      await expect(page.getByRole('textbox', { name: 'Ask about this meeting' })).toHaveCount(
+        isHere ? 1 : 0,
+      );
+      // Today's questions are about what was said, so they wait until it starts.
+      await expect(page.getByRole('button', { name: 'What did I commit to?' })).toHaveCount(
+        isHere && when !== 'before' ? 1 : 0,
+      );
+    }
+  });
+}
+
+test('a meeting nobody has talked about yet says so, and can be asked about', async ({ page }) => {
+  await page.route('**/api/meetings/2/conversations', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fallback(),
+  );
+  await page.goto('/#/c/2?tab=conversations');
+  await expect(tab(page).getByText('No messages yet. Start a thread.')).toBeVisible();
+  await expect(box(page)).toBeVisible();
 });
 
 test('an agenda comment opens its thread, and the address survives a reload', async ({ page }) => {
