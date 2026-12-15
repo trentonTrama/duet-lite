@@ -1,6 +1,4 @@
-import { listAgendaAgendaItemsQueryKey } from '@duet-lite/contract/react-query';
 import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
-import { useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
 import { useId, useState, type SyntheticEvent } from 'react';
 import {
@@ -39,21 +37,15 @@ export function AgendaItemRow({
   const [removing, setRemoving] = useState(false);
   const [talking, setTalking] = useState(false);
   const panel = useId();
-  const client = useQueryClient();
   const changes = useAgendaChanges();
   const busy = useAgendaBusy();
   const move = (position: number) => {
     changes.change.mutate({ path: { agendaItemId: item.id }, body: { position } });
   };
-  const cover = (isDone: boolean) => {
-    // Ticked at once: the list catches up when it's saved, and goes back if it isn't.
-    client.setQueryData(
-      listAgendaAgendaItemsQueryKey({ path: { agendaId: item.agendaId } }),
-      (list: AgendaItem[] | undefined) =>
-        list?.map((i) => (i.id === item.id ? { ...i, isDone } : i)),
-    );
-    changes.change.mutate({ path: { agendaItemId: item.id }, body: { isDone } });
-  };
+  // Ticked at once, and back if it isn't saved. Not written into the list: a live update reads that
+  // again while this saves, and the old answer would untick it.
+  const saving = changes.change.isPending ? changes.change.variables.body.isDone : undefined;
+  const isDone = saving ?? item.isDone;
   if (editing) {
     return (
       <ItemForm
@@ -70,7 +62,7 @@ export function AgendaItemRow({
         <span className="w-5 pt-0.5 text-right font-mono text-xs text-muted">{number}.</span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-baseline gap-2">
-            <span className={cn('text-sm font-medium text-strong', item.isDone && 'line-through')}>
+            <span className={cn('text-sm font-medium text-strong', isDone && 'line-through')}>
               {item.title}
             </span>
             {item.minutes !== null && (
@@ -86,10 +78,13 @@ export function AgendaItemRow({
         <Checkbox
           label={<span className="text-xs text-muted">Covered</span>}
           aria-label={`Covered: ${item.title}`}
-          checked={item.isDone}
+          checked={isDone}
           disabled={busy}
           onChange={(event) => {
-            cover(event.target.checked);
+            changes.change.mutate({
+              path: { agendaItemId: item.id },
+              body: { isDone: event.target.checked },
+            });
           }}
         />
         <div className="flex">

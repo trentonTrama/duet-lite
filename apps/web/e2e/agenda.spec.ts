@@ -178,3 +178,53 @@ test('Covered changes at once, before it’s saved', async ({ page }) => {
   await expect(covered).not.toBeChecked();
   release();
 });
+
+test('Covered stays changed when a live update reads the agenda again before it’s saved', async ({
+  page,
+}) => {
+  // Keeps the page's live connection, to send it an update.
+  await page.addInitScript(() => {
+    const Real = window.EventSource;
+    window.EventSource = class extends Real {
+      constructor(url: string | URL) {
+        super(url);
+        window.addEventListener('test:live', (event) => {
+          this.dispatchEvent(
+            new MessageEvent('changed', { data: JSON.stringify((event as CustomEvent).detail) }),
+          );
+        });
+      }
+    };
+  });
+  let release: () => void = () => undefined;
+  const saved = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/agenda-items/1', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.fallback();
+    await saved;
+    return route.fulfill({ json: { id: 1 } });
+  });
+  await openAgenda(page);
+  const covered = main(page).getByRole('checkbox', { name: 'Covered: Dates' });
+  await covered.click();
+  await expect(covered).not.toBeChecked();
+  const again = page.waitForResponse('**/api/agendas/1/agenda-items');
+  await page.evaluate(() => {
+    const detail = {
+      type: 'changed',
+      change: 'updated',
+      resource: 'agenda-item',
+      id: 2,
+      taskId: null,
+      meetingId: 1,
+      conversationId: null,
+    };
+    window.dispatchEvent(new CustomEvent('test:live', { detail }));
+  });
+  await (await again).finished();
+  // Long enough for the page to show the answer, which still has it covered.
+  await page.waitForTimeout(300);
+  await expect(covered).not.toBeChecked();
+  release();
+});
