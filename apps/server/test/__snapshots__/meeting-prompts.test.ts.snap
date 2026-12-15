@@ -301,37 +301,50 @@ exports[`summary, pasted, no TODOs 1`] = `
    agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
    Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
    add a section about the review to the summary.
-5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
-   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
-   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
-   then the action item with its "taskId".
-   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
-   I've finished it or dismissed it. Check each item against my TODOs below (there are none right now): open ones, and ones
-   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
-   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
-   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
-   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
-   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
-   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
-   the same deliverable for someone else), link the two TODOs.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its due date, and the agenda
+   item it came up under if there is one. The owner is the person's name as the attendee list has it, mine included
+   ("me" if I'm not on it). One owner each: for shared work, whoever is leading it.
+   **Don't add any TODOs.** I decide which action items become TODOs. I often talk about the same work in several
+   meetings, sometimes after I've finished it or dismissed it, so check each of my items against my TODOs
+   below (there are none right now): open ones, and ones I closed in the last 90 days ([done] or [dismissed]). If one
+   already covers it, even in different words, give the action item that TODO's "taskId", so each shows the other.
+   Leave that TODO as it is, closed ones included. If nothing covers it, or the meeting clearly asks for closed work
+   to be done again, leave "taskId" null.
+6. **Bring the agenda up to date** with what happened, from the checked summary:
+   - **Each item that came up:** add a comment on it, in a few lines: what was said, what was decided and by whom, and
+     what's still open. Mark it done if it was covered; if it was only touched on, say what's left and don't.
+   - **Anything substantial we talked about that wasn't on the agenda:** add it at the end as an item, already done, with
+     what came of it in its notes, starting "Not planned:". Skip small talk and logistics.
+   - Don't reword, move or delete the items that were there, and don't comment on ones that didn't come up.
+   - If the meeting had no agenda, add no items or comments: the summary is enough.
+   **If you did this before** (I asked for the summary again), read the action items, agenda items and comments
+   that are there first, and add only what's missing. I may have changed, finished or dismissed some: leave those be.
 
-   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   The meeting's agenda (add one first if it has none, with no goal), its items, and what's already recorded:
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
    curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
-   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/action-items
+   Comments are the conversations with a tag whose "resource" is "agenda-item" and "resourceId" the item's id:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/conversations
+   Adding an action item:
    curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
      -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
-   Adding a TODO, and linking two:
-   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
-     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
-   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+   Marking an agenda item as covered, adding one that wasn't planned, and commenting on one:
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<topic>", "notes": "Not planned: <what came of it, in Markdown>", "isDone": true}
+JSON
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/conversations -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<the outcome, in a few words>", "kind": "note", "body": "<Markdown>", "tags": [{"resource": "agenda-item", "resourceId": <id>}]}
+JSON
 
-6. If a recap message is expected from me, draft it. Draft only: never send it.
+7. If a recap message is expected from me, draft it. Draft only: never send it.
 
-Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
-you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
-couldn't name, so I can check them."
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); my action items with
+no TODO yet, so I can pick which to take on; the ones already on my list that came up again (#id and title, and which
+were done or dismissed); what you added to the agenda; where any drafts are; and any words in the transcript you marked
+[?] or speakers you couldn't name, so I can check them."
 `;
 
 exports[`summary, pulled before 1`] = `
@@ -366,37 +379,50 @@ exports[`summary, pulled before 1`] = `
    agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
    Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
    add a section about the review to the summary.
-5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
-   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
-   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
-   then the action item with its "taskId".
-   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
-   I've finished it or dismissed it. Check each item against my TODOs below (there are none right now): open ones, and ones
-   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
-   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
-   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
-   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
-   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
-   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
-   the same deliverable for someone else), link the two TODOs.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its due date, and the agenda
+   item it came up under if there is one. The owner is the person's name as the attendee list has it, mine included
+   ("me" if I'm not on it). One owner each: for shared work, whoever is leading it.
+   **Don't add any TODOs.** I decide which action items become TODOs. I often talk about the same work in several
+   meetings, sometimes after I've finished it or dismissed it, so check each of my items against my TODOs
+   below (there are none right now): open ones, and ones I closed in the last 90 days ([done] or [dismissed]). If one
+   already covers it, even in different words, give the action item that TODO's "taskId", so each shows the other.
+   Leave that TODO as it is, closed ones included. If nothing covers it, or the meeting clearly asks for closed work
+   to be done again, leave "taskId" null.
+6. **Bring the agenda up to date** with what happened, from the checked summary:
+   - **Each item that came up:** add a comment on it, in a few lines: what was said, what was decided and by whom, and
+     what's still open. Mark it done if it was covered; if it was only touched on, say what's left and don't.
+   - **Anything substantial we talked about that wasn't on the agenda:** add it at the end as an item, already done, with
+     what came of it in its notes, starting "Not planned:". Skip small talk and logistics.
+   - Don't reword, move or delete the items that were there, and don't comment on ones that didn't come up.
+   - If the meeting had no agenda, add no items or comments: the summary is enough.
+   **If you did this before** (I asked for the summary again), read the action items, agenda items and comments
+   that are there first, and add only what's missing. I may have changed, finished or dismissed some: leave those be.
 
-   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   The meeting's agenda (add one first if it has none, with no goal), its items, and what's already recorded:
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
    curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
-   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/action-items
+   Comments are the conversations with a tag whose "resource" is "agenda-item" and "resourceId" the item's id:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/conversations
+   Adding an action item:
    curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
      -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
-   Adding a TODO, and linking two:
-   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
-     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
-   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+   Marking an agenda item as covered, adding one that wasn't planned, and commenting on one:
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<topic>", "notes": "Not planned: <what came of it, in Markdown>", "isDone": true}
+JSON
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/conversations -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<the outcome, in a few words>", "kind": "note", "body": "<Markdown>", "tags": [{"resource": "agenda-item", "resourceId": <id>}]}
+JSON
 
-6. If a recap message is expected from me, draft it. Draft only: never send it.
+7. If a recap message is expected from me, draft it. Draft only: never send it.
 
-Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
-you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
-couldn't name, so I can check them."
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); my action items with
+no TODO yet, so I can pick which to take on; the ones already on my list that came up again (#id and title, and which
+were done or dismissed); what you added to the agenda; where any drafts are; and any words in the transcript you marked
+[?] or speakers you couldn't name, so I can check them."
 `;
 
 exports[`summary, transcript to find 1`] = `
@@ -453,39 +479,52 @@ TODOs I took from it:
    agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
    Then fix \`summary.md\` for every point you agree with after checking the transcript yourself. Don't
    add a section about the review to the summary.
-5. **Record the action items** in duet-lite, every one, mine and other people's: each with its owner and due date, and
-   the agenda item it came up under if there is one. Mark agenda items that were covered as done.
-   Each action item that is mine gets a TODO: add the TODO first (with the meeting context, the due date and links),
-   then the action item with its "taskId".
-   **Don't add a TODO I already have.** I often talk about the same work in several meetings, sometimes after
-   I've finished it or dismissed it. Check each item against my TODOs below: open ones, and ones
-   I closed in the last 90 days ([done] or [dismissed]). If one already covers it, even in different
-   words, don't add a new TODO: give the action item that TODO's "taskId", so each shows the other. Don't reopen a
-   closed one. If it's done, it was probably just reported in the meeting; if it's dismissed, I decided not to do it.
-   Either way, mention it in your reply so I can reopen it if I want. Add a new TODO for something I closed only
-   when the meeting clearly asks for it to be done again (a new round of recurring work, or work I dismissed that's
-   now wanted). When a new item is new work but closely tied to one of my TODOs (the next step of it, blocked by it,
-   the same deliverable for someone else), link the two TODOs.
+5. **Record the action items** in duet-lite, every one, mine and other people's: each with its due date, and the agenda
+   item it came up under if there is one. The owner is the person's name as the attendee list has it, mine included
+   ("me" if I'm not on it). One owner each: for shared work, whoever is leading it.
+   **Don't add any TODOs.** I decide which action items become TODOs. I often talk about the same work in several
+   meetings, sometimes after I've finished it or dismissed it, so check each of my items against my TODOs
+   below: open ones, and ones I closed in the last 90 days ([done] or [dismissed]). If one
+   already covers it, even in different words, give the action item that TODO's "taskId", so each shows the other.
+   Leave that TODO as it is, closed ones included. If nothing covers it, or the meeting clearly asks for closed work
+   to be done again, leave "taskId" null.
+6. **Bring the agenda up to date** with what happened, from the checked summary:
+   - **Each item that came up:** add a comment on it, in a few lines: what was said, what was decided and by whom, and
+     what's still open. Mark it done if it was covered; if it was only touched on, say what's left and don't.
+   - **Anything substantial we talked about that wasn't on the agenda:** add it at the end as an item, already done, with
+     what came of it in its notes, starting "Not planned:". Skip small talk and logistics.
+   - Don't reword, move or delete the items that were there, and don't comment on ones that didn't come up.
+   - If the meeting had no agenda, add no items or comments: the summary is enough.
+   **If you did this before** (I asked for the summary again), read the action items, agenda items and comments
+   that are there first, and add only what's missing. I may have changed, finished or dismissed some: leave those be.
 
-   The meeting's agenda (add one first if it has none, with no goal), its items, and adding action items:
+   The meeting's agenda (add one first if it has none, with no goal), its items, and what's already recorded:
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/agendas
    curl -s -X POST http://127.0.0.1:4320/api/meetings/5/agendas -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{}'
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items
-   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/action-items
+   Comments are the conversations with a tag whose "resource" is "agenda-item" and "resourceId" the item's id:
+   curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320/api/meetings/5/conversations
+   Adding an action item:
    curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
      -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
-   Adding a TODO, and linking two:
-   curl -s -X POST http://127.0.0.1:4320/api/tasks -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
-     -d '{"title": "<verb-first title>", "description": "From the meeting \\"<title>\\" on <date>: <context, due date, links>", "isClaudeEnabled": true}'
-   curl -s -X POST http://127.0.0.1:4320/api/tasks/<id>/task-links -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"relatedTaskId": <id>}'
+   Marking an agenda item as covered, adding one that wasn't planned, and commenting on one:
+   curl -s -X PATCH http://127.0.0.1:4320/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
+   curl -s -X POST http://127.0.0.1:4320/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<topic>", "notes": "Not planned: <what came of it, in Markdown>", "isDone": true}
+JSON
+   curl -s -X POST http://127.0.0.1:4320/api/meetings/5/conversations -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "<the outcome, in a few words>", "kind": "note", "body": "<Markdown>", "tags": [{"resource": "agenda-item", "resourceId": <id>}]}
+JSON
 
    My TODOs (open first, then recently closed):
    - #12 [open] Book the offsite venue
-6. If a recap message is expected from me, draft it. Draft only: never send it.
+7. If a recap message is expected from me, draft it. Draft only: never send it.
 
-Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); the TODOs
-you added (#id and title), and the ones already on my list that came up again (say which were done or dismissed); where any drafts are; and any words in the transcript you marked [?] or speakers you
-couldn't name, so I can check them."
+Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); my action items with
+no TODO yet, so I can pick which to take on; the ones already on my list that came up again (#id and title, and which
+were done or dismissed); what you added to the agenda; where any drafts are; and any words in the transcript you marked
+[?] or speakers you couldn't name, so I can check them."
 `;
 
 exports[`system 1`] = `
