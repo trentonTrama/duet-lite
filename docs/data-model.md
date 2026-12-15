@@ -52,7 +52,7 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 | **Plan step**, **question** | How Claude means to do a task, and what it needs to ask |
 | **Meeting** | Something on the calendar |
 | **Agenda**, **agenda item** | The plan for a meeting. A meeting has at most one agenda |
-| **Action item** | Something from a meeting that needs following up, with or without an owner or due date. It comes from the agenda, and may have a task |
+| **Action item** | Something a person in a meeting committed to or was asked for, with or without an owner or due date. It comes from the agenda, and may have a task |
 | **Conversation**, **message** | A chat between the user and one or more agents. It can stand alone |
 | **Agent** | An AI the user can talk to. Each is Claude, with its own name and instructions |
 | **Document** | A file that belongs to a task, a meeting or a conversation, such as a draft or a summary |
@@ -67,9 +67,10 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 
 1. A calendar sync adds the **meeting**.
 2. The user or Claude writes its **agenda**, as **agenda items**.
-3. After the meeting, Claude writes the summary, a **document**, and adds the **action items**. It also brings the agenda
-   up to date: covered items are done, each has a comment (a conversation tagged with it) on what came of it, and topics
-   that weren't planned are added at the end.
+3. After the meeting, Claude writes the summary, a **document**, and adds the **action items**: what someone committed to
+   or was asked for. Follow-ups that Claude only suggests stay in the summary. It also brings the agenda up to date:
+   covered items are done, each has a comment (a conversation tagged with it) on what came of it, and topics that
+   weren't planned are added at the end.
 4. The user decides which action items get a **task**: add the task, then set the action item's `taskId`. Any guidance
    the user gives for it goes in the task's description, which Claude's first run reads. Claude adds none itself, but
    sets `taskId` when a task the user already has covers the item.
