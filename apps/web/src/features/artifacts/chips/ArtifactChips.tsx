@@ -1,7 +1,8 @@
 import { listConversationRunsOptions } from '@duet-lite/contract/react-query';
 import type { Conversation, Document } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
-import { contentUrl, useArtifactList, type ArtifactOwner } from '../hooks/useArtifacts.ts';
+import { useArtifactList, type ArtifactOwner } from '../hooks/useArtifacts.ts';
+import { chip, opens } from './chip.ts';
 
 /** A document a run wrote, and whether the run made it or changed it. */
 export type Written = { document: Document; change: 'new' | 'updated' };
@@ -40,28 +41,13 @@ export function useWrittenByRun(conversation: Conversation | undefined): Map<num
   return written;
 }
 
-// A path's parts are encoded one by one, so a name with a folder keeps its slashes.
-const encodeName = (name: string) => name.split('/').map(encodeURIComponent).join('/');
-
-/**
- * Where a document opens: a TODO's at its own address, as today. A meeting's or a standalone
- * conversation's have no page of their own yet, so the file itself opens in a new tab.
- */
-const opens = (document: Document) =>
-  document.taskId !== null
-    ? { href: `#/t/${String(document.taskId)}/a/${encodeName(document.name)}` }
-    : { href: contentUrl(document), target: '_blank', rel: 'noreferrer' };
-
 /** The documents a reply's run wrote, as today's `report.md · new` chips under it. */
 export function ArtifactChips({ written }: { written: Written[] }) {
   return (
     <ul aria-label="Documents written" className="mt-2 flex flex-wrap gap-1.5">
       {written.map(({ document, change }) => (
         <li key={document.id}>
-          <a
-            {...opens(document)}
-            className="inline-flex items-center gap-1 rounded-sm border border-border bg-paper-1 px-2 py-0.5 font-mono text-xs text-strong hover:border-border-strong"
-          >
+          <a {...opens(document)} className={chip}>
             {document.name}
             <span className="text-muted">· {change}</span>
           </a>

@@ -260,3 +260,11 @@ test('nothing is added until the meeting’s agendas are known', async ({ page }
   release();
   await expect(add).toBeEnabled();
 });
+
+test('a chip opens the document an action item’s TODO made', async ({ page }) => {
+  await page.goto('/#/c/1?tab=action-items');
+  const offsite = section(page).getByRole('listitem').filter({ hasText: 'Plan the offsite' });
+  await offsite.getByRole('link', { name: 'travel.md' }).click();
+  await expect(page).toHaveURL(/#\/t\/12\/a\/travel\.md$/);
+  await expect(page.getByRole('main')).toContainText('travel.md');
+});

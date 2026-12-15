@@ -114,6 +114,21 @@ describe('the documents a reply’s run wrote', () => {
     expect(link.getAttribute('target')).toBeNull();
   });
 
+  it('open a meeting’s document in its Artifacts tab', async () => {
+    open({
+      'GET /api/conversations/5': { body: conversation({ meetingId: 3 }) },
+      'GET /api/conversations/5/runs': {
+        body: [run({ meetingId: 3, changedDocumentIds: [7] })],
+      },
+      'GET /api/meetings/3/documents': {
+        body: [document({ meetingId: 3, conversationId: null, name: 'venue plan.md' })],
+      },
+    });
+    const link = await screen.findByRole('link', { name: /venue plan\.md/ });
+    expect(link.getAttribute('href')).toBe('#/c/3?tab=artifacts&a=venue%20plan.md');
+    expect(link.getAttribute('target')).toBeNull();
+  });
+
   it('read no documents when no run wrote any', async () => {
     const calls = open({ 'GET /api/conversations/5/runs': { body: [run()] } });
     await replyTo('Done: see the report.');
