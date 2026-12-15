@@ -7,12 +7,15 @@ import { Button, Checkbox, Dialog, Field, Select } from '../../../../components/
 import { cn } from '../../../../lib/cn.ts';
 import { day, parseYmd } from '../../dates.ts';
 import { ActionItemForm } from './ActionItemForm.tsx';
+import { GuidedTask } from './GuidedTask.tsx';
 import { useActionItemChanges } from './useActionItems.ts';
 
 /** One action item, under its owner: done or not, by when, dismissed or not, and its TODO. */
 export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: ActionItem }) {
   const [editing, setEditing] = useState(false);
   const [linking, setLinking] = useState(false);
+  const [guiding, setGuiding] = useState(false);
+  const [guidance, setGuidance] = useState('');
   const changes = useActionItemChanges(meeting);
   const dismissed = item.status === 'dismissed';
   const due = item.dueOn ? parseYmd(item.dueOn) : null;
@@ -48,65 +51,101 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
       />
       {due && <span className="font-mono text-2xs text-muted">due {day(due)}</span>}
       {dismissed && <span className="text-xs text-muted">dismissed</span>}
-      <span className="flex-1" />
-      {item.taskId !== null ? (
-        <Link
-          to="/t/$taskId"
-          params={{ taskId: String(item.taskId) }}
-          className="font-mono text-xs text-body underline hover:text-strong"
-        >
-          TODO #{item.taskId}
-        </Link>
-      ) : (
-        !dismissed && (
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={changes.pending}
-              onClick={() => {
-                changes.makeTask(item).catch(() => undefined);
-              }}
-              aria-label={`Make a TODO for ${item.title}`}
-            >
-              Make a TODO
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setLinking(true);
-              }}
-              aria-label={`Link a TODO to ${item.title}`}
-            >
-              Link a TODO
-            </Button>
-          </>
-        )
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={`Change ${item.title}`}
-        onClick={() => {
-          setEditing(true);
-        }}
-      >
-        Change
-      </Button>
-      {/* A done item is unticked, not dismissed: Restore reopens, which would lose that it's done. */}
-      {item.status !== 'done' && (
+      {/* Together, so in a narrow window they go under the item as one row. */}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+        {item.taskId !== null ? (
+          <Link
+            to="/t/$taskId"
+            params={{ taskId: String(item.taskId) }}
+            className="font-mono text-xs text-body underline hover:text-strong"
+          >
+            TODO #{item.taskId}
+          </Link>
+        ) : (
+          !dismissed && (
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={changes.pending}
+                onClick={() => {
+                  changes.makeTask(item).catch(() => undefined);
+                }}
+                aria-label={`Make a TODO for ${item.title}`}
+              >
+                Make a TODO
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={changes.pending}
+                onClick={() => {
+                  setGuiding(true);
+                }}
+                aria-label={`Make with guidance: a TODO for ${item.title}`}
+              >
+                Make with guidance
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setLinking(true);
+                }}
+                aria-label={`Link a TODO to ${item.title}`}
+              >
+                Link a TODO
+              </Button>
+            </>
+          )
+        )}
         <Button
           size="sm"
           variant="ghost"
-          disabled={changes.pending}
+          aria-label={`Change ${item.title}`}
           onClick={() => {
-            set(dismissed ? 'open' : 'dismissed');
+            setEditing(true);
           }}
-          aria-label={`${dismissed ? 'Restore' : 'Dismiss'} ${item.title}`}
         >
-          {dismissed ? 'Restore' : 'Dismiss'}
+          Change
         </Button>
+        {/* A done item is unticked, not dismissed: Restore reopens, which would lose that it's done. */}
+        {item.status !== 'done' && (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={changes.pending}
+            onClick={() => {
+              set(dismissed ? 'open' : 'dismissed');
+            }}
+            aria-label={`${dismissed ? 'Restore' : 'Dismiss'} ${item.title}`}
+          >
+            {dismissed ? 'Restore' : 'Dismiss'}
+          </Button>
+        )}
+      </div>
+      {/* Gone once the item has a TODO, such as one made in another window. */}
+      {item.taskId === null && (
+        <GuidedTask
+          open={guiding}
+          item={item}
+          guidance={guidance}
+          onGuidance={setGuidance}
+          pending={changes.pending}
+          onMake={() => {
+            changes.makeTask(item, guidance).then(
+              () => {
+                setGuiding(false);
+                setGuidance('');
+              },
+              // The hook's toast says why it failed; the box keeps what was typed.
+              () => undefined,
+            );
+          }}
+          onClose={() => {
+            setGuiding(false);
+          }}
+        />
       )}
       {linking && (
         <LinkTask

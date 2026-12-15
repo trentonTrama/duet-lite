@@ -59,9 +59,10 @@ export function Dialog({
       onCancel={cancel}
       // The browser can still close it on its own: a second Escape with no click between, which
       // Chrome doesn't let us cancel, or a `<form method="dialog">` inside. Tell the caller, or
-      // `open` would stay true and the dialog could never be opened again.
+      // `open` would stay true and the dialog could never be opened again. The event comes a moment
+      // after it closes, so one that's open again by then stays open.
       onClose={() => {
-        if (open) onOpenChange(false);
+        if (open && !ref.current?.open) onOpenChange(false);
       }}
       // A press on the scrim closes it. The scrim is the dialog's own backdrop, so the event's
       // target is the dialog itself; a press that starts on the content and ends outside isn't.

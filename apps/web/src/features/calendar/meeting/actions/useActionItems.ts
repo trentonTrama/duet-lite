@@ -16,15 +16,21 @@ import { useAgenda } from '../agenda/useAgenda.ts';
 export const useActionItems = (meetingId: number) =>
   useQuery(listMeetingActionItemsOptions({ path: { meetingId } }));
 
-/** Where the TODO came from, for Claude to plan it: the title alone doesn't say. */
-const taskDescription = (meeting: Meeting, item: ActionItem) =>
-  [
+/**
+ * Where the TODO came from, for Claude to plan it: the title alone doesn't say. Then the user's guidance, if
+ * they gave any: Claude's first run reads the description, and the TODO shows it.
+ */
+const taskDescription = (meeting: Meeting, item: ActionItem, guidance: string) => {
+  const from = [
     `An action item from the meeting “${meeting.title}” on ${ymd(new Date(meeting.startsAt))}.`,
     item.owner && `Owner: ${item.owner}.`,
     item.dueOn && `Due: ${item.dueOn}.`,
   ]
     .filter(Boolean)
     .join(' ');
+  // On its own lines, so guidance that starts with a list or a heading still reads as one.
+  return guidance.trim() ? `${from}\n\n**My guidance:**\n\n${guidance.trim()}` : from;
+};
 
 /** The changes the page makes to action items. Each shows at once, and says why if it fails. */
 export function useActionItemChanges(meeting: Meeting) {
@@ -62,12 +68,12 @@ export function useActionItemChanges(meeting: Meeting) {
         (await addAgenda.mutateAsync({ path: { meetingId: meeting.id }, body: {} })).id;
       await addItem.mutateAsync({ path: { agendaId }, body });
     },
-    /** A new TODO, in the meeting's project, that will get it done. */
-    makeTask: async (item: ActionItem) => {
+    /** A new TODO, in the meeting's project, that will get it done. Fails only if none was made. */
+    makeTask: async (item: ActionItem, guidance = '') => {
       const task = await addTask.mutateAsync({
         body: {
           title: item.title,
-          description: taskDescription(meeting, item),
+          description: taskDescription(meeting, item, guidance),
           projectId: meeting.projectId,
         },
       });
@@ -76,7 +82,7 @@ export function useActionItemChanges(meeting: Meeting) {
         await linkNew.mutateAsync({ path: { actionItemId: item.id }, body: { taskId: task.id } });
       } catch (error) {
         toast(`Made ${made}, but couldn’t link it: ${problem(error)} Link it with Link a TODO.`);
-        throw error;
+        return;
       }
       toast(`Made ${made}`);
     },
