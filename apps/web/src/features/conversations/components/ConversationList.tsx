@@ -3,9 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { MoreHorizontal } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button, IconButton, Menu, MenuItem, ToggleTag } from '../../../components/ui/index.ts';
+import { plainText, replies, threadSummary } from '../../../lib/posts.ts';
 import { useArchive, useConversations } from '../hooks/useConversations.ts';
 import { shortWhen } from '../lib/time.ts';
-import { conversationTitle } from '../lib/title.ts';
 import { NewConversation } from './NewConversation.tsx';
 
 /**
@@ -75,8 +75,8 @@ export function ConversationList() {
 
 function Row({ conversation, onMoved }: { conversation: Conversation; onMoved: () => void }) {
   const archive = useArchive(onMoved);
-  const { id, isUnread, isArchived, snippet, lastMessageAt } = conversation;
-  const title = conversationTitle(conversation);
+  const { id, isUnread, isArchived, snippet, replyCount, lastMessageAt } = conversation;
+  const { title } = threadSummary(conversation);
   return (
     <li className="group relative">
       <Link
@@ -96,7 +96,12 @@ function Row({ conversation, onMoved }: { conversation: Conversation; onMoved: (
             {shortWhen(lastMessageAt)}
           </time>
         </span>
-        {snippet && <span className="truncate text-xs text-muted">{snippet}</span>}
+        {snippet && (
+          <span className="flex gap-2 text-xs text-muted">
+            <span className="min-w-0 flex-1 truncate">{plainText(snippet)}</span>
+            <span className="shrink-0">{replies(replyCount)}</span>
+          </span>
+        )}
       </Link>
       <div className="absolute top-1.5 right-2">
         <Menu

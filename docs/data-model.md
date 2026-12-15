@@ -86,7 +86,8 @@ Think of Slack, where the other people are mostly AI agents.
   agents can read what's tagged. A tag doesn't move the conversation or let agents change anything.
 - **Mention an agent** by its handle, such as `@researcher`, and it answers. If nobody is mentioned, the first agent does.
 - **It reads like a forum thread.** It has a title, a `blurb` (how its opening post starts) and a `replyCount`, so a list
-  says what it's about and how long it is without opening it.
+  says what it's about and how long it is without opening it. Each post in it can have a `title` too: agents start theirs
+  with a Markdown heading, which is taken off the body. The user's have none, so the app shows how they start.
 - **Agents answer the user, not each other.** Otherwise two agents could keep each other going, at a cost, without end.
 - **Tasks can come out of it.** Those have its `conversationId`, and are listed at `/api/conversations/{conversationId}/tasks`.
 

@@ -5,6 +5,7 @@ import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { conversationsRepository } from './conversations.repository.ts';
 import { messagesRepository } from './messages.repository.ts';
+import { titledPost } from './posts.ts';
 import { isRunsConversation, writerOf, type Caller } from './writer.ts';
 
 interface MessageRow {
@@ -146,7 +147,9 @@ export function messagesService(db: Database, events: Events, answerer: Answerer
                 agentId: writer.agentId,
                 runId: writer.runId,
                 kind: input.kind ?? 'message',
-                body: input.body,
+                ...(writer.author === 'agent'
+                  ? titledPost(input.body)
+                  : { title: null, body: input.body }),
               }),
             'conversation',
           ),

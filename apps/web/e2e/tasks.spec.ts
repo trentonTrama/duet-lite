@@ -180,7 +180,9 @@ test('a TODO’s thread: collapsed, opened to reply, and the box for a new one',
   await page.goto('/#/t/12');
   const thread = page.getByRole('region', { name: 'Thread' });
   const dates = thread.getByRole('button', { name: /Dates/ });
-  await expect(dates).toContainText('I compared dates. Two questions for you.');
+  // Closed, it says how it opens and how many replies it has.
+  await expect(dates).toContainText('Which Friday suits most people?');
+  await expect(dates).toContainText('3 replies');
   await expect(thread.getByRole('textbox', { name: 'New thread' })).toBeVisible();
   await dates.click();
   const open = thread.getByRole('region', { name: 'Dates' });

@@ -1,6 +1,7 @@
 import type { Conversation, Document } from '@duet-lite/contract/types';
 import { useRef, type KeyboardEvent } from 'react';
 import { Button, Dictate, stopDictation, Textarea } from '../../../components/ui/index.ts';
+import { replies, threadSummary } from '../../../lib/posts.ts';
 import { ago } from '../format.ts';
 import { errorMessage } from '../hooks/useArtifacts.ts';
 import { documentTag, threadHref, useAddComment, type CommentTarget } from './useDocComments.ts';
@@ -54,11 +55,14 @@ export function CommentThreads({
 
 function Thread({ thread, document }: { thread: Conversation; document: Document }) {
   const quote = documentTag(thread, document)?.quote;
+  const { title, blurb } = threadSummary(thread);
   return (
     <article className="flex flex-col gap-1.5 rounded-md border border-border-subtle bg-card px-3 py-2">
       {quote && <blockquote className={quoteClass}>{quote}</blockquote>}
-      <p className="text-sm text-body">{thread.snippet ?? thread.title ?? 'No messages yet.'}</p>
+      <p className="text-sm font-medium text-strong">{title}</p>
+      {blurb && <p className="line-clamp-2 text-sm text-body">{blurb}</p>}
       <p className="flex items-center gap-3 font-mono text-2xs tracking-caps text-muted uppercase">
+        <span>{replies(thread.replyCount)}</span>
         {ago(thread.lastMessageAt)}
         <a
           href={threadHref(thread)}

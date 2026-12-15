@@ -4,6 +4,7 @@ import { conversationUnreadLook } from '@duet-lite/design-system';
 import { Badge, Button } from '../../../components/ui/index.ts';
 import { ago } from '../../../lib/ago.ts';
 import { cn } from '../../../lib/cn.ts';
+import { replies, threadSummary } from '../../../lib/posts.ts';
 import { useMarkRead } from '../hooks/useThread.ts';
 import { ConversationThread } from './ConversationThread.tsx';
 
@@ -16,25 +17,37 @@ interface ThreadCardProps {
 }
 
 /**
- * One of a TODO's or a meeting's conversations, as today's thread: collapsed, its title and latest message;
- * open, every message and a box to reply in. Esc or Collapse folds it.
+ * One of a TODO's or a meeting's conversations, like a forum's thread. Closed: its title, how it opens, and how
+ * many replies it has. Open: every post, and a box to reply in. Esc or Collapse folds it.
  */
 export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardProps) {
   const { id, isUnread } = conversation;
   // Opening it marks it read, but it stays marked new while you're on the TODO, as today.
   const [hadNew, setHadNew] = useState(isUnread);
   if (isUnread && !hadNew) setHadNew(true);
-  const title = conversation.title ?? 'New thread';
-  const replying = conversation.activeRunId !== null;
+  const { title, blurb } = threadSummary(conversation);
+  const Title = open ? 'h3' : 'span';
   const head = (
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
-      <span className={cn('truncate text-strong', isUnread ? 'font-bold' : 'font-medium')}>
+      <Title
+        className={cn(
+          'm-0 min-w-0 truncate text-md text-strong',
+          isUnread ? 'font-bold' : 'font-medium',
+        )}
+      >
         {title}
-      </span>
+      </Title>
       {hadNew && <Badge tone={conversationUnreadLook.tone}>{conversationUnreadLook.label}</Badge>}
-      <time dateTime={conversation.lastMessageAt} className="font-mono text-2xs text-muted">
-        {ago(conversation.lastMessageAt)}
-      </time>
+    </span>
+  );
+  const meta = (
+    <span className="flex items-baseline gap-3 text-xs text-muted">
+      <span className="font-medium text-strong">{replies(conversation.replyCount)}</span>
+      <span>
+        Last post{' '}
+        <time dateTime={conversation.lastMessageAt}>{ago(conversation.lastMessageAt)}</time>
+      </span>
+      {conversation.activeRunId !== null && <span>Replying…</span>}
     </span>
   );
 
@@ -50,10 +63,8 @@ export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardPro
           className="flex w-full flex-col gap-1 rounded-lg border border-border bg-card px-4 py-3 text-left text-sm hover:border-border-strong"
         >
           {head}
-          {conversation.snippet && (
-            <span className="line-clamp-2 text-body">{conversation.snippet}</span>
-          )}
-          <span className="text-xs text-muted">{replying ? 'Replying…' : 'Reply'}</span>
+          {blurb && <span className="line-clamp-2 text-body">{blurb}</span>}
+          {meta}
         </button>
       </li>
     );
@@ -63,7 +74,9 @@ export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardPro
       <OpenThread
         claude={claude}
         conversation={conversation}
+        title={title}
         head={head}
+        meta={meta}
         onCollapse={() => {
           onOpen(false);
         }}
@@ -75,12 +88,16 @@ export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardPro
 function OpenThread({
   claude,
   conversation,
+  title,
   head,
+  meta,
   onCollapse,
 }: {
   claude: boolean;
   conversation: Conversation;
+  title: string;
   head: ReactNode;
+  meta: ReactNode;
   onCollapse: () => void;
 }) {
   useMarkRead(conversation.id, conversation.isUnread);
@@ -92,12 +109,15 @@ function OpenThread({
   };
   return (
     <section
-      aria-label={conversation.title ?? 'New thread'}
+      aria-label={title}
       onKeyDown={onKeyDown}
       className="rounded-lg border border-border-strong bg-paper-0 px-4 pt-3"
     >
-      <div className="mb-3 flex items-center gap-3 text-sm">
-        {head}
+      <div className="mb-4 flex items-start gap-3 text-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {head}
+          {meta}
+        </div>
         <Button size="sm" variant="ghost" aria-expanded onClick={onCollapse}>
           Collapse
         </Button>
@@ -109,6 +129,7 @@ function OpenThread({
         sendLabel="Reply"
         primary={false}
         follow={false}
+        titleLevel={4}
       />
     </section>
   );

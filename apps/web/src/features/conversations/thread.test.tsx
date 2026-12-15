@@ -16,6 +16,7 @@ const thread = [
     author: 'agent',
     agentId: 2,
     runId: 104,
+    title: 'Workshops win',
     body: 'Morning **workshops** drew the most people.',
   }),
   message({ id: 103, kind: 'note', body: 'Keep it under 50 people.' }),
@@ -43,6 +44,14 @@ describe('a conversation’s page', () => {
     expect(await screen.findByText('You · @claude · @researcher')).toBeTruthy();
     const list = await screen.findByRole('list', { name: 'Messages' });
     expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+    // Replies have titles: the agent's own, or else how it starts. The opening post has the thread's.
+    const titles = within(list).getAllByRole('heading', { level: 2 });
+    expect(titles.map((title) => title.textContent)).toEqual([
+      'Workshops win',
+      'Keep it under 50 people.',
+      'Moved from TODO #12.',
+      'All done.',
+    ]);
     // duet-lite's own note isn't shown as yours.
     expect(within(list).getByText('duet-lite')).toBeTruthy();
     // An agent's message has its name and handle, and its Markdown is shown.

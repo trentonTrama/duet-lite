@@ -22,6 +22,7 @@ export interface NewMessage {
   agentId: number | null;
   runId: number | null;
   kind: string;
+  title: string | null;
   body: string;
 }
 

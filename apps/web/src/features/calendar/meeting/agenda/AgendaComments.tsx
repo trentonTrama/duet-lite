@@ -14,6 +14,7 @@ import {
   Textarea,
   useToast,
 } from '../../../../components/ui/index.ts';
+import { replies, threadSummary } from '../../../../lib/posts.ts';
 import { refresh } from '../../queries.ts';
 import { useCalendar } from '../../useCalendar.ts';
 import { problem } from '../../useSync.ts';
@@ -87,13 +88,15 @@ export function CommentLinks({
   return (
     <ul className="flex flex-col">
       {conversations.map((c) => {
+        const { title, blurb } = threadSummary(c);
         const text = (
           <>
-            <span className="block truncate">{c.title || c.snippet || 'Conversation'}</span>
+            <span className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate">{title}</span>
+              <span className="shrink-0 text-xs text-muted">{replies(c.replyCount)}</span>
+            </span>
             {/* What came of the item, for the comments Claude leaves after the meeting. */}
-            {c.title && c.snippet && (
-              <span className="line-clamp-2 text-xs text-muted">{c.snippet}</span>
-            )}
+            {blurb && <span className="line-clamp-2 text-xs text-muted">{blurb}</span>}
           </>
         );
         return (

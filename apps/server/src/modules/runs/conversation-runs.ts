@@ -16,6 +16,7 @@ import type { Runner, RunQueue } from '../../runner/runner.ts';
 import type { Invocation, RunWork } from '../../runner/work.ts';
 import { userInstructions } from '../../runner/user-instructions.ts';
 import { whoAnswers } from '../conversations/messages.service.ts';
+import { wholePost } from '../conversations/posts.ts';
 import { ConversationNaming } from './conversation-naming.ts';
 import { writeMessage } from './run-messages.ts';
 import { apiOf, sessionOf, type Session } from './task-context.ts';
@@ -216,7 +217,7 @@ export class ConversationRuns {
     return (answering ? said.slice(0, -1) : said).map((message) => ({
       handle: message.author === 'user' ? null : (message.agent?.handle ?? 'agent'),
       kind: message.kind,
-      body: message.body,
+      body: wholePost(message),
     }));
   }
 }

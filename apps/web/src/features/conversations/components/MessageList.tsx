@@ -17,6 +17,9 @@ const nearEnd = 120;
 /** Where the page scrolls: the layout's main, or the window outside it. */
 const scroller = (from: HTMLElement | null) => from?.closest('main') ?? document.scrollingElement;
 
+/** What people and agents write, as the API counts replies: not duet-lite's own status and errors. */
+const isPost = ({ kind }: Message) => kind !== 'status' && kind !== 'error';
+
 type Entry = { message: Message } | { approval: Approval };
 
 /**
@@ -49,10 +52,13 @@ function chipsByMessage(messages: Message[], byRun: Map<number, Written[]>) {
 export function MessageList({
   conversationId,
   follow = true,
+  titleLevel = 2,
 }: {
   conversationId: number;
   /** False where several threads share the page, so none of them moves it. */
   follow?: boolean;
+  /** The heading level of each reply's title. */
+  titleLevel?: 2 | 4;
 }) {
   const messages = useMessages(conversationId);
   const approvals = useApprovals({ conversationId });
@@ -88,7 +94,12 @@ export function MessageList({
 
   return (
     <>
-      <Messages conversationId={conversationId} messages={messages} approvals={approvals} />
+      <Messages
+        conversationId={conversationId}
+        messages={messages}
+        approvals={approvals}
+        titleLevel={titleLevel}
+      />
       <div ref={end} />
     </>
   );
@@ -98,13 +109,16 @@ function Messages({
   conversationId,
   messages,
   approvals,
+  titleLevel,
 }: {
   conversationId: number;
   messages: ReturnType<typeof useMessages>;
   approvals: ReturnType<typeof useApprovals>;
+  titleLevel: 2 | 4;
 }) {
   const agents = useAgentsById();
-  const written = useWrittenByRun(useConversation(conversationId).data);
+  const conversation = useConversation(conversationId).data;
+  const written = useWrittenByRun(conversation);
   if (messages.isPending) return <p className="text-sm text-muted">Loading messages…</p>;
   if (messages.isError)
     return (
@@ -121,6 +135,7 @@ function Messages({
       </div>
     );
   const list = entries(messages.data, approvals.data ?? []);
+  const opening = messages.data.find(isPost)?.id;
   const chips = chipsByMessage(messages.data, written);
   // The Approvals panel still has them all; this says the thread may be missing some.
   const missing = approvals.isError && (
@@ -151,6 +166,8 @@ function Messages({
             <MessageItem
               key={`message-${String(entry.message.id)}`}
               message={entry.message}
+              titleLevel={titleLevel}
+              opens={entry.message.id === opening ? (conversation?.title ?? null) : undefined}
               agent={entry.message.agentId === null ? undefined : agents.get(entry.message.agentId)}
             >
               {chips.has(entry.message.id) && (
