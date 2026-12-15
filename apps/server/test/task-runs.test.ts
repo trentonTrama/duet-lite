@@ -55,7 +55,10 @@ test('adding a TODO plans it, in a conversation of its own, and Claude’s answe
   expect(run?.conversationId).toEqual(expect.any(Number));
 
   await cli.started(1);
-  expect(flag(0, '-p')).toContain(`TODO #${task.id} on my list: Book the offsite venue`);
+  // The description too: it's where the app puts the user's guidance for an action item's TODO.
+  expect(flag(0, '-p')).toContain(
+    `TODO #${task.id} on my list: Book the offsite venue\n\nFor 20 people.`,
+  );
   expect(flag(0, '-p')).toContain('This is something I need to get done.');
   expect(flag(0, '--append-system-prompt')).toContain(`about TODO #${task.id} on the user's list`);
   expect(flag(0, '--add-dir')).toBe(`${folder}/tasks/${task.id}`);

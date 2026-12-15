@@ -84,6 +84,81 @@ test('a TODO is made for an action item, in the meeting’s project', async ({ p
   expect(changed).toEqual([{ taskId: 40 }]);
 });
 
+// The lake house item's guidance box, opened with the keyboard.
+async function guide(page: Page) {
+  await page.goto('/#/c/1?tab=action-items');
+  const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
+  const button = lake.getByRole('button', { name: /^Make with guidance/ });
+  await button.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Make a TODO with guidance' });
+  const box = dialog.getByRole('textbox', { name: 'Guidance for Claude' });
+  await expect(box).toBeFocused();
+  return { button, dialog, box };
+}
+const from =
+  'An action item from the meeting “Offsite planning” on 2026-12-08. Owner: Priya. Due: 2026-12-14.';
+
+test('a TODO made with guidance has it in its description, for Claude', async ({ page }) => {
+  const made = await answer(page, '**/api/tasks', 'POST', { id: 40 });
+  const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
+  const runs = await answer(page, '**/api/tasks/*/runs', 'POST', { id: 1 });
+  const { button, dialog, box } = await guide(page);
+  // Once it has faded in: half-way, its colors are too faint.
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+  // Closing it keeps what was typed, and makes nothing.
+  await box.fill('- Ask for the winter rate\n- Draft it for Priya to send\n');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  expect(made).toEqual([]);
+  await button.press('Enter');
+  await expect(box).toHaveValue(/winter rate/);
+  await box.press('ControlOrMeta+Enter');
+  await expect(page.getByText('Made TODO #40')).toBeVisible();
+  await expect(dialog).toBeHidden();
+  expect(made).toEqual([
+    {
+      title: 'Ask the lake house for a quote',
+      description: `${from}\n\n**My guidance:**\n\n- Ask for the winter rate\n- Draft it for Priya to send`,
+      projectId: 3,
+    },
+  ]);
+  expect(changed).toEqual([{ taskId: 40 }]);
+  // Adding the TODO starts Claude on it: a run asked for here would be a second one.
+  expect(runs).toEqual([]);
+});
+
+test('guidance left empty makes the same TODO as none', async ({ page }) => {
+  const made = await answer(page, '**/api/tasks', 'POST', { id: 40 });
+  await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
+  const { dialog, box } = await guide(page);
+  await box.fill('  \n');
+  await dialog.getByRole('button', { name: 'Make a TODO' }).click();
+  await expect(dialog).toBeHidden();
+  expect(made).toEqual([
+    { title: 'Ask the lake house for a quote', description: from, projectId: 3 },
+  ]);
+});
+
+test('guidance is kept if the TODO can’t be made', async ({ page }) => {
+  await page.route('**/api/tasks', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 500,
+          json: { error: { code: 'internal', message: 'The disk is full.' } },
+        })
+      : route.fallback(),
+  );
+  const { dialog, box } = await guide(page);
+  await box.fill('Ask for the winter rate');
+  await dialog.getByRole('button', { name: 'Make a TODO' }).click();
+  await expect(dialog.getByText('The disk is full.')).toBeVisible();
+  await expect(box).toHaveValue('Ask for the winter rate');
+  await expect(dialog.getByRole('button', { name: 'Make a TODO' })).toBeEnabled();
+});
+
 test('an existing TODO is linked to an action item', async ({ page }) => {
   const changed = await answer(page, '**/api/action-items/2', 'PATCH', { id: 2 });
   await page.goto('/#/c/1?tab=action-items');
