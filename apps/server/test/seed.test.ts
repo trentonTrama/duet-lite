@@ -35,7 +35,9 @@ const TABLES: Record<string, (id: number) => Promise<Row>> = {
 const NOT_COLUMNS = [
   'counts',
   'isUnread',
+  'blurb',
   'snippet',
+  'replyCount',
   'activeRunId',
   'lastRunStatus',
   'cronDescription',

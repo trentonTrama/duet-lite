@@ -136,6 +136,17 @@ test('an action item comes up under an item of its own agenda', () => {
   }
 });
 
+test('a conversation says how its posts start and how many replies there are', () => {
+  for (const id of new Set(all('Message').map((message) => message.conversationId))) {
+    const posts = all('Message')
+      .filter((message) => message.conversationId === id)
+      .sort((a, b) => a.id - b.id);
+    const conversation = all('Conversation').find((one) => one.id === id);
+    expect(conversation?.blurb).toBe(posts[0]?.body);
+    expect(conversation?.replyCount).toBe(posts.length - 1);
+  }
+});
+
 test('counts add up', () => {
   const [Task, Project, Conversation] = [all('Task'), all('Project'), all('Conversation')];
   const [Document, PlanStep] = [all('Document'), all('PlanStep')];

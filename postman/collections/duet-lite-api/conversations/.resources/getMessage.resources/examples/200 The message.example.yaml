@@ -23,6 +23,7 @@ response:
         "agentId": null,
         "runId": null,
         "kind": "message",
+        "title": null,
         "body": "We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.",
         "createdAt": "2026-12-11T09:00:00Z"
       }

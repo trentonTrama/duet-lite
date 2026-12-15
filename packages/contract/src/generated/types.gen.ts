@@ -981,9 +981,17 @@ export type Conversation = {
      */
     isArchived: boolean;
     /**
+     * How its opening post starts. Null until it has one. A post is a `message`, `note` or `wrap-up`.
+     */
+    blurb: string | null;
+    /**
      * The start of the latest message.
      */
     snippet: string | null;
+    /**
+     * The posts after the opening one. duet-lite's own `status` and `error` messages don't count.
+     */
+    replyCount: number;
     /**
      * The run answering now.
      */
@@ -1051,6 +1059,10 @@ export type Message = {
      */
     runId: number | null;
     kind: MessageKind;
+    /**
+     * What it says in a few words, which isn't repeated in `body`. Agents title theirs by starting with a Markdown heading. Null for the user's, and for any without one.
+     */
+    title: string | null;
     /**
      * Markdown.
      */
@@ -1992,9 +2004,17 @@ export type ConversationWritable = {
      */
     isArchived: boolean;
     /**
+     * How its opening post starts. Null until it has one. A post is a `message`, `note` or `wrap-up`.
+     */
+    blurb: string | null;
+    /**
      * The start of the latest message.
      */
     snippet: string | null;
+    /**
+     * The posts after the opening one. duet-lite's own `status` and `error` messages don't count.
+     */
+    replyCount: number;
     /**
      * The run answering now.
      */
@@ -2016,6 +2036,10 @@ export type MessageWritable = {
      */
     runId: number | null;
     kind: MessageKind;
+    /**
+     * What it says in a few words, which isn't repeated in `body`. Agents title theirs by starting with a Markdown heading. Null for the user's, and for any without one.
+     */
+    title: string | null;
     /**
      * Markdown.
      */

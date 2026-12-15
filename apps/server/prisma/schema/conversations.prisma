@@ -68,6 +68,8 @@ model Message {
   agentId        Int?
   runId          Int?
   kind           String   @default("message")
+  /// What an agent's message says in a few words, taken off the top of its body.
+  title          String?
   body           String   @default("")
   createdAt      DateTime @default(now())
 

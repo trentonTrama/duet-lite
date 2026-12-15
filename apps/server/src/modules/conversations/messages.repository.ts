@@ -8,6 +8,7 @@ const FIELDS = {
   agentId: true,
   runId: true,
   kind: true,
+  title: true,
   body: true,
   createdAt: true,
 } as const;

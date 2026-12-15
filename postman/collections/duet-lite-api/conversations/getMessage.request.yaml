@@ -14,7 +14,7 @@ scripts:
     code: |-
       pm.test('Status is 200', () => pm.response.to.have.status(200));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Message","definitions":{"Message":{"type":"object","required":["id","conversationId","author","agentId","runId","kind","body","createdAt"],"properties":{"id":{"type":"integer"},"conversationId":{"type":"integer"},"author":{"$ref":"#/definitions/Author"},"agentId":{"type":["integer","null"]},"runId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/MessageKind"},"body":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}},"Author":{"type":"string","enum":["user","agent","system"]},"MessageKind":{"type":"string","enum":["message","note","wrap-up","status","error"]}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Message","definitions":{"Message":{"type":"object","required":["id","conversationId","author","agentId","runId","kind","title","body","createdAt"],"properties":{"id":{"type":"integer"},"conversationId":{"type":"integer"},"author":{"$ref":"#/definitions/Author"},"agentId":{"type":["integer","null"]},"runId":{"type":["integer","null"]},"kind":{"$ref":"#/definitions/MessageKind"},"title":{"type":["string","null"]},"body":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}},"Author":{"type":"string","enum":["user","agent","system"]},"MessageKind":{"type":"string","enum":["message","note","wrap-up","status","error"]}}});
       });
 examples: ./.resources/getMessage.resources/examples
 order: 12000

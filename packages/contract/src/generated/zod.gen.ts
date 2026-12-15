@@ -659,7 +659,9 @@ export const zConversation = z.object({
     tags: z.array(zConversationTag).default([]),
     isUnread: z.boolean().default(false),
     isArchived: z.boolean().default(false),
+    blurb: z.string().nullable().default(null),
     snippet: z.string().nullable().default(null),
+    replyCount: z.int().default(0),
     activeRunId: z.int().nullable().default(null),
     createdAt: z.iso.datetime().readonly(),
     updatedAt: z.iso.datetime().readonly(),
@@ -704,6 +706,7 @@ export const zMessage = z.object({
     agentId: z.int().nullable().default(null),
     runId: z.int().nullable().default(null),
     kind: zMessageKind.default('message'),
+    title: z.string().nullable().default(null),
     body: z.string().default(''),
     createdAt: z.iso.datetime().readonly()
 });
@@ -1388,7 +1391,9 @@ export const zConversationWritable = z.object({
     tags: z.array(zConversationTag).default([]),
     isUnread: z.boolean().default(false),
     isArchived: z.boolean().default(false),
+    blurb: z.string().nullable().default(null),
     snippet: z.string().nullable().default(null),
+    replyCount: z.int().default(0),
     activeRunId: z.int().nullable().default(null)
 });
 
@@ -1401,6 +1406,7 @@ export const zMessageWritable = z.object({
     agentId: z.int().nullable().default(null),
     runId: z.int().nullable().default(null),
     kind: zMessageKind.default('message'),
+    title: z.string().nullable().default(null),
     body: z.string().default('')
 });
 

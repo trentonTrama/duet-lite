@@ -19,7 +19,9 @@ const thread = (id: number, over: Partial<Conversation> = {}): Conversation => (
   tags: [],
   isUnread: false,
   isArchived: false,
+  blurb: `How thread ${String(id)} opens.`,
   snippet: `The latest in thread ${String(id)}.`,
+  replyCount: 0,
   activeRunId: null,
   createdAt: `2026-12-1${String(id)}T09:00:00Z`,
   updatedAt: `2026-12-1${String(id)}T09:00:00Z`,
@@ -33,6 +35,7 @@ const message = (id: number, conversationId: number, body: string): Message => (
   agentId: 1,
   runId: 90,
   kind: 'message',
+  title: null,
   body,
   createdAt: '2026-12-11T09:00:00Z',
 });

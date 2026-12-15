@@ -21,13 +21,16 @@ import {
 
 type Parent = { taskId: number; meetingId: null } | { taskId: null; meetingId: number };
 
-/** How much of the latest message a list shows. */
+/** How much of the opening post and of the latest message a list shows. */
 const SNIPPET_LENGTH = 200;
 /** `lastReadAt` for a conversation with nothing read: any message is newer. */
 const NEVER_READ = new Date(0);
 
+/** The start of a message, on one line. */
+const startOf = (body: string | null | undefined) =>
+  body?.replace(/\s+/g, ' ').trim().slice(0, SNIPPET_LENGTH) || null;
+
 function toConversation(row: ConversationRow): Conversation {
-  const latest = row.messages[0]?.body.replace(/\s+/g, ' ').trim();
   return {
     id: row.id,
     projectId: row.projectId,
@@ -38,7 +41,9 @@ function toConversation(row: ConversationRow): Conversation {
     tags: row.tags as Conversation['tags'],
     isUnread: row.lastMessageAt > row.lastReadAt,
     isArchived: row.isArchived,
-    snippet: latest ? latest.slice(0, SNIPPET_LENGTH) : null,
+    blurb: startOf(row.opening),
+    snippet: startOf(row.messages[0]?.body),
+    replyCount: row.replyCount,
     activeRunId: row.runs[0]?.id ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
