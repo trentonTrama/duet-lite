@@ -26,8 +26,8 @@ const NAMES: Record<MeetingTab, string> = {
 
 /**
  * Everything the meeting keeps, a tab each: its agenda, prep, summary and transcript, what it
- * agreed to do, its conversations once it's over, and its artifacts. The open tab is in the address. With none there, the first one
- * opens: the summary once the meeting is over and has one, and the agenda otherwise.
+ * agreed to do, its conversations and its artifacts. The open tab is in the address. With none
+ * there, the first one opens: the summary once the meeting is over and has one, else the agenda.
  */
 export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   const now = useNow();
@@ -127,11 +127,9 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
       <TabPanel value="action-items" className="pt-3">
         <ActionItems meeting={meeting} />
       </TabPanel>
-      {tabs.includes('conversations') && (
-        <TabPanel value="conversations" className="pt-3">
-          <MeetingThreads meeting={meeting} linked={search.thread} />
-        </TabPanel>
-      )}
+      <TabPanel value="conversations" className="pt-3">
+        <MeetingThreads meeting={meeting} linked={search.thread} />
+      </TabPanel>
       <TabPanel value="artifacts" className="pt-3">
         <Artifacts
           owner={{ meetingId: meeting.id }}

@@ -7,11 +7,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, useToast } from '../../../components/ui/index.ts';
 import { MessageBox, Threads, type MessageKind } from '../../conversations/index.ts';
 import { refresh } from '../queries.ts';
+import { useNow } from '../useNow.ts';
 import { SUGGESTIONS } from './suggestions.ts';
+import { phase } from './when.ts';
 
 /**
- * Every conversation about a meeting that's over, as a TODO's threads: what Claude did, comments
- * on its agenda, and questions about it, each read and answered in place.
+ * Every conversation about a meeting, before it and after, as a TODO's threads: Claude's work on its
+ * agenda, prep and summary, comments on its agenda, and questions, each read and answered in place.
  */
 export function MeetingThreads({ meeting, linked }: { meeting: Meeting; linked?: number }) {
   const conversations = useQuery(
@@ -26,19 +28,15 @@ export function MeetingThreads({ meeting, linked }: { meeting: Meeting; linked?:
       claude
       // Nothing new is asked about a cancelled meeting, as today. What was said stays.
       newThread={(onStarted) =>
-        meeting.isCancelled ? null : <NewThread meetingId={meeting.id} onStarted={onStarted} />
+        meeting.isCancelled ? null : <NewThread meeting={meeting} onStarted={onStarted} />
       }
     />
   );
 }
 
-function NewThread({
-  meetingId,
-  onStarted,
-}: {
-  meetingId: number;
-  onStarted: (id: number) => void;
-}) {
+function NewThread({ meeting, onStarted }: { meeting: Meeting; onStarted: (id: number) => void }) {
+  // Today's questions are about what was said, so they wait until it starts.
+  const started = phase(meeting, useNow()) !== 'before';
   const client = useQueryClient();
   const toast = useToast();
   const start = useMutation({
@@ -53,7 +51,10 @@ function NewThread({
   });
   const send = (body: string, kind: MessageKind) =>
     start
-      .mutateAsync({ path: { meetingId }, body: { body, ...(kind !== 'message' && { kind }) } })
+      .mutateAsync({
+        path: { meetingId: meeting.id },
+        body: { body, ...(kind !== 'message' && { kind }) },
+      })
       .then(
         () => true,
         () => false,
@@ -68,21 +69,27 @@ function NewThread({
         claude
         // The meeting's main action is Summarize.
         primary={false}
-        placeholder="Ask about this meeting. Claude answers from the transcript…"
+        placeholder={
+          started
+            ? 'Ask about this meeting. Claude answers from the transcript…'
+            : 'Ask about this meeting, e.g. what did we decide last time about pricing?'
+        }
       />
-      <div className="flex flex-wrap gap-2">
-        {SUGGESTIONS.map(([label, text]) => (
-          <Button
-            key={label}
-            size="sm"
-            variant="ghost"
-            disabled={start.isPending}
-            onClick={() => void send(text, 'message')}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      {started && (
+        <div className="flex flex-wrap gap-2">
+          {SUGGESTIONS.map(([label, text]) => (
+            <Button
+              key={label}
+              size="sm"
+              variant="ghost"
+              disabled={start.isPending}
+              onClick={() => void send(text, 'message')}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

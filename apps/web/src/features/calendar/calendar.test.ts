@@ -235,14 +235,20 @@ describe('a meeting’s tabs', () => {
   });
 
   it('lead with the agenda before that', () => {
-    expect(meetingTabs(['prep'], false)).toEqual(['agenda', 'prep', 'action-items', 'artifacts']);
+    expect(meetingTabs(['prep'], false)).toEqual([
+      'agenda',
+      'prep',
+      'action-items',
+      'conversations',
+      'artifacts',
+    ]);
     expect(meetingTabs(['prep'], true)[0]).toBe('agenda');
     expect(meetingTabs(['summary'], false)[0]).toBe('agenda');
   });
 
-  it('have the conversations once it’s over, summarized or not', () => {
+  it('always have the conversations', () => {
     expect(meetingTabs([], true)).toContain('conversations');
-    expect(meetingTabs([], false)).not.toContain('conversations');
+    expect(meetingTabs([], false)).toContain('conversations');
   });
 });
 
