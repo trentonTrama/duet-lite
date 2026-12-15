@@ -7,7 +7,7 @@
    curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" {{api}}/api/meetings/{{meetingId}}/conversations
    Adding an action item:
    curl -s -X POST {{api}}/api/agendas/<agenda id>/action-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \
-     -d '{"title": "<item>", "owner": "<who>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
+     -d '{"title": "<item>", "owner": "<who, or null>", "dueOn": "<YYYY-MM-DD or null>", "agendaItemId": <id or null>, "taskId": <id or null>}'
    Marking an agenda item as covered, adding one that wasn't planned, and commenting on one:
    curl -s -X PATCH {{api}}/api/agenda-items/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' -d '{"isDone": true}'
    curl -s -X POST {{api}}/api/agendas/<agenda id>/agenda-items -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'

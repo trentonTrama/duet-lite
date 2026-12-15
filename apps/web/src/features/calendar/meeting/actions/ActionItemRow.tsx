@@ -3,7 +3,7 @@ import type { ActionItem, Meeting } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button, Checkbox, Dialog, Field, Select } from '../../../../components/ui/index.ts';
+import { Badge, Button, Checkbox, Dialog, Field, Select } from '../../../../components/ui/index.ts';
 import { cn } from '../../../../lib/cn.ts';
 import { day, parseYmd } from '../../dates.ts';
 import { ActionItemForm } from './ActionItemForm.tsx';
@@ -50,6 +50,8 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
         }}
       />
       {due && <span className="font-mono text-2xs text-muted">due {day(due)}</span>}
+      {/* Nobody said by when, so it's easy to lose track of. */}
+      {!due && item.status === 'open' && <Badge tone="warning">No due date</Badge>}
       {dismissed && <span className="text-xs text-muted">dismissed</span>}
       {/* Together, so in a narrow window they go under the item as one row. */}
       <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
