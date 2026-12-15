@@ -70,7 +70,7 @@ test('comments on the agenda as a whole are listed under it', async ({ page }) =
     main(page)
       .getByRole('region', { name: 'Comments on the agenda' })
       .getByRole('link', { name: 'Too long overall' }),
-  ).toHaveAttribute('href', '/#/conversations/4');
+  ).toHaveAttribute('href', '/#/c/1?tab=conversations&thread=4');
   await expect(main(page).getByRole('button', { name: 'Comment on Venues' })).toBeVisible();
 });
 
@@ -84,7 +84,6 @@ test('comments that can’t be loaded say so, and can be tried again', async ({ 
     timeout: 10_000,
   });
   fail = false;
-  // Ask's list below fails too: this is the agenda's.
   await main(page)
     .getByRole('alert')
     .filter({ hasText: 'comments on the items' })

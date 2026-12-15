@@ -1,23 +1,25 @@
-import type { Conversation, Task } from '@duet-lite/contract/types';
+import type { Conversation } from '@duet-lite/contract/types';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { conversationUnreadLook } from '@duet-lite/design-system';
 import { Badge, Button } from '../../../components/ui/index.ts';
+import { ago } from '../../../lib/ago.ts';
 import { cn } from '../../../lib/cn.ts';
-import { ConversationThread, useMarkRead } from '../../conversations/index.ts';
-import { ago } from '../ago.ts';
+import { useMarkRead } from '../hooks/useThread.ts';
+import { ConversationThread } from './ConversationThread.tsx';
 
 interface ThreadCardProps {
-  task: Task;
+  /** Whether Claude answers in it: off for a TODO that has Claude off. */
+  claude: boolean;
   conversation: Conversation;
   open: boolean;
   onOpen: (open: boolean) => void;
 }
 
 /**
- * One of a TODO's conversations, as today's thread: collapsed, its title and latest message;
+ * One of a TODO's or a meeting's conversations, as today's thread: collapsed, its title and latest message;
  * open, every message and a box to reply in. Esc or Collapse folds it.
  */
-export function ThreadCard({ task, conversation, open, onOpen }: ThreadCardProps) {
+export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardProps) {
   const { id, isUnread } = conversation;
   // Opening it marks it read, but it stays marked new while you're on the TODO, as today.
   const [hadNew, setHadNew] = useState(isUnread);
@@ -59,7 +61,7 @@ export function ThreadCard({ task, conversation, open, onOpen }: ThreadCardProps
   return (
     <li id={`thread-${String(id)}`}>
       <OpenThread
-        task={task}
+        claude={claude}
         conversation={conversation}
         head={head}
         onCollapse={() => {
@@ -71,12 +73,12 @@ export function ThreadCard({ task, conversation, open, onOpen }: ThreadCardProps
 }
 
 function OpenThread({
-  task,
+  claude,
   conversation,
   head,
   onCollapse,
 }: {
-  task: Task;
+  claude: boolean;
   conversation: Conversation;
   head: ReactNode;
   onCollapse: () => void;
@@ -102,7 +104,7 @@ function OpenThread({
       </div>
       <ConversationThread
         conversationId={conversation.id}
-        claude={task.isClaudeEnabled}
+        claude={claude}
         placeholder="Reply in this thread. Claude answers here…"
         sendLabel="Reply"
         primary={false}

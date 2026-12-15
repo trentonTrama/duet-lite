@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Dialog } from '../../../components/ui/index.ts';
 import { useCommand } from '../../../lib/commands.ts';
-import { plural } from '../ago.ts';
+import { plural } from '../../../lib/ago.ts';
 import { isClosed } from '../taskGroups.ts';
 import { QuestionItem } from './QuestionItem.tsx';
 import { StatusDot } from './TaskRow.tsx';

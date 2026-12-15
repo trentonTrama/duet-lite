@@ -229,6 +229,7 @@ describe('a meeting’s tabs', () => {
       'agenda',
       'prep',
       'transcript',
+      'conversations',
       'artifacts',
     ]);
   });
@@ -237,6 +238,11 @@ describe('a meeting’s tabs', () => {
     expect(meetingTabs(['prep'], false)).toEqual(['agenda', 'prep', 'action-items', 'artifacts']);
     expect(meetingTabs(['prep'], true)[0]).toBe('agenda');
     expect(meetingTabs(['summary'], false)[0]).toBe('agenda');
+  });
+
+  it('have the conversations once it’s over, summarized or not', () => {
+    expect(meetingTabs([], true)).toContain('conversations');
+    expect(meetingTabs([], false)).not.toContain('conversations');
   });
 });
 
@@ -304,6 +310,15 @@ describe('a meeting’s address', () => {
     });
     expect(meetingSearch({ tab: 'thread', a: 'notes.md' })).toEqual({});
     expect(meetingSearch({ tab: 'summary', a: 'notes.md' })).toEqual({ tab: 'summary' });
+  });
+
+  it('keeps a thread only on the Conversations tab, and only a number', () => {
+    expect(meetingSearch({ tab: 'conversations', thread: 4 })).toEqual({
+      tab: 'conversations',
+      thread: 4,
+    });
+    expect(meetingSearch({ tab: 'conversations', thread: 'x' })).toEqual({ tab: 'conversations' });
+    expect(meetingSearch({ tab: 'agenda', thread: 4 })).toEqual({ tab: 'agenda' });
   });
 
   it('reads a name the router took for a number as a name', () => {

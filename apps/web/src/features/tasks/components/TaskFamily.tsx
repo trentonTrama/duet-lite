@@ -13,7 +13,7 @@ import { X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button, IconButton, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
-import { ago, plural } from '../ago.ts';
+import { ago, plural } from '../../../lib/ago.ts';
 import { errorMessage } from '../hooks/useTaskUpdate.ts';
 import { isClosed } from '../taskGroups.ts';
 import { LinkPicker } from './LinkPicker.tsx';
