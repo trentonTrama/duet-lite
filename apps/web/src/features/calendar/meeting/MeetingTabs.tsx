@@ -13,18 +13,20 @@ import { AgendaView } from './agenda/AgendaView.tsx';
 import { useAgenda } from './agenda/useAgenda.ts';
 import { DocumentView, KINDS, LABEL, latestByKind, type Kind } from './MeetingDocs.tsx';
 import { artifactHref, meetingSearch, meetingTabs, type MeetingTab } from './meetingSearch.ts';
+import { MeetingThreads } from './MeetingThreads.tsx';
 import { phase } from './when.ts';
 
 const NAMES: Record<MeetingTab, string> = {
   ...LABEL,
   agenda: 'Agenda',
   'action-items': 'Action items',
+  conversations: 'Conversations',
   artifacts: 'Artifacts',
 };
 
 /**
  * Everything the meeting keeps, a tab each: its agenda, prep, summary and transcript, what it
- * agreed to do, and its artifacts. The open tab is in the address. With none there, the first one
+ * agreed to do, its conversations once it's over, and its artifacts. The open tab is in the address. With none there, the first one
  * opens: the summary once the meeting is over and has one, and the agenda otherwise.
  */
 export function MeetingTabs({ meeting }: { meeting: Meeting }) {
@@ -38,7 +40,8 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   const [editing, setEditing] = useState<Kind>();
   // Which tab opens first hangs on the documents, so they're waited for, unless the address
   // already names a tab that doesn't show them.
-  const waitsForDocuments = search.tab !== 'action-items' && search.tab !== 'artifacts';
+  const tabsAlone = ['action-items', 'conversations', 'artifacts'];
+  const waitsForDocuments = !tabsAlone.includes(search.tab ?? '');
   if (waitsForDocuments && (documents.isPending || agendas.isPending)) {
     return <p className="text-sm text-muted">Loading the documents…</p>;
   }
@@ -124,6 +127,11 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
       <TabPanel value="action-items" className="pt-3">
         <ActionItems meeting={meeting} />
       </TabPanel>
+      {tabs.includes('conversations') && (
+        <TabPanel value="conversations" className="pt-3">
+          <MeetingThreads meeting={meeting} linked={search.thread} />
+        </TabPanel>
+      )}
       <TabPanel value="artifacts" className="pt-3">
         <Artifacts
           owner={{ meetingId: meeting.id }}

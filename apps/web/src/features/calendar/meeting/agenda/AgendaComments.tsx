@@ -2,7 +2,7 @@ import {
   createMeetingConversationMutation,
   listMeetingConversationsOptions,
 } from '@duet-lite/contract/react-query';
-import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
+import type { AgendaItem, Conversation, Meeting } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { MessageSquare } from 'lucide-react';
@@ -15,7 +15,10 @@ import {
   useToast,
 } from '../../../../components/ui/index.ts';
 import { refresh } from '../../queries.ts';
+import { useCalendar } from '../../useCalendar.ts';
+import { useNow } from '../../useNow.ts';
 import { problem } from '../../useSync.ts';
+import { phase } from '../when.ts';
 
 /**
  * The meeting's conversations about its agenda: those tagged with one of its items, by item, and
@@ -71,21 +74,55 @@ export function CommentsToggle({
   );
 }
 
-/** Links to conversations, each opening its thread. */
-export function CommentLinks({ conversations }: { conversations: Conversation[] }) {
+/**
+ * Links to conversations, each opening its thread: in the meeting's Conversations tab once it's
+ * over, and on a page of its own before.
+ */
+export function CommentLinks({
+  meeting,
+  conversations,
+}: {
+  meeting: Meeting;
+  conversations: Conversation[];
+}) {
+  const isOver = phase(meeting, useNow()) === 'after';
+  const { search } = useCalendar();
+  const look = 'block rounded-md px-2 py-1 text-sm text-body hover:bg-paper-1';
   return (
     <ul className="flex flex-col">
-      {conversations.map((c) => (
-        <li key={c.id}>
-          <Link
-            to="/conversations/$conversationId"
-            params={{ conversationId: String(c.id) }}
-            className="block truncate rounded-md px-2 py-1 text-sm text-body hover:bg-paper-1"
-          >
-            {c.title || c.snippet || 'Conversation'}
-          </Link>
-        </li>
-      ))}
+      {conversations.map((c) => {
+        const text = (
+          <>
+            <span className="block truncate">{c.title || c.snippet || 'Conversation'}</span>
+            {/* What came of the item, for the comments Claude leaves after the meeting. */}
+            {c.title && c.snippet && (
+              <span className="line-clamp-2 text-xs text-muted">{c.snippet}</span>
+            )}
+          </>
+        );
+        return (
+          <li key={c.id}>
+            {isOver ? (
+              <Link
+                to="/c/$meetingId"
+                params={{ meetingId: String(meeting.id) }}
+                search={{ ...search, tab: 'conversations', thread: c.id }}
+                className={look}
+              >
+                {text}
+              </Link>
+            ) : (
+              <Link
+                to="/conversations/$conversationId"
+                params={{ conversationId: String(c.id) }}
+                className={look}
+              >
+                {text}
+              </Link>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -96,12 +133,12 @@ export function CommentLinks({ conversations }: { conversations: Conversation[] 
  */
 export function ItemComments({
   id,
-  meetingId,
+  meeting,
   item,
   comments,
 }: {
   id: string;
-  meetingId: number;
+  meeting: Meeting;
   item: AgendaItem;
   comments: Conversation[];
 }) {
@@ -130,13 +167,13 @@ export function ItemComments({
     if (!text.trim() || add.isPending) return;
     stopDictation();
     add.mutate({
-      path: { meetingId },
+      path: { meetingId: meeting.id },
       body: { body: text.trim(), tags: [{ resource: 'agenda-item', resourceId: item.id }] },
     });
   };
   return (
     <div id={id} className="ml-8 flex flex-col gap-2 border-l border-border-subtle pl-3">
-      {comments.length > 0 && <CommentLinks conversations={comments} />}
+      {comments.length > 0 && <CommentLinks meeting={meeting} conversations={comments} />}
       <form noValidate onSubmit={submit} className="flex flex-col gap-1">
         <Textarea
           ref={box}

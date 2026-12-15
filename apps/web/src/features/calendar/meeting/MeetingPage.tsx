@@ -11,12 +11,14 @@ import { Button, Dialog, Markdown, useToast } from '../../../components/ui/index
 import { day } from '../dates.ts';
 import { isGone, meetingQuery, refresh } from '../queries.ts';
 import { useCalendar } from '../useCalendar.ts';
+import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
 import { MeetingActions } from './MeetingActions.tsx';
 import { MeetingAsk } from './MeetingAsk.tsx';
 import { MeetingPeople, MeetingWhen, SeriesLink } from './MeetingDetails.tsx';
 import { MeetingProject } from './MeetingProject.tsx';
 import { MeetingTabs } from './MeetingTabs.tsx';
+import { phase } from './when.ts';
 
 /** `#/c/7`: one meeting, as today's meeting page. */
 export function MeetingPage() {
@@ -65,6 +67,7 @@ function Frame({ title, children }: { title: ReactNode; children?: ReactNode }) 
 }
 
 function MeetingView({ meeting }: { meeting: Meeting }) {
+  const isOver = phase(meeting, useNow()) === 'after';
   const series = useQuery({
     ...listMeetingSeriesMeetingsOptions({ path: { meetingSeriesId: meeting.seriesId ?? 0 } }),
     enabled: meeting.seriesId !== null,
@@ -84,7 +87,7 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
       </div>
       <MeetingActions meeting={meeting} />
       <MeetingTabs meeting={meeting} />
-      <MeetingAsk meeting={meeting} />
+      {!isOver && <MeetingAsk meeting={meeting} />}
       {meeting.description && (
         <details className="rounded-lg border border-border-subtle bg-card p-3">
           <summary className="cursor-pointer text-sm font-medium text-strong">

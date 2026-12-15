@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { useCommand } from '../../../lib/commands.ts';
-import { plural } from '../ago.ts';
+import { plural } from '../../../lib/ago.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';
 import { groupTasks, isClosed, noFilters, totals, type TaskGroup } from '../taskGroups.ts';

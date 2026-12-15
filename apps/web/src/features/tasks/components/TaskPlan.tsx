@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
-import { ago, plural } from '../ago.ts';
+import { ago, plural } from '../../../lib/ago.ts';
 import { usePlanActions } from '../hooks/usePlanActions.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';

@@ -9,7 +9,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Badge } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
-import { ago, plural } from '../ago.ts';
+import { ago, plural } from '../../../lib/ago.ts';
 
 const dotColor: Record<StatusTone, string> = {
   neutral: 'bg-ink-400',

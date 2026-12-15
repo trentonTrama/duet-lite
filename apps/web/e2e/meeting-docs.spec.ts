@@ -27,6 +27,7 @@ test('after the meeting its summary comes first, then its action items, and pass
     /^Action items/,
     'Agenda',
     'Transcript',
+    'Conversations',
     /^Artifacts/,
   ]);
   await expect(tabs.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');

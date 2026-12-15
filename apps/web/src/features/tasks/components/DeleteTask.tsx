@@ -7,7 +7,7 @@ import type { Task } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { Button, Dialog, useToast } from '../../../components/ui/index.ts';
-import { plural } from '../ago.ts';
+import { plural } from '../../../lib/ago.ts';
 import { errorMessage, refreshTaskLists } from '../hooks/useTaskUpdate.ts';
 
 interface DeleteTaskProps {
