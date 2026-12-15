@@ -28,10 +28,14 @@ test('the meeting lists what it agreed by owner, yours first, and passes axe', a
     'href',
     '/#/t/12',
   );
+  // An open item nobody gave a date is flagged; a done one isn't.
+  await expect(mine.nth(0)).toContainText('No due date');
   await expect(mine.nth(1).getByRole('checkbox')).toBeChecked();
+  await expect(mine.nth(1)).not.toContainText('No due date');
   const theirs = section(page).getByRole('region', { name: 'Priya Shah' }).getByRole('listitem');
   await expect(theirs).toHaveCount(1);
-  await expect(theirs).toContainText('due');
+  await expect(theirs).toContainText('due Mon 14 Dec');
+  await expect(theirs).not.toContainText('No due date');
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

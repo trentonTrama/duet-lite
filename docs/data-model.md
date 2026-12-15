@@ -52,7 +52,7 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 | **Plan step**, **question** | How Claude means to do a task, and what it needs to ask |
 | **Meeting** | Something on the calendar |
 | **Agenda**, **agenda item** | The plan for a meeting. A meeting has at most one agenda |
-| **Action item** | Something people in a meeting agreed to do. It comes from the agenda, and may have a task |
+| **Action item** | Something from a meeting that needs following up, with or without an owner or due date. It comes from the agenda, and may have a task |
 | **Conversation**, **message** | A chat between the user and one or more agents. It can stand alone |
 | **Agent** | An AI the user can talk to. Each is Claude, with its own name and instructions |
 | **Document** | A file that belongs to a task, a meeting or a conversation, such as a draft or a summary |
