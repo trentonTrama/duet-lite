@@ -1,11 +1,18 @@
-import type { CalendarSync, Document, Meeting } from '@duet-lite/contract/types';
+import type {
+  ActionItem,
+  Attendee,
+  CalendarSync,
+  Document,
+  Meeting,
+} from '@duet-lite/contract/types';
 import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
 import { addDays, fromNow, parseYmd, weekStart, ymd } from './dates.ts';
 import { calendarSearch, inWeek, weekSearch } from './useCalendar.ts';
+import { byOwner } from './meeting/actions/owners.ts';
 import { timeBudget } from './meeting/agenda/AgendaView.tsx';
 import { latestByKind } from './meeting/MeetingDocs.tsx';
-import { artifactHref, meetingSearch } from './meeting/meetingSearch.ts';
+import { artifactHref, meetingSearch, meetingTabs } from './meeting/meetingSearch.ts';
 import { phase, relative } from './meeting/when.ts';
 import { isStale, lastSynced } from './useSync.ts';
 
@@ -211,6 +218,80 @@ describe('an agenda’s time', () => {
     expect(timeBudget([15, 10, null], m)).toBe('25 of 30 minutes');
     expect(timeBudget([20, 15], m)).toBe('35 of 30 minutes: 5 over');
     expect(timeBudget([null], m)).toBeNull();
+  });
+});
+
+describe('a meeting’s tabs', () => {
+  it('lead with the summary and action items once it’s over and has a summary', () => {
+    expect(meetingTabs(['prep', 'summary', 'transcript'], true)).toEqual([
+      'summary',
+      'action-items',
+      'agenda',
+      'prep',
+      'transcript',
+      'artifacts',
+    ]);
+  });
+
+  it('lead with the agenda before that', () => {
+    expect(meetingTabs(['prep'], false)).toEqual(['agenda', 'prep', 'action-items', 'artifacts']);
+    expect(meetingTabs(['prep'], true)[0]).toBe('agenda');
+    expect(meetingTabs(['summary'], false)[0]).toBe('agenda');
+  });
+});
+
+describe('action items by owner', () => {
+  const person = (name: string, email: string, isSelf = false): Attendee => ({
+    name,
+    email,
+    isSelf,
+    response: null,
+  });
+  const item = (id: number, owner: string | null) => ({ id, owner }) as ActionItem;
+  const groups = (owners: (string | null)[], attendees: Attendee[]) =>
+    byOwner(
+      owners.map((owner, i) => item(i + 1, owner)),
+      attendees,
+    ).map((g) => [g.isMe ? 'You' : g.name, g.items.map((i) => i.id)]);
+  const alex = person('Alex Kim', 'alex@example.com', true);
+  const sam = person('Sam Ortiz', 'sam@example.com');
+
+  it('puts the user first, other people by name, and nobody’s last', () => {
+    expect(groups([null, 'Sam Ortiz', 'Dana', 'Alex Kim', ' '], [alex, sam])).toEqual([
+      ['You', [4]],
+      ['Dana', [3]],
+      ['Sam Ortiz', [2]],
+      [null, [1, 5]],
+    ]);
+  });
+
+  it('knows a person by full name, first name, email or “me”', () => {
+    expect(
+      groups(
+        ['sam', 'Sam  Ortiz', 'SAM@example.com', 'alex', 'me', 'alex@example.com'],
+        [alex, sam],
+      ),
+    ).toEqual([
+      ['You', [4, 5, 6]],
+      ['Sam Ortiz', [1, 2, 3]],
+    ]);
+  });
+
+  it('doesn’t guess between two people with the same first name', () => {
+    expect(
+      groups(['Sam', 'Sam Ortiz', 'Sam Reed'], [alex, sam, person('Sam Reed', 'reed@example.com')]),
+    ).toEqual([
+      ['Sam', [1]],
+      ['Sam Ortiz', [2]],
+      ['Sam Reed', [3]],
+    ]);
+  });
+
+  it('knows “me” at a meeting with no attendees, as one added by hand', () => {
+    expect(groups(['Priya', 'me'], [])).toEqual([
+      ['You', [2]],
+      ['Priya', [1]],
+    ]);
   });
 });
 

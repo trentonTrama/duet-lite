@@ -12,6 +12,21 @@ const MEETING_TABS = [
 export type MeetingTab = (typeof MEETING_TABS)[number];
 
 /**
+ * The tabs a meeting has, in order; the first opens by default. Once it's over and summarized, it
+ * leads with what came out of it: the summary, then the action items.
+ */
+export function meetingTabs(
+  kinds: readonly ('prep' | 'summary' | 'transcript')[],
+  isOver: boolean,
+): [MeetingTab, ...MeetingTab[]] {
+  if (!isOver || !kinds.includes('summary')) {
+    return ['agenda', ...kinds, 'action-items', 'artifacts'];
+  }
+  const rest = kinds.filter((kind) => kind !== 'summary');
+  return ['summary', 'action-items', 'agenda', ...rest, 'artifacts'];
+}
+
+/**
  * A meeting's address: the calendar's week or filter, so the sidebar's list stays put, plus the
  * open tab and artifact, so they can be shared and survive a reload: `#/c/7?tab=artifacts&a=notes.md`.
  */

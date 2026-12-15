@@ -9,7 +9,7 @@ import { day, parseYmd } from '../../dates.ts';
 import { ActionItemForm } from './ActionItemForm.tsx';
 import { useActionItemChanges } from './useActionItems.ts';
 
-/** One action item: done or not, who and when, dismissed or not, and the TODO that does it. */
+/** One action item, under its owner: done or not, by when, dismissed or not, and its TODO. */
 export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: ActionItem }) {
   const [editing, setEditing] = useState(false);
   const [linking, setLinking] = useState(false);
@@ -46,7 +46,6 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
           set(event.target.checked ? 'done' : 'open');
         }}
       />
-      {item.owner && <span className="text-xs text-body">{item.owner}</span>}
       {due && <span className="font-mono text-2xs text-muted">due {day(due)}</span>}
       {dismissed && <span className="text-xs text-muted">dismissed</span>}
       <span className="flex-1" />
@@ -66,7 +65,7 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
               variant="ghost"
               disabled={changes.pending}
               onClick={() => {
-                changes.makeTask(item.id, item.title).catch(() => undefined);
+                changes.makeTask(item).catch(() => undefined);
               }}
               aria-label={`Make a TODO for ${item.title}`}
             >
