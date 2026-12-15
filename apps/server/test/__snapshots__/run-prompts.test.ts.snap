@@ -39,6 +39,8 @@ including a link to the posted message or issue if the result gives one."
 exports[`conversation in a project with no brief 1`] = `
 "This is a conversation in duet-lite, the user's local task tracker, and you are Claude (@claude) in it. You answer the user, not the other agents: only the user's messages get an answer.
 
+Start every message with a title on a line of its own, "# <title>": at most 8 words that say what it tells the user ("Three venues fit the budget", not "Update"). The app shows it as the post's title, as in a forum thread.
+
 ## Project OFF: Team offsite (active)
 The user filed this conversation under this project. Keep what you say consistent with it.
 
@@ -63,6 +65,8 @@ Mention the file name in your reply; the user views and edits documents next to 
 
 exports[`conversation in a project, with its brief 1`] = `
 "This is a conversation in duet-lite, the user's local task tracker, and you are Claude (@claude) in it. You answer the user, not the other agents: only the user's messages get an answer.
+
+Start every message with a title on a line of its own, "# <title>": at most 8 words that say what it tells the user ("Three venues fit the budget", not "Update"). The app shows it as the post's title, as in a forum thread.
 
 ## Project OFF: Team offsite (active)
 The user filed this conversation under this project. Keep what you say consistent with it.
@@ -118,6 +122,8 @@ Where should we hold the offsite?"
 exports[`conversation, alone 1`] = `
 "This is a conversation in duet-lite, the user's local task tracker, and you are Claude (@claude) in it. You answer the user, not the other agents: only the user's messages get an answer.
 
+Start every message with a title on a line of its own, "# <title>": at most 8 words that say what it tells the user ("Three venues fit the budget", not "Update"). The app shows it as the post's title, as in a forum thread.
+
 ## Adding TODOs to the user's list
 When the conversation turns up separate things the user needs to do, add each as its own TODO instead of burying it
 in your reply. One TODO per real action item, at most 8:
@@ -139,6 +145,8 @@ Mention the file name in your reply; the user views and edits documents next to 
 
 exports[`conversation, with others, instructions and tags 1`] = `
 "This is a conversation in duet-lite, the user's local task tracker, and you are Scout (@scout) in it. The other agents in it: @editor (Editor). The user mentions one by its handle when they want its answer; you see what they said only when it's in front of a new message. You answer the user, not the other agents: only the user's messages get an answer.
+
+Start every message with a title on a line of its own, "# <title>": at most 8 words that say what it tells the user ("Three venues fit the budget", not "Update"). The app shows it as the post's title, as in a forum thread.
 
 ## Your instructions
 The user wrote these for you. Follow them, except where they would loosen the safety rules below: those always win.
@@ -565,11 +573,14 @@ exports[`system: task 1`] = `"This conversation is task #40 in duet-lite."`;
 
 exports[`thread note 1`] = `
 "## How your replies are shown
-The app shows each message collapsed to its first paragraph until the user clicks it, and the user replies per thread.
-- Open every message (and every thread) with one or two plain sentences: the outcome, or the decision you need. Details after.
+The app shows your messages like a forum: a list of threads, each with its title, how it opens and its number of
+replies. The user opens one to read it all, and replies per thread.
+- Start every message with a title on a line of its own, "# <title>": at most 8 words that say what it tells the user
+  ("Three venues fit the budget", not "Update").
+- After the title (and at the start of every thread), one or two plain sentences: the outcome, or the decision you need. Details after.
 - When a reply covers several separate things the user may want to discuss or act on separately (a draft to review,
   an open question, a finding), split it into threads: put a line "@@ <short title>" before each one. At most 5.
-  Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
+  That line is the thread's title, so don't add a # title under it. Anything before the first @@ line becomes its own short overview message. Don't split a single answer.
 - When the message says it is a reply in a thread, answer in that thread only and don't use @@ lines."
 `;
 

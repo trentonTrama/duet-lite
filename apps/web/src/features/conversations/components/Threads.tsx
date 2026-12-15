@@ -6,7 +6,7 @@ import { plural } from '../../../lib/ago.ts';
 import { ThreadCard } from './ThreadCard.tsx';
 
 /**
- * Today's Thread: a TODO's or a meeting's conversations, oldest first, each collapsed until you
+ * A TODO's or a meeting's conversations, like a forum's threads: oldest first, each closed until you
  * open it, then the box that starts a new one. The newest opens by itself when it has news, and so
  * does the one a link points to.
  */

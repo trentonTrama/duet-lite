@@ -1,9 +1,9 @@
 import { useParams } from '@tanstack/react-router';
 import { Button } from '../../../components/ui/index.ts';
 import { Page } from '../../../app/Page.tsx';
+import { threadSummary } from '../../../lib/posts.ts';
 import { useAgentsById, useConversation, useMarkRead } from '../hooks/useThread.ts';
 import { isNotFound } from '../lib/errors.ts';
-import { conversationTitle } from '../lib/title.ts';
 import { ChangeAgents } from './ChangeAgents.tsx';
 import { ConversationTasks } from './ConversationTasks.tsx';
 import { ConversationThread } from './ConversationThread.tsx';
@@ -48,7 +48,7 @@ export function ConversationPage() {
     .filter((agent) => agent !== undefined)
     .map((agent) => `@${agent.handle}`);
   return (
-    <Page title={conversationTitle(conversation.data)}>
+    <Page title={threadSummary(conversation.data).title}>
       <div className="mt-1 mb-3 flex items-center gap-3">
         <p className="font-mono text-2xs text-muted">
           <span className="sr-only">With </span>

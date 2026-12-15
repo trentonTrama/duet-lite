@@ -2,20 +2,31 @@ import type { Agent, Message } from '@duet-lite/contract/types';
 import type { ReactNode } from 'react';
 import { Markdown } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { titledPost } from '../../../lib/posts.ts';
 import { shortWhen } from '../lib/time.ts';
 
+/** Headings in a post's text go below its title, or in its place, so the page's outline skips no level. */
+const headings = (titleLevel: 2 | 4, hasTitle: boolean) =>
+  titleLevel === 2 ? (hasTitle ? 3 : 2) : hasTitle ? 5 : 4;
+
 /**
- * One message, in the design system's thread pattern: an agent's has a square ink avatar and its
+ * One post, in the design system's thread pattern. A reply has its title over it; the opening post has the
+ * thread's. An agent's has a square ink avatar and its
  * handle in mono, the user's a round paper one. A note sits in a well, a wrap-up in an outlined
  * box; duet-lite's own status is a mono line between rules, and an error a danger line.
  */
 export function MessageItem({
   message,
   agent,
+  titleLevel,
+  opens,
   children,
 }: {
   message: Message;
   agent: Agent | undefined;
+  titleLevel: 2 | 4;
+  /** For the post that opens the thread: the thread's title, which is over it already. */
+  opens?: string | null;
   /** Under the message, such as the documents its run wrote. */
   children?: ReactNode;
 }) {
@@ -41,8 +52,12 @@ export function MessageItem({
     : message.author === 'system'
       ? 'duet-lite'
       : 'You';
+  const isReply = opens === undefined;
+  const post = isReply ? titledPost(message) : { title: message.title, body };
+  const hasTitle = Boolean(post.title) && post.title !== opens;
+  const Title = `h${String(titleLevel)}` as 'h2' | 'h4';
   return (
-    <li className="flex gap-3">
+    <li className={cn('flex gap-3', isReply && 'border-t border-border pt-5')}>
       <span
         aria-hidden
         className={cn(
@@ -69,15 +84,22 @@ export function MessageItem({
             {shortWhen(createdAt)}
           </time>
         </p>
-        <div
-          className={cn(
-            'mt-1 text-sm text-body',
-            kind === 'note' && 'rounded-md bg-sunk px-3 py-2 inset-shadow-press',
-            kind === 'wrap-up' && 'rounded-md border border-border-strong px-3 py-2',
-          )}
-        >
-          <Markdown>{body}</Markdown>
-        </div>
+        {hasTitle && (
+          <Title className="mt-1 mb-0 text-md font-medium tracking-snug text-strong">
+            {post.title}
+          </Title>
+        )}
+        {post.body && (
+          <div
+            className={cn(
+              'mt-1 text-sm text-body',
+              kind === 'note' && 'rounded-md bg-sunk px-3 py-2 inset-shadow-press',
+              kind === 'wrap-up' && 'rounded-md border border-border-strong px-3 py-2',
+            )}
+          >
+            <Markdown headingStart={headings(titleLevel, hasTitle)}>{post.body}</Markdown>
+          </div>
+        )}
         {children}
       </div>
     </li>

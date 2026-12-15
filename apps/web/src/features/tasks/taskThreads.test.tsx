@@ -44,7 +44,12 @@ const claude = { id: 1, handle: 'claude', name: 'Claude', isEnabled: true };
 // The API lists the latest first.
 const threads = [
   thread(3, { title: 'Venues', isUnread: true }),
-  thread(2, { title: null, snippet: 'Check this with the driver.' }),
+  thread(2, {
+    title: null,
+    blurb:
+      'Check this with the driver. He knows the road, and which days the bridge is closed for repairs.',
+    replyCount: 4,
+  }),
   thread(1, { title: 'Dates', isArchived: true }),
 ];
 const api = (over: Api = {}): Api => ({
@@ -73,8 +78,15 @@ describe('a TODO’s thread', () => {
     const [older, newest] = await cards();
     // The archived one stays out.
     expect(await cards()).toHaveLength(2);
-    expect(within(older as HTMLElement).getByRole('button', { name: /New thread/ })).toBeTruthy();
+    expect(within(older as HTMLElement).getByRole('button', { name: /Check this/ })).toBeTruthy();
+    // Untitled, so how it opens names it. Its reply count shows without opening it.
     expect(within(older as HTMLElement).getByText('Check this with the driver.')).toBeTruthy();
+    expect(
+      within(older as HTMLElement).getByText(
+        'He knows the road, and which days the bridge is closed for repairs.',
+      ),
+    ).toBeTruthy();
+    expect(within(older as HTMLElement).getByText('4 replies')).toBeTruthy();
     expect(within(newest as HTMLElement).getByRole('region', { name: 'Venues' })).toBeTruthy();
     expect(within(newest as HTMLElement).getByText('New')).toBeTruthy();
     expect(await within(newest as HTMLElement).findByText('Two venues are free.')).toBeTruthy();
@@ -95,7 +107,7 @@ describe('a TODO’s thread', () => {
       }),
     );
     show();
-    fireEvent.click(await screen.findByRole('button', { name: /New thread/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Check this/ }));
     expect(await screen.findByText('A bus leaves at 8:00.')).toBeTruthy();
     const box = screen.getByRole('textbox', { name: 'Message' });
     fireEvent.change(box, { target: { value: 'Is 8:00 too early?' } });
@@ -113,12 +125,12 @@ describe('a TODO’s thread', () => {
     fireEvent.change(box, { target: { value: 'And the way back?' } });
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByText('A bus leaves at 8:00.')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /New thread/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Check this/ }));
     expect(
       (await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Message' })).value,
     ).toBe('And the way back?');
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message' }), { key: 'Escape' });
-    fireEvent.click(screen.getByRole('button', { name: /New thread/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Check this/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Collapse' }));
     expect(opened()).toHaveLength(0);
   });

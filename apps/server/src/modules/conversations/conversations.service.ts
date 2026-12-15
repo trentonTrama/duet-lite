@@ -9,6 +9,7 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { agentsRepository } from './agents.repository.ts';
+import { titledPost } from './posts.ts';
 import { type Answerer, noAnswerer } from './messages.service.ts';
 import { checkTags, tagEvents } from './tags.service.ts';
 import { writerOf, type Caller } from './writer.ts';
@@ -146,7 +147,7 @@ export function conversationsService(
         agentId,
         runId,
         kind: input.kind ?? 'message',
-        body: input.body,
+        ...(author === 'agent' ? titledPost(input.body) : { title: null, body: input.body }),
         createdAt: now,
       };
     }

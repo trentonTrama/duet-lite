@@ -33,6 +33,7 @@ export interface FirstMessage {
   agentId: number | null;
   runId: number | null;
   kind: string;
+  title: string | null;
   body: string;
   createdAt: Date;
 }

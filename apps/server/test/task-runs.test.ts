@@ -2,7 +2,7 @@
 // task's session, and Claude's answers come back as its messages. With a scripted CLI: never a real, billed run.
 import type { InjectOptions } from 'fastify';
 import { afterAll, expect, test } from 'vitest';
-import type { Message, Run, Task } from '@duet-lite/contract/types';
+import type { Conversation, Message, Run, Task } from '@duet-lite/contract/types';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
 import { Runner } from '../src/runner/runner.ts';
@@ -110,6 +110,32 @@ test('the user’s message is answered in the task’s session, and in a thread 
   );
   await answer(before + 2, 'Navy.\n@@ Why\nIt hides stains.', 'sess-shirts');
   expect((await messagesIn(thread.id)).at(-1)?.body).toBe('Navy.\n**Why**\nIt hides stains.');
+});
+
+test('Claude’s heading becomes its message’s title, and names a thread it opens', async () => {
+  const before = cli.runs.length;
+  const task = await addTask({ title: 'Order the badges' });
+  const [run] = await runsOf(task.id);
+  await answer(before, '# Two **printers** can do it\n\nBoth deliver by Friday.', 'sess-badges');
+  const conversationId = run?.conversationId ?? 0;
+  expect(await messagesIn(conversationId)).toMatchObject([
+    { title: 'Two printers can do it', body: 'Both deliver by Friday.' },
+  ]);
+  const read = () => call<Conversation>({ url: `/api/conversations/${conversationId}` });
+  expect(await read()).toMatchObject({
+    title: 'Two printers can do it',
+    blurb: 'Both deliver by Friday.',
+    replyCount: 0,
+  });
+  await send(conversationId, { body: 'Take the cheaper one.' });
+  await answer(before + 1, '# Ordered from the cheaper one\nThey confirm tomorrow.', 'sess-badges');
+  // Its reply has its own title, and the thread keeps its name.
+  expect((await messagesIn(conversationId)).map(({ title }) => title)).toEqual([
+    'Two printers can do it',
+    null,
+    'Ordered from the cheaper one',
+  ]);
+  expect(await read()).toMatchObject({ title: 'Two printers can do it', replyCount: 2 });
 });
 
 test('a plan the user asks for carries their notes, and a second look says so', async () => {

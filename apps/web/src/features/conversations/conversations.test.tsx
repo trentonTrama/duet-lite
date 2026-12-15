@@ -17,7 +17,13 @@ describe('the conversation list', () => {
       [main]: {
         body: [
           conversation({ isUnread: true }),
-          conversation({ id: 4, title: null, snippet: 'Bring the quotes.' }),
+          conversation({
+            id: 4,
+            title: null,
+            blurb: 'Who has the quotes?',
+            snippet: 'Bring the quotes.',
+            replyCount: 1,
+          }),
         ],
       },
     });
@@ -25,9 +31,10 @@ describe('the conversation list', () => {
     expect(await screen.findByText('Loading conversations…')).toBeTruthy();
     const unread = await screen.findByRole('link', { name: /Ideas for a spring event, unread/ });
     expect(unread.getAttribute('href')).toBe('/conversations/5');
-    // One without a title yet still has a name.
-    const untitled = screen.getByRole('link', { name: /^Conversation/ });
+    // One without a title yet is named by how it opens.
+    const untitled = screen.getByRole('link', { name: /^Who has the quotes\?/ });
     expect(within(untitled).getByText('Bring the quotes.')).toBeTruthy();
+    expect(within(untitled).getByText('1 reply')).toBeTruthy();
   });
 
   it('says when there are none', async () => {

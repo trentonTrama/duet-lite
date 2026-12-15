@@ -10,6 +10,7 @@ import { MessageList } from './MessageList.tsx';
 export function ConversationThread({
   conversationId,
   follow,
+  titleLevel,
   ...box
 }: {
   conversationId: number;
@@ -20,13 +21,15 @@ export function ConversationThread({
   primary?: boolean;
   /** False where several threads share the page, so a new message doesn't move it. */
   follow?: boolean;
+  /** The heading level of each reply's title: one below the thread's own. */
+  titleLevel?: 2 | 4;
 }) {
   // The page above usually has it already, so this is read from the cache.
   const activeRunId = useConversation(conversationId).data?.activeRunId ?? null;
   // Keyed, so moving to another conversation starts its scroll and its draft afresh.
   return (
     <div key={conversationId} className="flex flex-col gap-4">
-      <MessageList conversationId={conversationId} follow={follow} />
+      <MessageList conversationId={conversationId} follow={follow} titleLevel={titleLevel} />
       <div className="sticky bottom-0 flex flex-col gap-2 bg-paper-0 pt-2 pb-4">
         {activeRunId !== null && <ActiveRun conversationId={conversationId} runId={activeRunId} />}
         <Composer conversationId={conversationId} {...box} />

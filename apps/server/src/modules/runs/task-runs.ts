@@ -285,7 +285,9 @@ export class TaskRuns {
     for (const [index, section] of sections.entries()) {
       const conversationId =
         index === 0 ? run.conversationId : await this.newThread(run, section.title);
-      await this.write(run, conversationId, kind, section.body || '(no response)');
+      // The run's own thread keeps its name, so a title for it goes on the message instead.
+      const heading = index === 0 && section.title ? `# ${section.title}\n\n` : '';
+      await this.write(run, conversationId, kind, heading + (section.body || '(no response)'));
     }
   }
 

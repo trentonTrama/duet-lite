@@ -127,6 +127,9 @@ variants follow the design system's own:
 
 ## Patterns from the mockups
 
+- **Thread list:** like a forum's. Each row has the thread's title, its blurb in two lines at most, then its number of
+  replies and its last post. Opening it shows every post in place. Each reply starts below a rule, with its title over
+  its text; the opening post has the thread's title.
 - **Thread:** an agent's message has a square ink avatar with its handle in mono; the user's has a round paper one. A
   `note` sits in a recessed well, a `wrap-up` in an outlined box, a `status` message is a centered mono line between
   rules, and an `error` is a danger line.
