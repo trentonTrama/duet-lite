@@ -2,6 +2,8 @@
 name: Protected paths
 
 # pull_request_target can add labels. It must never check out or run the PR's code.
+# GitHub blocks it on public repositories by default. An Actions policy in the repository's settings (Actions >
+# Policies) allows it for this file only, by path: without it, or if this file moves, no run starts and no PR is labeled.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
