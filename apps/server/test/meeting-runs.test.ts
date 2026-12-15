@@ -147,6 +147,51 @@ test('a summary finds the transcript, or works from the one saved, and knows the
   await answer(at + 1, 'Summarized again.', 'sess-budget');
 });
 
+test('a summary run leaves TODOs to the user, and comments on the agenda without setting off a reply', async () => {
+  const agenda = await db.agenda.findFirstOrThrow({ where: { meetingId: meeting.id } });
+  const item = await db.agendaItem.create({
+    data: { agendaId: agenda.id, title: 'Travel', position: 1 },
+  });
+  const at = cli.runs.length;
+  const run = await startRun(meeting.id, { kind: 'summary' });
+  await cli.started(at + 1);
+  const prompt = flag(at, '-p') ?? '';
+  expect(prompt).toContain("**Don't add any TODOs.**");
+  expect(prompt).not.toContain('/api/tasks');
+
+  // The calls the prompt gives, with the run's own token.
+  const headers = {
+    host: 'localhost:4320',
+    authorization: `Bearer ${cli.runs[at]?.options.env.DUET_RUN_TOKEN ?? ''}`,
+  };
+  const note = await app.inject({
+    method: 'POST',
+    url: `/api/meetings/${String(meeting.id)}/conversations`,
+    headers,
+    payload: {
+      title: 'Travel is cut by 10%',
+      kind: 'note',
+      body: 'Priya agreed.',
+      tags: [{ resource: 'agenda-item', resourceId: item.id }],
+    },
+  });
+  expect(note.statusCode, note.body).toBe(201);
+  expect(note.json()).toMatchObject({ meetingId: meeting.id, isUnread: true, activeRunId: null });
+  const unplanned = await app.inject({
+    method: 'POST',
+    url: `/api/agendas/${String(agenda.id)}/agenda-items`,
+    headers,
+    payload: { title: 'Office move', notes: 'Not planned: it waits for June.', isDone: true },
+  });
+  expect(unplanned.statusCode, unplanned.body).toBe(201);
+  expect(unplanned.json()).toMatchObject({ position: 2, isDone: true });
+
+  await answer(at, 'Summarized.', 'sess-budget');
+  // Nobody answered the note: the summary is still the last run.
+  const last = await db.run.findFirstOrThrow({ orderBy: { id: 'desc' } });
+  expect(last.id).toBe(run.id);
+});
+
 test('the next meeting in the series hears how the last one went', async () => {
   const next = await db.meeting.create({
     data: {

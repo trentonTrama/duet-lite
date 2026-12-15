@@ -67,9 +67,11 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 
 1. A calendar sync adds the **meeting**.
 2. The user or Claude writes its **agenda**, as **agenda items**.
-3. After the meeting, Claude writes the summary, a **document**, and adds the **action items**.
-4. An action item that needs work gets a **task**: add the task, then set the action item's `taskId`. Claude does them the
-   other way round, adding its task first.
+3. After the meeting, Claude writes the summary, a **document**, and adds the **action items**. It also brings the agenda
+   up to date: covered items are done, each has a comment (a conversation tagged with it) on what came of it, and topics
+   that weren't planned are added at the end.
+4. The user decides which action items get a **task**: add the task, then set the action item's `taskId`. Claude adds none
+   itself, but sets `taskId` when a task the user already has covers the item.
 5. If a later meeting brings it up again, that agenda's action item points to the same task.
 
 Finishing the task doesn't finish the action item. They're often different people's to close.
