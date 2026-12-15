@@ -8,12 +8,22 @@ This meeting has happened. Help me follow up on it.
      `node "{{vttToMd}}" "<documents folder>/{{rawFile}}" --title "<meeting title>" -o "<documents folder>/{{transcriptFile}}"`,
      then edit `{{transcriptFile}}` in place as the skill says. For any other transcript format, apply the skill's editing
      rules directly and use its output format. Use the attendee list above to fix names.
+     Skip the skill's report to the user.
    - If it's only notes or a recorder's summary, copy it to `{{transcriptFile}}` with light tidying, and say at the top
      that it's notes, not a full transcript.
 3. **Summarize.** Write `{{summaryFile}}` from `{{transcriptFile}}` (replace it if it exists):
    - **TL;DR**: two or three lines.
    - **Decisions**.
-   - **Action items**: `- [ ] Owner: item (due date)`, one line each.
+   - **Action items**: `- [ ] Owner: item (due date)`, one line each. Only what someone has to follow up on after the
+     meeting: they were asked for it and didn't turn it down, or they committed to doing it. Each one needs an owner
+     and a result you could check later, so write what will be done, and for whom if that was said ("Send Dana the
+     venue quotes", not "Working on venues").
+     These aren't action items; put them under Discussion if they matter:
+     - what someone is already doing, has done, or does as part of their job, told as a status update
+     - what someone says they need to do or plan to do, when nobody asked for it or is counting on it
+     - ideas, wishes and general intentions ("we should", "at some point"), unless someone took them on
+     A status update counts only if it comes with a promise ("I'll send it to you by Friday"): then the promise is the
+     item. When you aren't sure, leave it out. A few real ones beat a long list, and none is fine.
    - **Open questions**.
    - **Discussion**: brief notes by topic.
    - **Links mentioned**.
@@ -23,11 +33,13 @@ This meeting has happened. Help me follow up on it.
    and the attendee list. Ask it to read the whole transcript and report, without editing anything:
    decisions, action items (with owner and due date), commitments, open questions, numbers, dates and links that the
    summary misses; anything in the summary the transcript doesn't support, or attributes to the wrong person; and
-   agenda items marked covered that weren't, or the reverse. Each point with the speaker and timestamp.
+   agenda items marked covered that weren't, or the reverse. Give it the rules for action items in step 3, word for
+   word, and ask which listed items break them: no request or commitment in the transcript, or nothing to follow up
+   on. Each point with the speaker and timestamp.
    Then fix `{{summaryFile}}` for every point you agree with after checking the transcript yourself. Don't
    add a section about the review to the summary.
-5. **Record the action items** in duet-lite, every one, mine and other people's: each with its due date, and the agenda
-   item it came up under if there is one. The owner is the person's name as the attendee list has it, mine included
+5. **Record the action items** in duet-lite: every one in the checked summary, mine and other people's, and nothing
+   else. Each with its due date, and the agenda item it came up under if there is one. The owner is the person's name as the attendee list has it, mine included
    ("me" if I'm not on it). One owner each: for shared work, whoever is leading it.
    **Don't add any TODOs.** I decide which action items become TODOs. I often talk about the same work in several
    meetings, sometimes after I've finished it or dismissed it, so check each of my items against my TODOs
@@ -49,7 +61,10 @@ This meeting has happened. Help me follow up on it.
 {{todos}}
 7. If a recap message is expected from me, draft it. Draft only: never send it.
 
-Reply briefly: the TL;DR; what the review caught and what you changed (or that it found nothing); my action items with
-no TODO yet, so I can pick which to take on; the ones already on my list that came up again (#id and title, and which
-were done or dismissed); what you added to the agenda; where any drafts are; and any words in the transcript you marked
-[?] or speakers you couldn't name, so I can check them.
+Reply with a short summary of the summary, and nothing about how you made it:
+- **TL;DR**: the same two or three lines.
+- **Action items with no TODO yet**: mine only, with due dates, so I can pick which to take on.
+- **Already on my list**: my TODOs that came up again (#id and title), and which were done or dismissed.
+- **Drafts**: where they are.
+Leave out a section that has nothing in it. Don't mention the cleanup, the check or what it changed, what you added to
+the agenda, or words and speakers you weren't sure of: `{{transcriptFile}}` marks those.
