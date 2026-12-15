@@ -31,6 +31,7 @@ response:
         "agentId": null,
         "runId": null,
         "kind": "message",
+        "title": null,
         "body": "@researcher, how much do small venues cost?",
         "createdAt": "2026-12-11T10:00:00Z"
       }

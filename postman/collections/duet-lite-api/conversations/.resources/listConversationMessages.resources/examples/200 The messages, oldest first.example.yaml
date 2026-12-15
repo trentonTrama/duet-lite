@@ -24,6 +24,7 @@ response:
           "agentId": null,
           "runId": null,
           "kind": "message",
+          "title": null,
           "body": "We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.",
           "createdAt": "2026-12-11T09:00:00Z"
         },
@@ -34,6 +35,7 @@ response:
           "agentId": 2,
           "runId": 104,
           "kind": "message",
+          "title": "Morning workshops in small venues work best",
           "body": "Morning workshops drew the most people. Small venues filled up fastest.",
           "createdAt": "2026-12-11T09:02:00Z"
         },
@@ -44,6 +46,7 @@ response:
           "agentId": 1,
           "runId": 105,
           "kind": "message",
+          "title": "Added a task to find venues",
           "body": "I added a task to find venues.",
           "createdAt": "2026-12-11T09:04:00Z"
         }

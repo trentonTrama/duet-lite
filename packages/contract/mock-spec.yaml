@@ -3074,7 +3074,10 @@ paths:
                       quote: null
                   isUnread: true
                   isArchived: false
+                  blurb: We should run a spring event for customers. @researcher, what has worked
+                    for others? @claude, turn it into tasks.
                   snippet: I added a task to find venues.
+                  replyCount: 2
                   activeRunId: null
                   createdAt: "2026-12-11T09:04:00Z"
                   updatedAt: "2026-12-11T09:04:00Z"
@@ -3093,7 +3096,9 @@ paths:
                       quote: null
                   isUnread: false
                   isArchived: false
+                  blurb: Bring the quotes to the next one.
                   snippet: Bring the quotes to the next one.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T17:00:00Z"
                   updatedAt: "2026-12-10T17:00:00Z"
@@ -3112,7 +3117,9 @@ paths:
                       quote: A bus leaves at 8:00
                   isUnread: false
                   isArchived: false
+                  blurb: Check this with the driver.
                   snippet: Check this with the driver.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T16:20:00Z"
                   updatedAt: "2026-12-10T16:20:00Z"
@@ -3127,7 +3134,9 @@ paths:
                   tags: []
                   isUnread: true
                   isArchived: false
+                  blurb: Which Friday suits most people? Check the team calendar first.
                   snippet: I compared dates. Two questions for you.
+                  replyCount: 3
                   activeRunId: null
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
@@ -3142,7 +3151,9 @@ paths:
                   tags: []
                   isUnread: true
                   isArchived: false
+                  blurb: Sum up what the survey says about the last offsite.
                   snippet: Claude stopped before it finished.
+                  replyCount: 1
                   activeRunId: null
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
@@ -3198,7 +3209,9 @@ paths:
                     quote: null
                 isUnread: false
                 isArchived: false
+                blurb: What should we do first?
                 snippet: What should we do first?
+                replyCount: 0
                 activeRunId: null
                 createdAt: "2026-12-11T10:00:00Z"
                 updatedAt: "2026-12-11T10:00:00Z"
@@ -3241,7 +3254,9 @@ paths:
                       quote: A bus leaves at 8:00
                   isUnread: false
                   isArchived: false
+                  blurb: Check this with the driver.
                   snippet: Check this with the driver.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T16:20:00Z"
                   updatedAt: "2026-12-10T16:20:00Z"
@@ -3256,7 +3271,9 @@ paths:
                   tags: []
                   isUnread: true
                   isArchived: false
+                  blurb: Which Friday suits most people? Check the team calendar first.
                   snippet: I compared dates. Two questions for you.
+                  replyCount: 3
                   activeRunId: null
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
@@ -3297,7 +3314,9 @@ paths:
                       quote: null
                   isUnread: false
                   isArchived: false
+                  blurb: Bring the quotes to the next one.
                   snippet: Bring the quotes to the next one.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T17:00:00Z"
                   updatedAt: "2026-12-10T17:00:00Z"
@@ -3338,7 +3357,9 @@ paths:
                       quote: null
                   isUnread: false
                   isArchived: false
+                  blurb: Bring the quotes to the next one.
                   snippet: Bring the quotes to the next one.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T17:00:00Z"
                   updatedAt: "2026-12-10T17:00:00Z"
@@ -3357,7 +3378,9 @@ paths:
                       quote: A bus leaves at 8:00
                   isUnread: false
                   isArchived: false
+                  blurb: Check this with the driver.
                   snippet: Check this with the driver.
+                  replyCount: 0
                   activeRunId: null
                   createdAt: "2026-12-10T16:20:00Z"
                   updatedAt: "2026-12-10T16:20:00Z"
@@ -3372,7 +3395,9 @@ paths:
                   tags: []
                   isUnread: true
                   isArchived: false
+                  blurb: Which Friday suits most people? Check the team calendar first.
                   snippet: I compared dates. Two questions for you.
+                  replyCount: 3
                   activeRunId: null
                   createdAt: "2026-12-10T15:00:00Z"
                   updatedAt: "2026-12-10T15:00:00Z"
@@ -3416,7 +3441,10 @@ paths:
                     quote: null
                 isUnread: true
                 isArchived: false
+                blurb: We should run a spring event for customers. @researcher, what has worked
+                  for others? @claude, turn it into tasks.
                 snippet: I added a task to find venues.
+                replyCount: 2
                 activeRunId: null
                 createdAt: "2026-12-11T09:04:00Z"
                 updatedAt: "2026-12-11T09:04:00Z"
@@ -3474,7 +3502,10 @@ paths:
                     quote: null
                 isUnread: false
                 isArchived: false
+                blurb: We should run a spring event for customers. @researcher, what has worked
+                  for others? @claude, turn it into tasks.
                 snippet: I added a task to find venues.
+                replyCount: 2
                 activeRunId: null
                 createdAt: "2026-12-11T09:04:00Z"
                 updatedAt: "2026-12-11T09:04:00Z"
@@ -3535,6 +3566,7 @@ paths:
                   agentId: null
                   runId: null
                   kind: message
+                  title: null
                   body: We should run a spring event for customers. @researcher, what has worked
                     for others? @claude, turn it into tasks.
                   createdAt: "2026-12-11T09:00:00Z"
@@ -3544,6 +3576,7 @@ paths:
                   agentId: 2
                   runId: 104
                   kind: message
+                  title: Morning workshops in small venues work best
                   body: Morning workshops drew the most people. Small venues filled up fastest.
                   createdAt: "2026-12-11T09:02:00Z"
                 - id: 103
@@ -3552,6 +3585,7 @@ paths:
                   agentId: 1
                   runId: 105
                   kind: message
+                  title: Added a task to find venues
                   body: I added a task to find venues.
                   createdAt: "2026-12-11T09:04:00Z"
         "404":
@@ -3580,6 +3614,7 @@ paths:
                 agentId: null
                 runId: null
                 kind: message
+                title: null
                 body: We should run a spring event for customers. @researcher, what has worked
                   for others? @claude, turn it into tasks.
                 createdAt: "2026-12-11T09:00:00Z"
@@ -6421,6 +6456,7 @@ paths:
                   agentId: null
                   runId: null
                   kind: message
+                  title: null
                   body: We should run a spring event for customers. @researcher, what has worked
                     for others? @claude, turn it into tasks.
                   createdAt: "2026-12-11T09:00:00Z"
@@ -6430,6 +6466,7 @@ paths:
                   agentId: 2
                   runId: 104
                   kind: message
+                  title: Morning workshops in small venues work best
                   body: Morning workshops drew the most people. Small venues filled up fastest.
                   createdAt: "2026-12-11T09:02:00Z"
                 - id: 103
@@ -6438,6 +6475,7 @@ paths:
                   agentId: 1
                   runId: 105
                   kind: message
+                  title: Added a task to find venues
                   body: I added a task to find venues.
                   createdAt: "2026-12-11T09:04:00Z"
         "404":
@@ -6480,6 +6518,7 @@ paths:
                 agentId: null
                 runId: null
                 kind: message
+                title: null
                 body: "@researcher, how much do small venues cost?"
                 createdAt: "2026-12-11T10:00:00Z"
         "400":
@@ -8270,7 +8309,9 @@ components:
         - tags
         - isUnread
         - isArchived
+        - blurb
         - snippet
+        - replyCount
         - activeRunId
         - createdAt
         - updatedAt
@@ -8321,12 +8362,24 @@ components:
           type: boolean
           description: Hidden from the main list.
           default: false
+        blurb:
+          type:
+            - string
+            - "null"
+          description: How its opening post starts. Null until it has one. A post is a
+            `message`, `note` or `wrap-up`.
+          default: null
         snippet:
           type:
             - string
             - "null"
           description: The start of the latest message.
           default: null
+        replyCount:
+          type: integer
+          description: The posts after the opening one. duet-lite's own `status` and
+            `error` messages don't count.
+          default: 0
         activeRunId:
           type:
             - integer
@@ -8414,6 +8467,7 @@ components:
         - agentId
         - runId
         - kind
+        - title
         - body
         - createdAt
       properties:
@@ -8441,6 +8495,14 @@ components:
         kind:
           $ref: "#/components/schemas/MessageKind"
           default: message
+        title:
+          type:
+            - string
+            - "null"
+          description: What it says in a few words, which isn't repeated in `body`. Agents
+            title theirs by starting with a Markdown heading. Null for the
+            user's, and for any without one.
+          default: null
         body:
           type: string
           description: Markdown.

@@ -1,6 +1,7 @@
 // The only place conversations touch the database.
 import type { Database } from '../../db/database.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
+import { postsOf, type Posts } from './posts.ts';
 import { deleteTags, type Retagged } from './tags.repository.ts';
 
 const TAG_FIELDS = { resource: true, resourceId: true, section: true, quote: true } as const;
@@ -17,7 +18,8 @@ const WITH = {
   runs: { where: { status: 'running' }, orderBy: { id: 'desc' }, take: 1, select: { id: true } },
 } satisfies Prisma.ConversationInclude;
 
-export type ConversationRow = Prisma.ConversationGetPayload<{ include: typeof WITH }>;
+type StoredRow = Prisma.ConversationGetPayload<{ include: typeof WITH }>;
+export type ConversationRow = StoredRow & Posts;
 
 export interface TagRow {
   resource: string;
@@ -70,19 +72,35 @@ const VISIBLE = {
 
 const links = (agentIds: number[]) => agentIds.map((agentId, position) => ({ agentId, position }));
 
+const NO_POSTS: Posts = { opening: null, replyCount: 0 };
+
+async function withItsPosts(
+  db: Pick<Database, 'message'>,
+  row: StoredRow,
+): Promise<ConversationRow> {
+  const posts = await postsOf(db, [row.id]);
+  return { ...row, ...(posts.get(row.id) ?? NO_POSTS) };
+}
+
 export function conversationsRepository(db: Database) {
   return {
-    list(filter: ConversationFilter): Promise<ConversationRow[]> {
-      return db.conversation.findMany({
+    async list(filter: ConversationFilter): Promise<ConversationRow[]> {
+      const rows = await db.conversation.findMany({
         where: { ...filter, ...VISIBLE },
         // Latest message first; the id breaks ties, since neither database promises an order of its own.
         orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
         include: WITH,
       });
+      const posts = await postsOf(
+        db,
+        rows.map(({ id }) => id),
+      );
+      return rows.map((row) => ({ ...row, ...(posts.get(row.id) ?? NO_POSTS) }));
     },
 
-    find(id: number): Promise<ConversationRow | null> {
-      return db.conversation.findFirst({ where: { id, ...VISIBLE }, include: WITH });
+    async find(id: number): Promise<ConversationRow | null> {
+      const row = await db.conversation.findFirst({ where: { id, ...VISIBLE }, include: WITH });
+      return row && withItsPosts(db, row);
     },
 
     /** The conversation and its first message, together or not at all. */
@@ -102,7 +120,10 @@ export function conversationsRepository(db: Database) {
         });
         const { messages, ...rest } = created;
         return {
-          conversation: { ...rest, messages: messages.map(({ body }) => ({ body })) },
+          conversation: await withItsPosts(tx, {
+            ...rest,
+            messages: messages.map(({ body }) => ({ body })),
+          }),
           messageId: messages[0]?.id ?? null,
         };
       });
@@ -127,7 +148,8 @@ export function conversationsRepository(db: Database) {
           });
         }
         // Always an update, even with no fields: it moves `updatedAt` when only the agents or tags changed.
-        return tx.conversation.update({ where: { id }, data: fields, include: WITH });
+        const row = await tx.conversation.update({ where: { id }, data: fields, include: WITH });
+        return withItsPosts(tx, row);
       });
     },
 

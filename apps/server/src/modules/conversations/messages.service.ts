@@ -14,6 +14,7 @@ interface MessageRow {
   agentId: number | null;
   runId: number | null;
   kind: string;
+  title: string | null;
   body: string;
   createdAt: Date;
 }
@@ -47,12 +48,12 @@ async function gone<T>(write: () => Promise<T>, what: string): Promise<T> {
 }
 
 function toMessage(row: MessageRow): Message {
-  const { id, conversationId, author, agentId, runId, kind, body, createdAt } = row;
-  const message = { id, conversationId, author, agentId, runId, kind, body };
+  const { id, conversationId, author, agentId, runId, kind, title, body, createdAt } = row;
+  const message = { id, conversationId, author, agentId, runId, kind, title, body };
   return { ...message, createdAt: createdAt.toISOString() } as Message;
 }
 
-/** A message's event, and its conversation's: the snippet and latest-message time change with it. */
+/** A message's event, and its conversation's: the snippet, reply count and latest-message time change with it. */
 const eventsOf = (change: 'created' | 'deleted', id: number, owner: Owner) => {
   const about = { taskId: owner.taskId, meetingId: owner.meetingId, conversationId: owner.id };
   return [
