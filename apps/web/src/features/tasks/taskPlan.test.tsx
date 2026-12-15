@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { client as api } from '@duet-lite/contract/client';
-import { listTaskPlanStepsQueryKey } from '@duet-lite/contract/react-query';
+import {
+  listTaskDocumentsQueryKey,
+  listTaskPlanStepsQueryKey,
+} from '@duet-lite/contract/react-query';
 import type { PlanStep } from '@duet-lite/contract/types';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +87,21 @@ describe('Action plan', () => {
     expect(screen.getByRole('button', { name: 'Re-plan' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '▶ Do it' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '🔓 Ready' })).toBeTruthy();
+  });
+
+  it('links the documents it made, with the plan folded too', async () => {
+    const made = { id: 1, taskId: 12, meetingId: null, kind: 'artifact', name: 'invitation.md' };
+    renderAt('/t/12', {
+      ui: <TaskPlan task={offsite} />,
+      data: [
+        [listTaskPlanStepsQueryKey({ path: { taskId: 12 } }), steps],
+        [listTaskDocumentsQueryKey({ path: { taskId: 12 } }), [made]],
+      ],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Action plan' }));
+    expect(screen.queryByRole('checkbox', { name: 'Compare dates' })).toBeNull();
+    const chip = screen.getByRole('link', { name: 'invitation.md' });
+    expect(chip.getAttribute('href')).toBe('#/t/12/a/invitation.md');
   });
 
   it('offers Plan it when there are no steps, and starts a plan run', async () => {

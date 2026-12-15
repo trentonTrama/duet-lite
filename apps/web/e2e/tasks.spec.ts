@@ -213,3 +213,13 @@ test('the prompts for the open TODO sit under the Claude bar', async ({ page }) 
   await expect(prompts.getByRole('button')).not.toHaveCount(0);
   expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
 });
+
+test('the action plan links the documents it made', async ({ page }) => {
+  await page.goto('/#/t/12');
+  const plan = page.getByRole('region', { name: 'Action plan' });
+  const chip = plan.getByRole('link', { name: 'travel.md' });
+  await expect(chip).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('main').analyze()).violations).toEqual([]);
+  await chip.click();
+  await expect(page).toHaveURL(/#\/t\/12\/a\/travel\.md$/);
+});

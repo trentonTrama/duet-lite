@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Badge, Button, Checkbox, Dialog, Field, Select } from '../../../../components/ui/index.ts';
 import { cn } from '../../../../lib/cn.ts';
+import { TaskDocumentChips } from '../../../artifacts/index.ts';
 import { day, parseYmd } from '../../dates.ts';
 import { ActionItemForm } from './ActionItemForm.tsx';
 import { GuidedTask } from './GuidedTask.tsx';
@@ -126,6 +127,8 @@ export function ActionItemRow({ meeting, item }: { meeting: Meeting; item: Actio
           </Button>
         )}
       </div>
+      {/* What its TODO has made so far, on a line of its own. */}
+      {item.taskId !== null && <TaskDocumentChips taskId={item.taskId} className="w-full pl-6" />}
       {/* Gone once the item has a TODO, such as one made in another window. */}
       {item.taskId === null && (
         <GuidedTask

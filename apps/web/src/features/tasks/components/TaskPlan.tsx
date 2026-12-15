@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import { ago, plural } from '../../../lib/ago.ts';
+import { TaskDocumentChips } from '../../artifacts/index.ts';
 import { usePlanActions } from '../hooks/usePlanActions.ts';
 import { useNow } from '../hooks/useNow.ts';
 import { useStored } from '../hooks/useStored.ts';
@@ -41,6 +42,14 @@ export function TaskPlan({ task }: { task: Task }) {
     </Button>
   );
 
+  // Under the heading, so folding the plan doesn't hide what it made.
+  const documents = (
+    <TaskDocumentChips
+      taskId={task.id}
+      className="border-b border-border px-3 py-1.5 last:border-b-0"
+    />
+  );
+
   if (steps.isPending) return <p className="mt-4 text-sm text-muted">Loading the plan…</p>;
   if (steps.isError && !steps.data)
     return (
@@ -53,15 +62,15 @@ export function TaskPlan({ task }: { task: Task }) {
     );
   if (!list.length)
     return (
-      <section
-        aria-label="Action plan"
-        className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5"
-      >
-        <span className="text-sm text-muted">
-          {running ? 'Claude is working out a plan…' : 'No action plan yet.'}
-        </span>
-        <span className="flex-1" />
-        {replan}
+      <section aria-label="Action plan" className="mt-4 rounded-lg border border-border bg-card">
+        <div className="flex items-center gap-2 px-3 py-1.5">
+          <span className="text-sm text-muted">
+            {running ? 'Claude is working out a plan…' : 'No action plan yet.'}
+          </span>
+          <span className="flex-1" />
+          {replan}
+        </div>
+        {documents}
       </section>
     );
 
@@ -105,6 +114,7 @@ export function TaskPlan({ task }: { task: Task }) {
         <span className="flex-1" />
         {replan}
       </div>
+      {documents}
       {expanded && (
         <>
           <ul className="m-0 list-none p-0">
