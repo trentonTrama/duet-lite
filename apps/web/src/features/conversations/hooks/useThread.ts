@@ -2,12 +2,15 @@ import {
   createMessageMutation,
   getConversationOptions,
   getConversationQueryKey,
+  getMeetingQueryKey,
   getRunOptions,
   getTaskQueryKey,
   listAgentsOptions,
   listConversationMessagesOptions,
   listConversationMessagesQueryKey,
   listConversationsQueryKey,
+  listMeetingConversationsQueryKey,
+  listMeetingsQueryKey,
   listTaskConversationsQueryKey,
   listTasksQueryKey,
   updateConversationMutation,
@@ -82,7 +85,7 @@ export function useMarkRead(conversationId: number, isUnread: boolean | undefine
     ...updateConversationMutation(),
     onSuccess: (conversation) => {
       queryClient.setQueryData(getConversationQueryKey({ path: { conversationId } }), conversation);
-      const { taskId } = conversation;
+      const { taskId, meetingId } = conversation;
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: listConversationsQueryKey() }),
         // A TODO's thread list and its unread count change with it.
@@ -94,6 +97,18 @@ export function useMarkRead(conversationId: number, isUnread: boolean | undefine
               }),
               queryClient.invalidateQueries({ queryKey: getTaskQueryKey({ path: { taskId } }) }),
               queryClient.invalidateQueries({ queryKey: listTasksQueryKey() }),
+            ]),
+        // And a meeting's.
+        ...(meetingId === null
+          ? []
+          : [
+              queryClient.invalidateQueries({
+                queryKey: listMeetingConversationsQueryKey({ path: { meetingId } }),
+              }),
+              queryClient.invalidateQueries({
+                queryKey: getMeetingQueryKey({ path: { meetingId } }),
+              }),
+              queryClient.invalidateQueries({ queryKey: listMeetingsQueryKey() }),
             ]),
       ]);
     },

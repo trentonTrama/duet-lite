@@ -13,19 +13,13 @@ import { fromNow } from '../dates.ts';
 import { refresh } from '../queries.ts';
 import { useNow } from '../useNow.ts';
 import { problem } from '../useSync.ts';
+import { SUGGESTIONS } from './suggestions.ts';
 import { phase } from './when.ts';
-
-// Today's questions after a meeting: the label, and what Claude is asked.
-const SUGGESTIONS = [
-  ['What did we decide?', 'What did we decide in this meeting, and who agreed?'],
-  ['What did I commit to?', 'What did I say I would do, and by when?'],
-  ['Disagreements', 'Where did people disagree, and was it resolved?'],
-  ['What was left open?', 'What questions were left open or parked for later?'],
-] as const;
 
 /**
  * Today's **Ask about this meeting**: the question starts a conversation that belongs to the
- * meeting, and the page opens it, where Claude answers.
+ * meeting, and the page opens it, where Claude answers. Once the meeting is over, its Conversations
+ * tab takes this one's place.
  */
 export function MeetingAsk({ meeting }: { meeting: Meeting }) {
   const now = useNow();

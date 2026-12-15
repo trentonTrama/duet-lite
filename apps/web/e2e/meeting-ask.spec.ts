@@ -2,11 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { answer, noAutoSync } from './calendar-fixtures.ts';
 
-// Meeting 1 was on Tuesday 8 December 2026; it's Friday the 11th. It has one conversation (4).
+// Meeting 1 is on now: Tuesday 8 December 2026, 15:00 to 15:30 UTC. Once it's over its Conversations
+// tab takes Ask's place (meeting-conversations.spec.ts). It has one conversation (4).
 // Writes are answered here, so the mock other tests share stays as it is.
 test.use({ timezoneId: 'America/New_York', locale: 'en-GB' });
 test.beforeEach(async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-11T08:30:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-08T15:10:00Z'));
   await noAutoSync(page);
 });
 // A route below fetches from the mock; a request still out as a test ends would fail it.
@@ -19,9 +20,9 @@ test('a meeting lists its conversations under Ask, and passes axe', async ({ pag
   await page.goto('/#/c/1');
   const list = ask(page).getByRole('list', { name: 'Conversations about this meeting' });
   await expect(
-    list.getByRole('link', { name: /Bring the quotes to the next one\.\s*15 hours ago/ }),
+    list.getByRole('link', { name: /Bring the quotes to the next one\./ }),
   ).toHaveAttribute('href', '/#/conversations/4');
-  // Over, so today's questions are offered.
+  // It has started, so today's questions are offered.
   await expect(ask(page).getByRole('button', { name: 'What did I commit to?' })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

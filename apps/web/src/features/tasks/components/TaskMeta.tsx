@@ -3,7 +3,7 @@ import type { Task } from '@duet-lite/contract/types';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Select } from '../../../components/ui/index.ts';
-import { ago } from '../ago.ts';
+import { ago } from '../../../lib/ago.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 
 const link =

@@ -17,16 +17,17 @@ test.beforeEach(async ({ page }) => {
 
 const main = (page: Page) => page.getByRole('main');
 
-test('after the meeting its summary shows first, beside the agenda and transcript, and passes axe', async ({
+test('after the meeting its summary comes first, then its action items, and passes axe', async ({
   page,
 }) => {
   await page.goto('/#/c/1');
   const tabs = main(page).getByRole('tablist', { name: 'Meeting' });
   await expect(tabs.getByRole('tab')).toHaveText([
-    'Agenda',
     'Summary',
-    'Transcript',
     /^Action items/,
+    'Agenda',
+    'Transcript',
+    'Conversations',
     /^Artifacts/,
   ]);
   await expect(tabs.getByRole('tab', { name: 'Summary' })).toHaveAttribute('aria-selected', 'true');
@@ -37,6 +38,13 @@ test('after the meeting its summary shows first, beside the agenda and transcrip
 
   await tabs.getByRole('tab', { name: 'Transcript' }).click();
   await expect(main(page).getByText('Sam: Lisbon?')).toBeVisible();
+});
+
+test('before a meeting its agenda comes first', async ({ page }) => {
+  await page.goto('/#/c/2');
+  const tabs = main(page).getByRole('tablist', { name: 'Meeting' });
+  await expect(tabs.getByRole('tab').first()).toHaveText('Agenda');
+  await expect(tabs.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
 });
 
 test('a document is edited in place, and ⌘↵ saves it', async ({ page }) => {

@@ -46,7 +46,7 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
                       number={i + 1}
                       above={items.data[i - 1]?.position}
                       below={items.data[i + 1]?.position}
-                      meetingId={meeting.id}
+                      meeting={meeting}
                       comments={byItem.get(item.id) ?? []}
                     />
                   </li>
@@ -74,7 +74,7 @@ export function AgendaView({ meeting, agenda }: { meeting: Meeting; agenda: Agen
           {onAgenda.length > 0 && (
             <section aria-label="Comments on the agenda" className="flex flex-col gap-1">
               <p className="text-xs text-muted">On the agenda as a whole:</p>
-              <CommentLinks conversations={onAgenda} />
+              <CommentLinks meeting={meeting} conversations={onAgenda} />
             </section>
           )}
           <ItemForm agendaId={agenda.id} />

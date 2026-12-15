@@ -1,4 +1,4 @@
-import type { AgendaItem, Conversation } from '@duet-lite/contract/types';
+import type { AgendaItem, Conversation, Meeting } from '@duet-lite/contract/types';
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from 'lucide-react';
 import { useId, useState, type SyntheticEvent } from 'react';
 import {
@@ -21,12 +21,12 @@ export function AgendaItemRow({
   number,
   above,
   below,
-  meetingId,
+  meeting,
   comments,
 }: {
   item: AgendaItem;
   number: number;
-  meetingId: number;
+  meeting: Meeting;
   /** The conversations tagged with this item. */
   comments: Conversation[];
   /** The positions of the items either side, if any: a move takes the neighbour's place. */
@@ -138,7 +138,7 @@ export function AgendaItemRow({
           </IconButton>
         </div>
       </div>
-      {talking && <ItemComments id={panel} meetingId={meetingId} item={item} comments={comments} />}
+      {talking && <ItemComments id={panel} meeting={meeting} item={item} comments={comments} />}
       <Dialog
         open={removing}
         onOpenChange={setRemoving}

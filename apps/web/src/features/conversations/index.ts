@@ -8,3 +8,5 @@ export { ConversationThread } from './components/ConversationThread.tsx';
 export { MessageBox, type MessageKind } from './components/MessageBox.tsx';
 /** @public Marks a conversation read once it's open. */
 export { useMarkRead } from './hooks/useThread.ts';
+/** A TODO's or a meeting's conversations as threads, read and answered in place. */
+export { Threads } from './components/Threads.tsx';

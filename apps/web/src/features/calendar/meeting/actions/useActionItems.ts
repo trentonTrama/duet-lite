@@ -5,15 +5,26 @@ import {
   listMeetingActionItemsOptions,
   updateActionItemMutation,
 } from '@duet-lite/contract/react-query';
-import type { ActionItemCreate, Meeting } from '@duet-lite/contract/types';
+import type { ActionItem, ActionItemCreate, Meeting } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '../../../../components/ui/index.ts';
+import { ymd } from '../../dates.ts';
 import { refresh } from '../../queries.ts';
 import { problem } from '../../useSync.ts';
 import { useAgenda } from '../agenda/useAgenda.ts';
 
 export const useActionItems = (meetingId: number) =>
   useQuery(listMeetingActionItemsOptions({ path: { meetingId } }));
+
+/** Where the TODO came from, for Claude to plan it: the title alone doesn't say. */
+const taskDescription = (meeting: Meeting, item: ActionItem) =>
+  [
+    `An action item from the meeting “${meeting.title}” on ${ymd(new Date(meeting.startsAt))}.`,
+    item.owner && `Owner: ${item.owner}.`,
+    item.dueOn && `Due: ${item.dueOn}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
 /** The changes the page makes to action items. Each shows at once, and says why if it fails. */
 export function useActionItemChanges(meeting: Meeting) {
@@ -52,13 +63,17 @@ export function useActionItemChanges(meeting: Meeting) {
       await addItem.mutateAsync({ path: { agendaId }, body });
     },
     /** A new TODO, in the meeting's project, that will get it done. */
-    makeTask: async (actionItemId: number, title: string) => {
+    makeTask: async (item: ActionItem) => {
       const task = await addTask.mutateAsync({
-        body: { title, projectId: meeting.projectId },
+        body: {
+          title: item.title,
+          description: taskDescription(meeting, item),
+          projectId: meeting.projectId,
+        },
       });
       const made = `TODO #${String(task.id)}`;
       try {
-        await linkNew.mutateAsync({ path: { actionItemId }, body: { taskId: task.id } });
+        await linkNew.mutateAsync({ path: { actionItemId: item.id }, body: { taskId: task.id } });
       } catch (error) {
         toast(`Made ${made}, but couldn’t link it: ${problem(error)} Link it with Link a TODO.`);
         throw error;

@@ -12,13 +12,22 @@ import { useActionItems } from './actions/useActionItems.ts';
 import { AgendaView } from './agenda/AgendaView.tsx';
 import { useAgenda } from './agenda/useAgenda.ts';
 import { DocumentView, KINDS, LABEL, latestByKind, type Kind } from './MeetingDocs.tsx';
-import { artifactHref, meetingSearch, type MeetingTab } from './meetingSearch.ts';
+import { artifactHref, meetingSearch, meetingTabs, type MeetingTab } from './meetingSearch.ts';
+import { MeetingThreads } from './MeetingThreads.tsx';
 import { phase } from './when.ts';
+
+const NAMES: Record<MeetingTab, string> = {
+  ...LABEL,
+  agenda: 'Agenda',
+  'action-items': 'Action items',
+  conversations: 'Conversations',
+  artifacts: 'Artifacts',
+};
 
 /**
  * Everything the meeting keeps, a tab each: its agenda, prep, summary and transcript, what it
- * agreed to do, and its artifacts. The open tab is in the address. With none there, the summary
- * opens after the meeting, as today, and the agenda otherwise.
+ * agreed to do, its conversations once it's over, and its artifacts. The open tab is in the address. With none there, the first one
+ * opens: the summary once the meeting is over and has one, and the agenda otherwise.
  */
 export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   const now = useNow();
@@ -31,7 +40,8 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   const [editing, setEditing] = useState<Kind>();
   // Which tab opens first hangs on the documents, so they're waited for, unless the address
   // already names a tab that doesn't show them.
-  const waitsForDocuments = search.tab !== 'action-items' && search.tab !== 'artifacts';
+  const tabsAlone = ['action-items', 'conversations', 'artifacts'];
+  const waitsForDocuments = !tabsAlone.includes(search.tab ?? '');
   if (waitsForDocuments && (documents.isPending || agendas.isPending)) {
     return <p className="text-sm text-muted">Loading the documents…</p>;
   }
@@ -53,13 +63,15 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   }
   const byKind = latestByKind(documents.data ?? []);
   const kinds = KINDS.filter((kind) => byKind.has(kind));
-  const tabs: MeetingTab[] = ['agenda', ...kinds, 'action-items', 'artifacts'];
-  const first = phase(meeting, now) === 'after' && byKind.has('summary') ? 'summary' : 'agenda';
+  const tabs = meetingTabs(kinds, phase(meeting, now) === 'after');
   // A tab the address names but this meeting doesn't have, such as a shared link to its prep
   // from before the prep was replaced, opens the first one instead.
-  const shown = tabs.find((t) => t === search.tab) ?? first;
+  const shown = tabs.find((t) => t === search.tab) ?? tabs[0];
   const waits = (tab: MeetingTab) => editing !== undefined && editing !== tab;
-  const open = items.data?.filter((item) => item.status === 'open').length;
+  const counts: Partial<Record<MeetingTab, number | undefined>> = {
+    'action-items': items.data?.filter((item) => item.status === 'open').length,
+    artifacts: documents.data?.length,
+  };
   const select = (value: string) => {
     const tab = tabs.find((t) => t === value);
     void navigate({
@@ -73,20 +85,11 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
   return (
     <Tabs value={shown} onValueChange={select}>
       <TabList label="Meeting">
-        <Tab value="agenda" disabled={waits('agenda')}>
-          Agenda
-        </Tab>
-        {kinds.map((kind) => (
-          <Tab key={kind} value={kind} disabled={waits(kind)}>
-            {LABEL[kind]}
+        {tabs.map((tab) => (
+          <Tab key={tab} value={tab} count={counts[tab]} disabled={waits(tab)}>
+            {NAMES[tab]}
           </Tab>
         ))}
-        <Tab value="action-items" count={open} disabled={waits('action-items')}>
-          Action items
-        </Tab>
-        <Tab value="artifacts" count={documents.data?.length} disabled={waits('artifacts')}>
-          Artifacts
-        </Tab>
       </TabList>
       <TabPanel value="agenda" className="pt-3">
         {!agendas.isSuccess ? (
@@ -124,6 +127,11 @@ export function MeetingTabs({ meeting }: { meeting: Meeting }) {
       <TabPanel value="action-items" className="pt-3">
         <ActionItems meeting={meeting} />
       </TabPanel>
+      {tabs.includes('conversations') && (
+        <TabPanel value="conversations" className="pt-3">
+          <MeetingThreads meeting={meeting} linked={search.thread} />
+        </TabPanel>
+      )}
       <TabPanel value="artifacts" className="pt-3">
         <Artifacts
           owner={{ meetingId: meeting.id }}

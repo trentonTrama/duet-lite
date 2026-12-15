@@ -15,20 +15,23 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 // The meeting page's Action items tab, opened from the address.
 const section = (page: Page) => page.getByRole('tabpanel', { name: /^Action items/ });
 
-test('the meeting lists what it agreed, open first, and passes axe', async ({ page }) => {
+test('the meeting lists what it agreed by owner, yours first, and passes axe', async ({ page }) => {
   await page.goto('/#/c/1?tab=action-items');
-  const items = section(page).getByRole('listitem');
-  await expect(items).toHaveCount(3);
+  await expect(section(page).getByRole('listitem')).toHaveCount(3);
   await expect(page.getByRole('tab', { name: 'Action items 2' })).toBeVisible();
-  await expect(items.nth(0)).toContainText('Plan the offsite for March');
-  await expect(items.nth(0)).toContainText('Sam');
-  await expect(items.nth(1)).toContainText('Priya');
-  await expect(items.nth(1)).toContainText('due');
-  await expect(items.nth(2).getByRole('checkbox')).toBeChecked();
-  await expect(items.nth(0).getByRole('link', { name: 'TODO #12' })).toHaveAttribute(
+  // Sam is the user: the meeting's attendees say so.
+  await expect(section(page).getByRole('heading', { level: 2 })).toHaveText(['You', 'Priya Shah']);
+  const mine = section(page).getByRole('region', { name: 'You' }).getByRole('listitem');
+  await expect(mine).toHaveCount(2);
+  await expect(mine.nth(0)).toContainText('Plan the offsite for March');
+  await expect(mine.nth(0).getByRole('link', { name: 'TODO #12' })).toHaveAttribute(
     'href',
     '/#/t/12',
   );
+  await expect(mine.nth(1).getByRole('checkbox')).toBeChecked();
+  const theirs = section(page).getByRole('region', { name: 'Priya Shah' }).getByRole('listitem');
+  await expect(theirs).toHaveCount(1);
+  await expect(theirs).toContainText('due');
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });
@@ -69,7 +72,15 @@ test('a TODO is made for an action item, in the meeting’s project', async ({ p
   const lake = section(page).getByRole('listitem').filter({ hasText: 'lake house' });
   await lake.getByRole('button', { name: /^Make a TODO/ }).click();
   await expect(page.getByText('Made TODO #40')).toBeVisible();
-  expect(made).toEqual([{ title: 'Ask the lake house for a quote', projectId: 3 }]);
+  // It says where it came from, for Claude to plan it.
+  expect(made).toEqual([
+    {
+      title: 'Ask the lake house for a quote',
+      description:
+        'An action item from the meeting “Offsite planning” on 2026-12-08. Owner: Priya. Due: 2026-12-14.',
+      projectId: 3,
+    },
+  ]);
   expect(changed).toEqual([{ taskId: 40 }]);
 });
 

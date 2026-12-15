@@ -3,7 +3,7 @@ import { client as api } from '@duet-lite/contract/client';
 import { listProjectsQueryKey, listTasksQueryKey } from '@duet-lite/contract/react-query';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ago } from './ago.ts';
+import { ago } from '../../lib/ago.ts';
 import { TaskList } from './components/TaskList.tsx';
 import { groupTasks, noFilters } from './taskGroups.ts';
 import { renderAt, task } from './testing.tsx';
