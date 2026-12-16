@@ -1,5 +1,5 @@
-// Type-checks the plain JavaScript (`npm run typecheck`); nothing is ever compiled or emitted.
-// Every file matched below is checked unless it starts with `// @ts-nocheck`.
+// Type-checks the plain JavaScript outside the workspaces: the skill that comes with duet-lite. `npm run typecheck` runs
+// this, then each workspace's own tsconfig.json. Nothing is ever compiled or emitted.
 {
   "compilerOptions": {
     "allowJs": true,
@@ -7,11 +7,10 @@
     "noEmit": true,
     "strict": false,
     "target": "es2023",
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": ["es2023"],
     "module": "nodenext",
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["**/*.js", "**/*.cjs", "**/*.mjs", ".claude/skills/**/*.mjs"],
-  "exclude": ["node_modules", "dist", "data", "public", "apps", "packages", "postman", "*.config.js", ".dependency-cruiser.cjs"]
+  "include": [".claude/skills/**/*.mjs"]
 }

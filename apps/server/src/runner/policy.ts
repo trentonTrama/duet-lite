@@ -1,5 +1,5 @@
-// The drafts-only rules, ported word for word from the old app's hooks/policy.js: which connector tools would send,
-// post or change something other people see, and which of those the user may approve one call at a time.
+// The drafts-only rules: which connector tools would send, post or change something other people see, and which of
+// those the user may approve one call at a time.
 // Protected: a human reviews every change (CLAUDE.md).
 
 /** Splits "mcp__claude_ai_Atlassian__addCommentToJiraIssue" into lowercase words. */

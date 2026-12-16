@@ -20,14 +20,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
-          # The old app's guard and approvals sit inside big files, so any change to those files counts.
           PROTECTED: >-
-            ^(hooks/|claude-policy\.md$|server\.js$|electron/main\.js$|public/index\.html$|test/(hook|policy|api-security)\.test\.js$
-            |apps/server/hooks/
-            |apps/server/src/http/(guard|token)
-            |apps/server/test/(guard|token)
+            ^(apps/server/hooks/
+            |apps/server/prompts/policy/
+            |apps/server/src/http/(guard|token|run-scope)
+            |apps/server/test/(guard|token|hook|policy|safety|approvals)
             |apps/server/src/modules/approvals/
-            |apps/server/src/runner/(policy|token|args)
+            |apps/server/src/runner/(policy|safety|work)
             |\.github/workflows/protected-paths\.yml$)
         run: |
           pattern=$(printf '%s' "$PROTECTED" | tr -d ' \n')

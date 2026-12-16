@@ -1,4 +1,4 @@
-// Which parts of the rebuild may import which. `npm run boundaries`
+// Which parts may import which. `npm run boundaries`
 const app = (name) => `^apps/${name}/`;
 
 module.exports = {
@@ -35,13 +35,6 @@ module.exports = {
       severity: 'error',
       from: { path: '^packages/design-system/' },
       to: { path: '^apps/' },
-    },
-    {
-      name: 'new-code-does-not-use-the-old-app',
-      comment: 'Copy what you need; the old app gets deleted.',
-      severity: 'error',
-      from: { path: '^(apps|packages)/' },
-      to: { path: '^(server\\.js|public|electron|hooks|lib|test)(/|$)' },
     },
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'imports-resolve', severity: 'error', from: {}, to: { couldNotResolve: true } },

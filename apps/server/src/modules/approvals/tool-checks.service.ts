@@ -1,6 +1,5 @@
-// POST /api/tool-checks: the drafts-only hook asks here before every connector call a run makes. Ported from the
-// old app's hooks/drafts-only.js, which did this itself with files. Protected: a human reviews every change
-// (CLAUDE.md).
+// POST /api/tool-checks: the drafts-only hook asks here before every connector call a run makes.
+// Protected: a human reviews every change (CLAUDE.md).
 //
 // - A call the policy doesn't block is allowed.
 // - A call it blocks outright (email, calendar, shares...) is blocked: Claude drafts it instead.

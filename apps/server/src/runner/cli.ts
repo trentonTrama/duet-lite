@@ -1,5 +1,5 @@
 // Starting the `claude` CLI. The only place that does: everything else goes through ClaudeCli, so tests can run
-// the fake CLI (test/fixtures/fake-claude.mjs) through DUET_CLAUDE_BIN, or a scripted one of their own.
+// the fake CLI (apps/server/test/fixtures/fake-claude.mjs) through DUET_CLAUDE_BIN, or a scripted one of their own.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 

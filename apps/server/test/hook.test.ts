@@ -1,6 +1,6 @@
 // The drafts-only hook (apps/server/hooks/drafts-only.mjs), run as the CLI runs it, against a real server: it blocks
 // sends, holds Slack and Jira calls for approval, lets exactly one approved call through once, and fails closed.
-// Every case of the old app's test/hook.test.js, and more. Protected: a human reviews every change (CLAUDE.md).
+// Protected: a human reviews every change (CLAUDE.md).
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import path from 'node:path';

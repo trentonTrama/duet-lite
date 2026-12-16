@@ -5,7 +5,8 @@ import path from 'node:path';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 
-// The old app's data: `data/` when it runs from the repo, Application Support when it's packaged.
+// The old app is gone, but its data may still be on disk: `data/` when it ran from the repo, Application Support when
+// it was packaged.
 const OLD_DATA_FOLDERS = [
   path.join(REPO_ROOT, 'data'),
   path.join(homedir(), 'Library', 'Application Support', 'duet-lite', 'data'),
@@ -38,8 +39,7 @@ type Env = Record<string, string | undefined>;
 
 export function loadConfig(env: Env = process.env, cwd: string = process.cwd()): Config {
   const dataFolder = path.resolve(cwd, env.DUET_DATA || path.join(REPO_ROOT, '.dev-data'));
-  // The old app's data is the user's real work. The new server must never write to it, even by mistake: the
-  // importer reads it some other way.
+  // The old app's data is the user's real work. The new server must never write to it, even by mistake.
   const oldFolder = OLD_DATA_FOLDERS.find((old) => isInside(dataFolder, old));
   if (oldFolder) {
     throw new Error(
@@ -149,7 +149,7 @@ function parsePort(value: string | undefined): number {
   if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
     throw new Error(`PORT must be a whole number from 1 to 65535, not "${value}".`);
   }
-  // 4317 is the old app's: running both at once must not let one answer for the other.
+  // 4317 was the old app's, and a packaged copy may still run: neither must answer for the other.
   if (port === 4317) throw new Error('PORT 4317 belongs to the old app. Use another one.');
   return port;
 }

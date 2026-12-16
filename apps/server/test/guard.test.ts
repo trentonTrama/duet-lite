@@ -1,5 +1,4 @@
-// Who may call the API. Ported from the old app's test/api-security.test.js, as far as the new server has the
-// operations for it. Protected: a human reviews every change (CLAUDE.md).
+// Who may call the API. Protected: a human reviews every change (CLAUDE.md).
 import Fastify, { type InjectOptions } from 'fastify';
 import { afterAll, expect, test } from 'vitest';
 import { zError } from '@duet-lite/contract/zod';

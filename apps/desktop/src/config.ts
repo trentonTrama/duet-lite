@@ -40,7 +40,7 @@ function developmentBackend(): DesktopConfig['backend'] {
 }
 
 // Packaged, the app is its own Node (ELECTRON_RUN_AS_NODE), with the database driver built for it by
-// `npm run package:new`, and the server serves the built page itself (#40's start contract).
+// `npm run package`, and the server serves the built page itself (#40's start contract).
 function packagedBackend(execPath: string): DesktopConfig['backend'] {
   return {
     command: execPath,

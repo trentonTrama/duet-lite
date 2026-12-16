@@ -110,6 +110,8 @@ Every agent follows the same safety rules. An agent's instructions can't loosen 
   the top, such as a task.
 - **Links are ids.** A response holds ids, not whole resources.
 - **Starting something is adding it.** To run Claude, add a run. To stop it, change the run's `status`.
+- **Wrapping up a task is three calls:** set its status, add a `wrap-up` message, and start a `lessons` run.
+- **On screen, a task is a TODO and a document an artifact.**
 - **Nothing belongs to both a task and a meeting.** A document belongs to exactly one task, meeting or conversation. A run
   has a task or a meeting, a conversation, or both. A schedule's run that failed before it could make its task has none, and so does a `calendar-sync` run.
 - **Counts are worked out, not stored.** So are `isUnread` on a task or a meeting, `activeRunId` and `lastRunStatus`.
@@ -143,18 +145,3 @@ that isn't about a resource: it answers the drafts-only hook.
 | Agent | Refused for Claude, or once it has written a message: turn it off instead | |
 | Anything tagged | The tag | The conversation |
 | Schedule, prompt | | What they made |
-
-## What changed from the old app
-
-| Old app | Now |
-|---|---|
-| Every conversation is about a task | Conversations can stand alone |
-| Only Claude answers | Any number of agents |
-| A meeting's conversation is a hidden task | A meeting has any number of conversations |
-| A meeting's agenda, prep and summary are files on that task | The agenda is a resource. The rest are the meeting's documents |
-| A meeting's action items become tasks straight away | They're action items, and may have a task |
-| The plan and questions are lines in `action-plan.md` | Plan steps and questions are resources. Claude changes them through the API |
-| "Actions" are one-click prompts | Prompts, so they aren't mistaken for action items |
-| "Artifacts" | Documents |
-| A schedule keeps its own history | Its history is its runs |
-| Wrapping up is one call | Set the status, add a `wrap-up` message, start a `lessons` run |

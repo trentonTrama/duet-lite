@@ -1,5 +1,5 @@
-// The drafts-only rules: which connector tools are blocked, and which may go out with approval. Every case of the
-// old app's test/policy.test.js. Protected: a human reviews every change (CLAUDE.md).
+// The drafts-only rules: which connector tools are blocked, and which may go out with approval.
+// Protected: a human reviews every change (CLAUDE.md).
 import { expect, test } from 'vitest';
 import { approvable, canonical, verdict } from '../src/runner/policy.ts';
 

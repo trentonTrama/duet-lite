@@ -61,11 +61,8 @@ export async function afterExplicitIds(db: Database): Promise<void> {
   }
 }
 
-/** The old app's stand-in for `claude`: a short, successful run. Never a real, billed one. */
-export const FAKE_CLAUDE = path.resolve(
-  import.meta.dirname,
-  '../../../test/fixtures/fake-claude.mjs',
-);
+/** A stand-in for `claude`: a short, successful run. Never a real, billed one. */
+export const FAKE_CLAUDE = path.resolve(import.meta.dirname, 'fixtures/fake-claude.mjs');
 
 export async function testDatabase(env: Record<string, string> = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), 'duet-server-'));

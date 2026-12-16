@@ -3,18 +3,12 @@
 > **Working a TODO, meeting or schedule from inside duet-lite?** (Your system prompt says "in duet-lite".) This file is
 > about changing duet-lite's own code. Unless that's the task, ignore it.
 
-A local task tracker where each TODO is a Claude Code CLI session. **It is being rebuilt from scratch**, in three issues:
+A local task tracker where each TODO is a Claude Code CLI session. [README.md](README.md) says what it does.
 
-1. [API contract and Postman mocks](https://github.com/trentonTrama/duet-lite/issues/12) (`ws:contract`). **Done.**
-2. [Backend](https://github.com/trentonTrama/duet-lite/issues/13) (`ws:backend`). Fastify, Prisma, SQLite. Split into
-   workstreams, its sub-issues [#34](https://github.com/trentonTrama/duet-lite/issues/34) to
-   [#40](https://github.com/trentonTrama/duet-lite/issues/40). Work from those; #34 goes first.
-3. [Frontend](https://github.com/trentonTrama/duet-lite/issues/14) (`ws:frontend`). React, wrapped in Electron. Split into
-   workstreams, its sub-issues [#42](https://github.com/trentonTrama/duet-lite/issues/42) to
-   [#49](https://github.com/trentonTrama/duet-lite/issues/49). Work from those; #42 goes first.
-
-The **old app** still runs from the repo root and is what the user uses every day. [README.md](README.md) describes it,
-and doubles as the feature list for the new one.
+It replaced a proof of concept, which is gone from the code. Where a comment or an issue says "the old app", "as today" or
+"today's", it means that one: its last version is commit `1aebdc1` (`git show 1aebdc1:server.js`). What's left to build is
+in the open issues, under [Backend](https://github.com/trentonTrama/duet-lite/issues/13) and
+[Frontend](https://github.com/trentonTrama/duet-lite/issues/14).
 
 ## Where things are
 
@@ -23,28 +17,30 @@ and doubles as the feature list for the new one.
 | `postman/` | The API contract: spec, collection, mocks. How to run it: [docs/postman.md](docs/postman.md) |
 | `docs/data-model.md` | What duet-lite keeps, and how it fits together. **Read it before any feature** |
 | `packages/contract/` | Types, validators and API client **generated** from the spec. Never edit by hand |
-| `packages/design-system/` | The new frontend's look (Trenton Trama): tokens, Tailwind theme, how each API status looks. [docs/design-system.md](docs/design-system.md) |
-| `apps/server/` | New backend |
-| `apps/web/` | New frontend, runs in a browser |
+| `packages/design-system/` | The frontend's look (Trenton Trama): tokens, Tailwind theme, how each API status looks. [docs/design-system.md](docs/design-system.md) |
+| `apps/server/` | The backend: Fastify, Prisma, SQLite. `src/runner/` is the only part that starts `claude` |
+| `apps/server/prompts/` | Everything Claude is told |
+| `apps/server/hooks/`, `apps/server/prompts/policy/` | The drafts-only hook and policy. **Protected** |
+| `apps/web/` | The frontend: React, runs in a browser |
 | `apps/desktop/` | Electron wrapper around `apps/web` |
-| `server.js`, `public/`, `electron/`, `lib/`, `test/` | **The old app.** Leave it alone, except to fix a bug the user asks about |
-| `hooks/`, `claude-policy.md` | The old app's safety rules. **Protected** |
+| `.claude/skills/clean-transcript/` | The skill a meeting's summary run reads to clean up a transcript |
 
-The new code is npm workspaces. `npm run check` fails if it breaks a rule below that a tool can catch.
+The code is npm workspaces. `npm run check` fails if it breaks a rule below that a tool can catch.
 
-## The old app's data is real
+## The user's data is real
 
-- **Never run `npm start` or `npm run server` to try something.** They use the user's personal data in `data/` and start
-  real, billed Claude runs.
-- Nothing new reads or writes `data/`: the new app starts with fresh data and imports nothing from the old one. Never
-  commit it.
-- Port 4317 belongs to the old app. The new one uses 4010 (mock), 4011 (mock events), 4320 (backend) and 5173 (frontend).
+The user works in duet-lite every day, in the packaged app. Its data is in
+`~/Library/Application Support/duet-lite-desktop/data`.
 
-To look at the old app, use throwaway data and the fake CLI, then open the `?token=…` link it prints:
-
-```bash
-d=$(mktemp -d) && PORT=4399 DUET_DATA="$d" DUET_CWD="$d" DUET_CLAUDE_BIN="$PWD/test/fixtures/fake-claude.mjs" DUET_CHROME=0 DUET_PLAN_SYNC=0 npm run server
-```
+- **To try something, use `npm run dev:desktop` or `npm run dev:web`.** They use throwaway data or the mock, and cost
+  nothing. Never `npm start`, `npm run dev:desktop -- --live`, or a server with the real `claude`: they start real, billed
+  runs.
+- Never point anything at the packaged app's data folder, and never stop or replace the copy that's running.
+- **Leave `data/` alone,** if there's one at the root of a checkout: it's the user's work from the old app. Nothing reads,
+  writes or imports it, and the server refuses to use it. Never commit it.
+- Ports: 4010 (mock), 4011 (mock events), 4320 (backend, the packaged app's too) and 5173 (frontend). If the user's app has
+  4320, set `PORT`. The desktop app from source also needs the packaged one closed, since only one copy runs at a time: ask
+  the user, or run Electron with its own `--user-data-dir`. The server refuses 4317, which a packaged copy of the old app may still use.
 
 ## Rules
 
@@ -68,9 +64,9 @@ Break one of these only if the issue says to.
 **How it's built**
 - TypeScript in strict mode, **version 6.0.x**: the code generator crashes on 7.
 - `apps/web` and `apps/server` never import each other. Both may import `packages/contract`.
-- The new frontend looks like the design system in `packages/design-system`: no color, font, radius or shadow outside
-  its tokens, one vermilion action per view, and statuses from its `states.ts`. Where an issue says to match today's
-  look, keep today's layout, wording and shortcuts and take the look from [docs/design-system.md](docs/design-system.md).
+- The frontend looks like the design system in `packages/design-system`: no color, font, radius or shadow outside
+  its tokens, one vermilion action per view, and statuses from its `states.ts`:
+  [docs/design-system.md](docs/design-system.md).
 - A source file stays under 400 lines, generated files excepted.
 - A change the app should see goes out as a live event through `events.afterSave` (`apps/server/src/http/events.ts`):
   after it's saved, never before, and around the whole transaction.
@@ -95,7 +91,7 @@ Break one of these only if the issue says to.
 
 A PR touching any of these gets the `needs-human-security-review` label, and a human merges it. CI adds the label by file
 path (`.github/workflows/protected-paths.yml`); add it yourself if it misses one:
-- the drafts-only hook and policy: `hooks/**`, `claude-policy.md`, `apps/server/hooks/**`
+- the drafts-only hook and policy: `apps/server/hooks/**`, `apps/server/prompts/policy/**`, `apps/server/src/runner/policy.ts`
 - who may call the API: the request guard and tokens
 - approvals
 - what puts the policy into a run
@@ -115,7 +111,7 @@ path (`.github/workflows/protected-paths.yml`); add it yourself if it misses one
 
 **Keep docs true:** a change that makes this file or the docs wrong updates them too.
 
-**Stop and ask** (comment on the issue, add `needs-human`) if the spec and the old app disagree and it isn't clear which
+**Stop and ask** (comment on the issue, add `needs-human`) if the spec and the code disagree and it isn't clear which
 is right, if a dependency isn't met, or if you need a secret.
 
 ## Commands
@@ -125,21 +121,20 @@ npm ci             # install
 npm run check      # everything CI runs. Must pass before a PR
 npm run format     # fix formatting
 npm run mock       # the mock API, on 4010. Needs the Postman CLI: docs/postman.md
-npm run dev:web    # the new frontend on 5173, against the mock (started if it isn't running)
-npm run dev:server # the new backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token
+npm run dev:web    # the frontend on 5173, against the mock (started if it isn't running)
+npm run dev:server # the backend, on 4320, with data in .dev-data/ (or DUET_DATA). Prints the app token. Runs the real `claude` unless DUET_CLAUDE_BIN is the fake one, apps/server/test/fixtures/fake-claude.mjs
 npm run dev:desktop # the desktop app: Electron, Vite and the real backend on throwaway data, fake `claude`. PORT and WEB_PORT move it off 4320 and 5173
-npm run dev:desktop -- --live # the same with the real `claude` (billed runs) and data kept in .dev-data/ (or DUET_DATA). Never for trying something
+npm start          # the same with the real `claude` (billed runs) and data kept in .dev-data/ (or DUET_DATA). Never for trying something
 npm run start:server # builds apps/web and serves it from the backend, as the desktop app runs it. Prints the link to open
 npm run contract   # regenerate everything that comes from the API spec
-npm run test:new   # tests for the new code; `npm test` is the old app's
+npm test           # every test, on SQLite
 npm run test:postgres # the server's database tests on Postgres, as CI runs them: see the `postgres` job in ci.yml
 npm run test:e2e   # Playwright against the mock. First: npx -w @duet-lite/web playwright install chromium
 npm run db:check   # the database schema and its migrations agree
 npm run db:migrate # after changing the schema: makes a migration and applies it to .dev-data/ (or DUET_DATA)
 npm run db:seed    # fills an empty .dev-data/ (or DUET_DATA) with the spec's examples. Development only
-npm run package    # build the old app's .app
-npm run package:new # build the new desktop app: dist/desktop/duet-lite-darwin-arm64/duet-lite.app. Its data is in ~/Library/Application Support/duet-lite-desktop/data (or DUET_DATA). Beside a running copy: DUET_PORT=4399 and --user-data-dir=<folder>
+npm run package    # build the desktop app: dist/desktop/duet-lite-darwin-arm64/duet-lite.app. Its data is in ~/Library/Application Support/duet-lite-desktop/data (or DUET_DATA). Beside a running copy: DUET_PORT=4399 and --user-data-dir=<folder>
 ```
 
 `npm run check` covers formatting, lint, types, imports between packages (`.dependency-cruiser.cjs`), unused code
-(Knip), the API spec, the database migrations and all tests. CI also runs `npm run contract:test` and `npm run test:e2e`, which need the Postman CLI. The old app's code is only type-checked and tested.
+(Knip), the API spec, the database migrations and all tests. CI also runs `npm run contract:test` and `npm run test:e2e`, which need the Postman CLI.

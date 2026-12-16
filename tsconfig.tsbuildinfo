@@ -1,1 +1,0 @@
-{"root":["./server.js","./electron/main.js","./hooks/drafts-only.js","./hooks/policy.js","./lib/cron.js","./test/api-security.test.js","./test/hook.test.js","./test/policy.test.js","./electron/preload.cjs","./test/fixtures/fake-claude.mjs","./.claude/skills/clean-transcript/scripts/vtt-to-md.mjs"],"version":"6.0.3"}
