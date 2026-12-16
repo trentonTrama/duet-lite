@@ -1,7 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
-// The new code only. The old app at the repo root isn't linted.
 export default tseslint.config(
   {
     ignores: [

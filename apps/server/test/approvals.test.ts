@@ -1,6 +1,6 @@
 // Approvals: reading the Slack and Jira calls Claude asked to make, and the user's yes or no. A yes starts the one
-// run that may make that exact call, once; a run that ends without it leaves the approval `failed`. Includes the
-// approval case of the old app's test/api-security.test.js. Protected: a human reviews every change (CLAUDE.md).
+// run that may make that exact call, once; a run that ends without it leaves the approval `failed`.
+// Protected: a human reviews every change (CLAUDE.md).
 import type { InjectOptions } from 'fastify';
 import { afterAll, expect, test } from 'vitest';
 import type { Approval } from '@duet-lite/contract/types';

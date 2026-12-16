@@ -1,4 +1,5 @@
-# Runtime task data: your tasks, comments, artifacts and Claude session ids (personal, not source)
+# What the first version of duet-lite kept here: your tasks, comments and Claude session ids. Personal, and it may still
+# be in your checkout, so keep this line.
 data/
 
 # OS / editor
@@ -20,8 +21,8 @@ postman/globals/
 # Playwright output
 test-results/
 playwright-report/
-# The new server's development data (DUET_DATA defaults to it)
+# The server's development data (DUET_DATA defaults to it)
 .dev-data/
 
-# Made by `prisma generate` from apps/server/prisma/schema.prisma
+# Made by `prisma generate` from apps/server/prisma/schema/
 apps/server/src/generated/

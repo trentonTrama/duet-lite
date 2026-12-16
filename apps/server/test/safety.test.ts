@@ -20,10 +20,8 @@ test('ends every system prompt with the policy, word for word', () => {
     `You are helping with a TODO.\n\n${policy.trimEnd()}`,
   );
   expect(withPolicy('')).toBe(policy.trimEnd());
-  // The old app's policy, unchanged: prompts are code.
-  expect(policy).toBe(
-    readFileSync(path.resolve(import.meta.dirname, '../../../claude-policy.md'), 'utf8'),
-  );
+  // Its wording is behavior, so a change to it has to be made here too, on purpose.
+  expect(policy).toMatchSnapshot();
 });
 
 test('puts the hook before every connector call, and turns the CLI’s own memory off', () => {

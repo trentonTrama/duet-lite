@@ -1,10 +1,9 @@
-// `npm run package:new`: builds the new desktop app as a Mac .app, in dist/desktop/. The old app's
-// `npm run package` and its build in dist/duet-lite-darwin-arm64/ are left alone.
+// `npm run package`: builds the desktop app as a Mac .app, in dist/desktop/.
 //
 // The app holds the same folders as the repository (apps/desktop, apps/server, apps/web/dist,
-// packages/contract and the spec), so every path the code works out from its own file still holds. Its
-// node_modules are the server's production dependencies only, installed afresh: the packaged backend runs
-// on the app's own Electron, not on a Node the computer may not have.
+// packages/contract, the spec and the clean-transcript skill), so every path the code works out from its
+// own file still holds. Its node_modules are the server's production dependencies only, installed afresh:
+// the packaged backend runs on the app's own Electron, not on a Node the computer may not have.
 import { packager } from '@electron/packager';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -64,6 +63,8 @@ for (const from of [
   'packages/contract/src',
   'packages/contract/package.json',
   'postman/specs/duet-lite-api.yaml',
+  // Read by path in a meeting's summary run (apps/server/src/modules/runs/meeting-context.ts).
+  '.claude/skills/clean-transcript',
 ]) {
   copy(from);
 }

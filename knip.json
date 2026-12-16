@@ -2,12 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "electron/*.{js,cjs}",
-        "hooks/*.js",
-        "test/**/*.{js,mjs}",
-        ".claude/skills/**/*.mjs"
-      ],
+      "entry": [".claude/skills/**/*.mjs"],
       "project": ["*.js"]
     },
     "apps/*": {},
@@ -15,7 +10,7 @@
       "entry": ["src/preload.cjs"]
     },
     "apps/server": {
-      "entry": ["hooks/*.mjs"]
+      "entry": ["hooks/*.mjs", "test/fixtures/*.mjs"]
     },
     "packages/*": {},
     "packages/design-system": {

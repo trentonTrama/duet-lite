@@ -90,12 +90,12 @@ if (!stopped()) {
     PORT: port,
     DUET_DATA: data,
     // Live, runs work where DUET_CWD says, else the backend's default. Otherwise in the throwaway folder,
-    // with the old app's fake `claude`, which answers "Done (fake run)." and costs nothing.
+    // with the tests' fake `claude`, which answers "Done (fake run)." and costs nothing.
     ...(live
       ? {}
       : {
           DUET_CWD: data,
-          DUET_CLAUDE_BIN: path.join(root, 'test/fixtures/fake-claude.mjs'),
+          DUET_CLAUDE_BIN: path.join(root, 'apps/server/test/fixtures/fake-claude.mjs'),
         }),
   });
 }

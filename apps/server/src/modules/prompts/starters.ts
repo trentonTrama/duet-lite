@@ -42,8 +42,7 @@ update the documents with what you find, and tell me what changed and whether th
  * Adds the starters to a database that's never been used: no settings yet, and no prompts. The settings row is
  * made with them, in one transaction, so they're added exactly once. A starter the user deletes stays deleted,
  * and a crash before they're saved leaves nothing, so the next start adds them. `npm run db:seed` makes
- * settings too, so a seeded database keeps the spec's examples. The importer from the old app (#13) brings the
- * user's own actions, starters included: it must replace these, not add to them.
+ * settings too, so a seeded database keeps the spec's examples.
  */
 export async function addStarterPromptsOnce(db: Database): Promise<boolean> {
   return db.$transaction(async (tx) => {

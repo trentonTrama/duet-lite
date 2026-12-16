@@ -1,5 +1,5 @@
 // The menu-bar menu and the app menu, as plain templates so they can be tested without Electron.
-// Wording and shortcuts are today's (electron/main.js), with Actions renamed Prompts.
+// Wording and shortcuts are the old app's, with Actions renamed Prompts.
 import type { MenuItemConstructorOptions } from 'electron';
 import type { TrayPrompt } from './prompts.ts';
 import type { Notify } from './settings.ts';

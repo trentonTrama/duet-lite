@@ -1,15 +1,14 @@
 # The design system
 
-The new frontend looks like **Trenton Trama**: warm paper surfaces, cool slate ink, and one sharp vermilion accent. Its
+The frontend looks like **Trenton Trama**: warm paper surfaces, cool slate ink, and one sharp vermilion accent. Its
 tokens live in [`packages/design-system`](../packages/design-system), and every screen in `apps/web` is styled from
-them. This replaces "colors, type and spacing from today's UI" in the frontend issues: keep today's **layout, wording
-and shortcuts**, but take the **look** from here.
+them.
 
 The source is the Trenton Trama design system, and the screens it was tried on are in the duet-lite mockups
 (meeting page, calendar, and a sheet of every API state). Both are on claude.ai, private to the repo's owner: ask for
 access, or work from this page, which has everything a change needs.
 
-**Light only.** The design system has no dark theme, and the new app doesn't offer one, even though today's UI may.
+**Light only.** The design system has no dark theme, so the app doesn't offer one.
 
 ## What's in the package
 
@@ -118,12 +117,12 @@ variants follow the design system's own:
 | Field | A label, its Input, Textarea or Select, and a mono hint or error that describes it. An error is read out as it appears. `required` adds a vermilion star. Set an `id` on the Field, not the control |
 | Input, Textarea, Select | Letterpress inset. Input and Select sizes 32, 40, 48px; Input takes an icon; Textarea `mono` for code and paths |
 | Checkbox, RadioGroup and Radio, Switch | Native inputs restyled, so keys and screen readers work as usual. A radio group is a fieldset. A description describes its control, it doesn't name it |
-| Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window like today's. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
+| Dialog | A native modal `<dialog>` over an ink scrim, near the top of the window. A title, an optional description and footer; `size` `md` (560px) or `lg` (760px). Escape, the close button and the scrim close it through `onOpenChange` |
 | Menu, MenuItem, MenuSeparator | A menu button: `trigger` renders the Button or IconButton that opens it. Arrows, Home, End and a letter move through it; Escape and Tab close it, and choosing an item puts focus back on the button. `tone="danger"` for an item that deletes |
-| Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, like today's, for 4s. `ToastProvider` wraps the app once. Read out politely |
+| Toast | `useToast()` shows a short note at the bottom of the window, paper on ink, for 4s. `ToastProvider` wraps the app once. Read out politely |
 | Tooltip | A hint above one control, such as a shortcut, on hover after 400ms or at once on keyboard focus. Describes the control, replaces its `title`, and Escape hides it |
-| Tabs, TabList, Tab, TabPanel | `underline` for a page's views, marked in ink, not vermilion; `pills`, in a well, for smaller views inside a panel. Each tab shows a panel: a setting that only switches is a RadioGroup or ToggleTags. A `count` beside the label, as today's tabs show. Arrows select as they move |
-| Markdown | The one way to show Markdown from Claude, files or the API: GitHub's flavour, `#12` linked to that TODO as today, and no raw HTML, which shows as text. Links go only to the web, email or the app's own pages; images show their alt text instead of loading |
+| Tabs, TabList, Tab, TabPanel | `underline` for a page's views, marked in ink, not vermilion; `pills`, in a well, for smaller views inside a panel. Each tab shows a panel: a setting that only switches is a RadioGroup or ToggleTags. A `count` can sit beside the label. Arrows select as they move |
+| Markdown | The one way to show Markdown from Claude, files or the API: GitHub's flavour, `#12` linked to that TODO, and no raw HTML, which shows as text. Links go only to the web, email or the app's own pages; images show their alt text instead of loading |
 
 ## Patterns from the mockups
 
@@ -142,6 +141,6 @@ variants follow the design system's own:
 
 ## Changing it
 
-The tokens come from the design system, so change them there first, then copy them here. `npm run test:new` checks
+The tokens come from the design system, so change them there first, then copy them here. `npm test` checks
 that the theme only points at tokens that exist, that values Tailwind shares with the tokens match, and that no
 stylesheet loads anything from the web.
