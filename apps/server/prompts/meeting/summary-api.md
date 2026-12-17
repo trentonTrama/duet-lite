@@ -16,3 +16,10 @@ JSON
    curl -s -X POST {{api}}/api/meetings/{{meetingId}}/conversations -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
 {"title": "<the outcome, in a few words>", "kind": "note", "body": "<Markdown>", "tags": [{"resource": "agenda-item", "resourceId": <id>}]}
 JSON
+   Starting the action items' conversation, and adding to one that's there:
+   curl -s -X POST {{api}}/api/meetings/{{meetingId}}/conversations -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"title": "Action items", "kind": "note", "body": "<Markdown>", "tags": [{"resource": "action-item", "resourceId": <id>}, {"resource": "action-item", "resourceId": <id>}]}
+JSON
+   curl -s -X POST {{api}}/api/conversations/<conversation id>/messages -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' --data-binary @- <<'JSON'
+{"kind": "note", "body": "<Markdown>"}
+JSON

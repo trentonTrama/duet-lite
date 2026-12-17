@@ -98,14 +98,24 @@ This meeting has happened. Help me follow up on it.
 
 {{actionItemApi}}
 {{todos}}
-7. If a recap message is expected from me, draft it. Draft only: never send it.
+7. **Give the action items a conversation of their own**, so I can follow up on them apart from the summary. Title it
+   "Action items", and tag it with every action item you recorded. In it:
+   - **Action items with no TODO yet**: mine, then other people's that I need to follow up on, with their owner. Each
+     with its due date or stated timing, if it has one. I pick which to take on.
+   - **Suggested follow-ups**: the ones I might want to take on or raise. Say that nobody asked for them.
+   - **Already on my list**: my TODOs that came up again (#id and title), and which were done or dismissed.
+   Leave out a part that has nothing in it. If the meeting already has that conversation (its tags are action items),
+   don't start another: add a message to it with only what's new, or nothing if nothing is. If there are no action
+   items at all, don't start one.
+8. If a recap message is expected from me, draft it. Draft only: never send it.
 
 Reply with a short summary of the summary, and nothing about how you made it:
 - **TL;DR**: the same two or three lines.
-- **Action items with no TODO yet**: mine, then other people's that I need to follow up on, with their owner. Each with
-  its due date or stated timing, if it has one. I pick which to take on.
-- **Suggested follow-ups**: the ones I might want to take on or raise. Say that nobody asked for them.
-- **Already on my list**: my TODOs that came up again (#id and title), and which were done or dismissed.
+- **Decisions**: the ones that matter most, one line each.
+- **Action items**: only how many there are and how many are mine. They're in the Action items conversation: don't
+  repeat them here.
+- **Suggested follow-ups**: only if there were no action items, so they have no conversation to be in. Say that nobody
+  asked for them.
 - **Drafts**: where they are.
 Leave out a section that has nothing in it. Don't mention the cleanup, the check or what it changed, what you added to
 the agenda, or words and speakers you weren't sure of: `{{transcriptFile}}` marks those.

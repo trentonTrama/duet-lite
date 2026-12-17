@@ -74,7 +74,9 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 4. The user decides which action items get a **task**: add the task, then set the action item's `taskId`. Any guidance
    the user gives for it goes in the task's description, which Claude's first run reads. Claude adds none itself, but
    sets `taskId` when a task the user already has covers the item.
-5. If a later meeting brings it up again, that agenda's action item points to the same task.
+5. Each stage has a conversation to follow up in: **Agenda and prep**, **Summary** and **Action items**. Claude's runs post
+   in their stage's, and the user's own comments and questions sit beside them, grouped the same way on screen.
+6. If a later meeting brings it up again, that agenda's action item points to the same task.
 
 Finishing the task doesn't finish the action item. They're often different people's to close.
 

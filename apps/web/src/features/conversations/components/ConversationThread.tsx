@@ -22,7 +22,7 @@ export function ConversationThread({
   /** False where several threads share the page, so a new message doesn't move it. */
   follow?: boolean;
   /** The heading level of each reply's title: one below the thread's own. */
-  titleLevel?: 2 | 4;
+  titleLevel?: 2 | 4 | 5;
 }) {
   // The page above usually has it already, so this is read from the cache.
   const activeRunId = useConversation(conversationId).data?.activeRunId ?? null;

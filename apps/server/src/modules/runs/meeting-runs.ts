@@ -1,6 +1,6 @@
 // What Claude does on a meeting, as the old app did: draft or revise its agenda, prepare for it, and follow up on
-// it (the transcript, a summary and action items). Each run posts in the meeting's conversation, in one session
-// per agent on the meeting. The wording is in prompts/meeting/ (meeting-prompts.ts).
+// it (the transcript, a summary and action items). Each stage of the meeting has a conversation of its own, which its
+// runs post in, all in one session per agent on the meeting. The wording is in prompts/meeting/ (meeting-prompts.ts).
 import path from 'node:path';
 import type { MeetingRunCreate, Run } from '@duet-lite/contract/types';
 import type { Config } from '../../config.ts';
@@ -35,8 +35,20 @@ const NOTES_LENGTH = 4000;
 /** Closed TODOs a summary still matches against: the prompt says how many days (meeting-prompts.ts). */
 const CLOSED_MATCH_DAYS = 90;
 
-/** What its runs' conversation is called, among the meeting's others. */
-const MAIN_TITLE = 'Agenda, prep and summary';
+interface Stage {
+  title: string;
+  kinds: MeetingKind[];
+}
+
+/**
+ * The conversation each kind of run posts in: one for getting ready, one for what came of it, so each can be found
+ * and followed up on its own. The action items' is the summary run's to start (prompts/meeting/summary.md).
+ */
+const GETTING_READY: Stage = { title: 'Agenda and prep', kinds: ['agenda', 'prep'] };
+const WHAT_CAME_OF_IT: Stage = { title: 'Summary', kinds: ['summary'] };
+const stageOf = (kind: MeetingKind) => (kind === 'summary' ? WHAT_CAME_OF_IT : GETTING_READY);
+/** What the one conversation for all of it was called, before each stage had its own. */
+const OLD_TITLE = 'Agenda, prep and summary';
 
 const PREP_DOCUMENT = 'prep.md';
 const RAW_TRANSCRIPT = 'transcript-raw.md';
@@ -68,14 +80,14 @@ export class MeetingRuns {
     return this.replies.answer(message);
   }
 
-  /** createMeetingRun. Shows in the meeting's conversation as the user asking, as the old app's buttons did. */
+  /** createMeetingRun. Shows in its stage's conversation as the user asking, as the old app's buttons did. */
   async start(meetingId: number, body: MeetingRunCreate): Promise<Run> {
     const meeting = await findMeeting(this.db, meetingId);
     if (!meeting) throw new ApiError(404, 'not_found', 'That meeting no longer exists.');
     if (!isMeetingKind(body.kind)) return this.replies.start(meeting, body.kind);
     const instructions = body.instructions?.trim().slice(0, NOTES_LENGTH) || null;
     const agentId = await agentsRepository(this.db).claudeId();
-    const conversationId = await this.mainConversation(meeting, agentId);
+    const conversationId = await this.stageConversation(meeting, agentId, body.kind);
     await writeMessage(
       this.db,
       this.events,
@@ -183,33 +195,54 @@ export class MeetingRuns {
   }
 
   /**
-   * The meeting's conversation its runs post in: the one they're in already, if it's still in view, else a new one.
-   * Not one the user started, such as a question or a comment: this work would be lost inside it.
+   * Where compact and fresh say what they did: where the agent last worked on the meeting, if that's still in view.
    */
-  async mainConversation(meeting: MeetingRow, agentId: number): Promise<number> {
+  async lastConversation(meeting: MeetingRow, agentId: number): Promise<number> {
+    const last = await this.db.run.findFirst({
+      where: { meetingId: meeting.id, agentId, conversation: { isArchived: false } },
+      orderBy: { id: 'desc' },
+      select: { conversationId: true },
+    });
+    return last?.conversationId ?? this.stageConversation(meeting, agentId, 'prep');
+  }
+
+  /**
+   * The conversation this kind of run posts in: its stage's, if there's one still in view, else a new one.
+   * Not one the user started, such as a question or a comment: this work would be lost inside it. And not one that
+   * holds another stage's work too, from before each had its own.
+   */
+  private async stageConversation(
+    meeting: MeetingRow,
+    agentId: number,
+    kind: MeetingKind,
+  ): Promise<number> {
+    const { title, kinds } = stageOf(kind);
+    const others = KINDS.filter((other) => !kinds.includes(other));
     const first = await this.db.conversation.findFirst({
       where: {
         meetingId: meeting.id,
         isArchived: false,
-        runs: { some: { kind: { in: [...KINDS] } } },
+        runs: { some: { kind: { in: kinds } }, none: { kind: { in: others } } },
       },
       orderBy: { id: 'asc' },
-      select: { id: true },
+      select: { id: true, title: true },
     });
-    if (first) return first.id;
-    const made = await this.events.afterSave(
+    if (first && first.title !== OLD_TITLE) return first.id;
+    const saved = await this.events.afterSave(
       () =>
-        this.db.conversation.create({
-          data: {
-            meetingId: meeting.id,
-            projectId: meeting.projectId,
-            title: MAIN_TITLE,
-            agents: { create: { agentId } },
-          },
-        }),
+        first
+          ? this.db.conversation.update({ where: { id: first.id }, data: { title } })
+          : this.db.conversation.create({
+              data: {
+                meetingId: meeting.id,
+                projectId: meeting.projectId,
+                title,
+                agents: { create: { agentId } },
+              },
+            }),
       (row) => [
         changed({
-          change: 'created',
+          change: first ? 'updated' : 'created',
           resource: 'conversation',
           id: row.id,
           meetingId: meeting.id,
@@ -217,6 +250,6 @@ export class MeetingRuns {
         }),
       ],
     );
-    return made.id;
+    return saved.id;
   }
 }

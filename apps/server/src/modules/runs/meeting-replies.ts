@@ -18,7 +18,7 @@ const KINDS = ['reply', 'compact', 'fresh'] as const;
 
 /** What these use of MeetingRuns. */
 export interface MeetingTools {
-  mainConversation(meeting: MeetingRow, agentId: number): Promise<number>;
+  lastConversation(meeting: MeetingRow, agentId: number): Promise<number>;
   say(run: Run, kind: 'message' | 'status' | 'error', body: string): Promise<void>;
 }
 
@@ -68,8 +68,8 @@ export class MeetingReplies {
   }
 
   /**
-   * createMeetingRun's compact and fresh: on every session an agent has on the meeting, each posting in the
-   * meeting's conversation. Answers with the first agent's run.
+   * createMeetingRun's compact and fresh: on every session an agent has on the meeting, each posting where
+   * the agent last worked on it. Answers with the first agent's run.
    */
   async start(meeting: MeetingRow, kind: 'compact' | 'fresh'): Promise<Run> {
     const worked = await this.db.run.findMany({
@@ -82,7 +82,7 @@ export class MeetingReplies {
     for (const { agentId } of worked) {
       const { sessionId } = await sessionOf(this.db, { agentId }, { meetingId: meeting.id });
       if (sessionId === null) continue;
-      const conversationId = await this.tools.mainConversation(meeting, agentId);
+      const conversationId = await this.tools.lastConversation(meeting, agentId);
       added.push(
         await this.queue.add({
           agentId,

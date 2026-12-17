@@ -1,4 +1,4 @@
-// Claude's runs on a meeting: its agenda, prep and summary, each posted in the meeting's conversation, in one
+// Claude's runs on a meeting: its agenda, prep and summary, each posted in its stage's conversation, in one
 // session on the meeting. With a scripted CLI: never a real, billed run.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -112,7 +112,7 @@ test('the agenda is drafted, then revised with what the user asked, in the same 
     kind: 'agenda',
     instructions: 'Keep it to 30 minutes',
   });
-  // The meeting's one conversation.
+  // The one for getting ready.
   expect(revised.conversationId).toBe(drafted.conversationId);
   const said = await messagesIn(revised.conversationId);
   expect(said.map((m) => m.body)).toContain('Improve the agenda: Keep it to 30 minutes');
@@ -186,8 +186,30 @@ test('a summary run leaves TODOs to the user, and comments on the agenda without
   expect(unplanned.statusCode, unplanned.body).toBe(201);
   expect(unplanned.json()).toMatchObject({ position: 2, isDone: true });
 
+  // The action items' conversation, and a later summary adding to it.
+  const agreed = await db.actionItem.create({ data: { agendaId: agenda.id, title: 'Cut it' } });
+  const started = await app.inject({
+    method: 'POST',
+    url: `/api/meetings/${String(meeting.id)}/conversations`,
+    headers,
+    payload: {
+      title: 'Action items',
+      kind: 'note',
+      body: 'Cut it: Priya.',
+      tags: [{ resource: 'action-item', resourceId: agreed.id }],
+    },
+  });
+  expect(started.statusCode, started.body).toBe(201);
+  const added = await app.inject({
+    method: 'POST',
+    url: `/api/conversations/${String(started.json<{ id: number }>().id)}/messages`,
+    headers,
+    payload: { kind: 'note', body: 'Nothing else is new.' },
+  });
+  expect(added.statusCode, added.body).toBe(201);
+
   await answer(at, 'Summarized.', 'sess-budget');
-  // Nobody answered the note: the summary is still the last run.
+  // Nobody answered the notes: the summary is still the last run.
   const last = await db.run.findFirstOrThrow({ orderBy: { id: 'desc' } });
   expect(last.id).toBe(run.id);
 });
@@ -241,11 +263,71 @@ test('the agenda is drafted in a conversation of its own, not inside the user’
   const made = await db.conversation.findUniqueOrThrow({
     where: { id: drafted.conversationId ?? 0 },
   });
-  expect(made).toMatchObject({ meetingId: asked.id, title: 'Agenda, prep and summary' });
-  // Its next work goes on in the same one.
+  expect(made).toMatchObject({ meetingId: asked.id, title: 'Agenda and prep' });
+  // Getting ready goes on in the same one.
   const prepared = await startRun(asked.id, { kind: 'prep' });
   await answer(at + 1, 'Ready.', 'sess-planning');
   expect(prepared.conversationId).toBe(drafted.conversationId);
+  // What came of the meeting has its own, and so does summarizing it again.
+  const summarized = await startRun(asked.id, { kind: 'summary' });
+  await answer(at + 2, 'Summarized.', 'sess-planning');
+  expect(summarized.conversationId).not.toBe(drafted.conversationId);
+  expect(
+    await db.conversation.findUniqueOrThrow({ where: { id: summarized.conversationId ?? 0 } }),
+  ).toMatchObject({ title: 'Summary' });
+  const again = await startRun(asked.id, { kind: 'summary' });
+  await answer(at + 3, 'Summarized again.', 'sess-planning');
+  expect(again.conversationId).toBe(summarized.conversationId);
+  // All in one session, so each still knows what the others said.
+  expect(flag(at + 2, '--resume')).toBe('sess-planning');
+});
+
+test('a conversation from before each stage had its own keeps its posts, and gets no more of another stage', async () => {
+  const old = (kinds: string[]) =>
+    db.meeting
+      .create({
+        data: {
+          title: 'Old times',
+          startsAt: hour(21, 15),
+          endsAt: hour(21, 16),
+          conversations: { create: { title: 'Agenda, prep and summary' } },
+        },
+        include: { conversations: true },
+      })
+      .then(async (made) => {
+        const conversationId = made.conversations[0]?.id ?? 0;
+        const { id: agentId } = await db.agent.findFirstOrThrow({ orderBy: { id: 'asc' } });
+        for (const kind of kinds) {
+          await db.run.create({
+            data: {
+              agentId,
+              kind,
+              status: 'done',
+              trigger: 'user',
+              meetingId: made.id,
+              conversationId,
+            },
+          });
+        }
+        return { meetingId: made.id, conversationId };
+      });
+  const titleOf = async (id: number | null) =>
+    (await db.conversation.findUniqueOrThrow({ where: { id: id ?? 0 } })).title;
+
+  // Only prepared for: it goes on as the stage it is.
+  const at = cli.runs.length;
+  const prepared = await old(['prep']);
+  const more = await startRun(prepared.meetingId, { kind: 'prep' });
+  await answer(at, 'Ready.', 'sess-old-1');
+  expect(more.conversationId).toBe(prepared.conversationId);
+  expect(await titleOf(more.conversationId)).toBe('Agenda and prep');
+
+  // Both stages in it: it stays as it was.
+  const mixed = await old(['prep', 'summary']);
+  const summarized = await startRun(mixed.meetingId, { kind: 'summary' });
+  await answer(at + 1, 'Summarized.', 'sess-old-2');
+  expect(summarized.conversationId).not.toBe(mixed.conversationId);
+  expect(await titleOf(mixed.conversationId)).toBe('Agenda, prep and summary');
 });
 
 test('refuses a meeting that isn’t there', async () => {
