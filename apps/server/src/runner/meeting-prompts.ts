@@ -2,8 +2,8 @@
 // summary, action items), the agenda, questions about it, and the calendar sync. Meeting runs (#39) fill them.
 import { render, template } from './prompts.ts';
 
-/** The meeting's documents, by what they hold. */
-const MEETING_DOCUMENTS = {
+/** The meeting's documents, by what they hold. The document watcher tells them apart by these names. */
+export const MEETING_DOCUMENTS = {
   prep: 'prep.md',
   summary: 'summary.md',
   transcript: 'transcript.md',

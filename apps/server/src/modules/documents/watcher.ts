@@ -2,9 +2,11 @@
 // keep up. The files are the truth: Claude edits them with its own tools, never through the API.
 import { existsSync, readdirSync, statSync, watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
+import type { DocumentKind } from '@duet-lite/contract/types';
 import type { Config } from '../../config.ts';
 import type { Database } from '../../db/database.ts';
 import type { Events } from '../../http/events.ts';
+import { MEETING_DOCUMENTS } from '../../runner/meeting-prompts.ts';
 import { LESSONS_FILE } from '../../runner/task-prompts.ts';
 import { tagEvents } from '../conversations/tags.service.ts';
 import * as repo from './documents.repository.ts';
@@ -21,6 +23,21 @@ const EDITOR_FILE = /(~|^#.*#)$/;
 const OWNER_FOLDER = /^(tasks|meetings|conversations)\/\d+$/;
 /** An editor saves in bursts: a temporary file, a rename, a change of time. Wait for the last. */
 const SETTLE_MS = 150;
+
+/**
+ * What a file Claude wrote is, by the name its prompt gave it: a task's lessons, or a meeting's prep, summary or
+ * cleaned-up transcript, which the meeting's page has a tab for. The raw transcript stays an artifact, so the tab
+ * never shows it in place of the clean one.
+ */
+function kindOf(owner: Owner, name: string): DocumentKind {
+  if (owner.taskId !== null && name === LESSONS_FILE) return 'lessons';
+  if (owner.meetingId !== null) {
+    for (const kind of ['prep', 'summary', 'transcript'] as const) {
+      if (name === MEETING_DOCUMENTS[kind]) return kind;
+    }
+  }
+  return 'artifact';
+}
 
 export interface DocumentWatcher {
   close(): void;
@@ -146,12 +163,22 @@ class DocumentSync {
     }
     if (!stat) return this.gone(stored, record);
     if (!record) return this.added(stored, name, owner, stat);
-    if (stat.size !== record.size || stat.mtime.getTime() > record.updatedAt.getTime()) {
-      await this.events.afterSave(
-        () => repo.updateDocument(this.db, record.id, { size: stat.size, updatedAt: stat.mtime }),
-        (row) => (row ? [documentChanged('updated', row)] : []),
-      );
-    }
+    const isChanged =
+      stat.size !== record.size || stat.mtime.getTime() > record.updatedAt.getTime();
+    // Every file Claude wrote in a meeting was once recorded as an artifact, so its summary had no tab. The check of
+    // what's on disk when duet-lite starts puts those right.
+    const isNow = record.kind === 'artifact' ? kindOf(owner, name) : record.kind;
+    if (!isChanged && isNow === record.kind) return;
+    await this.events.afterSave(
+      () =>
+        repo.updateDocument(this.db, record.id, {
+          kind: isNow,
+          size: stat.size,
+          // The file's own time: putting its kind right doesn't make it newer.
+          updatedAt: isChanged ? stat.mtime : record.updatedAt,
+        }),
+      (row) => (row ? [documentChanged('updated', row)] : []),
+    );
   }
 
   private async added(
@@ -165,8 +192,7 @@ class DocumentSync {
       () =>
         repo.createDocument(this.db, {
           ...owner,
-          // What a task's lessons run writes is its lessons.
-          ...(owner.taskId !== null && name === LESSONS_FILE ? { kind: 'lessons' } : {}),
+          kind: kindOf(owner, name),
           name,
           path: stored,
           mediaType,

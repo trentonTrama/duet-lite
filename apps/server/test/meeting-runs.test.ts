@@ -333,3 +333,25 @@ test('a conversation from before each stage had its own keeps its posts, and get
 test('refuses a meeting that isn’t there', async () => {
   await startRun(999, { kind: 'prep' }, 404);
 });
+
+test('the summary a run writes is listed as the meeting’s summary, which its tab shows', async () => {
+  const held = await db.meeting.create({
+    data: { title: 'Venue review', startsAt: hour(11, 15), endsAt: hour(11, 16) },
+  });
+  const at = cli.runs.length;
+  await startRun(held.id, { kind: 'summary' });
+  await cli.started(at + 1);
+  const folder = path.join(config.dataFolder, 'meetings', String(held.id));
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, 'transcript.md'), 'Sam: Lisbon?');
+  writeFileSync(path.join(folder, 'summary.md'), 'We picked Lisbon.');
+  await answer(at, 'Summarized.', 'sess-venue');
+  const listed = await call<{ name: string; kind: string }[]>({
+    method: 'GET',
+    url: `/api/meetings/${String(held.id)}/documents`,
+  });
+  expect(Object.fromEntries(listed.map((d) => [d.name, d.kind]))).toEqual({
+    'summary.md': 'summary',
+    'transcript.md': 'transcript',
+  });
+});

@@ -1,5 +1,5 @@
 // Noticing when Claude or the user's editor adds, changes or deletes a document's file.
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { watchDocuments } from '../src/modules/documents/watcher.ts';
@@ -11,6 +11,24 @@ const taskFolder = path.join(folder, 'tasks', String(task.id));
 mkdirSync(taskFolder, { recursive: true });
 // Written while duet-lite wasn't running: noticed when the watcher starts.
 writeFileSync(path.join(taskFolder, 'before.md'), 'From before');
+const meeting = await db.meeting.create({ data: { title: 'Venue review' } });
+const meetingFolder = path.join(folder, 'meetings', String(meeting.id));
+mkdirSync(meetingFolder, { recursive: true });
+// Recorded as a plain artifact, as every file Claude wrote in a meeting once was.
+writeFileSync(path.join(meetingFolder, 'summary.md'), 'We picked Lisbon.');
+const summarizedAt = new Date('2027-03-10T16:00:00Z');
+utimesSync(path.join(meetingFolder, 'summary.md'), summarizedAt, summarizedAt);
+const mislabeled = await db.document.create({
+  data: {
+    meetingId: meeting.id,
+    name: 'summary.md',
+    path: `meetings/${String(meeting.id)}/summary.md`,
+    mediaType: 'text/markdown',
+    isText: true,
+    size: 17,
+    updatedAt: summarizedAt,
+  },
+});
 
 const watcher = watchDocuments(config, db, events);
 afterAll(() => {
@@ -78,6 +96,40 @@ test('a task’s lessons-learned.md is its lessons', async () => {
   writeFileSync(path.join(taskFolder, 'lessons-learned.md'), 'Ask about parking first.');
   await eventually(async () => {
     expect(await byName('lessons-learned.md')).toMatchObject({ kind: 'lessons' });
+  });
+});
+
+test('a meeting’s prep, summary and transcript are told apart from its other files', async () => {
+  const kinds = async () =>
+    Object.fromEntries(
+      (await db.document.findMany({ where: { meetingId: meeting.id } })).map((d) => [
+        d.name,
+        d.kind,
+      ]),
+    );
+  for (const name of ['prep.md', 'transcript.md', 'transcript-raw.md', 'recap.md']) {
+    writeFileSync(path.join(meetingFolder, name), 'x');
+  }
+  // The same name in a task is just a file.
+  writeFileSync(path.join(taskFolder, 'summary.md'), 'x');
+  await eventually(async () => {
+    expect(await kinds()).toEqual({
+      'prep.md': 'prep',
+      'summary.md': 'summary',
+      'transcript.md': 'transcript',
+      'transcript-raw.md': 'artifact',
+      'recap.md': 'artifact',
+    });
+    expect(await byName('summary.md')).toMatchObject({ kind: 'artifact' });
+  });
+});
+
+test('a summary recorded as an artifact becomes the summary, and keeps its time', async () => {
+  await eventually(async () => {
+    expect(await db.document.findUnique({ where: { id: mislabeled.id } })).toMatchObject({
+      kind: 'summary',
+      updatedAt: summarizedAt,
+    });
   });
 });
 
