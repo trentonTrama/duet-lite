@@ -17,7 +17,7 @@ const box = (page: Page) => tab(page).getByRole('textbox', { name: 'Ask about th
 test('a meeting has its conversations as threads in a tab, and passes axe', async ({ page }) => {
   await page.goto('/#/c/1');
   await page.getByRole('tab', { name: 'Conversations' }).click();
-  const threads = tab(page).getByRole('list', { name: 'Threads' });
+  const threads = tab(page).getByRole('list', { name: 'Summary' });
   const thread = threads.getByRole('button', { name: /Bring the quotes to the next one\./ });
   await expect(thread).toContainText('15h ago');
   await expect(tab(page).getByRole('button', { name: 'What did I commit to?' })).toBeVisible();
@@ -54,6 +54,62 @@ for (const [when, time] of [
     }
   });
 }
+
+test('threads are under the part of the meeting they’re about, and a button jumps to each', async ({
+  page,
+}) => {
+  await page.route('**/api/meetings/1/conversations', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const [comment] = (await (await route.fetch()).json()) as Record<string, unknown>[];
+    const one = (id: number, title: string, createdAt: string, tags: object[] = []) => ({
+      ...comment,
+      id,
+      title,
+      blurb: `How “${title}” opens.`,
+      tags,
+      createdAt,
+    });
+    return route.fulfill({
+      json: [
+        one(24, 'Is the hall free?', '2026-12-10T18:00:00Z'),
+        one(23, 'Action items', '2026-12-10T15:00:00Z', [
+          { resource: 'action-item', resourceId: 1, section: null, quote: null },
+        ]),
+        comment,
+        one(22, 'Summary', '2026-12-10T14:55:00Z'),
+        one(21, 'Agenda and prep', '2026-12-07T09:00:00Z'),
+      ],
+    });
+  });
+  await page.route('**/api/meetings/1/runs', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const [run] = (await (await route.fetch()).json()) as Record<string, unknown>[];
+    return route.fulfill({
+      json: [
+        { ...run, id: 92, kind: 'summary', conversationId: 22 },
+        { ...run, id: 91, kind: 'prep', conversationId: 21 },
+      ],
+    });
+  });
+  await page.goto('/#/c/1?tab=conversations');
+  const jumps = tab(page).getByRole('navigation', { name: 'Jump to' }).getByRole('button');
+  await expect(jumps).toHaveText(['Agenda and prep1', 'Summary2', 'Action items1', 'Questions1']);
+  await expect(tab(page).getByRole('heading', { level: 3 })).toHaveText([
+    'Agenda and prep',
+    'Summary',
+    'Action items',
+    'Questions',
+  ]);
+  await expect(
+    tab(page).getByRole('list', { name: 'Summary' }).getByRole('listitem'),
+  ).toContainText(['Summary', 'Bring the quotes']);
+  await jumps.filter({ hasText: 'Questions' }).click();
+  const heading = tab(page).getByRole('heading', { name: 'Questions', level: 3 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
 
 test('a meeting nobody has talked about yet says so, and can be asked about', async ({ page }) => {
   await page.route('**/api/meetings/2/conversations', (route) =>
@@ -100,7 +156,7 @@ test('a cancelled meeting keeps its threads but starts no new one, as today', as
     return route.fulfill({ json: { ...meeting, isCancelled: true } });
   });
   await page.goto('/#/c/1?tab=conversations');
-  await expect(tab(page).getByRole('list', { name: 'Threads' })).toBeVisible();
+  await expect(tab(page).getByRole('list', { name: 'Summary' })).toBeVisible();
   await expect(box(page)).toHaveCount(0);
 });
 
@@ -114,5 +170,5 @@ test('conversations that can’t be loaded say so, and can be tried again', asyn
   await expect(again).toBeVisible({ timeout: 10_000 });
   fail = false;
   await again.click();
-  await expect(tab(page).getByRole('list', { name: 'Threads' })).toBeVisible();
+  await expect(tab(page).getByRole('list', { name: 'Summary' })).toBeVisible();
 });

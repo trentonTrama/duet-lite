@@ -58,7 +58,7 @@ export function MessageList({
   /** False where several threads share the page, so none of them moves it. */
   follow?: boolean;
   /** The heading level of each reply's title. */
-  titleLevel?: 2 | 4;
+  titleLevel?: 2 | 4 | 5;
 }) {
   const messages = useMessages(conversationId);
   const approvals = useApprovals({ conversationId });
@@ -114,7 +114,7 @@ function Messages({
   conversationId: number;
   messages: ReturnType<typeof useMessages>;
   approvals: ReturnType<typeof useApprovals>;
-  titleLevel: 2 | 4;
+  titleLevel: 2 | 4 | 5;
 }) {
   const agents = useAgentsById();
   const conversation = useConversation(conversationId).data;

@@ -12,6 +12,8 @@ interface ThreadCardProps {
   /** Whether Claude answers in it: off for a TODO that has Claude off. */
   claude: boolean;
   conversation: Conversation;
+  /** The heading level of its title. */
+  level: 3 | 4;
   open: boolean;
   onOpen: (open: boolean) => void;
 }
@@ -20,13 +22,13 @@ interface ThreadCardProps {
  * One of a TODO's or a meeting's conversations, like a forum's thread. Closed: its title, how it opens, and how
  * many replies it has. Open: every post, and a box to reply in. Esc or Collapse folds it.
  */
-export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardProps) {
+export function ThreadCard({ claude, conversation, level, open, onOpen }: ThreadCardProps) {
   const { id, isUnread } = conversation;
   // Opening it marks it read, but it stays marked new while you're on the TODO, as today.
   const [hadNew, setHadNew] = useState(isUnread);
   if (isUnread && !hadNew) setHadNew(true);
   const { title, blurb } = threadSummary(conversation);
-  const Title = open ? 'h3' : 'span';
+  const Title = open ? (`h${String(level)}` as 'h3' | 'h4') : 'span';
   const head = (
     <span className="flex min-w-0 flex-1 items-baseline gap-2">
       <Title
@@ -74,6 +76,7 @@ export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardPro
       <OpenThread
         claude={claude}
         conversation={conversation}
+        level={level}
         title={title}
         head={head}
         meta={meta}
@@ -88,6 +91,7 @@ export function ThreadCard({ claude, conversation, open, onOpen }: ThreadCardPro
 function OpenThread({
   claude,
   conversation,
+  level,
   title,
   head,
   meta,
@@ -95,6 +99,7 @@ function OpenThread({
 }: {
   claude: boolean;
   conversation: Conversation;
+  level: 3 | 4;
   title: string;
   head: ReactNode;
   meta: ReactNode;
@@ -129,7 +134,7 @@ function OpenThread({
         sendLabel="Reply"
         primary={false}
         follow={false}
-        titleLevel={4}
+        titleLevel={level === 3 ? 4 : 5}
       />
     </section>
   );

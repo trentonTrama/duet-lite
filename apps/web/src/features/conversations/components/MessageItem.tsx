@@ -6,8 +6,8 @@ import { titledPost } from '../../../lib/posts.ts';
 import { shortWhen } from '../lib/time.ts';
 
 /** Headings in a post's text go below its title, or in its place, so the page's outline skips no level. */
-const headings = (titleLevel: 2 | 4, hasTitle: boolean) =>
-  titleLevel === 2 ? (hasTitle ? 3 : 2) : hasTitle ? 5 : 4;
+const headings = (titleLevel: 2 | 4 | 5, hasTitle: boolean) =>
+  (hasTitle ? titleLevel + 1 : titleLevel) as 2 | 3 | 4 | 5 | 6;
 
 /**
  * One post, in the design system's thread pattern. A reply has its title over it; the opening post has the
@@ -24,7 +24,7 @@ export function MessageItem({
 }: {
   message: Message;
   agent: Agent | undefined;
-  titleLevel: 2 | 4;
+  titleLevel: 2 | 4 | 5;
   /** For the post that opens the thread: the thread's title, which is over it already. */
   opens?: string | null;
   /** Under the message, such as the documents its run wrote. */
@@ -55,7 +55,7 @@ export function MessageItem({
   const isReply = opens === undefined;
   const post = isReply ? titledPost(message) : { title: message.title, body };
   const hasTitle = Boolean(post.title) && post.title !== opens;
-  const Title = `h${String(titleLevel)}` as 'h2' | 'h4';
+  const Title = `h${String(titleLevel)}` as 'h2' | 'h4' | 'h5';
   return (
     <li className={cn('flex gap-3', isReply && 'border-t border-border pt-5')}>
       <span

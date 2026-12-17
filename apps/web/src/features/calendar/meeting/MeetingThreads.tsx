@@ -1,24 +1,30 @@
 import {
   createMeetingConversationMutation,
   listMeetingConversationsOptions,
+  listMeetingRunsOptions,
 } from '@duet-lite/contract/react-query';
 import type { Meeting } from '@duet-lite/contract/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, useToast } from '../../../components/ui/index.ts';
+import { Button, Loading, useToast } from '../../../components/ui/index.ts';
 import { MessageBox, Threads, type MessageKind } from '../../conversations/index.ts';
 import { refresh } from '../queries.ts';
 import { useNow } from '../useNow.ts';
+import { STAGES, stageOf } from './stages.ts';
 import { SUGGESTIONS } from './suggestions.ts';
 import { phase } from './when.ts';
 
 /**
  * Every conversation about a meeting, before it and after, as a TODO's threads: Claude's work on its
- * agenda, prep and summary, comments on its agenda, and questions, each read and answered in place.
+ * agenda, prep and summary, its action items, comments on its agenda, and questions, each read and answered in place.
+ * They're grouped by the part of the meeting they're about, so each is easy to find.
  */
 export function MeetingThreads({ meeting, linked }: { meeting: Meeting; linked?: number }) {
   const conversations = useQuery(
     listMeetingConversationsOptions({ path: { meetingId: meeting.id } }),
   );
+  // Which run worked where says what a conversation is for. If they can't be read, the tags still say some of it.
+  const runs = useQuery(listMeetingRunsOptions({ path: { meetingId: meeting.id } }));
+  if (runs.isPending) return <Loading>Loading the conversations…</Loading>;
   return (
     <Threads
       id="meeting-threads"
@@ -26,6 +32,7 @@ export function MeetingThreads({ meeting, linked }: { meeting: Meeting; linked?:
       conversations={conversations}
       linked={linked}
       claude
+      groups={{ names: STAGES, of: (c) => stageOf(c, runs.data ?? [], meeting) }}
       // Nothing new is asked about a cancelled meeting, as today. What was said stays.
       newThread={(onStarted) =>
         meeting.isCancelled ? null : <NewThread meeting={meeting} onStarted={onStarted} />
