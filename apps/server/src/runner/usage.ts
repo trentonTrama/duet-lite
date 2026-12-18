@@ -49,8 +49,11 @@ const WEIGHT: Tokens = {
   cacheWriteTokens: 1.25,
 };
 
-/** A CLI total this much past what the run counted means the CLI carried on from an earlier call. */
+/** With no earlier totals to go by, a CLI total this much past what the run counted was carried over. */
 const CARRIED_OVER = 1.5;
+
+/** How much of an earlier total must be left over, after what the run counted, to say it was carried over. */
+const COVERED = 0.99;
 
 /** Counts the tokens of the messages a call streams, its subagents' included. */
 export class UsageCounter {
@@ -106,61 +109,105 @@ export function cliTotalsOf(modelUsage: unknown): CliTotals | null {
 }
 
 /**
- * What one call used and cost.
+ * What one call used and cost, and what the CLI will carry over to the session's next call.
  *
  * - `cli`: what its `result` said, or null if it ended without one (stopped, or it failed).
  * - `total`: the `result`'s cost, for a CLI that doesn't say it for each model.
- * - `previous`: what the session's previous call reported, for a call that resumed it.
+ * - `earlier`: what the session's last few calls left the CLI holding, newest first, for a call that resumed it.
  * - `resumed`: whether it picked up an earlier session.
  */
 export function account(
   counter: UsageCounter,
   cli: CliTotals | null,
   total: number | null,
-  previous: CliTotals | null,
+  earlier: CliTotals[],
   resumed: boolean,
-): Accounted {
-  const counted = counter.counted();
-  const usage = cli ? ownUsage(counted, cli, previous) : fromCounted(counted);
+): Accounted & { cliTotals: CliTotals } {
+  const counted = named(counter.counted(), cli);
+  const before = resumed ? earlier : [];
+  const usage = cli ? ownUsage(counted, cli, before, resumed) : fromCounted(counted);
   const costs = usage.map((model) => model.costUsd).filter((cost) => cost !== null);
   // Without a cost for each model, the total is this call's own only if it started its session.
   const fallback = cli === null && !resumed ? total : null;
   const costUsd = costs.length > 0 ? round(costs.reduce((sum, cost) => sum + cost, 0)) : fallback;
-  return { usage, costUsd, resume: resumed ? resumeOf(counter, usage) : null };
+  // Without a `result`, the CLI still keeps what it used: what it held before, and what this call counted.
+  const cliTotals = cli ?? plus(before[0] ?? {}, counted);
+  return { usage, costUsd, resume: resumed ? resumeOf(counter, usage) : null, cliTotals };
 }
 
 /** This call's own share of the CLI's totals. */
 function ownUsage(
   counted: Record<string, Tokens>,
   cli: CliTotals,
-  previous: CliTotals | null,
+  earlier: CliTotals[],
+  resumed: boolean,
 ): ModelUsage[] {
-  const main = mainModel(counted);
-  const ownMain = main ? readTokens(counted[main] ?? NONE) : 0;
-  const cliMain = main ? readTokens(cli[main] ?? NONE) : 0;
-  // Carried on from the previous call: what's left after taking it away is at least what this one counted.
-  const previousMain = main && previous?.[main] ? readTokens(previous[main]) : null;
-  if (previousMain !== null && cliMain - previousMain >= ownMain * 0.98) {
+  // The CLI carries over only into a session it resumes, and then what it held when that session's last call ended.
+  // That's usually the session's last run, but a stopped one may not have kept its own: so the newest that fits.
+  const carried = earlier.find((before) => carriedOver(counted, cli, before));
+  if (carried) {
     return Object.entries(cli).map(([model, total]) => {
-      const before = previous?.[model];
+      const before = carried[model];
       return before ? less(model, total, before) : modelUsage(model, total, total.costUsd);
     });
   }
-  // Carried on from a call that didn't report its totals, such as one that was stopped: a share of the cost, by
-  // what this call's tokens weigh against the totals.
-  if (main && cliMain > ownMain * CARRIED_OVER) {
+  // Resumed with nothing to go by, as from a run kept before duet-lite saved these: a CLI total well past what
+  // the call counted was carried over, so the call takes a share of the cost, by what its tokens weigh.
+  const main = mainModel(counted);
+  const isFar =
+    main && readTokens(cli[main] ?? NONE) > readTokens(counted[main] ?? NONE) * CARRIED_OVER;
+  if (resumed && earlier.length === 0 && isFar) {
     return Object.entries(counted).map(([model, tokens]) => {
       const total = cli[model];
       const share = total ? weigh(tokens) / Math.max(weigh(total), 1) : 0;
       return modelUsage(model, tokens, total?.costUsd == null ? null : total.costUsd * share);
     });
   }
-  // Its own totals. A model only the stream named, such as a newer CLI's, keeps its count with no cost.
+  // Its own totals, calls the stream doesn't show (such as compacting) included. A model only the stream named
+  // keeps its count with no cost.
   const own = Object.entries(cli).map(([model, total]) => modelUsage(model, total, total.costUsd));
   for (const [model, tokens] of Object.entries(counted)) {
     if (!(model in cli)) own.push(modelUsage(model, tokens, null));
   }
   return own;
+}
+
+/**
+ * Whether the CLI's totals start from `before`: once what the call counted is taken away, what's left covers
+ * `before`, for what it read and what it wrote. Calls the stream doesn't show only ever add to what's left.
+ */
+function carriedOver(counted: Record<string, Tokens>, cli: CliTotals, before: CliTotals): boolean {
+  const main = mainModel(before);
+  const was = main && before[main];
+  const now = main && cli[main];
+  if (!was || !now || readTokens(was) === 0) return false;
+  const own = counted[main] ?? NONE;
+  return (
+    readTokens(now) - readTokens(own) >= readTokens(was) * COVERED &&
+    now.outputTokens - own.outputTokens >= was.outputTokens * COVERED
+  );
+}
+
+/** The stream's counts under the CLI's names for the same models, which may leave out a date or a context size. */
+function named(counted: Record<string, Tokens>, cli: CliTotals | null): Record<string, Tokens> {
+  const names = new Map(Object.keys(cli ?? {}).map((model) => [baseName(model), model]));
+  const renamed: Record<string, Tokens> = {};
+  for (const [model, tokens] of Object.entries(counted)) {
+    const name = model in (cli ?? {}) ? model : (names.get(baseName(model)) ?? model);
+    renamed[name] = add(renamed[name] ?? NONE, tokens);
+  }
+  return renamed;
+}
+
+const baseName = (model: string) => model.replace(/\[[^\]]*\]$/, '').replace(/-\d{8}$/, '');
+
+/** What the CLI holds after adding a call it didn't report: a model it added to has no known cost. */
+function plus(before: CliTotals, counted: Record<string, Tokens>): CliTotals {
+  const totals: CliTotals = { ...before };
+  for (const [model, tokens] of Object.entries(counted)) {
+    totals[model] = { ...add(before[model] ?? NONE, tokens), costUsd: null };
+  }
+  return totals;
 }
 
 function fromCounted(counted: Record<string, Tokens>): ModelUsage[] {
@@ -197,17 +244,19 @@ function mainModel(counted: Record<string, Tokens>): string | null {
 }
 
 function less(model: string, total: CliTotals[string], before: CliTotals[string]): ModelUsage {
-  const cost = total.costUsd === null ? null : Math.max(0, total.costUsd - (before.costUsd ?? 0));
-  return modelUsage(
-    model,
-    {
-      inputTokens: Math.max(0, total.inputTokens - before.inputTokens),
-      outputTokens: Math.max(0, total.outputTokens - before.outputTokens),
-      cacheReadTokens: Math.max(0, total.cacheReadTokens - before.cacheReadTokens),
-      cacheWriteTokens: Math.max(0, total.cacheWriteTokens - before.cacheWriteTokens),
-    },
-    cost,
-  );
+  const tokens: Tokens = {
+    inputTokens: Math.max(0, total.inputTokens - before.inputTokens),
+    outputTokens: Math.max(0, total.outputTokens - before.outputTokens),
+    cacheReadTokens: Math.max(0, total.cacheReadTokens - before.cacheReadTokens),
+    cacheWriteTokens: Math.max(0, total.cacheWriteTokens - before.cacheWriteTokens),
+  };
+  if (total.costUsd === null) return modelUsage(model, tokens, null);
+  // An earlier total the CLI didn't report, such as a stopped run's, has no cost: price by what the tokens weigh.
+  const cost =
+    before.costUsd === null
+      ? (total.costUsd * weigh(tokens)) / Math.max(weigh(total), 1)
+      : Math.max(0, total.costUsd - before.costUsd);
+  return modelUsage(model, tokens, cost);
 }
 
 function modelUsage(model: string, tokens: Tokens, costUsd: number | null): ModelUsage {

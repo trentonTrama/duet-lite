@@ -1,14 +1,21 @@
-// What calls to Claude cost, past what runs keep themselves.
+// What calls to Claude cost, kept apart from the runs and the things they were for.
 
-/// A quick call to Claude that isn't a run, such as naming a task added without a title: kept only for what it used
-/// and cost. It outlives what it named.
+/// A call to Claude, kept only for what it used and cost: a run, or a quick call that isn't one, such as naming a
+/// task added without a title. It outlives the run and what the call was for, so the spend summary never shrinks.
 model AiCall {
   id        Int      @id @default(autoincrement())
-  /// `task-title` or `conversation-title`.
+  /// A run's kind, or for a quick call `task-title` or `conversation-title`.
   kind      String
+  /// A SpendArea, as the spec has it: what the call was for.
+  area      String
+  /// The run it was, if it was one. Not a relation, so deleting the run keeps it.
+  runId     Int?     @unique
   /// A list of ModelUsage, as the spec has it.
   usage     Json     @default("[]")
   costUsd   Float?
+  /// A RunResume, as the spec has it, for a run that picked up its session.
+  resume    Json?
+  /// When the call started.
   createdAt DateTime @default(now())
 
   @@index([createdAt])
