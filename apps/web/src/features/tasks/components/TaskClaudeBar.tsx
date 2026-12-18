@@ -57,7 +57,7 @@ export function TaskClaudeBar({ task }: { task: Task }) {
             {Math.round(tokens / 1000)}k tokens
           </span>
         )}
-        {runs.data && <Cost runs={runs.data} label="Claude on this TODO" />}
+        {runs.data && <Cost runs={runs.data} label="Claude on this TODO" onSunk />}
         {task.activeRunId === null && hasSession && <SessionButtons taskId={task.id} />}
         <Switch
           size="sm"
