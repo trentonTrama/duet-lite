@@ -13,8 +13,8 @@ generatedFrom:
   type: spec
   mode: stateful
   path: ../../../packages/contract/mock-spec.yaml
-  specHash: sha256:449fd815881b373f067ea62a81a3d14b3e13fba6de0bb437cded5b6756e25eb7
-  handlerHash: sha256:e3f12a2ae87e0a70c966ca5ecd10173498404b2245bb5727cedb0b6aef0afb31
+  specHash: sha256:d23ff636655eab063f3d5b36360d2517f6f4039a830b6a1a046f05b3dc4b5274
+  handlerHash: sha256:3653b2b81af92e49d449db2b2fb4d8252e3f8cc854250772a23c7c116d508bbe
   generator:
     engine: cli-offline
     version: 1.97.2

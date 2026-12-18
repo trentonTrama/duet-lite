@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Read what the AI cost
+
+  Every run and every quick call, such as naming a task, since `since`.
+url: "{{baseUrl}}/api/spend?since=2026-12-04T00:00:00Z"
+method: GET
+headers: {}
+queryParams:
+  - key: since
+    value: "2026-12-04T00:00:00Z"
+    disabled: false
+    description: Leave out for all time.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Spend","definitions":{"Spend":{"type":"object","required":["since","costUsd","callCount","resumes","byArea","byModel","byDay"],"properties":{"since":{"type":["string","null"],"format":"date-time"},"costUsd":{"type":"number"},"callCount":{"type":"integer"},"resumes":{"type":"object","required":["count","coldCount","tokens","costUsd"],"properties":{"count":{"type":"integer"},"coldCount":{"type":"integer"},"tokens":{"type":"integer"},"costUsd":{"type":"number"}}},"byArea":{"type":"array","items":{"type":"object","required":["area","costUsd","callCount"],"properties":{"area":{"$ref":"#/definitions/SpendArea"},"costUsd":{"type":"number"},"callCount":{"type":"integer"}}}},"byModel":{"type":"array","items":{"$ref":"#/definitions/ModelUsage"}},"byDay":{"type":"array","items":{"type":"object","required":["day","costUsd"],"properties":{"day":{"type":"string","format":"date"},"costUsd":{"type":"number"}}}}}},"SpendArea":{"type":"string","enum":["meetings","tasks","conversations","schedules","calendar","naming"]},"ModelUsage":{"type":"object","required":["model","inputTokens","outputTokens","cacheReadTokens","cacheWriteTokens","costUsd"],"properties":{"model":{"type":"string"},"inputTokens":{"type":"integer","not from the cache.":null},"outputTokens":{"type":"integer"},"cacheReadTokens":{"type":"integer","at a tenth of the price.":null},"cacheWriteTokens":{"type":"integer"},"costUsd":{"type":["number","null"]}}}}});
+      });
+examples: ./.resources/getSpend.resources/examples
+order: 1000

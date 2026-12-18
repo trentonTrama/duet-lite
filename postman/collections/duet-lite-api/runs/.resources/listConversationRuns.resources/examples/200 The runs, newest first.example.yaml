@@ -34,6 +34,17 @@ response:
           "sessionId": "sess-c5",
           "contextTokens": null,
           "costUsd": 0.03,
+          "usage": [
+            {
+              "model": "claude-sonnet-5-5",
+              "inputTokens": 1200,
+              "outputTokens": 2400,
+              "cacheReadTokens": 38000,
+              "cacheWriteTokens": 9000,
+              "costUsd": 0.03
+            }
+          ],
+          "resume": null,
           "error": null,
           "changedDocumentIds": [],
           "environment": {
@@ -73,6 +84,17 @@ response:
           "sessionId": "sess-c5r",
           "contextTokens": null,
           "costUsd": 0.05,
+          "usage": [
+            {
+              "model": "claude-sonnet-5-5",
+              "inputTokens": 1200,
+              "outputTokens": 2400,
+              "cacheReadTokens": 38000,
+              "cacheWriteTokens": 9000,
+              "costUsd": 0.05
+            }
+          ],
+          "resume": null,
           "error": null,
           "changedDocumentIds": [],
           "environment": {

@@ -26,6 +26,17 @@ const run = (over: Partial<Run> = {}): Run => ({
   sessionId: 'sess-5',
   contextTokens: 1200,
   costUsd: 0.02,
+  usage: [
+    {
+      model: 'claude-sonnet-5-5',
+      inputTokens: 1200,
+      outputTokens: 2400,
+      cacheReadTokens: 38000,
+      cacheWriteTokens: 9000,
+      costUsd: 0.02,
+    },
+  ],
+  resume: null,
   error: null,
   changedDocumentIds: [],
   environment: null,
