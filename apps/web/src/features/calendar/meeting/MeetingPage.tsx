@@ -1,5 +1,6 @@
 import {
   deleteMeetingMutation,
+  listMeetingRunsOptions,
   listMeetingSeriesMeetingsOptions,
 } from '@duet-lite/contract/react-query';
 import type { Meeting } from '@duet-lite/contract/types';
@@ -8,6 +9,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Button, Dialog, Markdown, useToast } from '../../../components/ui/index.ts';
+import { Cost } from '../../spend/index.ts';
 import { day } from '../dates.ts';
 import { isGone, meetingQuery, refresh } from '../queries.ts';
 import { useCalendar } from '../useCalendar.ts';
@@ -68,6 +70,8 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
     ...listMeetingSeriesMeetingsOptions({ path: { meetingSeriesId: meeting.seriesId ?? 0 } }),
     enabled: meeting.seriesId !== null,
   });
+  // Every run on it: agenda, prep, summary and the replies in its threads.
+  const runs = useQuery(listMeetingRunsOptions({ path: { meetingId: meeting.id } }));
   return (
     <Frame
       title={<span className={meeting.isCancelled ? 'line-through' : ''}>{meeting.title}</span>}
@@ -80,6 +84,7 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
         )}
         <MeetingProject meeting={meeting} />
         {meeting.source === 'manual' && <DeleteMeeting meeting={meeting} />}
+        {runs.data && <Cost runs={runs.data} label="AI on this meeting" />}
       </div>
       <MeetingActions meeting={meeting} />
       <MeetingTabs meeting={meeting} />

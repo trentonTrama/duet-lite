@@ -255,10 +255,11 @@ test('a conversation started without a title is named from the user’s first me
   await vi.waitFor(async () => {
     const named = await db.conversation.findUniqueOrThrow({ where: { id: conversation.id } });
     expect(named.title).toBe('Choose the offsite venue');
+    // The app hears of the title just after it's saved, so this waits for it too.
+    expect(events.sent).toContainEqual(
+      expect.objectContaining({ resource: 'conversation', change: 'updated', id: conversation.id }),
+    );
   });
-  expect(events.sent).toContainEqual(
-    expect.objectContaining({ resource: 'conversation', change: 'updated', id: conversation.id }),
-  );
   await answer(reply, 'By the lake.', 'sess-named');
 
   // Named once: the next message starts only the agent's run.
