@@ -197,3 +197,21 @@ export async function parentExists(
       return (await db.schedule.count({ where })) > 0;
   }
 }
+
+/** Runs that started since `since` (or ever), with what they used, for the spend summary. */
+export async function listStartedSince(db: Database, since: Date | null) {
+  return db.run.findMany({
+    where: { startedAt: since ? { gte: since } : { not: null } },
+    select: {
+      kind: true,
+      taskId: true,
+      meetingId: true,
+      conversationId: true,
+      scheduleId: true,
+      costUsd: true,
+      usage: true,
+      resume: true,
+      startedAt: true,
+    },
+  });
+}

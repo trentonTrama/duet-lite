@@ -10,6 +10,7 @@ import type { ClaudeCli } from '../../runner/cli.ts';
 import type { Runner, RunQueue } from '../../runner/runner.ts';
 import { blockedTools, runSettings, withPolicy } from '../../runner/safety.ts';
 import { StreamReader } from '../../runner/stream.ts';
+import { recordQuickCall, type QuickCallKind } from '../spend/quick-calls.ts';
 import * as prompts from '../../runner/task-prompts.ts';
 import { agentsRepository } from '../conversations/agents.repository.ts';
 import { findTask, infoOf, type TaskRow } from './task-context.ts';
@@ -38,12 +39,11 @@ export async function nameTask(
   task: TaskRow,
 ): Promise<void> {
   // Named or not, naming ends: a call that fails mustn't leave the task "being named" for good.
-  const title = await quickTitle(config, db, cli, prompts.titlePrompt(task.description)).catch(
-    (error: unknown) => {
-      process.stderr.write(`Couldn't name task ${task.id}: ${String(error)}\n`);
-      return '';
-    },
-  );
+  const prompt = prompts.titlePrompt(task.description);
+  const title = await quickTitle(config, db, cli, prompt, 'task-title').catch((error: unknown) => {
+    process.stderr.write(`Couldn't name task ${task.id}: ${String(error)}\n`);
+    return '';
+  });
   await events.afterSave(
     async () => {
       if (title) {
@@ -70,7 +70,13 @@ export async function endNamingLeftOver(db: Database): Promise<void> {
  * A title from one quick call: no tools, no session, no project or memory, and all three drafts-only layers. Empty
  * if Claude fails, or answers with something that isn't one short line.
  */
-export async function quickTitle(config: Config, db: Database, cli: ClaudeCli, prompt: string) {
+export async function quickTitle(
+  config: Config,
+  db: Database,
+  cli: ClaudeCli,
+  prompt: string,
+  kind: QuickCallKind,
+) {
   const claude = cli.start({
     args: [
       '-p',
@@ -107,6 +113,7 @@ export async function quickTitle(config: Config, db: Database, cli: ClaudeCli, p
     clearTimeout(timer);
   }
   const outcome = reader.finish(await claude.exited, claude.stderr());
+  await recordQuickCall(db, kind, outcome);
   return outcome.isError ? '' : titleIn(outcome.text);
 }
 
