@@ -73,7 +73,7 @@ function MeetingView({ meeting }: { meeting: Meeting }) {
       title={<span className={meeting.isCancelled ? 'line-through' : ''}>{meeting.title}</span>}
     >
       <MeetingWhen meeting={meeting} />
-      <MeetingPeople attendees={meeting.attendees} />
+      <MeetingPeople meeting={meeting} />
       <div className="flex flex-wrap items-center gap-4">
         {meeting.seriesId !== null && (
           <SeriesLink seriesId={meeting.seriesId} count={series.data?.length} />

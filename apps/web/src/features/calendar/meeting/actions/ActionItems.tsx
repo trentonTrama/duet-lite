@@ -1,4 +1,7 @@
+import { listMeetingPeopleOptions } from '@duet-lite/contract/react-query';
 import type { Meeting } from '@duet-lite/contract/types';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId } from 'react';
 import { Button } from '../../../../components/ui/index.ts';
 import { ActionItemForm } from './ActionItemForm.tsx';
@@ -12,6 +15,7 @@ import { useActionItems } from './useActionItems.ts';
  */
 export function ActionItems({ meeting }: { meeting: Meeting }) {
   const items = useActionItems(meeting.id);
+  const people = useQuery(listMeetingPeopleOptions({ path: { meetingId: meeting.id } }));
   const order = { open: 0, done: 1, dismissed: 2 };
   const sorted = [...(items.data ?? [])].sort((a, b) => order[a.status] - order[b.status]);
   return (
@@ -28,7 +32,7 @@ export function ActionItems({ meeting }: { meeting: Meeting }) {
       {items.isSuccess && sorted.length === 0 && (
         <p className="text-sm text-muted">Nothing agreed yet. Add what people agree to do.</p>
       )}
-      {byOwner(sorted, meeting.attendees).map((group) => (
+      {byOwner(sorted, meeting.attendees, people.data).map((group) => (
         <OwnerItems key={group.key} meeting={meeting} group={group} />
       ))}
       {/* Nothing new is agreed at a cancelled meeting. What it agreed before still stands, so its
@@ -43,7 +47,20 @@ function OwnerItems({ meeting, group }: { meeting: Meeting; group: OwnerGroup })
   return (
     <section aria-labelledby={heading}>
       <h2 id={heading} className="text-sm font-medium text-strong">
-        {group.isMe ? 'You' : (group.name ?? 'No owner')}
+        {group.personId !== null ? (
+          // Everything they agreed to, in every meeting, is on their page.
+          <Link
+            to="/people/$personId"
+            params={{ personId: String(group.personId) }}
+            className="underline decoration-accent-300 underline-offset-2 hover:text-link"
+          >
+            {group.name}
+          </Link>
+        ) : group.isMe ? (
+          'You'
+        ) : (
+          (group.name ?? 'No owner')
+        )}
       </h2>
       <ul className="flex flex-col divide-y divide-border-subtle">
         {group.items.map((item) => (

@@ -4,6 +4,7 @@ import type {
   CalendarSync,
   Document,
   Meeting,
+  Person,
 } from '@duet-lite/contract/types';
 import { describe, expect, it } from 'vitest';
 import { hourRange, lanes } from './components/WeekGrid.tsx';
@@ -303,6 +304,28 @@ describe('action items by owner', () => {
     expect(groups(['Priya', 'me'], [])).toEqual([
       ['You', [2]],
       ['Priya', [1]],
+    ]);
+  });
+
+  it('puts an item with the person the server found under them, with their page', () => {
+    const samPerson = { id: 7, name: 'Sam Ortiz', email: 'sam@example.com' } as Person;
+    const dana = { id: 8, name: 'Dana Reyes', email: null } as Person;
+    const items = [
+      { id: 1, owner: 'Sam', personId: null },
+      { id: 2, owner: 'S. Ortiz', personId: 7 },
+      { id: 3, owner: 'the venue lady', personId: 8 },
+      { id: 4, owner: 'me', personId: null },
+    ] as ActionItem[];
+    expect(
+      byOwner(items, [alex, sam], [samPerson, dana]).map((g) => [
+        g.name,
+        g.personId,
+        g.items.map((i) => i.id),
+      ]),
+    ).toEqual([
+      ['me', null, [4]],
+      ['Dana Reyes', 8, [3]],
+      ['Sam Ortiz', 7, [1, 2]],
     ]);
   });
 });

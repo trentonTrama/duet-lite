@@ -18,17 +18,19 @@ const holders: Record<Resource, RegExp> = {
   'plan-step': /(plansteps?|tasks?)$/i,
   question: /(questions?|tasks?)$/i,
   project: /(projects?|contextfiles?)$/i,
-  meeting: /meetings?$/i,
+  // A person counts their meetings and open action items.
+  meeting: /(meetings?|people|person)$/i,
   'meeting-series': /meetingseries$/i,
   agenda: /agendas?$/i,
   'agenda-item': /agendaitems?$/i,
-  'action-item': /actionitems?$/i,
+  'action-item': /(actionitems?|people|person)$/i,
   'calendar-sync': /calendarsyncs?$/i,
   run: /(runs?|runlog)$/i,
   approval: /(approvals?|tasks?)$/i,
   schedule: /schedules?$/i,
   prompt: /prompts?$/i,
   memory: /(memory|memories|memorypreview)$/i,
+  person: /(people|person)$/i,
   settings: /settings$/i,
 };
 
