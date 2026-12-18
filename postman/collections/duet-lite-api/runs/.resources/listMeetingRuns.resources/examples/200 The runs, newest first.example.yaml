@@ -34,6 +34,17 @@ response:
           "sessionId": null,
           "contextTokens": null,
           "costUsd": 0.2,
+          "usage": [
+            {
+              "model": "claude-sonnet-5-5",
+              "inputTokens": 1200,
+              "outputTokens": 2400,
+              "cacheReadTokens": 38000,
+              "cacheWriteTokens": 9000,
+              "costUsd": 0.2
+            }
+          ],
+          "resume": null,
           "error": null,
           "changedDocumentIds": [
             4,

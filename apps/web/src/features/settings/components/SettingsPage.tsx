@@ -13,6 +13,7 @@ import {
 } from '../../../components/ui/index.ts';
 import { useDraft } from '../../../lib/live/useDraft.ts';
 import { useUpdateSettings } from '../../memory/index.ts';
+import { SpendOverview } from '../../spend/index.ts';
 import { ClaudeInstructions } from './ClaudeInstructions.tsx';
 import { Section, saveError } from './parts.tsx';
 
@@ -20,7 +21,7 @@ import { Section, saveError } from './parts.tsx';
  * `#/settings`: what duet-lite keeps for the user. About me is edited where it always was, on
  * Context & memory; auto-save is the same switch as there. Calendar sync has its own Save, the
  * page's one main action. Claude's instructions shows the built-in prompts and takes the user's
- * own additions to them.
+ * own additions to them. AI spend says what every call to Claude has cost.
  */
 export function SettingsPage() {
   const settings = useQuery(getSettingsOptions());
@@ -44,6 +45,9 @@ export function SettingsPage() {
             <ClaudeInstructions settings={settings.data} />
           </>
         )}
+        <Section id="spend" title="AI spend">
+          <SpendOverview />
+        </Section>
         <Section id="desktop" title="In the desktop app">
           <p className="text-sm text-body">
             Notifications, the data folder and opening at login are in the menu-bar menu of the

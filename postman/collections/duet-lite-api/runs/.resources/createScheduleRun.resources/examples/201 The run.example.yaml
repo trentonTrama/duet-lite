@@ -34,6 +34,8 @@ response:
         "sessionId": null,
         "contextTokens": null,
         "costUsd": null,
+        "usage": [],
+        "resume": null,
         "error": null,
         "changedDocumentIds": [],
         "environment": null,

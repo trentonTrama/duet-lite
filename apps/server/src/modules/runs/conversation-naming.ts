@@ -54,6 +54,7 @@ export class ConversationNaming {
       this.db,
       cli,
       conversationTitlePrompt(message.body),
+      'conversation-title',
     );
     if (!title) return;
     await this.events.afterSave(

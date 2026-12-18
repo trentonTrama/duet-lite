@@ -26,6 +26,17 @@ const run = (over: Partial<Run> = {}): Run => ({
   sessionId: 'sess-5',
   contextTokens: 1200,
   costUsd: 0.02,
+  usage: [
+    {
+      model: 'claude-sonnet-5-5',
+      inputTokens: 1200,
+      outputTokens: 2400,
+      cacheReadTokens: 38000,
+      cacheWriteTokens: 9000,
+      costUsd: 0.02,
+    },
+  ],
+  resume: null,
   error: null,
   changedDocumentIds: [],
   environment: null,
@@ -137,5 +148,36 @@ describe('the documents a reply’s run wrote', () => {
     });
     expect(calls.map((call) => call.key)).not.toContain('GET /api/conversations/5/documents');
     expect(screen.queryByRole('list', { name: 'Documents written' })).toBeNull();
+  });
+});
+
+describe('what a reply’s run cost', () => {
+  it('shows by its last reply, with the tokens and model on hover', async () => {
+    open({
+      'GET /api/conversations/5/runs': {
+        body: [
+          run({
+            resume: {
+              tokens: 46000,
+              cacheReadTokens: 0,
+              cacheWriteTokens: 46000,
+              isCold: true,
+              costUsd: 0.01,
+            },
+          }),
+        ],
+      },
+    });
+    const last = await replyTo('Done: see the report.');
+    const cost = await within(last).findByRole('button', { name: '$0.02' });
+    const details = window.document.getElementById(cost.getAttribute('aria-describedby') ?? '');
+    expect(details?.textContent).toContain(
+      'Sonnet 5.5 · 1.2k in · 2.4k out · 38k cache read · 9k cache write',
+    );
+    expect(details?.textContent).toContain(
+      'Picked up the session: re-read 46k tokens, $0.01 (cache had expired)',
+    );
+    const first = await replyTo('Looking at venues now.');
+    expect(within(first).queryByRole('button', { name: '$0.02' })).toBeNull();
   });
 });
