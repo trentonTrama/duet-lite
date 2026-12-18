@@ -17,6 +17,7 @@ import * as runs from '../modules/runs/runs.repository.ts';
 import { spawnCli, type ClaudeCli, type ClaudeProcess } from './cli.ts';
 import { blockedTools, learnBlocked } from './safety.ts';
 import { StreamReader, type Progress } from './stream.ts';
+import { account } from './usage.ts';
 import { cliArgs, type RunWork } from './work.ts';
 
 /** How other modules start and stop runs. */
@@ -220,7 +221,7 @@ export class Runner implements RunQueue {
     }
     // What its folder held before it began, to tell which documents it wrote.
     const owner = runOwner(started);
-    const before = folderState(this.config.dataFolder, owner);
+    const folderBefore = folderState(this.config.dataFolder, owner);
     let log: WriteStream | null = null;
     const closeLog = async () => {
       const open = log;
@@ -281,9 +282,14 @@ export class Runner implements RunQueue {
       // Before the run ends, so the app reading its log on hearing that gets all of it.
       await closeLog();
       const outcome = reader.finish(exit, stderr);
+      // What the session's last run said it had cost, to take away from what this one says.
+      const resumed = invocation.resumeSessionId;
+      const before = resumed ? await runs.lastCliTotals(this.db, resumed, runId) : null;
+      const { counted, cliTotals, costUsd } = outcome;
       const recorded = {
         sessionId: outcome.sessionId,
-        costUsd: outcome.costUsd,
+        ...account(counted, cliTotals, costUsd, before, resumed !== null),
+        cliTotals,
         contextTokens: outcome.contextTokens,
         // Not knowing what it wrote mustn't fail a run that worked.
         changedDocumentIds: await documentsWritten(
@@ -291,7 +297,7 @@ export class Runner implements RunQueue {
           this.db,
           this.events,
           owner,
-          before,
+          folderBefore,
         ).catch((error: unknown) => {
           reportFailure(error);
           return [];
@@ -331,7 +337,7 @@ export class Runner implements RunQueue {
     await this.save(() => runs.updateRunIf(this.db, runId, ['running'], change));
   }
 
-  /** Ends a run. One the user already stopped keeps when that was, and gets what it cost. */
+  /** Ends a run. One the user already stopped keeps when that was, and gets what it used and cost. */
   private async end(runId: number, status: RunStatus, change: runs.RunChange): Promise<void> {
     if (status === 'stopped') {
       await this.save(() => runs.updateRunIf(this.db, runId, ['stopped'], change));
@@ -347,10 +353,9 @@ export class Runner implements RunQueue {
     );
     // Stopped as it finished: it stays stopped, but keeps its session and cost, so the next run can resume it.
     if (!ended) {
-      const { sessionId, costUsd, contextTokens } = change;
-      await this.save(() =>
-        runs.updateRunIf(this.db, runId, ['stopped'], { sessionId, costUsd, contextTokens }),
-      );
+      const { sessionId, costUsd, usage, resume, cliTotals, contextTokens } = change;
+      const kept = { sessionId, costUsd, usage, resume, cliTotals, contextTokens };
+      await this.save(() => runs.updateRunIf(this.db, runId, ['stopped'], kept));
     }
   }
 
