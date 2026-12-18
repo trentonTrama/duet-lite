@@ -1,5 +1,6 @@
 import type { Run } from '@duet-lite/contract/types';
 import { Tooltip } from '../../../components/ui/index.ts';
+import { cn } from '../../../lib/cn.ts';
 import {
   describeTokens,
   formatTokens,
@@ -17,10 +18,13 @@ import {
 export function Cost({
   runs,
   label,
+  onSunk = false,
 }: {
   runs: Pick<Run, 'costUsd' | 'usage' | 'resume'>[];
   /** What the total is of, such as "Claude on this TODO". */
   label?: string;
+  /** On a well (`bg-sunk`), where `text-muted` is too faint to read: it's `text-body` there. */
+  onSunk?: boolean;
 }) {
   const spent = sumRuns(runs);
   if (spent.runCount === 0) return null;
@@ -33,7 +37,10 @@ export function Cost({
       <button
         type="button"
         aria-label={`${label ? `${label}: ` : ''}${shown}`}
-        className="rounded-sm font-mono text-2xs text-muted outline-none hover:text-strong focus-visible:ring-3 focus-visible:ring-focus"
+        className={cn(
+          'rounded-sm font-mono text-2xs outline-none hover:text-strong focus-visible:ring-3 focus-visible:ring-focus',
+          onSunk ? 'text-body' : 'text-muted',
+        )}
       >
         {shown}
       </button>
