@@ -35,7 +35,9 @@ CREATE TABLE "new_Run" (
     CONSTRAINT "Run_promptId_fkey" FOREIGN KEY ("promptId") REFERENCES "Prompt" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
     CONSTRAINT "Run_approvalId_fkey" FOREIGN KEY ("approvalId") REFERENCES "Approval" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
-INSERT INTO "new_Run" ("activity", "agentId", "approvalId", "changedDocumentIds", "contextTokens", "conversationId", "costUsd", "createdAt", "environment", "error", "finishedAt", "id", "instructions", "kind", "logPath", "meetingId", "promptId", "scheduleId", "sessionId", "startedAt", "status", "taskId", "trigger") SELECT "activity", "agentId", "approvalId", "changedDocumentIds", "contextTokens", "conversationId", "costUsd", "createdAt", "environment", "error", "finishedAt", "id", "instructions", "kind", "logPath", "meetingId", "promptId", "scheduleId", "sessionId", "startedAt", "status", "taskId", "trigger" FROM "Run";
+-- The runs so far used nothing that was counted: an empty list. SQLite would give them an empty string for the
+-- column's default, which isn't JSON, and every read of one would fail.
+INSERT INTO "new_Run" ("activity", "agentId", "approvalId", "changedDocumentIds", "contextTokens", "conversationId", "costUsd", "createdAt", "environment", "error", "finishedAt", "id", "instructions", "kind", "logPath", "meetingId", "promptId", "scheduleId", "sessionId", "startedAt", "status", "taskId", "trigger", "usage") SELECT "activity", "agentId", "approvalId", "changedDocumentIds", "contextTokens", "conversationId", "costUsd", "createdAt", "environment", "error", "finishedAt", "id", "instructions", "kind", "logPath", "meetingId", "promptId", "scheduleId", "sessionId", "startedAt", "status", "taskId", "trigger", '[]' FROM "Run";
 DROP TABLE "Run";
 ALTER TABLE "new_Run" RENAME TO "Run";
 CREATE INDEX "Run_status_createdAt_idx" ON "Run"("status", "createdAt");

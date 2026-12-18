@@ -1,6 +1,7 @@
 // Reading what `claude -p --output-format stream-json` writes: one JSON event a line. As the old app does, so a run
 // shows the same activity and ends the same way.
 import type { RunEnvironment } from '@duet-lite/contract/types';
+import { cliTotalsOf, UsageCounter, type CliTotals } from './usage.ts';
 
 /** How a run went, once the CLI has exited. */
 export interface Outcome {
@@ -8,7 +9,12 @@ export interface Outcome {
   /** Claude's final message, or why the run failed. */
   text: string;
   sessionId: string | null;
+  /** What the CLI said the session has cost: more than this call's, if it carried on from an earlier one. */
   costUsd: number | null;
+  /** What the CLI said the session has used, for each model. */
+  cliTotals: CliTotals | null;
+  /** What this call's messages used, counted as they came. */
+  counted: UsageCounter;
   /** How full the session was at the end: after compacting, if it compacted. */
   contextTokens: number | null;
   /** What compacting did, for kind `compact`. */
@@ -37,7 +43,10 @@ interface StreamEvent {
   compact_metadata?: { pre_tokens?: number; post_tokens?: number };
   parent_tool_use_id?: string | null;
   message?: {
+    id?: string;
+    model?: string;
     usage?: {
+      output_tokens?: number;
       input_tokens?: number;
       cache_read_input_tokens?: number;
       cache_creation_input_tokens?: number;
@@ -47,6 +56,7 @@ interface StreamEvent {
   result?: string;
   is_error?: boolean;
   total_cost_usd?: number;
+  modelUsage?: unknown;
 }
 
 const SIGNED_OUT = /failed to authenticate|not logged in|please run \/login/i;
@@ -57,6 +67,7 @@ export class StreamReader {
   private contextTokens: number | null = null;
   private compacted: Outcome['compacted'] = null;
   private result: StreamEvent | null = null;
+  private readonly counter = new UsageCounter();
 
   /** Reads one line. Anything that isn't an event is left for the log alone. */
   read(line: string): Progress {
@@ -94,6 +105,7 @@ export class StreamReader {
   }
 
   private readAssistant(event: StreamEvent, progress: Progress): void {
+    this.counter.read(event);
     const usage = event.message?.usage;
     // How full the context is: everything the model read this turn, fresh and cached. A subagent's turns don't
     // count, since they have a context of their own.
@@ -119,6 +131,8 @@ export class StreamReader {
       sessionId: this.sessionId,
       contextTokens: this.compacted?.postTokens || this.contextTokens,
       compacted: this.compacted,
+      counted: this.counter,
+      cliTotals: null,
     };
     if (exit.error) return { ...common, isError: true, text: exit.error, costUsd: null };
     const result = this.result;
@@ -132,6 +146,7 @@ export class StreamReader {
         isError: result.is_error === true || SIGNED_OUT.test(text),
         text,
         costUsd: typeof result.total_cost_usd === 'number' ? result.total_cost_usd : null,
+        cliTotals: cliTotalsOf(result.modelUsage),
       };
     }
     const said = (stderr || this.lastText).trim().slice(-2000);
