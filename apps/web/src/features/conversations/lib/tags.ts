@@ -9,6 +9,7 @@ export const tagKind: Record<ConversationTag['resource'], string> = {
   'agenda-item': 'Agenda item',
   'action-item': 'Action item',
   document: 'Artifact',
+  person: 'Person',
 };
 
 /** What a tag says: its kind, then its name if it has one, else its number. */

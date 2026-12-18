@@ -28,6 +28,8 @@ function toActionItem(row: repo.ActionItemRow): ActionItem {
     agendaId: row.agendaId,
     title: row.title,
     owner: row.owner,
+    // There are no people until their module is built.
+    personId: null,
     dueOn: row.dueOn,
     status: row.status as ActionItemStatus,
     agendaItemId: row.agendaItemId,
