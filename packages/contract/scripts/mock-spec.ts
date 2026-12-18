@@ -16,8 +16,14 @@ const FIELDS: Record<string, string[]> = {
   'task-links': ['taskId', 'relatedTaskId'],
   meetingSeriesId: ['seriesId'],
 };
-// It reaches the meeting through its agenda, so the mock always answers with the example.
-const NOT_FLATTENED = ['listMeetingActionItems'];
+// These reach their parent through another table (an agenda, who was invited, a tag), so the mock always answers with
+// the example.
+const NOT_FLATTENED = [
+  'listMeetingActionItems',
+  'listMeetingPeople',
+  'listPersonMeetings',
+  'listPersonConversations',
+];
 
 const itemName = (operation: Operation): string => {
   const success = operation.responses.find(([status]) => status < 300)?.[1];

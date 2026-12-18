@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Change a person
+
+  409 if someone else already has that email.
+url: "{{baseUrl}}/api/people/:personId"
+method: PATCH
+headers:
+  Content-Type: application/json
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: personId
+    value: "1"
+    disabled: false
+    description: ""
+body:
+  type: json
+  content: |-
+    {
+      "notes": "Runs operations. Approves travel spending. Back on March 10."
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/Person","definitions":{"Person":{"type":"object","required":["id","name","email","notes","meetingCount","openActionItemCount","lastMetAt","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":["string","null"]},"notes":{"type":"string"},"meetingCount":{"type":"integer"},"openActionItemCount":{"type":"integer"},"lastMetAt":{"type":["string","null"],"format":"date-time"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/updatePerson.resources/examples
+order: 5000

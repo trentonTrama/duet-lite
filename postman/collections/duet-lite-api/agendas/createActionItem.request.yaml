@@ -23,7 +23,7 @@ scripts:
     code: |-
       pm.test('Status is 201', () => pm.response.to.have.status(201));
       pm.test('Body matches the spec', () => {
-        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ActionItem","definitions":{"ActionItem":{"type":"object","required":["id","agendaId","title","owner","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"owner":{"type":["string","null"]},"dueOn":{"type":["string","null"],"format":"date"},"status":{"$ref":"#/definitions/ActionItemStatus"},"agendaItemId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"ActionItemStatus":{"type":"string","enum":["open","done","dismissed"]}}});
+        pm.response.to.have.jsonSchema({"$ref":"#/definitions/ActionItem","definitions":{"ActionItem":{"type":"object","required":["id","agendaId","title","owner","personId","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"agendaId":{"type":"integer"},"title":{"type":"string"},"owner":{"type":["string","null"]},"personId":{"type":["integer","null"]},"dueOn":{"type":["string","null"],"format":"date"},"status":{"$ref":"#/definitions/ActionItemStatus"},"agendaItemId":{"type":["integer","null"]},"taskId":{"type":["integer","null"]},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}},"ActionItemStatus":{"type":"string","enum":["open","done","dismissed"]}}});
       });
 examples: ./.resources/createActionItem.resources/examples
 order: 11000

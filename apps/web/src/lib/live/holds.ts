@@ -29,6 +29,7 @@ const holders: Record<Resource, RegExp> = {
   schedule: /schedules?$/i,
   prompt: /prompts?$/i,
   memory: /(memory|memories|memorypreview)$/i,
+  person: /(people|person)$/i,
   settings: /settings$/i,
 };
 

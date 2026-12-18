@@ -1,0 +1,30 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/people/:personId"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: personId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": 1,
+        "name": "Priya Shah",
+        "email": "priya@example.com",
+        "notes": "Runs operations. Approves travel spending.",
+        "meetingCount": 2,
+        "openActionItemCount": 1,
+        "lastMetAt": "2026-12-08T15:00:00Z",
+        "createdAt": "2026-12-01T09:00:00Z",
+        "updatedAt": "2026-12-09T09:00:00Z"
+      }
+order: 1000

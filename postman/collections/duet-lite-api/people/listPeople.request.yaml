@@ -1,0 +1,15 @@
+$kind: http-request
+description: List people
+url: "{{baseUrl}}/api/people"
+method: GET
+headers: {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Body matches the spec', () => {
+        pm.response.to.have.jsonSchema({"type":"array","items":{"$ref":"#/definitions/Person"},"definitions":{"Person":{"type":"object","required":["id","name","email","notes","meetingCount","openActionItemCount","lastMetAt","createdAt","updatedAt"],"properties":{"id":{"type":"integer"},"name":{"type":"string"},"email":{"type":["string","null"]},"notes":{"type":"string"},"meetingCount":{"type":"integer"},"openActionItemCount":{"type":"integer"},"lastMetAt":{"type":["string","null"],"format":"date-time"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}}});
+      });
+examples: ./.resources/listPeople.resources/examples
+order: 1000

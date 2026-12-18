@@ -32,6 +32,7 @@ response:
         "taskId": null,
         "title": "Check the bus times",
         "owner": "Priya",
+        "personId": 1,
         "dueOn": null,
         "status": "open",
         "createdAt": "2026-12-11T10:00:00Z",

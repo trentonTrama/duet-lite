@@ -30,7 +30,8 @@ export interface RunPlaces {
   meetings: MeetingRuns;
 }
 
-export const NOT_BUILT_TAGS: readonly string[] = [];
+// People are in the spec ahead of their module, which takes this off.
+export const NOT_BUILT_TAGS: readonly string[] = ['people'];
 
 /** What reaches outside duet-lite, so tests can replace it. */
 export interface Outside {

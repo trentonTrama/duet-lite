@@ -111,6 +111,7 @@ export const zChangedEvent = z.object({
         'schedule',
         'prompt',
         'memory',
+        'person',
         'settings'
     ]),
     id: z.int().nullable(),
@@ -567,6 +568,7 @@ export const zActionItem = z.object({
     agendaId: z.int().default(0),
     title: z.string().default(''),
     owner: z.string().nullable().default(null),
+    personId: z.int().nullable().default(null),
     dueOn: z.iso.date().nullable().default(null),
     status: zActionItemStatus.default('open'),
     agendaItemId: z.int().nullable().default(null),
@@ -581,6 +583,7 @@ export const zActionItem = z.object({
 export const zActionItemCreate = z.object({
     title: z.string(),
     owner: z.string().nullish(),
+    personId: z.int().nullish(),
     dueOn: z.iso.date().nullish(),
     status: zActionItemStatus.optional(),
     agendaItemId: z.int().nullish(),
@@ -593,6 +596,7 @@ export const zActionItemCreate = z.object({
 export const zActionItemUpdate = z.object({
     title: z.string().optional(),
     owner: z.string().nullish(),
+    personId: z.int().nullish(),
     dueOn: z.iso.date().nullish(),
     status: zActionItemStatus.optional(),
     agendaItemId: z.int().nullish(),
@@ -623,7 +627,8 @@ export const zTaggedResource = z.enum([
     'agenda',
     'agenda-item',
     'action-item',
-    'document'
+    'document',
+    'person'
 ]);
 
 /**
@@ -1282,6 +1287,39 @@ export const zMemoryPreview = z.object({
 });
 
 /**
+ * Someone the user meets with. Added from a meeting's attendees, or by the user.
+ */
+export const zPerson = z.object({
+    id: z.int().readonly(),
+    name: z.string().default(''),
+    email: z.string().nullable().default(null),
+    notes: z.string().default(''),
+    meetingCount: z.int().readonly().default(0),
+    openActionItemCount: z.int().readonly().default(0),
+    lastMetAt: z.iso.datetime().readonly().nullable().default(null),
+    createdAt: z.iso.datetime().readonly(),
+    updatedAt: z.iso.datetime().readonly()
+});
+
+/**
+ * A person to add.
+ */
+export const zPersonCreate = z.object({
+    name: z.string().min(1),
+    email: z.email().nullish(),
+    notes: z.string().optional()
+});
+
+/**
+ * Only what's sent is changed.
+ */
+export const zPersonUpdate = z.object({
+    name: z.string().min(1).optional(),
+    email: z.email().nullish(),
+    notes: z.string().optional()
+});
+
+/**
  * A larger piece of work.
  */
 export const zProjectWritable = z.object({
@@ -1435,6 +1473,7 @@ export const zActionItemWritable = z.object({
     agendaId: z.int().default(0),
     title: z.string().default(''),
     owner: z.string().nullable().default(null),
+    personId: z.int().nullable().default(null),
     dueOn: z.iso.date().nullable().default(null),
     status: zActionItemStatus.default('open'),
     agendaItemId: z.int().nullable().default(null),
@@ -1602,6 +1641,15 @@ export const zMemoryWritable = z.object({
     isReviewed: z.boolean().default(true)
 });
 
+/**
+ * Someone the user meets with. Added from a meeting's attendees, or by the user.
+ */
+export const zPersonWritable = z.object({
+    name: z.string().default(''),
+    email: z.string().nullable().default(null),
+    notes: z.string().default('')
+});
+
 export const zProjectId = z.int();
 
 export const zTaskId = z.int();
@@ -1644,6 +1692,8 @@ export const zApprovalId = z.int();
 export const zPromptId = z.int();
 
 export const zMemoryId = z.int();
+
+export const zPersonId = z.int();
 
 /**
  * It is up
@@ -2916,3 +2966,84 @@ export const zGetMemoryPreviewQuery = z.object({
  * What it gets
  */
 export const zGetMemoryPreviewResponse = zMemoryPreview;
+
+export const zListPeopleQuery = z.object({
+    search: z.string().optional()
+});
+
+/**
+ * The people, by name
+ */
+export const zListPeopleResponse = z.array(zPerson);
+
+export const zCreatePersonBody = zPersonCreate;
+
+/**
+ * The person
+ */
+export const zCreatePersonResponse = zPerson;
+
+export const zListMeetingPeoplePath = z.object({
+    meetingId: z.int()
+});
+
+/**
+ * The people, by name
+ */
+export const zListMeetingPeopleResponse = z.array(zPerson);
+
+export const zDeletePersonPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * Deleted
+ */
+export const zDeletePersonResponse = z.void();
+
+export const zGetPersonPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * The person
+ */
+export const zGetPersonResponse = zPerson;
+
+export const zUpdatePersonBody = zPersonUpdate;
+
+export const zUpdatePersonPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * The person
+ */
+export const zUpdatePersonResponse = zPerson;
+
+export const zListPersonMeetingsPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * The meetings, latest first
+ */
+export const zListPersonMeetingsResponse = z.array(zMeeting);
+
+export const zListPersonActionItemsPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * The action items, latest first
+ */
+export const zListPersonActionItemsResponse = z.array(zActionItem);
+
+export const zListPersonConversationsPath = z.object({
+    personId: z.int()
+});
+
+/**
+ * The conversations, latest message first
+ */
+export const zListPersonConversationsResponse = z.array(zConversation);

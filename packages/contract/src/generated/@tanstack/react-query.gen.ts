@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { checkToolCall, createActionItem, createAgenda, createAgendaItem, createAgent, createCalendarSync, createConversation, createConversationDocument, createConversationRun, createMeeting, createMeetingConversation, createMeetingDocument, createMeetingRun, createMemory, createMessage, createPlanStep, createProject, createPrompt, createQuestion, createSchedule, createScheduleRun, createTask, createTaskConversation, createTaskDocument, createTaskLink, createTaskRun, deleteActionItem, deleteAgenda, deleteAgendaItem, deleteAgent, deleteConversation, deleteDocument, deleteMeeting, deleteMemory, deleteMessage, deletePlanStep, deleteProject, deletePrompt, deleteQuestion, deleteSchedule, deleteTask, deleteTaskLink, getActionItem, getAgenda, getAgendaItem, getAgent, getAppInfo, getApproval, getCalendarSync, getContextFile, getConversation, getCronPreview, getDocument, getDocumentContent, getHealth, getMeeting, getMeetingSeries, getMemory, getMemoryPreview, getMessage, getPlanStep, getProject, getPrompt, getQuestion, getRun, getRunLog, getSchedule, getSettings, getSpend, getTask, listActionItems, listAgendaActionItems, listAgendaAgendaItems, listAgendaItemActionItems, listAgents, listApprovals, listBuiltInPrompts, listCalendarSyncs, listContextFiles, listConversationApprovals, listConversationDocuments, listConversationMessages, listConversationRuns, listConversations, listConversationTasks, listConversationWebLinks, listDocuments, listMeetingActionItems, listMeetingAgendas, listMeetingApprovals, listMeetingConversations, listMeetingDocuments, listMeetingRuns, listMeetings, listMeetingSeries, listMeetingSeriesMeetings, listMeetingWebLinks, listMemories, listProjectConversations, listProjectMeetings, listProjectMemories, listProjects, listProjectTasks, listPrompts, listQuestions, listRunApprovals, listRuns, listScheduleRuns, listSchedules, listScheduleTasks, listSubtasks, listTaskActionItems, listTaskApprovals, listTaskConversations, listTaskDocuments, listTaskPlanSteps, listTaskQuestions, listTaskRuns, listTasks, listTaskTaskLinks, listTaskWebLinks, type Options, updateActionItem, updateAgenda, updateAgendaItem, updateAgent, updateApproval, updateCalendarSync, updateConversation, updateDocument, updateMeeting, updateMeetingSeries, updateMemory, updatePlanStep, updateProject, updatePrompt, updateQuestion, updateRun, updateSchedule, updateSettings, updateTask } from '../sdk.gen.ts';
-import type { CheckToolCallData, CheckToolCallError, CheckToolCallResponse, CreateActionItemData, CreateActionItemError, CreateActionItemResponse, CreateAgendaData, CreateAgendaError, CreateAgendaItemData, CreateAgendaItemError, CreateAgendaItemResponse, CreateAgendaResponse, CreateAgentData, CreateAgentError, CreateAgentResponse, CreateCalendarSyncData, CreateCalendarSyncError, CreateCalendarSyncResponse, CreateConversationData, CreateConversationDocumentData, CreateConversationDocumentError, CreateConversationDocumentResponse, CreateConversationError, CreateConversationResponse, CreateConversationRunData, CreateConversationRunError, CreateConversationRunResponse, CreateMeetingConversationData, CreateMeetingConversationError, CreateMeetingConversationResponse, CreateMeetingData, CreateMeetingDocumentData, CreateMeetingDocumentError, CreateMeetingDocumentResponse, CreateMeetingError, CreateMeetingResponse, CreateMeetingRunData, CreateMeetingRunError, CreateMeetingRunResponse, CreateMemoryData, CreateMemoryError, CreateMemoryResponse, CreateMessageData, CreateMessageError, CreateMessageResponse, CreatePlanStepData, CreatePlanStepError, CreatePlanStepResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreatePromptData, CreatePromptError, CreatePromptResponse, CreateQuestionData, CreateQuestionError, CreateQuestionResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateScheduleRunData, CreateScheduleRunError, CreateScheduleRunResponse, CreateTaskConversationData, CreateTaskConversationError, CreateTaskConversationResponse, CreateTaskData, CreateTaskDocumentData, CreateTaskDocumentError, CreateTaskDocumentResponse, CreateTaskError, CreateTaskLinkData, CreateTaskLinkError, CreateTaskLinkResponse, CreateTaskResponse, CreateTaskRunData, CreateTaskRunError, CreateTaskRunResponse, DeleteActionItemData, DeleteActionItemError, DeleteActionItemResponse, DeleteAgendaData, DeleteAgendaError, DeleteAgendaItemData, DeleteAgendaItemError, DeleteAgendaItemResponse, DeleteAgendaResponse, DeleteAgentData, DeleteAgentError, DeleteAgentResponse, DeleteConversationData, DeleteConversationError, DeleteConversationResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DeleteMessageData, DeleteMessageError, DeleteMessageResponse, DeletePlanStepData, DeletePlanStepError, DeletePlanStepResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeletePromptData, DeletePromptError, DeletePromptResponse, DeleteQuestionData, DeleteQuestionError, DeleteQuestionResponse, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteTaskData, DeleteTaskError, DeleteTaskLinkData, DeleteTaskLinkError, DeleteTaskLinkResponse, DeleteTaskResponse, GetActionItemData, GetActionItemError, GetActionItemResponse, GetAgendaData, GetAgendaError, GetAgendaItemData, GetAgendaItemError, GetAgendaItemResponse, GetAgendaResponse, GetAgentData, GetAgentError, GetAgentResponse, GetAppInfoData, GetAppInfoResponse, GetApprovalData, GetApprovalError, GetApprovalResponse, GetCalendarSyncData, GetCalendarSyncError, GetCalendarSyncResponse, GetContextFileData, GetContextFileError, GetContextFileResponse, GetConversationData, GetConversationError, GetConversationResponse, GetCronPreviewData, GetCronPreviewResponse, GetDocumentContentData, GetDocumentContentError, GetDocumentContentResponse, GetDocumentData, GetDocumentError, GetDocumentResponse, GetHealthData, GetHealthResponse, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeetingSeriesData, GetMeetingSeriesError, GetMeetingSeriesResponse, GetMemoryData, GetMemoryError, GetMemoryPreviewData, GetMemoryPreviewResponse, GetMemoryResponse, GetMessageData, GetMessageError, GetMessageResponse, GetPlanStepData, GetPlanStepError, GetPlanStepResponse, GetProjectData, GetProjectError, GetProjectResponse, GetPromptData, GetPromptError, GetPromptResponse, GetQuestionData, GetQuestionError, GetQuestionResponse, GetRunData, GetRunError, GetRunLogData, GetRunLogError, GetRunLogResponse, GetRunResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetSettingsData, GetSettingsResponse, GetSpendData, GetSpendError, GetSpendResponse, GetTaskData, GetTaskError, GetTaskResponse, ListActionItemsData, ListActionItemsResponse, ListAgendaActionItemsData, ListAgendaActionItemsError, ListAgendaActionItemsResponse, ListAgendaAgendaItemsData, ListAgendaAgendaItemsError, ListAgendaAgendaItemsResponse, ListAgendaItemActionItemsData, ListAgendaItemActionItemsError, ListAgendaItemActionItemsResponse, ListAgentsData, ListAgentsResponse, ListApprovalsData, ListApprovalsResponse, ListBuiltInPromptsData, ListBuiltInPromptsResponse, ListCalendarSyncsData, ListCalendarSyncsResponse, ListContextFilesData, ListContextFilesError, ListContextFilesResponse, ListConversationApprovalsData, ListConversationApprovalsError, ListConversationApprovalsResponse, ListConversationDocumentsData, ListConversationDocumentsError, ListConversationDocumentsResponse, ListConversationMessagesData, ListConversationMessagesError, ListConversationMessagesResponse, ListConversationRunsData, ListConversationRunsError, ListConversationRunsResponse, ListConversationsData, ListConversationsResponse, ListConversationTasksData, ListConversationTasksError, ListConversationTasksResponse, ListConversationWebLinksData, ListConversationWebLinksError, ListConversationWebLinksResponse, ListDocumentsData, ListDocumentsResponse, ListMeetingActionItemsData, ListMeetingActionItemsError, ListMeetingActionItemsResponse, ListMeetingAgendasData, ListMeetingAgendasError, ListMeetingAgendasResponse, ListMeetingApprovalsData, ListMeetingApprovalsError, ListMeetingApprovalsResponse, ListMeetingConversationsData, ListMeetingConversationsError, ListMeetingConversationsResponse, ListMeetingDocumentsData, ListMeetingDocumentsError, ListMeetingDocumentsResponse, ListMeetingRunsData, ListMeetingRunsError, ListMeetingRunsResponse, ListMeetingsData, ListMeetingSeriesData, ListMeetingSeriesMeetingsData, ListMeetingSeriesMeetingsError, ListMeetingSeriesMeetingsResponse, ListMeetingSeriesResponse, ListMeetingsResponse, ListMeetingWebLinksData, ListMeetingWebLinksError, ListMeetingWebLinksResponse, ListMemoriesData, ListMemoriesResponse, ListProjectConversationsData, ListProjectConversationsError, ListProjectConversationsResponse, ListProjectMeetingsData, ListProjectMeetingsError, ListProjectMeetingsResponse, ListProjectMemoriesData, ListProjectMemoriesError, ListProjectMemoriesResponse, ListProjectsData, ListProjectsResponse, ListProjectTasksData, ListProjectTasksError, ListProjectTasksResponse, ListPromptsData, ListPromptsResponse, ListQuestionsData, ListQuestionsResponse, ListRunApprovalsData, ListRunApprovalsError, ListRunApprovalsResponse, ListRunsData, ListRunsResponse, ListScheduleRunsData, ListScheduleRunsError, ListScheduleRunsResponse, ListSchedulesData, ListSchedulesResponse, ListScheduleTasksData, ListScheduleTasksError, ListScheduleTasksResponse, ListSubtasksData, ListSubtasksError, ListSubtasksResponse, ListTaskActionItemsData, ListTaskActionItemsError, ListTaskActionItemsResponse, ListTaskApprovalsData, ListTaskApprovalsError, ListTaskApprovalsResponse, ListTaskConversationsData, ListTaskConversationsError, ListTaskConversationsResponse, ListTaskDocumentsData, ListTaskDocumentsError, ListTaskDocumentsResponse, ListTaskPlanStepsData, ListTaskPlanStepsError, ListTaskPlanStepsResponse, ListTaskQuestionsData, ListTaskQuestionsError, ListTaskQuestionsResponse, ListTaskRunsData, ListTaskRunsError, ListTaskRunsResponse, ListTasksData, ListTasksResponse, ListTaskTaskLinksData, ListTaskTaskLinksError, ListTaskTaskLinksResponse, ListTaskWebLinksData, ListTaskWebLinksError, ListTaskWebLinksResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateAgendaData, UpdateAgendaError, UpdateAgendaItemData, UpdateAgendaItemError, UpdateAgendaItemResponse, UpdateAgendaResponse, UpdateAgentData, UpdateAgentError, UpdateAgentResponse, UpdateApprovalData, UpdateApprovalError, UpdateApprovalResponse, UpdateCalendarSyncData, UpdateCalendarSyncError, UpdateCalendarSyncResponse, UpdateConversationData, UpdateConversationError, UpdateConversationResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse, UpdateMeetingSeriesData, UpdateMeetingSeriesError, UpdateMeetingSeriesResponse, UpdateMemoryData, UpdateMemoryError, UpdateMemoryResponse, UpdatePlanStepData, UpdatePlanStepError, UpdatePlanStepResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdatePromptData, UpdatePromptError, UpdatePromptResponse, UpdateQuestionData, UpdateQuestionError, UpdateQuestionResponse, UpdateRunData, UpdateRunError, UpdateRunResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse } from '../types.gen.ts';
+import { checkToolCall, createActionItem, createAgenda, createAgendaItem, createAgent, createCalendarSync, createConversation, createConversationDocument, createConversationRun, createMeeting, createMeetingConversation, createMeetingDocument, createMeetingRun, createMemory, createMessage, createPerson, createPlanStep, createProject, createPrompt, createQuestion, createSchedule, createScheduleRun, createTask, createTaskConversation, createTaskDocument, createTaskLink, createTaskRun, deleteActionItem, deleteAgenda, deleteAgendaItem, deleteAgent, deleteConversation, deleteDocument, deleteMeeting, deleteMemory, deleteMessage, deletePerson, deletePlanStep, deleteProject, deletePrompt, deleteQuestion, deleteSchedule, deleteTask, deleteTaskLink, getActionItem, getAgenda, getAgendaItem, getAgent, getAppInfo, getApproval, getCalendarSync, getContextFile, getConversation, getCronPreview, getDocument, getDocumentContent, getHealth, getMeeting, getMeetingSeries, getMemory, getMemoryPreview, getMessage, getPerson, getPlanStep, getProject, getPrompt, getQuestion, getRun, getRunLog, getSchedule, getSettings, getSpend, getTask, listActionItems, listAgendaActionItems, listAgendaAgendaItems, listAgendaItemActionItems, listAgents, listApprovals, listBuiltInPrompts, listCalendarSyncs, listContextFiles, listConversationApprovals, listConversationDocuments, listConversationMessages, listConversationRuns, listConversations, listConversationTasks, listConversationWebLinks, listDocuments, listMeetingActionItems, listMeetingAgendas, listMeetingApprovals, listMeetingConversations, listMeetingDocuments, listMeetingPeople, listMeetingRuns, listMeetings, listMeetingSeries, listMeetingSeriesMeetings, listMeetingWebLinks, listMemories, listPeople, listPersonActionItems, listPersonConversations, listPersonMeetings, listProjectConversations, listProjectMeetings, listProjectMemories, listProjects, listProjectTasks, listPrompts, listQuestions, listRunApprovals, listRuns, listScheduleRuns, listSchedules, listScheduleTasks, listSubtasks, listTaskActionItems, listTaskApprovals, listTaskConversations, listTaskDocuments, listTaskPlanSteps, listTaskQuestions, listTaskRuns, listTasks, listTaskTaskLinks, listTaskWebLinks, type Options, updateActionItem, updateAgenda, updateAgendaItem, updateAgent, updateApproval, updateCalendarSync, updateConversation, updateDocument, updateMeeting, updateMeetingSeries, updateMemory, updatePerson, updatePlanStep, updateProject, updatePrompt, updateQuestion, updateRun, updateSchedule, updateSettings, updateTask } from '../sdk.gen.ts';
+import type { CheckToolCallData, CheckToolCallError, CheckToolCallResponse, CreateActionItemData, CreateActionItemError, CreateActionItemResponse, CreateAgendaData, CreateAgendaError, CreateAgendaItemData, CreateAgendaItemError, CreateAgendaItemResponse, CreateAgendaResponse, CreateAgentData, CreateAgentError, CreateAgentResponse, CreateCalendarSyncData, CreateCalendarSyncError, CreateCalendarSyncResponse, CreateConversationData, CreateConversationDocumentData, CreateConversationDocumentError, CreateConversationDocumentResponse, CreateConversationError, CreateConversationResponse, CreateConversationRunData, CreateConversationRunError, CreateConversationRunResponse, CreateMeetingConversationData, CreateMeetingConversationError, CreateMeetingConversationResponse, CreateMeetingData, CreateMeetingDocumentData, CreateMeetingDocumentError, CreateMeetingDocumentResponse, CreateMeetingError, CreateMeetingResponse, CreateMeetingRunData, CreateMeetingRunError, CreateMeetingRunResponse, CreateMemoryData, CreateMemoryError, CreateMemoryResponse, CreateMessageData, CreateMessageError, CreateMessageResponse, CreatePersonData, CreatePersonError, CreatePersonResponse, CreatePlanStepData, CreatePlanStepError, CreatePlanStepResponse, CreateProjectData, CreateProjectError, CreateProjectResponse, CreatePromptData, CreatePromptError, CreatePromptResponse, CreateQuestionData, CreateQuestionError, CreateQuestionResponse, CreateScheduleData, CreateScheduleError, CreateScheduleResponse, CreateScheduleRunData, CreateScheduleRunError, CreateScheduleRunResponse, CreateTaskConversationData, CreateTaskConversationError, CreateTaskConversationResponse, CreateTaskData, CreateTaskDocumentData, CreateTaskDocumentError, CreateTaskDocumentResponse, CreateTaskError, CreateTaskLinkData, CreateTaskLinkError, CreateTaskLinkResponse, CreateTaskResponse, CreateTaskRunData, CreateTaskRunError, CreateTaskRunResponse, DeleteActionItemData, DeleteActionItemError, DeleteActionItemResponse, DeleteAgendaData, DeleteAgendaError, DeleteAgendaItemData, DeleteAgendaItemError, DeleteAgendaItemResponse, DeleteAgendaResponse, DeleteAgentData, DeleteAgentError, DeleteAgentResponse, DeleteConversationData, DeleteConversationError, DeleteConversationResponse, DeleteDocumentData, DeleteDocumentError, DeleteDocumentResponse, DeleteMeetingData, DeleteMeetingError, DeleteMeetingResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DeleteMessageData, DeleteMessageError, DeleteMessageResponse, DeletePersonData, DeletePersonError, DeletePersonResponse, DeletePlanStepData, DeletePlanStepError, DeletePlanStepResponse, DeleteProjectData, DeleteProjectError, DeleteProjectResponse, DeletePromptData, DeletePromptError, DeletePromptResponse, DeleteQuestionData, DeleteQuestionError, DeleteQuestionResponse, DeleteScheduleData, DeleteScheduleError, DeleteScheduleResponse, DeleteTaskData, DeleteTaskError, DeleteTaskLinkData, DeleteTaskLinkError, DeleteTaskLinkResponse, DeleteTaskResponse, GetActionItemData, GetActionItemError, GetActionItemResponse, GetAgendaData, GetAgendaError, GetAgendaItemData, GetAgendaItemError, GetAgendaItemResponse, GetAgendaResponse, GetAgentData, GetAgentError, GetAgentResponse, GetAppInfoData, GetAppInfoResponse, GetApprovalData, GetApprovalError, GetApprovalResponse, GetCalendarSyncData, GetCalendarSyncError, GetCalendarSyncResponse, GetContextFileData, GetContextFileError, GetContextFileResponse, GetConversationData, GetConversationError, GetConversationResponse, GetCronPreviewData, GetCronPreviewResponse, GetDocumentContentData, GetDocumentContentError, GetDocumentContentResponse, GetDocumentData, GetDocumentError, GetDocumentResponse, GetHealthData, GetHealthResponse, GetMeetingData, GetMeetingError, GetMeetingResponse, GetMeetingSeriesData, GetMeetingSeriesError, GetMeetingSeriesResponse, GetMemoryData, GetMemoryError, GetMemoryPreviewData, GetMemoryPreviewResponse, GetMemoryResponse, GetMessageData, GetMessageError, GetMessageResponse, GetPersonData, GetPersonError, GetPersonResponse, GetPlanStepData, GetPlanStepError, GetPlanStepResponse, GetProjectData, GetProjectError, GetProjectResponse, GetPromptData, GetPromptError, GetPromptResponse, GetQuestionData, GetQuestionError, GetQuestionResponse, GetRunData, GetRunError, GetRunLogData, GetRunLogError, GetRunLogResponse, GetRunResponse, GetScheduleData, GetScheduleError, GetScheduleResponse, GetSettingsData, GetSettingsResponse, GetSpendData, GetSpendError, GetSpendResponse, GetTaskData, GetTaskError, GetTaskResponse, ListActionItemsData, ListActionItemsResponse, ListAgendaActionItemsData, ListAgendaActionItemsError, ListAgendaActionItemsResponse, ListAgendaAgendaItemsData, ListAgendaAgendaItemsError, ListAgendaAgendaItemsResponse, ListAgendaItemActionItemsData, ListAgendaItemActionItemsError, ListAgendaItemActionItemsResponse, ListAgentsData, ListAgentsResponse, ListApprovalsData, ListApprovalsResponse, ListBuiltInPromptsData, ListBuiltInPromptsResponse, ListCalendarSyncsData, ListCalendarSyncsResponse, ListContextFilesData, ListContextFilesError, ListContextFilesResponse, ListConversationApprovalsData, ListConversationApprovalsError, ListConversationApprovalsResponse, ListConversationDocumentsData, ListConversationDocumentsError, ListConversationDocumentsResponse, ListConversationMessagesData, ListConversationMessagesError, ListConversationMessagesResponse, ListConversationRunsData, ListConversationRunsError, ListConversationRunsResponse, ListConversationsData, ListConversationsResponse, ListConversationTasksData, ListConversationTasksError, ListConversationTasksResponse, ListConversationWebLinksData, ListConversationWebLinksError, ListConversationWebLinksResponse, ListDocumentsData, ListDocumentsResponse, ListMeetingActionItemsData, ListMeetingActionItemsError, ListMeetingActionItemsResponse, ListMeetingAgendasData, ListMeetingAgendasError, ListMeetingAgendasResponse, ListMeetingApprovalsData, ListMeetingApprovalsError, ListMeetingApprovalsResponse, ListMeetingConversationsData, ListMeetingConversationsError, ListMeetingConversationsResponse, ListMeetingDocumentsData, ListMeetingDocumentsError, ListMeetingDocumentsResponse, ListMeetingPeopleData, ListMeetingPeopleError, ListMeetingPeopleResponse, ListMeetingRunsData, ListMeetingRunsError, ListMeetingRunsResponse, ListMeetingsData, ListMeetingSeriesData, ListMeetingSeriesMeetingsData, ListMeetingSeriesMeetingsError, ListMeetingSeriesMeetingsResponse, ListMeetingSeriesResponse, ListMeetingsResponse, ListMeetingWebLinksData, ListMeetingWebLinksError, ListMeetingWebLinksResponse, ListMemoriesData, ListMemoriesResponse, ListPeopleData, ListPeopleResponse, ListPersonActionItemsData, ListPersonActionItemsError, ListPersonActionItemsResponse, ListPersonConversationsData, ListPersonConversationsError, ListPersonConversationsResponse, ListPersonMeetingsData, ListPersonMeetingsError, ListPersonMeetingsResponse, ListProjectConversationsData, ListProjectConversationsError, ListProjectConversationsResponse, ListProjectMeetingsData, ListProjectMeetingsError, ListProjectMeetingsResponse, ListProjectMemoriesData, ListProjectMemoriesError, ListProjectMemoriesResponse, ListProjectsData, ListProjectsResponse, ListProjectTasksData, ListProjectTasksError, ListProjectTasksResponse, ListPromptsData, ListPromptsResponse, ListQuestionsData, ListQuestionsResponse, ListRunApprovalsData, ListRunApprovalsError, ListRunApprovalsResponse, ListRunsData, ListRunsResponse, ListScheduleRunsData, ListScheduleRunsError, ListScheduleRunsResponse, ListSchedulesData, ListSchedulesResponse, ListScheduleTasksData, ListScheduleTasksError, ListScheduleTasksResponse, ListSubtasksData, ListSubtasksError, ListSubtasksResponse, ListTaskActionItemsData, ListTaskActionItemsError, ListTaskActionItemsResponse, ListTaskApprovalsData, ListTaskApprovalsError, ListTaskApprovalsResponse, ListTaskConversationsData, ListTaskConversationsError, ListTaskConversationsResponse, ListTaskDocumentsData, ListTaskDocumentsError, ListTaskDocumentsResponse, ListTaskPlanStepsData, ListTaskPlanStepsError, ListTaskPlanStepsResponse, ListTaskQuestionsData, ListTaskQuestionsError, ListTaskQuestionsResponse, ListTaskRunsData, ListTaskRunsError, ListTaskRunsResponse, ListTasksData, ListTasksResponse, ListTaskTaskLinksData, ListTaskTaskLinksError, ListTaskTaskLinksResponse, ListTaskWebLinksData, ListTaskWebLinksError, ListTaskWebLinksResponse, UpdateActionItemData, UpdateActionItemError, UpdateActionItemResponse, UpdateAgendaData, UpdateAgendaError, UpdateAgendaItemData, UpdateAgendaItemError, UpdateAgendaItemResponse, UpdateAgendaResponse, UpdateAgentData, UpdateAgentError, UpdateAgentResponse, UpdateApprovalData, UpdateApprovalError, UpdateApprovalResponse, UpdateCalendarSyncData, UpdateCalendarSyncError, UpdateCalendarSyncResponse, UpdateConversationData, UpdateConversationError, UpdateConversationResponse, UpdateDocumentData, UpdateDocumentError, UpdateDocumentResponse, UpdateMeetingData, UpdateMeetingError, UpdateMeetingResponse, UpdateMeetingSeriesData, UpdateMeetingSeriesError, UpdateMeetingSeriesResponse, UpdateMemoryData, UpdateMemoryError, UpdateMemoryResponse, UpdatePersonData, UpdatePersonError, UpdatePersonResponse, UpdatePlanStepData, UpdatePlanStepError, UpdatePlanStepResponse, UpdateProjectData, UpdateProjectError, UpdateProjectResponse, UpdatePromptData, UpdatePromptError, UpdatePromptResponse, UpdateQuestionData, UpdateQuestionError, UpdateQuestionResponse, UpdateRunData, UpdateRunError, UpdateRunResponse, UpdateScheduleData, UpdateScheduleError, UpdateScheduleResponse, UpdateSettingsData, UpdateSettingsError, UpdateSettingsResponse, UpdateTaskData, UpdateTaskError, UpdateTaskResponse } from '../types.gen.ts';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -2602,4 +2602,175 @@ export const getMemoryPreviewOptions = (options?: Options<GetMemoryPreviewData>)
         return data;
     },
     queryKey: getMemoryPreviewQueryKey(options)
+});
+
+export const listPeopleQueryKey = (options?: Options<ListPeopleData>) => createQueryKey('listPeople', options);
+
+/**
+ * List people
+ */
+export const listPeopleOptions = (options?: Options<ListPeopleData>) => queryOptions<ListPeopleResponse, DefaultError, ListPeopleResponse, ReturnType<typeof listPeopleQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPeople({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPeopleQueryKey(options)
+});
+
+/**
+ * Add a person
+ *
+ * 409 if someone already has that email.
+ */
+export const createPersonMutation = (options?: Partial<Options<CreatePersonData>>): UseMutationOptions<CreatePersonResponse, CreatePersonError, Options<CreatePersonData>> => {
+    const mutationOptions: UseMutationOptions<CreatePersonResponse, CreatePersonError, Options<CreatePersonData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createPerson({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listMeetingPeopleQueryKey = (options: Options<ListMeetingPeopleData>) => createQueryKey('listMeetingPeople', options);
+
+/**
+ * List the people in a meeting
+ *
+ * Everyone invited but the user.
+ */
+export const listMeetingPeopleOptions = (options: Options<ListMeetingPeopleData>) => queryOptions<ListMeetingPeopleResponse, ListMeetingPeopleError, ListMeetingPeopleResponse, ReturnType<typeof listMeetingPeopleQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listMeetingPeople({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listMeetingPeopleQueryKey(options)
+});
+
+/**
+ * Delete a person
+ *
+ * Their action items keep the owner's name, and conversations lose the tag. A calendar sync adds them again if a meeting it reads invites them.
+ */
+export const deletePersonMutation = (options?: Partial<Options<DeletePersonData>>): UseMutationOptions<DeletePersonResponse, DeletePersonError, Options<DeletePersonData>> => {
+    const mutationOptions: UseMutationOptions<DeletePersonResponse, DeletePersonError, Options<DeletePersonData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deletePerson({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getPersonQueryKey = (options: Options<GetPersonData>) => createQueryKey('getPerson', options);
+
+/**
+ * Read a person
+ */
+export const getPersonOptions = (options: Options<GetPersonData>) => queryOptions<GetPersonResponse, GetPersonError, GetPersonResponse, ReturnType<typeof getPersonQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getPerson({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getPersonQueryKey(options)
+});
+
+/**
+ * Change a person
+ *
+ * 409 if someone else already has that email.
+ */
+export const updatePersonMutation = (options?: Partial<Options<UpdatePersonData>>): UseMutationOptions<UpdatePersonResponse, UpdatePersonError, Options<UpdatePersonData>> => {
+    const mutationOptions: UseMutationOptions<UpdatePersonResponse, UpdatePersonError, Options<UpdatePersonData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await updatePerson({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listPersonMeetingsQueryKey = (options: Options<ListPersonMeetingsData>) => createQueryKey('listPersonMeetings', options);
+
+/**
+ * List the meetings a person was invited to
+ */
+export const listPersonMeetingsOptions = (options: Options<ListPersonMeetingsData>) => queryOptions<ListPersonMeetingsResponse, ListPersonMeetingsError, ListPersonMeetingsResponse, ReturnType<typeof listPersonMeetingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPersonMeetings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPersonMeetingsQueryKey(options)
+});
+
+export const listPersonActionItemsQueryKey = (options: Options<ListPersonActionItemsData>) => createQueryKey('listPersonActionItems', options);
+
+/**
+ * List a person's action items
+ *
+ * What they agreed to do, in every meeting.
+ */
+export const listPersonActionItemsOptions = (options: Options<ListPersonActionItemsData>) => queryOptions<ListPersonActionItemsResponse, ListPersonActionItemsError, ListPersonActionItemsResponse, ReturnType<typeof listPersonActionItemsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPersonActionItems({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPersonActionItemsQueryKey(options)
+});
+
+export const listPersonConversationsQueryKey = (options: Options<ListPersonConversationsData>) => createQueryKey('listPersonConversations', options);
+
+/**
+ * List the conversations about a person
+ *
+ * The ones tagged with them.
+ */
+export const listPersonConversationsOptions = (options: Options<ListPersonConversationsData>) => queryOptions<ListPersonConversationsResponse, ListPersonConversationsError, ListPersonConversationsResponse, ReturnType<typeof listPersonConversationsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPersonConversations({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPersonConversationsQueryKey(options)
 });

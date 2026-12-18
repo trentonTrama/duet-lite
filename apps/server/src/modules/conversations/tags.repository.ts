@@ -24,6 +24,8 @@ const EXISTING: Record<TaggedResource, (db: Database, ids: number[]) => Promise<
       db.actionItem.findMany({ where: { id: { in: ids } }, select: { id: true } }),
     document: (db, ids) =>
       db.document.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+    // Nobody can be tagged until people are built.
+    person: () => Promise.resolve([]),
   };
 
 export function tagsRepository(db: Database) {

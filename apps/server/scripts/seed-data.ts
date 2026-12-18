@@ -228,7 +228,10 @@ async function seedMeetings(db: Database) {
 async function seedAgendas(db: Database) {
   await db.agenda.createMany({ data: examplesOf<Api.Agenda>('Agenda') });
   await db.agendaItem.createMany({ data: examplesOf<Api.AgendaItem>('AgendaItem') });
-  await db.actionItem.createMany({ data: examplesOf<Api.ActionItem>('ActionItem') });
+  // `personId` has no column until people are built.
+  await db.actionItem.createMany({
+    data: examplesOf<Api.ActionItem>('ActionItem').map((item) => stored(item, 'personId')),
+  });
 }
 
 // A run that makes an approved call points at its approval, which points at the run that asked for it.

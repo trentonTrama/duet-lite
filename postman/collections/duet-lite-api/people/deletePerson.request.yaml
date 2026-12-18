@@ -1,0 +1,20 @@
+$kind: http-request
+description: |-
+  Delete a person
+
+  Their action items keep the owner's name, and conversations lose the tag. A calendar sync adds them again if a meeting it reads invites them.
+url: "{{baseUrl}}/api/people/:personId"
+method: DELETE
+headers:
+  X-Duet-Token: "{{appToken}}"
+pathVariables:
+  - key: personId
+    value: "2"
+    disabled: false
+    description: ""
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: pm.test('Status is 204', () => pm.response.to.have.status(204));
+examples: ./.resources/deletePerson.resources/examples
+order: 9000

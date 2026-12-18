@@ -44,6 +44,8 @@ const NOT_COLUMNS = [
   'cronError',
   'agentIds',
   'tags',
+  // Until people are built, the seed leaves it out.
+  'personId',
 ];
 
 // What the calendar said, unless the user changed it: what the API will answer with.

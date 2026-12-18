@@ -132,7 +132,7 @@ export type SettingsUpdate = {
 export type ChangedEvent = {
     type: 'changed';
     change: 'created' | 'updated' | 'deleted';
-    resource: 'task' | 'task-link' | 'conversation' | 'message' | 'agent' | 'document' | 'plan-step' | 'question' | 'project' | 'meeting' | 'meeting-series' | 'agenda' | 'agenda-item' | 'action-item' | 'calendar-sync' | 'run' | 'approval' | 'schedule' | 'prompt' | 'memory' | 'settings';
+    resource: 'task' | 'task-link' | 'conversation' | 'message' | 'agent' | 'document' | 'plan-step' | 'question' | 'project' | 'meeting' | 'meeting-series' | 'agenda' | 'agenda-item' | 'action-item' | 'calendar-sync' | 'run' | 'approval' | 'schedule' | 'prompt' | 'memory' | 'person' | 'settings';
     /**
      * Null if it could be several.
      */
@@ -852,6 +852,10 @@ export type ActionItem = {
      * Who agreed to do it.
      */
     owner: string | null;
+    /**
+     * The person the owner is. Found from the owner's name among the meeting's people, unless it's sent. Null for the user, or someone who isn't one of them.
+     */
+    personId: number | null;
     dueOn: string | null;
     status: ActionItemStatus;
     /**
@@ -875,6 +879,10 @@ export type ActionItemCreate = {
      * Who agreed to do it.
      */
     owner?: string | null;
+    /**
+     * The person the owner is. If left out, it's found from the owner's name among the meeting's people.
+     */
+    personId?: number | null;
     dueOn?: string | null;
     status?: ActionItemStatus;
     /**
@@ -896,6 +904,10 @@ export type ActionItemUpdate = {
      * Who agreed to do it.
      */
     owner?: string | null;
+    /**
+     * The person the owner is. If left out, it's found from the owner's name among the meeting's people.
+     */
+    personId?: number | null;
     dueOn?: string | null;
     status?: ActionItemStatus;
     /**
@@ -915,7 +927,7 @@ export type MessageKind = 'message' | 'note' | 'wrap-up' | 'status' | 'error';
 
 export type Author = 'user' | 'agent' | 'system';
 
-export type TaggedResource = 'project' | 'task' | 'meeting' | 'agenda' | 'agenda-item' | 'action-item' | 'document';
+export type TaggedResource = 'project' | 'task' | 'meeting' | 'agenda' | 'agenda-item' | 'action-item' | 'document' | 'person';
 
 /**
  * Something a conversation is about. Its agents can read it.
@@ -1809,6 +1821,54 @@ export type MemoryPreview = {
 };
 
 /**
+ * Someone the user meets with. Added from a meeting's attendees, or by the user.
+ */
+export type Person = {
+    readonly id: number;
+    name: string;
+    /**
+     * One person each. Lower case.
+     */
+    email: string | null;
+    /**
+     * The user's own. Markdown.
+     */
+    notes: string;
+    /**
+     * Meetings they were invited to.
+     */
+    readonly meetingCount: number;
+    /**
+     * Their action items still open.
+     */
+    readonly openActionItemCount: number;
+    /**
+     * When the latest of their meetings that has started began.
+     */
+    readonly lastMetAt: string | null;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+};
+
+/**
+ * A person to add.
+ */
+export type PersonCreate = {
+    name: string;
+    email?: string | null;
+    notes?: string;
+};
+
+/**
+ * Only what's sent is changed.
+ */
+export type PersonUpdate = {
+    name?: string;
+    email?: string | null;
+    notes?: string;
+};
+
+/**
  * A run started, moved on or ended. Comes often, so it carries the run.
  */
 export type RunEventWritable = {
@@ -2067,6 +2127,10 @@ export type ActionItemWritable = {
      * Who agreed to do it.
      */
     owner: string | null;
+    /**
+     * The person the owner is. Found from the owner's name among the meeting's people, unless it's sent. Null for the user, or someone who isn't one of them.
+     */
+    personId: number | null;
     dueOn: string | null;
     status: ActionItemStatus;
     /**
@@ -2385,6 +2449,21 @@ export type MemoryWritable = {
     isReviewed: boolean;
 };
 
+/**
+ * Someone the user meets with. Added from a meeting's attendees, or by the user.
+ */
+export type PersonWritable = {
+    name: string;
+    /**
+     * One person each. Lower case.
+     */
+    email: string | null;
+    /**
+     * The user's own. Markdown.
+     */
+    notes: string;
+};
+
 export type ProjectId = number;
 
 export type TaskId = number;
@@ -2427,6 +2506,8 @@ export type ApprovalId = number;
 export type PromptId = number;
 
 export type MemoryId = number;
+
+export type PersonId = number;
 
 export type GetHealthData = {
     body?: never;
@@ -6471,3 +6552,262 @@ export type GetMemoryPreviewResponses = {
 };
 
 export type GetMemoryPreviewResponse = GetMemoryPreviewResponses[keyof GetMemoryPreviewResponses];
+
+export type ListPeopleData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * In their name and email.
+         */
+        search?: string;
+    };
+    url: '/api/people';
+};
+
+export type ListPeopleResponses = {
+    /**
+     * The people, by name
+     */
+    200: Array<Person>;
+};
+
+export type ListPeopleResponse = ListPeopleResponses[keyof ListPeopleResponses];
+
+export type CreatePersonData = {
+    body: PersonCreate;
+    path?: never;
+    query?: never;
+    url: '/api/people';
+};
+
+export type CreatePersonErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type CreatePersonError = CreatePersonErrors[keyof CreatePersonErrors];
+
+export type CreatePersonResponses = {
+    /**
+     * The person
+     */
+    201: Person;
+};
+
+export type CreatePersonResponse = CreatePersonResponses[keyof CreatePersonResponses];
+
+export type ListMeetingPeopleData = {
+    body?: never;
+    path: {
+        meetingId: number;
+    };
+    query?: never;
+    url: '/api/meetings/{meetingId}/people';
+};
+
+export type ListMeetingPeopleErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListMeetingPeopleError = ListMeetingPeopleErrors[keyof ListMeetingPeopleErrors];
+
+export type ListMeetingPeopleResponses = {
+    /**
+     * The people, by name
+     */
+    200: Array<Person>;
+};
+
+export type ListMeetingPeopleResponse = ListMeetingPeopleResponses[keyof ListMeetingPeopleResponses];
+
+export type DeletePersonData = {
+    body?: never;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}';
+};
+
+export type DeletePersonErrors = {
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type DeletePersonError = DeletePersonErrors[keyof DeletePersonErrors];
+
+export type DeletePersonResponses = {
+    /**
+     * Deleted
+     */
+    204: void;
+};
+
+export type DeletePersonResponse = DeletePersonResponses[keyof DeletePersonResponses];
+
+export type GetPersonData = {
+    body?: never;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}';
+};
+
+export type GetPersonErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type GetPersonError = GetPersonErrors[keyof GetPersonErrors];
+
+export type GetPersonResponses = {
+    /**
+     * The person
+     */
+    200: Person;
+};
+
+export type GetPersonResponse = GetPersonResponses[keyof GetPersonResponses];
+
+export type UpdatePersonData = {
+    body: PersonUpdate;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}';
+};
+
+export type UpdatePersonErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+    /**
+     * The caller may not do this
+     */
+    403: Error;
+    /**
+     * There is no such thing
+     */
+    404: Error;
+    /**
+     * It changed, or was already dealt with
+     */
+    409: Error;
+};
+
+export type UpdatePersonError = UpdatePersonErrors[keyof UpdatePersonErrors];
+
+export type UpdatePersonResponses = {
+    /**
+     * The person
+     */
+    200: Person;
+};
+
+export type UpdatePersonResponse = UpdatePersonResponses[keyof UpdatePersonResponses];
+
+export type ListPersonMeetingsData = {
+    body?: never;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}/meetings';
+};
+
+export type ListPersonMeetingsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListPersonMeetingsError = ListPersonMeetingsErrors[keyof ListPersonMeetingsErrors];
+
+export type ListPersonMeetingsResponses = {
+    /**
+     * The meetings, latest first
+     */
+    200: Array<Meeting>;
+};
+
+export type ListPersonMeetingsResponse = ListPersonMeetingsResponses[keyof ListPersonMeetingsResponses];
+
+export type ListPersonActionItemsData = {
+    body?: never;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}/action-items';
+};
+
+export type ListPersonActionItemsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListPersonActionItemsError = ListPersonActionItemsErrors[keyof ListPersonActionItemsErrors];
+
+export type ListPersonActionItemsResponses = {
+    /**
+     * The action items, latest first
+     */
+    200: Array<ActionItem>;
+};
+
+export type ListPersonActionItemsResponse = ListPersonActionItemsResponses[keyof ListPersonActionItemsResponses];
+
+export type ListPersonConversationsData = {
+    body?: never;
+    path: {
+        personId: number;
+    };
+    query?: never;
+    url: '/api/people/{personId}/conversations';
+};
+
+export type ListPersonConversationsErrors = {
+    /**
+     * There is no such thing
+     */
+    404: Error;
+};
+
+export type ListPersonConversationsError = ListPersonConversationsErrors[keyof ListPersonConversationsErrors];
+
+export type ListPersonConversationsResponses = {
+    /**
+     * The conversations, latest message first
+     */
+    200: Array<Conversation>;
+};
+
+export type ListPersonConversationsResponse = ListPersonConversationsResponses[keyof ListPersonConversationsResponses];
