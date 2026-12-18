@@ -111,6 +111,13 @@ function migratedUpTo(name: string) {
   return db;
 }
 
+test('the runs so far have used nothing counted, as a list that reads back', () => {
+  const db = migratedUpTo('20261218010553_run_usage');
+  db.prepare('INSERT INTO "Run" ("id", "agentId", "kind") VALUES (1, 1, ?)').run('plan');
+  db.exec(sql('20261218010553_run_usage'));
+  expect(db.prepare('SELECT "usage" FROM "Run"').get()).toEqual({ usage: '[]' });
+});
+
 test('runs saved before each run counted its own cost keep only their own', () => {
   const db = migratedUpTo('20261218020000_run_own_cost');
   const add = db.prepare(
