@@ -6,6 +6,7 @@ import type { Run, Task } from '@duet-lite/contract/types';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
 import { Runner } from '../src/runner/runner.ts';
+import { parentDonePrompt } from '../src/runner/task-prompts.ts';
 import { RecordingEvents, eventually, runnerDatabase, scriptedCli } from './runner-helpers.ts';
 
 const { config, db, folder } = await runnerDatabase();
@@ -144,8 +145,9 @@ test('a TODO done inside another tells it, and Claude takes it from there', asyn
     body: `✓ **Sub-TODO done:** #${child.id} Book rooms`,
   });
   await cli.started(at + 2);
+  // Its wording is pinned in run-prompts.test.ts: here, that it's the one sent, with a plan and no notes.
   expect(flag(at + 1, '-p')).toBe(
-    `Sub-TODO #${child.id} "Book rooms" is done.\n\nUpdate the action plan (tick the matching step), do the steps of yours and the waiting ones this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me.`,
+    parentDonePrompt({ id: child.id, title: 'Book rooms' }, '', true),
   );
   expect(flag(at + 1, '--resume')).toBe('sess-1');
   // Its plan has a step the reply didn't touch, so a plan check follows.

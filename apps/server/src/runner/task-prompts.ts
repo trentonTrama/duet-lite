@@ -31,6 +31,9 @@ function taskIntro(task: TaskInfo): string {
   });
 }
 
+/** What every run that picks up after a step, an answer or a sub-TODO checks before going on. */
+const handoff = (): string => template(t('step-handoff'));
+
 function planFormat(api: string, taskId: number): string {
   return render(t('plan-format'), { api, taskId });
 }
@@ -70,7 +73,9 @@ export function parentDonePrompt(
     taskId: child.id,
     title: child.title,
     notes: optional(notes, '\n\nWrap-up notes: '),
-    next: template(t(hasPlan ? 'parent-done-plan' : 'parent-done-no-plan')),
+    next: hasPlan
+      ? render(t('parent-done-plan'), { handoff: handoff() })
+      : template(t('parent-done-no-plan')),
   });
 }
 
@@ -93,6 +98,7 @@ export function answersPrompt(answers: { question: string; answer: string }[]): 
     howMany: one ? 'an open question' : `${answers.length} open questions`,
     answers: answers.map(({ question, answer }) => `- "${question}" → ${answer}`).join('\n'),
     whatChanges: one ? 'this changes' : 'these change',
+    handoff: handoff(),
   });
 }
 
@@ -103,7 +109,9 @@ export function stepPrompt(
   notes: string,
 ): string {
   if (action === 'ask') return render(t('step-ask'), { step, question: notes });
-  return render(t(`step-${action}`), { step, notes: optional(notes, '\n\nMy notes: ') });
+  const mine = optional(notes, '\n\nMy notes: ');
+  if (action === 'run') return render(t('step-run'), { step, notes: mine });
+  return render(t(`step-${action}`), { step, notes: mine, handoff: handoff() });
 }
 
 /** A message in a thread: where it is, and the notes in it Claude hasn't seen. */
