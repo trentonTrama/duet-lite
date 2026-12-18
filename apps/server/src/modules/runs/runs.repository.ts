@@ -166,17 +166,18 @@ function json(value: object | null | undefined) {
 }
 
 /** What the session's last run to report it said the session had used, for a run that carries it on. */
-export async function lastCliTotals(
+export async function recentCliTotals(
   db: Database,
   sessionId: string,
   beforeRunId: number,
-): Promise<CliTotals | null> {
-  const row = await db.run.findFirst({
+): Promise<CliTotals[]> {
+  const rows = await db.run.findMany({
     where: { sessionId, id: { lt: beforeRunId }, cliTotals: { not: Prisma.DbNull } },
     orderBy: { id: 'desc' },
+    take: 3,
     select: { cliTotals: true },
   });
-  return (row?.cliTotals as CliTotals | null | undefined) ?? null;
+  return rows.map((row) => row.cliTotals as unknown as CliTotals);
 }
 
 /** Whether what a run list is under exists. A deleted task counts as gone. */

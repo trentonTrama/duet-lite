@@ -30,7 +30,7 @@ const result = (cost: number, input: number, output: number, read: number, write
   },
 });
 
-async function setUp() {
+async function setUp(finish?: RunWork['finish']) {
   const { config, db, agentId, task, folder } = await runnerDatabase();
   const cli = scriptedCli();
   const runner = new Runner({
@@ -52,6 +52,7 @@ async function setUp() {
         addDirs: [],
         activity: 'Planning…',
       }),
+    finish,
   };
   runner.register('plan', work);
   const { id: taskId } = await task('Book the offsite venue');
@@ -129,4 +130,26 @@ test('a stopped run keeps the tokens it used, with no cost', async () => {
     costUsd: null,
     usage: [{ model: MODEL, inputTokens: 15, cacheWriteTokens: 20_000, costUsd: null }],
   });
+});
+
+test('a run that fails after Claude is done keeps what it used, for the session’s next run', async () => {
+  const { run } = await setUp(() => Promise.reject(new Error('Couldn’t save the messages.')));
+  const failed = await run((write) => {
+    write(
+      turn('m1', { input_tokens: 15, output_tokens: 500, cache_creation_input_tokens: 20_000 }),
+    );
+    write(result(0.09, 15, 500, 0, 20_000));
+  });
+  expect(failed).toMatchObject({
+    status: 'failed',
+    error: 'Couldn’t save the messages.',
+    costUsd: 0.09,
+    cliTotals: { [MODEL]: { outputTokens: 500, costUsd: 0.09 } },
+  });
+
+  const next = await run((write) => {
+    write(turn('m2', { input_tokens: 5, output_tokens: 100, cache_read_input_tokens: 20_400 }));
+    write(result(0.11, 20, 600, 20_400, 20_000));
+  });
+  expect(next.costUsd).toBeCloseTo(0.02, 6);
 });
