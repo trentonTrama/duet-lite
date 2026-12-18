@@ -83,6 +83,18 @@ describe('a TODO’s Claude bar', () => {
     expect(screen.getByText('48k tokens')).toBeTruthy();
   });
 
+  it('adds up what every run on it cost, with the tokens and model on hover', async () => {
+    show({
+      'GET /api/tasks/12/runs': {
+        body: [run(98), run(97, { costUsd: null, usage: [], status: 'stopped' }), run(96)],
+      },
+    });
+    const cost = await screen.findByRole('button', { name: 'Claude on this TODO: $0.24' });
+    const details = document.getElementById(cost.getAttribute('aria-describedby') ?? '');
+    expect(details?.textContent).toContain('Claude on this TODO, across 2 runs');
+    expect(details?.textContent).toContain('Sonnet 5.5 · 2.4k in · 4.8k out');
+  });
+
   it('warns when no tool server connected', async () => {
     const { environment: all } = run(1);
     if (!all) throw new Error('The sample run has an environment');
