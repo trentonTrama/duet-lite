@@ -1,6 +1,7 @@
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import Sqlite from 'better-sqlite3';
 import { expect, test } from 'vitest';
 import {
   MIGRATIONS,
@@ -94,3 +95,40 @@ test('Prisma tells a change to the database from one that only changes the gener
   );
   expect(databaseDiffers(root, main, newColumn)).toBe(true);
 }, 30_000); // Four runs of the Prisma CLI, which take over 5 seconds on CI.
+
+test('runs saved before each run counted its own cost keep only their own', () => {
+  const db = new Sqlite(':memory:');
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const sql = (name: string) => readFileSync(path.join(root, migration(name)), 'utf8');
+  const names = readdirSync(path.join(root, MIGRATIONS))
+    .filter((name) => !name.endsWith('.toml'))
+    .sort();
+  const fix = names.indexOf('20261218020000_run_own_cost');
+  for (const name of names.slice(0, fix)) db.exec(sql(name));
+  // Only the runs matter here, not the agents they'd belong to.
+  db.pragma('foreign_keys = OFF');
+  const add = db.prepare(
+    'INSERT INTO "Run" ("id", "agentId", "kind", "sessionId", "costUsd", "cliTotals") VALUES (?, 1, ?, ?, ?, ?)',
+  );
+  // One session whose CLI carried its figure on, one run in another session, and one stopped run between.
+  add.run(1, 'plan', 'sess-a', 0.1, null);
+  add.run(2, 'plan', 'sess-a', 0.25, null);
+  add.run(3, 'plan', 'sess-b', 0.05, null);
+  add.run(4, 'plan', 'sess-a', null, null);
+  add.run(5, 'plan', 'sess-a', 0.4, null);
+  // The CLI started over: less than the run before, so it's the run's own.
+  add.run(6, 'plan', 'sess-a', 0.03, null);
+  // Saved since: already its own.
+  add.run(7, 'plan', 'sess-a', 0.5, '{}');
+  db.exec(sql(names[fix] ?? ''));
+  const costs = db.prepare('SELECT "id", "costUsd" FROM "Run" ORDER BY "id"').all();
+  expect(costs).toEqual([
+    { id: 1, costUsd: 0.1 },
+    { id: 2, costUsd: expect.closeTo(0.15, 9) as number },
+    { id: 3, costUsd: 0.05 },
+    { id: 4, costUsd: null },
+    { id: 5, costUsd: expect.closeTo(0.15, 9) as number },
+    { id: 6, costUsd: 0.03 },
+    { id: 7, costUsd: 0.5 },
+  ]);
+});
