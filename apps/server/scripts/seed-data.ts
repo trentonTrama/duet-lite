@@ -235,11 +235,13 @@ async function seedAgendas(db: Database) {
 async function seedRuns(db: Database) {
   const runs = examplesOf<Api.Run>('Run');
   await db.run.createMany({
-    data: runs.map(({ changedDocumentIds, environment, ...run }) => ({
+    data: runs.map(({ changedDocumentIds, environment, usage, resume, ...run }) => ({
       ...run,
       approvalId: null,
       changedDocumentIds: json(changedDocumentIds),
       environment: jsonOrNull(environment),
+      usage: json(usage),
+      resume: jsonOrNull(resume),
     })),
   });
   await db.message.createMany({ data: examplesOf<Api.Message>('Message') });
