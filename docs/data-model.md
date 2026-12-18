@@ -108,8 +108,10 @@ Every agent follows the same safety rules. An agent's instructions can't loosen 
 Each run keeps what it used: its `costUsd`, and its `usage`, the tokens each model read and wrote. A subagent's turns
 count, under the model it ran on.
 
-- **A run's cost is its own.** The CLI reports what the whole session has cost so far, so a run that resumes a session
-  takes away what the session's previous run reported.
+- **A run's cost is its own.** On a resumed session the CLI can report what the whole session has cost so far, so a run
+  takes away what the session's earlier runs left the CLI holding. Calls the run doesn't stream, such as compacting,
+  still count. A run stopped before Claude finished keeps its tokens but has no cost. Runs saved before this was
+  counted had the carried-over part taken away once, when the database was updated.
 - **Picking up a session costs something too.** A resumed run's first turn reads the earlier conversation again: cheap
   while the prompt cache is warm, but written to the cache again once it has expired. `resume` says how much it read,
   whether the cache had expired, and its share of the run's cost.

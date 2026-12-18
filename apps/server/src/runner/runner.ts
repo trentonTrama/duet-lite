@@ -1,9 +1,6 @@
 // Starts Claude's runs, one at a time for each task, meeting or standalone conversation, and keeps each run's
-// record and log as it goes. The run table is the queue: a run is added `queued`, and starts once nothing else is
-// running where it works.
-//
-// Other modules start a run through RunQueue alone (`add`, then the runner does the rest), so they never touch the
-// CLI, and what a kind of run does is a RunWork they register.
+// record and log. The run table is the queue: a run is added `queued`, and starts once its place is free.
+// Other modules start runs through RunQueue alone, so they never touch the CLI, and register a RunWork for each kind.
 import { createWriteStream, mkdirSync, type WriteStream } from 'node:fs';
 import path from 'node:path';
 import type { Run, RunKind, RunStatus } from '@duet-lite/contract/types';
@@ -28,15 +25,9 @@ export interface RunQueue {
   kick(): void;
   /** Stops a run, waiting or running. 409 if it has already ended. */
   stop(runId: number): Promise<Run>;
-  /**
-   * Stops every waiting or running run on a task, meeting or conversation, and waits until each has ended. Call it
-   * before deleting one, so no run goes on working on something that's gone.
-   */
+  /** Stops every run on a task, meeting or conversation, and waits for them: call it before deleting one. */
   stopAllOn(on: runs.RunsOn): Promise<void>;
-  /**
-   * The CLI, for a quick call that isn't a run, such as naming a task: no record, token or log, so it must pass the
-   * drafts-only layers itself. Null once duet-lite is closing.
-   */
+  /** The CLI for a quick call (no run, token or log), which passes the drafts-only layers itself. Null once closing. */
   quickCli(): ClaudeCli | null;
 }
 
@@ -232,6 +223,7 @@ export class Runner implements RunQueue {
     };
     // Read through a function: stop() and close() change it while this awaits, which TypeScript can't see.
     const endAs = () => active.endAs;
+    let recorded: runs.RunChange = {};
     try {
       const work = this.works.get(started.kind);
       if (!work) throw new Error(`duet-lite can’t do “${started.kind}” runs yet.`);
@@ -284,14 +276,13 @@ export class Runner implements RunQueue {
       // Before the run ends, so the app reading its log on hearing that gets all of it.
       await closeLog();
       const outcome = reader.finish(exit, stderr);
-      // What the session's last run said it had cost, to take away from what this one says.
+      // What the session's last runs left the CLI holding, to take away from what this one says.
       const resumed = invocation.resumeSessionId;
-      const before = resumed ? await runs.lastCliTotals(this.db, resumed, runId) : null;
+      const earlier = resumed ? await runs.recentCliTotals(this.db, resumed, runId) : [];
       const { counted, cliTotals, costUsd } = outcome;
-      const recorded = {
+      recorded = {
         sessionId: outcome.sessionId,
-        ...account(counted, cliTotals, costUsd, before, resumed !== null),
-        cliTotals,
+        ...account(counted, cliTotals, costUsd, earlier, resumed !== null),
         contextTokens: outcome.contextTokens,
         // Not knowing what it wrote mustn't fail a run that worked.
         changedDocumentIds: await documentsWritten(
@@ -305,10 +296,8 @@ export class Runner implements RunQueue {
           return [];
         }),
       };
-      const stoppedLate = endAs();
-      if (stoppedLate) {
-        await active.stopSaved;
-        await this.end(runId, stoppedLate, recorded);
+      if (endAs()) {
+        await this.endStopped(runId, active, recorded);
         return;
       }
       const current = runs.toRun(await this.db.run.findUniqueOrThrow({ where: { id: runId } }));
@@ -319,8 +308,13 @@ export class Runner implements RunQueue {
       });
     } catch (error) {
       await closeLog();
+      // It keeps what it used, even failing after Claude was done: the session's next run goes by it.
+      if (endAs()) {
+        await this.endStopped(runId, active, recorded);
+        return;
+      }
       const message = error instanceof Error ? error.message : String(error);
-      await this.end(runId, active.endAs ?? 'failed', active.endAs ? {} : { error: message });
+      await this.end(runId, 'failed', { ...recorded, error: message });
     } finally {
       // Whatever happened, the run's token stops working once the run has.
       this.tokens.endRun(runId);
@@ -338,6 +332,12 @@ export class Runner implements RunQueue {
 
   private async progress(runId: number, change: runs.RunChange): Promise<void> {
     await this.save(() => runs.updateRunIf(this.db, runId, ['running'], change));
+  }
+
+  /** Ends a run stopped by the user or by duet-lite closing, once the stop is saved. */
+  private async endStopped(runId: number, active: Active, change: runs.RunChange): Promise<void> {
+    await active.stopSaved;
+    await this.end(runId, active.endAs ?? 'stopped', change);
   }
 
   /** Ends a run. One the user already stopped keeps when that was, and gets what it used and cost. */
