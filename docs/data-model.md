@@ -15,6 +15,8 @@ erDiagram
   Agenda ||--o{ ActionItem : produces
   AgendaItem |o--o{ ActionItem : "came up under"
   ActionItem }o--o| Task : "gets done by"
+  Person |o--o{ ActionItem : "agreed to"
+  Meeting }o--o{ Person : invites
 
   Task |o--o{ Task : "is made of"
   Task ||--o{ TaskLink : "is related by"
@@ -41,7 +43,7 @@ erDiagram
   Prompt |o--o{ Run : starts
 ```
 
-A conversation can also be tagged with any of these, which the diagram leaves out. `CalendarSync` and the settings
+A conversation can also be tagged with any of these, a person included, which the diagram leaves out. `CalendarSync` and the settings
 stand alone, except that a calendar sync points at the `calendar-sync` run that reads the calendar.
 
 ## What each one is
@@ -62,6 +64,7 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 | **Schedule** | A prompt that runs on its own |
 | **Prompt** | A prompt the user saved, to run with one click |
 | **Memory** | Something Claude knows about the user |
+| **Person** | Someone the user meets with. Never the user |
 
 ## From a meeting to finished work
 
@@ -77,6 +80,17 @@ stand alone, except that a calendar sync points at the `calendar-sync` run that 
 5. Each stage has a conversation to follow up in: **Agenda and prep**, **Summary** and **Action items**. Claude's runs post
    in their stage's, and the user's own comments and questions sit beside them, grouped the same way on screen.
 6. If a later meeting brings it up again, that agenda's action item points to the same task.
+
+## People
+
+- **A calendar sync adds them** from each meeting's attendees, everyone but the user: one per email, or by name for an
+  attendee with none. The user can add, change and delete them too. Each meeting's people follow its attendees.
+- **An action item's owner is free text,** and its `personId` is the person that names, among its meeting's people:
+  a full name, an email, or a first name only one of them has. The app may choose the person instead. When someone is
+  invited later, the sync gives them the action items that already named them.
+- **A person's TODOs are their action items' tasks.** Nothing on a task says who it's for.
+- **Tag a conversation with a person** to talk about them: its agents can read who they are, what they agreed to do,
+  and the meetings they were in.
 
 Finishing the task doesn't finish the action item. They're often different people's to close.
 
@@ -144,12 +158,13 @@ count, under the model it ran on.
 | Project | Tasks, meetings, conversations, memories, context files |
 | Task | Subtasks, plan steps, questions, conversations, documents, runs, approvals, action items, task links, web links |
 | Meeting series | Meetings |
-| Meeting | Agendas (one at most), action items, conversations, documents, runs, approvals, web links |
+| Meeting | Agendas (one at most), action items, people, conversations, documents, runs, approvals, web links |
 | Agenda | Agenda items, action items |
 | Agenda item | Action items |
 | Conversation | Messages, tasks, documents, runs, approvals, web links |
 | Schedule | Runs, tasks |
 | Run | Approvals |
+| Person | Meetings, action items, conversations (the ones tagged with them) |
 
 Not stored, so without an `id`: context files, web links, the two previews, and the spend summary. `POST /api/tool-checks` is the one call
 that isn't about a resource: it answers the drafts-only hook.
@@ -164,5 +179,6 @@ that isn't about a resource: it answers the drafts-only hook.
 | Project | | Its tasks, meetings, conversations and memories, with no project |
 | Conversation | Its messages, and any documents, runs and approvals that are only its own | Tasks that came out of it |
 | Agent | Refused for Claude, or once it has written a message: turn it off instead | |
+| Person | Who was invited to what, and tags | Action items, with the owner's name and no person. A sync adds them again if they're invited again |
 | Anything tagged | The tag | The conversation |
 | Schedule, prompt | | What they made |

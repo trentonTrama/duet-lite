@@ -1,3 +1,4 @@
+import type { ConversationTagInput } from '@duet-lite/contract/types';
 import { useNavigate } from '@tanstack/react-router';
 import { useId, useState } from 'react';
 import { Button, Dialog, Field, Input, Textarea } from '../../../components/ui/index.ts';
@@ -6,9 +7,21 @@ import { AgentPicker } from './AgentPicker.tsx';
 
 /**
  * Starts a conversation that stands alone: its agents, a title if the user has one, and the
- * first message, which the agents answer. It opens once it's started.
+ * first message, which the agents answer. It opens once it's started. Started from something it's
+ * about, such as a person, it's tagged with it, so the agents can read it.
  */
-export function NewConversation({ variant = 'secondary' }: { variant?: 'primary' | 'secondary' }) {
+export function NewConversation({
+  variant = 'secondary',
+  label = 'New conversation',
+  tags,
+  about,
+}: {
+  variant?: 'primary' | 'secondary';
+  label?: string;
+  tags?: ConversationTagInput[];
+  /** What it's about, in the dialog's words, such as a person's name. */
+  about?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -19,10 +32,12 @@ export function NewConversation({ variant = 'secondary' }: { variant?: 'primary'
           setOpen(true);
         }}
       >
-        New conversation
+        {label}
       </Button>
       {open && (
         <StartDialog
+          tags={tags}
+          about={about}
           onClose={() => {
             setOpen(false);
           }}
@@ -32,7 +47,15 @@ export function NewConversation({ variant = 'secondary' }: { variant?: 'primary'
   );
 }
 
-function StartDialog({ onClose }: { onClose: () => void }) {
+function StartDialog({
+  tags,
+  about,
+  onClose,
+}: {
+  tags: ConversationTagInput[] | undefined;
+  about: string | undefined;
+  onClose: () => void;
+}) {
   const formId = useId();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -54,6 +77,7 @@ function StartDialog({ onClose }: { onClose: () => void }) {
       {
         body: {
           agentIds,
+          ...(tags && { tags }),
           ...(title.trim() && { title: title.trim() }),
           ...(body.trim() && { body: body.trim() }),
         },
@@ -76,8 +100,12 @@ function StartDialog({ onClose }: { onClose: () => void }) {
       onOpenChange={(open) => {
         if (!open && !start.isPending) onClose();
       }}
-      title="New conversation"
-      description="Choose who’s in it. If nobody is mentioned, the first agent answers."
+      title={about ? `A conversation about ${about}` : 'New conversation'}
+      description={
+        about
+          ? `Its agents can read about ${about}: what they agreed to do and the meetings they were in.`
+          : 'Choose who’s in it. If nobody is mentioned, the first agent answers.'
+      }
       footer={
         <>
           {start.isError && (

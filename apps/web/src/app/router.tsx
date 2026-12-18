@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { AgentsPage } from '../features/agents/index.ts';
 import { ConversationPage, ConversationsHome } from '../features/conversations/index.ts';
 import { MemoryItemPage, MemoryPage, NewMemoryPage } from '../features/memory/index.ts';
+import { PeoplePage, PersonPage } from '../features/people/index.ts';
 import { NewProjectPage, ProjectPage, ProjectsPage } from '../features/projects/index.ts';
 import { PromptsPage, RunPromptPage } from '../features/prompts/index.ts';
 import { NewSchedulePage, SchedulePage, SchedulesPage } from '../features/schedules/index.ts';
@@ -24,7 +25,13 @@ const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFou
 
 type Params = Partial<
   Record<
-    'taskId' | 'conversationId' | 'meetingId' | 'projectId' | 'scheduleId' | 'memoryId',
+    | 'taskId'
+    | 'conversationId'
+    | 'meetingId'
+    | 'projectId'
+    | 'scheduleId'
+    | 'memoryId'
+    | 'personId',
     string
   >
 >;
@@ -83,6 +90,13 @@ const pages = [
   createRoute({ getParentRoute: () => rootRoute, path: '/agents', component: AgentsPage }),
   // Calendar and meetings (#47)
   ...calendarRoutes(rootRoute),
+  // People: who the user meets with
+  createRoute({ getParentRoute: () => rootRoute, path: '/people', component: PeoplePage }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/people/$personId',
+    component: PersonPage,
+  }),
   // Projects, schedules, prompts and memory (#46)
   createRoute({ getParentRoute: () => rootRoute, path: '/p', component: ProjectsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: '/p/new', component: NewProjectPage }),

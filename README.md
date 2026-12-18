@@ -72,6 +72,12 @@ and turn what comes out of it into TODOs.
   agreed apart from what it suggests.
 - **Action items** are listed by owner. You decide which become TODOs.
 
+### People
+
+Everyone you meet with, added as your calendar syncs. A person's page has what they agreed to do in every meeting and
+the TODOs for it, the meetings you had with them, and your conversations about them. **Talk about** someone starts a
+conversation whose agents can read all of that. Click a name on a meeting to open their page.
+
 ### Projects
 
 Group TODOs, meetings and conversations under a project. Its brief, and the files in its context folder, go to Claude on

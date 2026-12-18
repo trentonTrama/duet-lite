@@ -3,16 +3,19 @@ import type { ComponentType } from 'react';
 import { MeetingList } from '../features/calendar/index.ts';
 import { ConversationList } from '../features/conversations/index.ts';
 import { MemoryList, ReviewCount } from '../features/memory/index.ts';
+import { PeopleList } from '../features/people/index.ts';
 import { ProjectList } from '../features/projects/index.ts';
 import { ScheduleList } from '../features/schedules/index.ts';
 import { TaskList } from '../features/tasks/index.ts';
 
-// Today's sections, in today's order and words, with Conversations, which are new, after TODOs.
+// Today's sections, in today's order and words, with Conversations, which are new, after TODOs, and
+// People, also new, after the calendar they come from.
 // Each owns its own address and the ones under it; Tasks owns a TODO's pages too.
 const sections = [
   { to: '/', label: 'Tasks', under: '/t/' },
   { to: '/conversations', label: 'Conversations', under: '/conversations/' },
   { to: '/c', label: 'Calendar', under: '/c/' },
+  { to: '/people', label: 'People', under: '/people/' },
   { to: '/p', label: 'Projects', under: '/p/' },
   { to: '/s', label: 'Scheduled', under: '/s/' },
   { to: '/mem', label: 'Memory', under: '/mem/', Count: ReviewCount },
@@ -25,6 +28,7 @@ const lists: Partial<Record<(typeof sections)[number]['to'], ComponentType>> = {
   '/s': ScheduleList,
   '/mem': MemoryList,
   '/c': MeetingList,
+  '/people': PeopleList,
 };
 
 /**

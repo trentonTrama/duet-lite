@@ -1,9 +1,11 @@
 import {
   getConversationQueryKey,
   getMeetingOptions,
+  getPersonOptions,
   getProjectOptions,
   getTaskOptions,
   listMeetingsOptions,
+  listPeopleOptions,
   listProjectsOptions,
   listTasksOptions,
   listConversationsQueryKey,
@@ -18,7 +20,7 @@ import { isNotFound } from '../lib/errors.ts';
 const retry = (count: number, error: unknown) => !isNotFound(error) && count < 3;
 
 /** The kinds a tag can be added for here: the rest are tagged from their own pages. */
-export type Taggable = 'task' | 'meeting' | 'project';
+export type Taggable = 'task' | 'meeting' | 'project' | 'person';
 
 /** The name of what a tag points at, for the kinds that have one, once it's loaded. */
 export function useTagName({ resource, resourceId }: ConversationTag): string | undefined {
@@ -37,9 +39,15 @@ export function useTagName({ resource, resourceId }: ConversationTag): string | 
     enabled: resource === 'project',
     retry,
   });
+  const person = useQuery({
+    ...getPersonOptions({ path: { personId: resourceId } }),
+    enabled: resource === 'person',
+    retry,
+  });
   if (resource === 'task') return task.data?.title;
   if (resource === 'meeting') return meeting.data?.title;
   if (resource === 'project') return project.data?.title;
+  if (resource === 'person') return person.data?.name;
   return undefined;
 }
 
@@ -48,6 +56,14 @@ export function useTaggable(kind: Taggable) {
   const tasks = useQuery({ ...listTasksOptions(), enabled: kind === 'task' });
   const meetings = useQuery({ ...listMeetingsOptions(), enabled: kind === 'meeting' });
   const projects = useQuery({ ...listProjectsOptions(), enabled: kind === 'project' });
+  const people = useQuery({ ...listPeopleOptions(), enabled: kind === 'person' });
+  if (kind === 'person') {
+    return {
+      isPending: people.isPending,
+      isError: people.isError,
+      items: (people.data ?? []).map(({ id, name }) => ({ id, name })),
+    };
+  }
   const query = kind === 'task' ? tasks : kind === 'meeting' ? meetings : projects;
   return {
     isPending: query.isPending,

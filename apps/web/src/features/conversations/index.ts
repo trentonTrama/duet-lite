@@ -2,6 +2,8 @@
 export { ConversationList } from './components/ConversationList.tsx';
 export { ConversationsHome } from './components/ConversationsHome.tsx';
 export { ConversationPage } from './components/ConversationPage.tsx';
+/** A button that starts a conversation, about something if it's given tags. */
+export { NewConversation } from './components/NewConversation.tsx';
 /** @public For a TODO's and a meeting's conversations (#43, #47): the thread without a header. */
 export { ConversationThread } from './components/ConversationThread.tsx';
 /** @public A box to write in that isn't under a conversation yet, such as a TODO's new thread. */

@@ -1,9 +1,12 @@
+import { listMeetingPeopleOptions } from '@duet-lite/contract/react-query';
 import type { Attendee, Meeting } from '@duet-lite/contract/types';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Check, ExternalLink, MapPin, Mic, Repeat } from 'lucide-react';
 import { Badge, Tag } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
 import { time } from '../dates.ts';
+import { personOf } from './actions/owners.ts';
 import { useNow } from '../useNow.ts';
 import { relative } from './when.ts';
 
@@ -60,27 +63,49 @@ export function MeetingWhen({ meeting }: { meeting: Meeting }) {
 const answer = (person: Attendee) =>
   [person.email, person.response].filter(Boolean).join(' · ') || undefined;
 
-/** Who's invited: accepted marked, maybe with a ?, declined struck through, as today. */
-export function MeetingPeople({ attendees }: { attendees: Attendee[] }) {
+/**
+ * Who's invited: accepted marked, maybe with a ?, declined struck through, as today. Each but the
+ * user opens their page in People.
+ */
+export function MeetingPeople({ meeting }: { meeting: Meeting }) {
+  const { attendees } = meeting;
+  const people = useQuery({
+    ...listMeetingPeopleOptions({ path: { meetingId: meeting.id } }),
+    enabled: attendees.length > 0,
+  });
   if (attendees.length === 0) return null;
   return (
     <ul aria-label="Invited" className="flex flex-wrap items-center gap-1.5">
-      {attendees.slice(0, SHOWN).map((person, i) => (
-        <li key={`${person.email ?? person.name ?? ''}-${i}`}>
-          <Tag
-            title={answer(person)}
-            className={cn(
-              person.isSelf && 'font-semibold text-strong',
-              person.response === 'declined' && 'text-muted line-through',
-            )}
-          >
-            {person.name ?? person.email ?? 'Someone'}
-            {person.response === 'accepted' && <Check aria-label="accepted" className="size-3" />}
-            {person.response === 'tentative' && <span aria-label="maybe">?</span>}
-            {person.response === 'declined' && <span className="sr-only">, declined</span>}
-          </Tag>
-        </li>
-      ))}
+      {attendees.slice(0, SHOWN).map((person, i) => {
+        const found = person.isSelf ? undefined : personOf(person, people.data ?? []);
+        const name = person.name ?? person.email ?? 'Someone';
+        return (
+          <li key={`${person.email ?? person.name ?? ''}-${i}`}>
+            <Tag
+              title={answer(person)}
+              className={cn(
+                person.isSelf && 'font-semibold text-strong',
+                person.response === 'declined' && 'text-muted line-through',
+              )}
+            >
+              {found ? (
+                <Link
+                  to="/people/$personId"
+                  params={{ personId: String(found.id) }}
+                  className="hover:text-strong hover:underline"
+                >
+                  {name}
+                </Link>
+              ) : (
+                name
+              )}
+              {person.response === 'accepted' && <Check aria-label="accepted" className="size-3" />}
+              {person.response === 'tentative' && <span aria-label="maybe">?</span>}
+              {person.response === 'declined' && <span className="sr-only">, declined</span>}
+            </Tag>
+          </li>
+        );
+      })}
       {attendees.length > SHOWN && (
         <li className="text-xs text-muted">+{attendees.length - SHOWN} more</li>
       )}

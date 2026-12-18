@@ -88,6 +88,10 @@ function TagItem({
       <Link to="/p/$projectId" params={{ projectId: id }} className="hover:text-strong">
         {label}
       </Link>
+    ) : tag.resource === 'person' ? (
+      <Link to="/people/$personId" params={{ personId: id }} className="hover:text-strong">
+        {label}
+      </Link>
     ) : (
       <span>
         {label}
@@ -112,7 +116,7 @@ function TagItem({
   );
 }
 
-const kinds: Taggable[] = ['task', 'meeting', 'project'];
+const kinds: Taggable[] = ['task', 'meeting', 'project', 'person'];
 
 function AddTag({
   tags,
