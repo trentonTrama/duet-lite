@@ -20,6 +20,7 @@ export function MessageItem({
   agent,
   titleLevel,
   opens,
+  cost,
   children,
 }: {
   message: Message;
@@ -27,6 +28,8 @@ export function MessageItem({
   titleLevel: 2 | 4 | 5;
   /** For the post that opens the thread: the thread's title, which is over it already. */
   opens?: string | null;
+  /** Beside when it was written: what the run that wrote it cost. */
+  cost?: ReactNode;
   /** Under the message, such as the documents its run wrote. */
   children?: ReactNode;
 }) {
@@ -83,6 +86,7 @@ export function MessageItem({
           <time dateTime={createdAt} className="font-mono text-2xs text-muted uppercase">
             {shortWhen(createdAt)}
           </time>
+          {cost}
         </p>
         {hasTitle && (
           <Title className="mt-1 mb-0 text-md font-medium tracking-snug text-strong">

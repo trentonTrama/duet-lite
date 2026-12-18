@@ -11,6 +11,7 @@ import { runStatusLook } from '@duet-lite/design-system';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Switch, useToast } from '../../../components/ui/index.ts';
 import { cn } from '../../../lib/cn.ts';
+import { Cost } from '../../spend/index.ts';
 import { useTaskUpdate } from '../hooks/useTaskUpdate.ts';
 import { SessionButtons } from './SessionButtons.tsx';
 
@@ -56,6 +57,7 @@ export function TaskClaudeBar({ task }: { task: Task }) {
             {Math.round(tokens / 1000)}k tokens
           </span>
         )}
+        {runs.data && <Cost runs={runs.data} label="Claude on this TODO" />}
         {task.activeRunId === null && hasSession && <SessionButtons taskId={task.id} />}
         <Switch
           size="sm"
