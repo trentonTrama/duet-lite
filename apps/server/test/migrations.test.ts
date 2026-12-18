@@ -96,17 +96,30 @@ test('Prisma tells a change to the database from one that only changes the gener
   expect(databaseDiffers(root, main, newColumn)).toBe(true);
 }, 30_000); // Four runs of the Prisma CLI, which take over 5 seconds on CI.
 
-test('runs saved before each run counted its own cost keep only their own', () => {
+const ROOT = path.resolve(import.meta.dirname, '../../..');
+const sql = (name: string) => readFileSync(path.join(ROOT, migration(name)), 'utf8');
+const names = readdirSync(path.join(ROOT, MIGRATIONS))
+  .filter((name) => !name.endsWith('.toml'))
+  .sort();
+
+/** A database with the migrations before `name`, to add rows to before it runs. */
+function migratedUpTo(name: string) {
   const db = new Sqlite(':memory:');
-  const root = path.resolve(import.meta.dirname, '../../..');
-  const sql = (name: string) => readFileSync(path.join(root, migration(name)), 'utf8');
-  const names = readdirSync(path.join(root, MIGRATIONS))
-    .filter((name) => !name.endsWith('.toml'))
-    .sort();
-  const fix = names.indexOf('20261218020000_run_own_cost');
-  for (const name of names.slice(0, fix)) db.exec(sql(name));
+  for (const each of names.slice(0, names.indexOf(name))) db.exec(sql(each));
   // Only the runs matter here, not the agents they'd belong to.
   db.pragma('foreign_keys = OFF');
+  return db;
+}
+
+test('the runs so far have used nothing counted, as a list that reads back', () => {
+  const db = migratedUpTo('20261218010553_run_usage');
+  db.prepare('INSERT INTO "Run" ("id", "agentId", "kind") VALUES (1, 1, ?)').run('plan');
+  db.exec(sql('20261218010553_run_usage'));
+  expect(db.prepare('SELECT "usage" FROM "Run"').get()).toEqual({ usage: '[]' });
+});
+
+test('runs saved before each run counted its own cost keep only their own', () => {
+  const db = migratedUpTo('20261218020000_run_own_cost');
   const add = db.prepare(
     'INSERT INTO "Run" ("id", "agentId", "kind", "sessionId", "costUsd", "cliTotals") VALUES (?, 1, ?, ?, ?, ?)',
   );
@@ -120,7 +133,7 @@ test('runs saved before each run counted its own cost keep only their own', () =
   add.run(6, 'plan', 'sess-a', 0.03, null);
   // Saved since: already its own.
   add.run(7, 'plan', 'sess-a', 0.5, '{}');
-  db.exec(sql(names[fix] ?? ''));
+  db.exec(sql('20261218020000_run_own_cost'));
   const costs = db.prepare('SELECT "id", "costUsd" FROM "Run" ORDER BY "id"').all();
   expect(costs).toEqual([
     { id: 1, costUsd: 0.1 },
