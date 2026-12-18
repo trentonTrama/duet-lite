@@ -117,6 +117,8 @@ count, under the model it ran on.
   whether the cache had expired, and its share of the run's cost.
 - **Quick calls count.** Naming a task or a conversation added without a title isn't a run, but what it cost is kept
   for the summary all the same.
+- **What was spent stays spent.** Every call, run or quick call, is kept apart from what it was for, so deleting a
+  meeting or a conversation, and its runs with it, doesn't take its spend back.
 - **`GET /api/spend` adds it all up** since a time, by area, model and day, with what resumes cost. Totals for a task or
   a meeting are its runs, added up by the app.
 

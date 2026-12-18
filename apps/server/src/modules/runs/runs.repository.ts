@@ -8,6 +8,7 @@ import type {
   RunStatus,
 } from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
+import { keepRunSpend } from '../spend/ledger.ts';
 import { Prisma, type Run as RunRow } from '../../generated/prisma/client.ts';
 import type { CliTotals } from '../../runner/usage.ts';
 
@@ -136,11 +137,18 @@ export async function updateRunIf(
   statuses: readonly RunStatus[],
   change: RunChange,
 ): Promise<Run | null> {
-  const { count } = await db.run.updateMany({
-    where: { id, status: { in: [...statuses] } },
-    data: dataOf(change),
+  // What a run used and cost is kept apart from it too, in the same transaction, for the spend summary.
+  const spent = change.usage !== undefined || change.costUsd !== undefined;
+  return db.$transaction(async (tx) => {
+    const { count } = await tx.run.updateMany({
+      where: { id, status: { in: [...statuses] } },
+      data: dataOf(change),
+    });
+    if (count === 0) return null;
+    const row = await tx.run.findUniqueOrThrow({ where: { id } });
+    if (spent) await keepRunSpend(tx, row);
+    return toRun(row);
   });
-  return count === 0 ? null : toRun(await db.run.findUniqueOrThrow({ where: { id } }));
 }
 
 function dataOf({

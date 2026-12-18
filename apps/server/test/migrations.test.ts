@@ -145,3 +145,23 @@ test('runs saved before each run counted its own cost keep only their own', () =
     { id: 7, costUsd: 0.5 },
   ]);
 });
+
+test('the runs so far, and the quick calls, are kept apart from what they were for', () => {
+  const db = migratedUpTo('20261218020709_spend_ledger');
+  db.prepare('INSERT INTO "AiCall" ("kind", "costUsd") VALUES (?, ?)').run('task-title', 0.001);
+  const add = db.prepare(
+    `INSERT INTO "Run" ("id", "agentId", "kind", "taskId", "meetingId", "scheduleId", "costUsd", "startedAt", "usage")
+     VALUES (?, 1, ?, ?, ?, ?, ?, ?, '[]')`,
+  );
+  add.run(1, 'summary', null, 3, null, 0.5, 1765364400000);
+  add.run(2, 'schedule', 12, null, 2, 0.05, 1765368000000);
+  add.run(3, 'plan', 12, null, null, null, 1765371600000);
+  add.run(4, 'plan', 12, null, null, 0.2, null);
+  db.exec(sql('20261218020709_spend_ledger'));
+  const kept = db.prepare('SELECT "kind", "area", "runId", "costUsd" FROM "AiCall" ORDER BY "id"');
+  expect(kept.all()).toEqual([
+    { kind: 'task-title', area: 'naming', runId: null, costUsd: 0.001 },
+    { kind: 'summary', area: 'meetings', runId: 1, costUsd: 0.5 },
+    { kind: 'schedule', area: 'schedules', runId: 2, costUsd: 0.05 },
+  ]);
+});
