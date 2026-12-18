@@ -27,7 +27,7 @@ jobs:
             |apps/server/test/(guard|token|hook|policy|safety|approvals)
             |apps/server/src/modules/approvals/
             |apps/server/src/runner/(policy|safety|work)
-            |\.github/workflows/protected-paths\.yml$)
+            |\.github/workflows/(protected-paths|pr-process|tick-issue)\.yml$)
         run: |
           pattern=$(printf '%s' "$PROTECTED" | tr -d ' \n')
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > files.txt

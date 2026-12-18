@@ -1,0 +1,58 @@
+# Checks a PR follows the process in CLAUDE.md: an issue, a review, screenshots for UI, and docs.
+name: PR process
+
+# A plain pull_request: it only reads the PR's text and file list, and never checks out its code.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  process:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          fail=0
+          err() { echo "::error::$1"; fail=1; }
+
+          issue=$(printf '%s\n' "$BODY" | sed -nE 's/^Issue:[[:space:]]*#([0-9]+).*/\1/p' | head -1)
+          item=$(printf '%s\n' "$BODY" | sed -nE 's/^Item:[[:space:]]*(.+)$/\1/p' | head -1 | tr -d '\r')
+          if [ -z "$issue" ]; then
+            err "Add 'Issue: #N' to the PR body. Every change has an issue (CLAUDE.md, Process)."
+          elif [ -z "$item" ] || [ "$item" = "<exact checklist text from the issue, or n/a>" ]; then
+            err "Add 'Item: <checklist text>' (or 'Item: n/a') to the PR body."
+          elif [ "$item" != "n/a" ]; then
+            issue_body=$(gh api "repos/$REPO/issues/$issue" --jq .body) || issue_body=""
+            [ -n "$issue_body" ] || err "Issue #$issue not found or empty."
+            n=$(printf '%s\n' "$issue_body" | tr -d '\r' | grep -cFx -- "- [ ] $item" || true)
+            [ "$n" = 1 ] || err "Item must match exactly one unchecked line in issue #$issue; found $n."
+          fi
+
+          printf '%s\n' "$BODY" | grep -qE '^- \[x\] I ran `/code-review`' || err "Run /code-review and tick its box."
+
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > files.txt
+          ui='^(apps/web/src/|apps/desktop/src/|packages/design-system/src/)'
+          if grep -E "$ui" files.txt | grep -qvE '\.(test|spec)\.|\.md$'; then
+            if ! printf '%s\n' "$BODY" | grep -qE '^- \[x\] No UI change' &&
+               ! printf '%s\n' "$BODY" | grep -qE '!\[|<img|user-attachments'; then
+              err "UI files changed: add screenshots, or tick 'No UI change'."
+            fi
+          fi
+
+          src='^(apps/[^/]+/src/|apps/server/prisma/|postman/|packages/design-system/)'
+          if grep -qE "$src" files.txt && ! grep -qE '^docs/|\.md$' files.txt &&
+             ! printf '%s\n' "$BODY" | grep -qE '^- \[x\] No docs needed'; then
+            err "Update the docs (docs/, docs/product/, README.md) or tick 'No docs needed' and say why."
+          fi
+          exit $fail

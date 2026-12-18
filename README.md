@@ -29,7 +29,7 @@ Finder and choose **Open**. After pulling changes, quit it and build it again.
 To run it from the source instead, quit the app and use `npm start`. Its runs are real and billed too, and its data is in
 `.dev-data/`.
 
-**Changing the code?** Start with [CLAUDE.md](CLAUDE.md), and try things with `npm run dev:desktop`: it uses throwaway
+**Changing the code?** Start with [CLAUDE.md](CLAUDE.md) (its Process section covers issues, review, screenshots and docs), and try things with `npm run dev:desktop`: it uses throwaway
 data and a fake `claude`.
 
 ## What it does
@@ -180,6 +180,7 @@ Environment variables, all optional:
 | `postman` | The API spec, its Postman collection and a mock server |
 
 - [CLAUDE.md](CLAUDE.md): the rules, the commands and how to make a change
+- [docs/product/](docs/product/README.md): what each part does and how to use it
 - [docs/data-model.md](docs/data-model.md): what duet-lite keeps, and how it fits together
 - [docs/postman.md](docs/postman.md): the API, the mock, and opening it in the Postman app
 - [docs/design-system.md](docs/design-system.md): colors, type and components

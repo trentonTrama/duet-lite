@@ -1,0 +1,43 @@
+# When a PR merges, ticks its checklist item in the issue (CLAUDE.md, Process).
+name: Tick issue
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  tick:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          issue=$(printf '%s\n' "$BODY" | sed -nE 's/^Issue:[[:space:]]*#([0-9]+).*/\1/p' | head -1)
+          item=$(printf '%s\n' "$BODY" | sed -nE 's/^Item:[[:space:]]*(.+)$/\1/p' | head -1 | tr -d '\r')
+          [ -n "$issue" ] && [ -n "$item" ] && [ "$item" != "n/a" ] || { echo "Nothing to tick."; exit 0; }
+
+          gh api "repos/$REPO/issues/$issue" --jq .body | tr -d '\r' > body.md || true
+          if [ "$(grep -cFx -- "- [ ] $item" body.md)" = 1 ]; then
+            ITEM="$item" python3 - <<'PY'
+          import os
+          item = os.environ["ITEM"]
+          lines = open("body.md").read().split("\n")
+          lines = ["- [x] " + item if l == "- [ ] " + item else l for l in lines]
+          open("body.md", "w").write("\n".join(lines))
+          PY
+            gh api --method PATCH "repos/$REPO/issues/$issue" -F body=@body.md > /dev/null
+            echo "Ticked: $item"
+          elif grep -qFx -- "- [x] $item" body.md; then
+            echo "Already ticked."
+          else
+            gh api --method POST "repos/$REPO/issues/$issue/comments" \
+              -f body="$PR_URL merged, but its item \"$item\" matched no single unchecked line here. Please tick it by hand." > /dev/null
+          fi
