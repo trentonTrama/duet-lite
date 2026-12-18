@@ -4294,6 +4294,80 @@ paths:
                   documentId: 10
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/spend:
+    get:
+      operationId: getSpend
+      tags:
+        - runs
+      summary: Read what the AI cost
+      description: Every run and every quick call, such as naming a task, since `since`.
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: since
+          in: query
+          description: Leave out for all time.
+          schema:
+            type: string
+            format: date-time
+          example: "2026-12-04T00:00:00Z"
+      responses:
+        "200":
+          description: The spend
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Spend"
+              example:
+                since: "2026-12-04T00:00:00Z"
+                costUsd: 4.86
+                callCount: 57
+                resumes:
+                  count: 23
+                  coldCount: 9
+                  tokens: 1840000
+                  costUsd: 1.31
+                byArea:
+                  - area: meetings
+                    costUsd: 2.1
+                    callCount: 12
+                  - area: tasks
+                    costUsd: 1.62
+                    callCount: 18
+                  - area: conversations
+                    costUsd: 0.71
+                    callCount: 9
+                  - area: schedules
+                    costUsd: 0.31
+                    callCount: 5
+                  - area: calendar
+                    costUsd: 0.1
+                    callCount: 7
+                  - area: naming
+                    costUsd: 0.02
+                    callCount: 6
+                byModel:
+                  - model: claude-sonnet-5-5
+                    inputTokens: 52000
+                    outputTokens: 210000
+                    cacheReadTokens: 4100000
+                    cacheWriteTokens: 620000
+                    costUsd: 4.7
+                  - model: claude-haiku-5-5
+                    inputTokens: 18000
+                    outputTokens: 9000
+                    cacheReadTokens: 120000
+                    cacheWriteTokens: 30000
+                    costUsd: 0.16
+                byDay:
+                  - day: "2026-12-08"
+                    costUsd: 1.92
+                  - day: "2026-12-09"
+                    costUsd: 0.4
+                  - day: "2026-12-10"
+                    costUsd: 2.54
+        "400":
+          $ref: "#/components/responses/BadRequest"
   /api/runs:
     get:
       operationId: listRuns
@@ -4333,6 +4407,8 @@ paths:
                   sessionId: sess-13
                   contextTokens: null
                   costUsd: null
+                  usage: []
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4364,6 +4440,14 @@ paths:
                   sessionId: sess-c5
                   contextTokens: null
                   costUsd: 0.03
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.03
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4395,6 +4479,14 @@ paths:
                   sessionId: sess-c5r
                   contextTokens: null
                   costUsd: 0.05
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.05
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4426,6 +4518,14 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: 0.04
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.04
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4457,6 +4557,19 @@ paths:
                   sessionId: sess-12
                   contextTokens: 48200
                   costUsd: 0.12
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.12
+                  resume:
+                    tokens: 46000
+                    cacheReadTokens: 38000
+                    cacheWriteTokens: 8000
+                    isCold: false
+                    costUsd: 0.04
                   error: null
                   changedDocumentIds:
                     - 1
@@ -4489,6 +4602,8 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: null
+                  usage: []
+                  resume: null
                   error: Claude didn't make the call you approved.
                   changedDocumentIds: []
                   environment: null
@@ -4511,6 +4626,14 @@ paths:
                   sessionId: sess-18
                   contextTokens: null
                   costUsd: 0.04
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.04
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4542,6 +4665,8 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: null
+                  usage: []
+                  resume: null
                   error: Claude stopped before it finished.
                   changedDocumentIds: []
                   environment: null
@@ -4564,6 +4689,14 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: 0.2
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.2
+                  resume: null
                   error: null
                   changedDocumentIds:
                     - 4
@@ -4588,6 +4721,14 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: 0.05
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.05
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment: null
@@ -4610,6 +4751,8 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: null
+                  usage: []
+                  resume: null
                   error: The working folder does not exist.
                   changedDocumentIds: []
                   environment: null
@@ -4657,6 +4800,8 @@ paths:
                 sessionId: null
                 contextTokens: null
                 costUsd: null
+                usage: []
+                resume: null
                 error: null
                 changedDocumentIds: []
                 environment: null
@@ -4705,6 +4850,19 @@ paths:
                   sessionId: sess-12
                   contextTokens: 48200
                   costUsd: 0.12
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.12
+                  resume:
+                    tokens: 46000
+                    cacheReadTokens: 38000
+                    cacheWriteTokens: 8000
+                    isCold: false
+                    costUsd: 0.04
                   error: null
                   changedDocumentIds:
                     - 1
@@ -4759,6 +4917,14 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: 0.2
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.2
+                  resume: null
                   error: null
                   changedDocumentIds:
                     - 4
@@ -4805,6 +4971,14 @@ paths:
                   sessionId: sess-c5
                   contextTokens: null
                   costUsd: 0.03
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.03
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4836,6 +5010,14 @@ paths:
                   sessionId: sess-c5r
                   contextTokens: null
                   costUsd: 0.05
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.05
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment:
@@ -4889,6 +5071,14 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: 0.05
+                  usage:
+                    - model: claude-sonnet-5-5
+                      inputTokens: 1200
+                      outputTokens: 2400
+                      cacheReadTokens: 38000
+                      cacheWriteTokens: 9000
+                      costUsd: 0.05
+                  resume: null
                   error: null
                   changedDocumentIds: []
                   environment: null
@@ -4911,6 +5101,8 @@ paths:
                   sessionId: null
                   contextTokens: null
                   costUsd: null
+                  usage: []
+                  resume: null
                   error: The working folder does not exist.
                   changedDocumentIds: []
                   environment: null
@@ -4953,6 +5145,8 @@ paths:
                 sessionId: sess-13
                 contextTokens: null
                 costUsd: null
+                usage: []
+                resume: null
                 error: null
                 changedDocumentIds: []
                 environment:
@@ -5018,6 +5212,8 @@ paths:
                 sessionId: sess-13
                 contextTokens: null
                 costUsd: null
+                usage: []
+                resume: null
                 error: null
                 changedDocumentIds: []
                 environment:
@@ -8892,6 +9088,8 @@ components:
         - sessionId
         - contextTokens
         - costUsd
+        - usage
+        - resume
         - error
         - changedDocumentIds
         - environment
@@ -8978,6 +9176,23 @@ components:
           type:
             - number
             - "null"
+          description: "What this run cost, not counting earlier runs in its session. Null
+            if it ended before Claude said: stopped, interrupted or failed to
+            start."
+          default: null
+        usage:
+          type: array
+          description: The tokens it used, for each model. A subagent's turns count, under
+            the model it ran on.
+          items:
+            $ref: "#/components/schemas/ModelUsage"
+          default: []
+        resume:
+          oneOf:
+            - $ref: "#/components/schemas/RunResume"
+            - type: "null"
+          description: What picking up an earlier session cost. Null for a run that
+            started a new one.
           default: null
         error:
           type:
@@ -9021,6 +9236,154 @@ components:
           type: string
           enum:
             - stopped
+    ModelUsage:
+      type: object
+      description: The tokens one model read and wrote, and what they cost.
+      required:
+        - model
+        - inputTokens
+        - outputTokens
+        - cacheReadTokens
+        - cacheWriteTokens
+        - costUsd
+      properties:
+        model:
+          type: string
+          description: As Claude names it, such as `claude-sonnet-5-5`.
+        inputTokens:
+          type: integer
+          description: Read fresh
+          not from the cache.: null
+        outputTokens:
+          type: integer
+        cacheReadTokens:
+          type: integer
+          description: Read from the prompt cache
+          at a tenth of the price.: null
+        cacheWriteTokens:
+          type: integer
+          description: Written to the prompt cache, at more than the price.
+        costUsd:
+          type:
+            - number
+            - "null"
+          description: Null when Claude didn't say.
+    RunResume:
+      type: object
+      description: "What a run's first turn read again on picking up its session: the
+        earlier conversation, with Claude's own instructions and tools. Cheap
+        while the prompt cache is warm; once it has expired, all of it is
+        written to the cache again."
+      required:
+        - tokens
+        - cacheReadTokens
+        - cacheWriteTokens
+        - isCold
+        - costUsd
+      properties:
+        tokens:
+          type: integer
+        cacheReadTokens:
+          type: integer
+        cacheWriteTokens:
+          type: integer
+        isCold:
+          type: boolean
+          description: The cache had expired, so most of it was written again.
+        costUsd:
+          type:
+            - number
+            - "null"
+          description: That turn's reading, as a share of the run's cost.
+    SpendArea:
+      type: string
+      description: What the AI worked on. `naming` is the quick call that titles a
+        task or conversation added without one.
+      enum:
+        - meetings
+        - tasks
+        - conversations
+        - schedules
+        - calendar
+        - naming
+    Spend:
+      type: object
+      description: What the AI cost over a time, worked out from the runs and quick
+        calls. Not stored.
+      required:
+        - since
+        - costUsd
+        - callCount
+        - resumes
+        - byArea
+        - byModel
+        - byDay
+      properties:
+        since:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Null for all time.
+        costUsd:
+          type: number
+        callCount:
+          type: integer
+          description: Runs and quick calls.
+        resumes:
+          type: object
+          description: Runs that picked up an earlier session, and what reading it again
+            cost.
+          required:
+            - count
+            - coldCount
+            - tokens
+            - costUsd
+          properties:
+            count:
+              type: integer
+            coldCount:
+              type: integer
+              description: Those whose prompt cache had expired.
+            tokens:
+              type: integer
+            costUsd:
+              type: number
+        byArea:
+          type: array
+          description: The areas with any spend, the costliest first.
+          items:
+            type: object
+            required:
+              - area
+              - costUsd
+              - callCount
+            properties:
+              area:
+                $ref: "#/components/schemas/SpendArea"
+              costUsd:
+                type: number
+              callCount:
+                type: integer
+        byModel:
+          type: array
+          description: The costliest first.
+          items:
+            $ref: "#/components/schemas/ModelUsage"
+        byDay:
+          type: array
+          description: Each day with any spend, in the server's time zone, oldest first.
+          items:
+            type: object
+            required:
+              - day
+              - costUsd
+            properties:
+              day:
+                type: string
+                format: date
+              costUsd:
+                type: number
     RunLog:
       type: object
       description: What a run wrote.

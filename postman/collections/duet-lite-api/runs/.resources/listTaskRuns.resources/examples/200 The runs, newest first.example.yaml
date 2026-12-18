@@ -34,6 +34,23 @@ response:
           "sessionId": "sess-12",
           "contextTokens": 48200,
           "costUsd": 0.12,
+          "usage": [
+            {
+              "model": "claude-sonnet-5-5",
+              "inputTokens": 1200,
+              "outputTokens": 2400,
+              "cacheReadTokens": 38000,
+              "cacheWriteTokens": 9000,
+              "costUsd": 0.12
+            }
+          ],
+          "resume": {
+            "tokens": 46000,
+            "cacheReadTokens": 38000,
+            "cacheWriteTokens": 8000,
+            "isCold": false,
+            "costUsd": 0.04
+          },
           "error": null,
           "changedDocumentIds": [
             1
