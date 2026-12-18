@@ -26,15 +26,17 @@ datasource db {
 
 /// The user's settings: always the one row, id 1.
 model Settings {
-  id                  Int     @id @default(1)
-  aboutMe             String  @default("")
-  isMemoryAutoSaveOn  Boolean @default(true)
-  calendarSyncMinutes Int     @default(60)
+  id                       Int     @id @default(1)
+  aboutMe                  String  @default("")
+  isMemoryAutoSaveOn       Boolean @default(true)
+  calendarSyncMinutes      Int     @default(60)
   /// What the user adds to Claude's instructions in each place it works. After the built-in prompts, before the
   /// drafts-only rules.
-  taskInstructions         String @default("")
-  conversationInstructions String @default("")
-  meetingInstructions      String @default("")
+  taskInstructions         String  @default("")
+  conversationInstructions String  @default("")
+  meetingInstructions      String  @default("")
+  /// Whether the meetings from before people existed have had theirs added. Not in the API.
+  arePeopleLinked          Boolean @default(false)
 }
 
 /// Tools the drafts-only policy has learned to block. Not in the API.

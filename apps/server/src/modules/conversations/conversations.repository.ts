@@ -64,6 +64,8 @@ export interface ConversationFilter {
   taskId?: number;
   meetingId?: number;
   projectId?: number;
+  /** Tagged with this, such as a person. */
+  tagged?: { resource: string; resourceId: number };
 }
 
 /** Deleting a task only hides it, so its conversations, which go with it, are hidden too. */
@@ -85,9 +87,9 @@ async function withItsPosts(
 
 export function conversationsRepository(db: Database) {
   return {
-    async list(filter: ConversationFilter): Promise<ConversationRow[]> {
+    async list({ tagged, ...filter }: ConversationFilter): Promise<ConversationRow[]> {
       const rows = await db.conversation.findMany({
-        where: { ...filter, ...VISIBLE },
+        where: { ...filter, ...(tagged && { tags: { some: tagged } }), ...VISIBLE },
         // Latest message first; the id breaks ties, since neither database promises an order of its own.
         orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
         include: WITH,

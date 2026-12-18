@@ -4,6 +4,7 @@
 import type { Recording } from '@duet-lite/contract/types';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { changed, type Change } from '../../http/events.ts';
+import { type Linked, linkMeetingPeople } from '../people/match.ts';
 import type { CalendarEvent, CalendarReading, CalendarRecording } from './calendar.ts';
 import * as repo from './meetings.repository.ts';
 
@@ -42,6 +43,17 @@ class Tally {
       ...owners,
       ...(resource === 'meeting' && { meetingId: id }),
     });
+  }
+
+  /** The people a meeting's attendees added, and the action items that found their owner among them. */
+  linked(meetingId: number, { createdPeople, actionItems }: Linked): void {
+    for (const id of createdPeople) this.note('created', 'person', id);
+    for (const item of actionItems) {
+      this.note('updated', 'action-item', item.id, {
+        meetingId,
+        ...(item.taskId !== null && { taskId: item.taskId }),
+      });
+    }
   }
 
   summary(): string {
@@ -97,6 +109,7 @@ async function syncEvent(db: repo.Db, event: CalendarEvent, tally: Tally): Promi
     });
     tally.added++;
     tally.note('created', 'meeting', made.id);
+    tally.linked(made.id, await linkMeetingPeople(db, made.id, event.attendees));
     return;
   }
   // A guess the calendar stops making is kept: the user may not have seen it yet.
@@ -105,6 +118,7 @@ async function syncEvent(db: repo.Db, event: CalendarEvent, tally: Tally): Promi
   await repo.updateMeeting(db, found.id, next);
   tally.updated++;
   tally.note('updated', 'meeting', found.id);
+  tally.linked(found.id, await linkMeetingPeople(db, found.id, event.attendees));
 }
 
 /**
@@ -193,11 +207,13 @@ async function syncRecording(db: repo.Db, recording: CalendarRecording, tally: T
     if (!differs(same, side)) return;
     await repo.updateMeeting(db, same.id, side);
     tally.note('updated', 'meeting', same.id);
+    tally.linked(same.id, await linkMeetingPeople(db, same.id, recording.attendees));
     return;
   }
   const made = await repo.createMeeting(db, { source: 'recording', ...side });
   tally.added++;
   tally.note('created', 'meeting', made.id);
+  tally.linked(made.id, await linkMeetingPeople(db, made.id, recording.attendees));
 }
 
 /** Saves a reading. Run it in one transaction, so a sync that fails halfway leaves nothing behind. */

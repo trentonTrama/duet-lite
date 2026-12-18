@@ -4,6 +4,7 @@ import type {
   ConversationCreate,
   ConversationUpdate,
   ServerEvent,
+  TaggedResource,
 } from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
@@ -202,6 +203,10 @@ export function conversationsService(
       if (!(await repo.isProject(projectId))) throw notFound('project');
       return list({ projectId });
     },
+
+    /** The ones tagged with something, such as a person. Whether it exists is the caller's to check. */
+    listTagged: (resource: TaggedResource, resourceId: number): Promise<Conversation[]> =>
+      list({ tagged: { resource, resourceId } }),
 
     get: async (id: number): Promise<Conversation> => toConversation(await find(id)),
 

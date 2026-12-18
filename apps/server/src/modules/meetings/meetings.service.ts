@@ -110,6 +110,13 @@ export async function listProjectMeetings(db: Database, projectId: number): Prom
   return present(db, await repo.findMeetings(db, where));
 }
 
+/** The meetings a person was invited to, latest first. Whether the person exists is the caller's to check. */
+export async function listPersonMeetings(db: Database, personId: number): Promise<Meeting[]> {
+  return (
+    await present(db, await repo.findMeetings(db, { people: { some: { personId } } }))
+  ).reverse();
+}
+
 export async function getMeeting(db: Database, id: number): Promise<Meeting> {
   return presentOne(db, await mustFind(db, id));
 }

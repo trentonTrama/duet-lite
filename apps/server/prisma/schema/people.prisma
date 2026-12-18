@@ -1,0 +1,27 @@
+// People the user meets with: who was invited to which meeting, and whose action items are whose.
+
+/// Added from a meeting's attendees by a calendar sync, or by the user. The user themself is never one.
+model Person {
+  id        Int      @id @default(autoincrement())
+  name      String   @default("")
+  /// Lower case, so the same address from two calendars is one person.
+  email     String?  @unique
+  notes     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  meetings    MeetingPerson[]
+  actionItems ActionItem[]
+}
+
+/// Who was invited to a meeting, kept in step with its `attendees` each time they're saved.
+model MeetingPerson {
+  meetingId Int
+  personId  Int
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  person  Person  @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([meetingId, personId])
+  @@index([personId])
+}

@@ -10,6 +10,7 @@ import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';
 import { changed, type Events } from '../../http/events.ts';
 import { deleteTagsOf, tagEvents } from '../conversations/tags.service.ts';
+import { personForOwner } from '../people/match.ts';
 import * as repo from './action-items.repository.ts';
 import { findAgenda, lockAgenda, meetingExists, type Db } from './agendas.repository.ts';
 import { type Caller, checkCaller } from './agendas.service.ts';
@@ -28,8 +29,7 @@ function toActionItem(row: repo.ActionItemRow): ActionItem {
     agendaId: row.agendaId,
     title: row.title,
     owner: row.owner,
-    // There are no people until their module is built.
-    personId: null,
+    personId: row.personId,
     dueOn: row.dueOn,
     status: row.status as ActionItemStatus,
     agendaItemId: row.agendaItemId,
@@ -58,9 +58,9 @@ async function mustFind(db: Db, id: number) {
 async function checkLinks(
   db: Db,
   agendaId: number,
-  links: { agendaItemId?: number | null; taskId?: number | null },
+  links: { agendaItemId?: number | null; taskId?: number | null; personId?: number | null },
 ): Promise<void> {
-  const { agendaItemId, taskId } = links;
+  const { agendaItemId, taskId, personId } = links;
   if (agendaItemId != null && (await repo.agendaOfItem(db, agendaItemId))?.agendaId !== agendaId) {
     throw new ApiError(400, 'bad_request', 'That agenda item isn’t on this action item’s agenda.', {
       agendaItemId,
@@ -68,6 +68,9 @@ async function checkLinks(
   }
   if (taskId != null && !(await repo.taskExists(db, taskId))) {
     throw new ApiError(400, 'bad_request', `There’s no task ${taskId}.`, { taskId });
+  }
+  if (personId != null && !(await repo.personExists(db, personId))) {
+    throw new ApiError(400, 'bad_request', `There’s no person ${personId}.`, { personId });
   }
 }
 
@@ -107,6 +110,11 @@ export async function listTaskActionItems(db: Database, taskId: number) {
   return list(db, { taskId });
 }
 
+/** What they agreed to do, in every meeting, latest first. Whether the person exists is the caller's to check. */
+export async function listPersonActionItems(db: Database, personId: number) {
+  return (await list(db, { personId })).reverse();
+}
+
 export async function getActionItem(db: Database, id: number): Promise<ActionItem> {
   return toActionItem(await mustFind(db, id));
 }
@@ -127,10 +135,16 @@ export async function createActionItem(
       db.$transaction(async (tx) => {
         await lockAgenda(tx, agendaId);
         await checkLinks(tx, agendaId, input);
+        const owner = input.owner ?? null;
         return repo.createActionItem(tx, {
           agendaId,
           title: input.title,
-          owner: input.owner ?? null,
+          owner,
+          // Claude's summary names the owner: the person is found from it, unless the app chose one.
+          personId:
+            input.personId !== undefined
+              ? input.personId
+              : await personForOwner(tx, meetingId, owner),
           dueOn: input.dueOn ?? null,
           status: input.status ?? 'open',
           agendaItemId: input.agendaItemId ?? null,
@@ -157,7 +171,22 @@ export async function updateActionItem(
       db.$transaction(async (tx) => {
         await lockAgenda(tx, found.agendaId);
         await checkLinks(tx, found.agendaId, change);
-        return repo.updateActionItem(tx, id, { title, owner, dueOn, status, agendaItemId, taskId });
+        // A new owner is a new person, found from the name unless the app chose one.
+        const personId =
+          change.personId !== undefined
+            ? change.personId
+            : owner !== undefined && owner !== found.owner
+              ? await personForOwner(tx, found.agenda.meetingId, owner)
+              : undefined;
+        return repo.updateActionItem(tx, id, {
+          title,
+          owner,
+          personId,
+          dueOn,
+          status,
+          agendaItemId,
+          taskId,
+        });
       }),
     (saved) => {
       const { meetingId } = found.agenda;

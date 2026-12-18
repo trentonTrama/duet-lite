@@ -28,6 +28,7 @@ const TABLES: Record<string, (id: number) => Promise<Row>> = {
   Schedule: (id) => db.schedule.findUnique({ where: { id } }),
   Prompt: (id) => db.prompt.findUnique({ where: { id } }),
   Memory: (id) => db.memory.findUnique({ where: { id } }),
+  Person: (id) => db.person.findUnique({ where: { id } }),
 };
 
 // What the API works out rather than stores, and what the database keeps elsewhere (a conversation's agents and
@@ -44,8 +45,9 @@ const NOT_COLUMNS = [
   'cronError',
   'agentIds',
   'tags',
-  // Until people are built, the seed leaves it out.
-  'personId',
+  'meetingCount',
+  'openActionItemCount',
+  'lastMetAt',
 ];
 
 // What the calendar said, unless the user changed it: what the API will answer with.
@@ -85,7 +87,12 @@ test.each(Object.keys(TABLES))(
 
 test('stores the settings', async () => {
   const [settings] = examplesOf<Api.Settings>('Settings');
-  expect(await db.settings.findUnique({ where: { id: 1 }, omit: { id: true } })).toEqual(settings);
+  // `arePeopleLinked` isn't a setting the API has: it's the server's own note that it linked old meetings' people.
+  const row = await db.settings.findUnique({
+    where: { id: 1 },
+    omit: { id: true, arePeopleLinked: true },
+  });
+  expect(row).toEqual(settings);
 });
 
 test("stores each conversation's agents, in order, its tags, and whether it's unread", async () => {

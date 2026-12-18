@@ -34,6 +34,10 @@ export async function taskExists(db: Db, id: number): Promise<boolean> {
   return (await db.task.count({ where: { id, deletedAt: null } })) > 0;
 }
 
+export async function personExists(db: Db, id: number): Promise<boolean> {
+  return (await db.person.count({ where: { id } })) > 0;
+}
+
 export function agendaOfItem(db: Db, agendaItemId: number) {
   return db.agendaItem.findUnique({ where: { id: agendaItemId }, select: { agendaId: true } });
 }

@@ -169,6 +169,7 @@ Give your sources.
 The user tagged these. Read them through duet-lite's API when they matter. A tag lets you read, not change:
 - task /api/tasks/12
 - document /api/documents/3/content (the part under "Budget": "under 4k")
+- person /api/people/1, with their /action-items and /meetings under it
 
 curl -s -H "Authorization: Bearer $DUET_RUN_TOKEN" http://127.0.0.1:4320<path above>
 

@@ -83,6 +83,7 @@ export async function seedDatabase(db: Database): Promise<void> {
     db.message.count(),
     db.meetingSeries.count(),
     db.meeting.count(),
+    db.person.count(),
     db.calendarSync.count(),
     db.agenda.count(),
     db.agendaItem.count(),
@@ -223,15 +224,30 @@ async function seedMeetings(db: Database) {
       };
     }),
   });
+  await seedPeople(db);
+}
+
+// Each meeting's people are the examples with an attendee's email, as a sync would find them.
+async function seedPeople(db: Database) {
+  const people = examplesOf<Api.Person>('Person');
+  await db.person.createMany({
+    data: people.map((person) =>
+      stored(person, 'meetingCount', 'openActionItemCount', 'lastMetAt'),
+    ),
+  });
+  for (const { id, attendees } of examplesOf<Api.Meeting>('Meeting')) {
+    const emails = new Set(attendees.filter((a) => !a.isSelf).map((a) => a.email));
+    const data = people
+      .filter((person) => emails.has(person.email))
+      .map((person) => ({ meetingId: id, personId: person.id }));
+    await db.meetingPerson.createMany({ data });
+  }
 }
 
 async function seedAgendas(db: Database) {
   await db.agenda.createMany({ data: examplesOf<Api.Agenda>('Agenda') });
   await db.agendaItem.createMany({ data: examplesOf<Api.AgendaItem>('AgendaItem') });
-  // `personId` has no column until people are built.
-  await db.actionItem.createMany({
-    data: examplesOf<Api.ActionItem>('ActionItem').map((item) => stored(item, 'personId')),
-  });
+  await db.actionItem.createMany({ data: examplesOf<Api.ActionItem>('ActionItem') });
 }
 
 // A run that makes an approved call points at its approval, which points at the run that asked for it.
