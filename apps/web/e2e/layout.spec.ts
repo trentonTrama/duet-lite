@@ -11,7 +11,8 @@ const pages: [string, string][] = [
   ['#/t/12/links', 'TODO #12'],
   ['#/t/12/approvals', 'TODO #12'],
   ['#/conversations', 'Conversations'],
-  ['#/conversations/4', 'Conversation'],
+  // Its title until it's named: how it opens. "Conversation" shows only while it loads.
+  ['#/conversations/4', 'Bring the quotes to the next one.'],
   ['#/agents', 'Agents'],
   ['#/c', 'Calendar'],
   ['#/c/1', 'Offsite planning'],

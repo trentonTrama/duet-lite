@@ -27,10 +27,13 @@ export function useLiveUpdates() {
     // A run reports often while it works; what shows whether it's going changes only with status.
     const statuses = new Map<number, string>();
 
+    // A read that failed and never had an answer is left as it is: reading it again would put the page back to
+    // loading and take away its error and Try again, while the change says nothing about whether it would work now.
     const refresh = (event: ChangedEvent, also?: RegExp) =>
       queryClient.invalidateQueries({
-        predicate: ({ queryKey }) =>
-          holds(queryKey, event) || (also !== undefined && holds(queryKey, event, also)),
+        predicate: ({ queryKey, state }) =>
+          (state.status !== 'error' || state.data !== undefined) &&
+          (holds(queryKey, event) || (also !== undefined && holds(queryKey, event, also))),
       });
 
     const read = ({ data }: MessageEvent<string>) => {
