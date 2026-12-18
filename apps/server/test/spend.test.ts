@@ -1,9 +1,11 @@
 // What the AI cost: every run and quick call since a time, by area, model and day, and what picking up sessions cost.
 import type { InjectOptions } from 'fastify';
 import { afterAll, expect, test } from 'vitest';
+import type { RunResume } from '@duet-lite/contract/types';
 import { zSpend } from '@duet-lite/contract/zod';
 import { buildServer } from '../src/http/server.ts';
 import { Tokens } from '../src/http/tokens.ts';
+import { updateRunIf } from '../src/modules/runs/runs.repository.ts';
 import { recordQuickCall } from '../src/modules/spend/quick-calls.ts';
 import { Runner } from '../src/runner/runner.ts';
 import { StreamReader } from '../src/runner/stream.ts';
@@ -43,9 +45,23 @@ const schedule = await db.schedule.create({
     cwd: '/work',
   },
 });
-const run = (
-  data: { kind: string; startedAt: Date; costUsd: number | null } & Record<string, unknown>,
-) => db.run.create({ data: { agentId, status: 'done', usage: usage(data.costUsd ?? 0), ...data } });
+// Saved the way the runner saves a run that ends, which keeps its spend apart from it too.
+const run = async ({
+  costUsd,
+  resume,
+  ...data
+}: { kind: string; startedAt: Date; costUsd: number; resume?: RunResume } & Record<
+  string,
+  unknown
+>) => {
+  const { id } = await db.run.create({ data: { agentId, status: 'running', ...data } });
+  await updateRunIf(db, id, ['running'], {
+    status: 'done',
+    usage: usage(costUsd),
+    costUsd,
+    resume: resume ?? null,
+  });
+};
 
 await run({
   kind: 'plan',
@@ -98,9 +114,9 @@ test('a quick call keeps what it used, from what the CLI said', async () => {
     }),
   );
   await recordQuickCall(db, 'task-title', reader.finish({ code: 0, error: null }, ''));
-  const kept = await db.aiCall.findMany();
+  const kept = await db.aiCall.findMany({ where: { runId: null } });
   expect(kept).toHaveLength(1);
-  expect(kept[0]).toMatchObject({ kind: 'task-title', costUsd: 0.001 });
+  expect(kept[0]).toMatchObject({ kind: 'task-title', area: 'naming', costUsd: 0.001 });
 });
 
 test('sums every run and quick call, by area, model and day, with what resumes cost', async () => {
@@ -137,4 +153,13 @@ test('counts only what started since a time', async () => {
     callCount: 1,
   });
   expect((await call({ url: '/api/spend?since=last-week' })).statusCode).toBe(400);
+});
+
+test('what was spent stays counted after what it was for is deleted', async () => {
+  // The meeting's runs go with it.
+  await db.meeting.delete({ where: { id: meeting.id } });
+  expect(await db.run.count({ where: { kind: 'summary' } })).toBe(0);
+  const spend = zSpend.parse((await call({ url: '/api/spend' })).json());
+  expect(spend.costUsd).toBeCloseTo(1.821, 6);
+  expect(spend.byArea).toContainEqual({ area: 'meetings', costUsd: 0.5, callCount: 1 });
 });

@@ -96,17 +96,23 @@ test('Prisma tells a change to the database from one that only changes the gener
   expect(databaseDiffers(root, main, newColumn)).toBe(true);
 }, 30_000); // Four runs of the Prisma CLI, which take over 5 seconds on CI.
 
-test('runs saved before each run counted its own cost keep only their own', () => {
+const ROOT = path.resolve(import.meta.dirname, '../../..');
+const sql = (name: string) => readFileSync(path.join(ROOT, migration(name)), 'utf8');
+const names = readdirSync(path.join(ROOT, MIGRATIONS))
+  .filter((name) => !name.endsWith('.toml'))
+  .sort();
+
+/** A database with the migrations before `name`, to add rows to before it runs. */
+function migratedUpTo(name: string) {
   const db = new Sqlite(':memory:');
-  const root = path.resolve(import.meta.dirname, '../../..');
-  const sql = (name: string) => readFileSync(path.join(root, migration(name)), 'utf8');
-  const names = readdirSync(path.join(root, MIGRATIONS))
-    .filter((name) => !name.endsWith('.toml'))
-    .sort();
-  const fix = names.indexOf('20261218020000_run_own_cost');
-  for (const name of names.slice(0, fix)) db.exec(sql(name));
+  for (const each of names.slice(0, names.indexOf(name))) db.exec(sql(each));
   // Only the runs matter here, not the agents they'd belong to.
   db.pragma('foreign_keys = OFF');
+  return db;
+}
+
+test('runs saved before each run counted its own cost keep only their own', () => {
+  const db = migratedUpTo('20261218020000_run_own_cost');
   const add = db.prepare(
     'INSERT INTO "Run" ("id", "agentId", "kind", "sessionId", "costUsd", "cliTotals") VALUES (?, 1, ?, ?, ?, ?)',
   );
@@ -120,7 +126,7 @@ test('runs saved before each run counted its own cost keep only their own', () =
   add.run(6, 'plan', 'sess-a', 0.03, null);
   // Saved since: already its own.
   add.run(7, 'plan', 'sess-a', 0.5, '{}');
-  db.exec(sql(names[fix] ?? ''));
+  db.exec(sql('20261218020000_run_own_cost'));
   const costs = db.prepare('SELECT "id", "costUsd" FROM "Run" ORDER BY "id"').all();
   expect(costs).toEqual([
     { id: 1, costUsd: 0.1 },
@@ -130,5 +136,25 @@ test('runs saved before each run counted its own cost keep only their own', () =
     { id: 5, costUsd: expect.closeTo(0.15, 9) as number },
     { id: 6, costUsd: 0.03 },
     { id: 7, costUsd: 0.5 },
+  ]);
+});
+
+test('the runs so far, and the quick calls, are kept apart from what they were for', () => {
+  const db = migratedUpTo('20261218020709_spend_ledger');
+  db.prepare('INSERT INTO "AiCall" ("kind", "costUsd") VALUES (?, ?)').run('task-title', 0.001);
+  const add = db.prepare(
+    `INSERT INTO "Run" ("id", "agentId", "kind", "taskId", "meetingId", "scheduleId", "costUsd", "startedAt", "usage")
+     VALUES (?, 1, ?, ?, ?, ?, ?, ?, '[]')`,
+  );
+  add.run(1, 'summary', null, 3, null, 0.5, 1765364400000);
+  add.run(2, 'schedule', 12, null, 2, 0.05, 1765368000000);
+  add.run(3, 'plan', 12, null, null, null, 1765371600000);
+  add.run(4, 'plan', 12, null, null, 0.2, null);
+  db.exec(sql('20261218020709_spend_ledger'));
+  const kept = db.prepare('SELECT "kind", "area", "runId", "costUsd" FROM "AiCall" ORDER BY "id"');
+  expect(kept.all()).toEqual([
+    { kind: 'task-title', area: 'naming', runId: null, costUsd: 0.001 },
+    { kind: 'summary', area: 'meetings', runId: 1, costUsd: 0.5 },
+    { kind: 'schedule', area: 'schedules', runId: 2, costUsd: 0.05 },
   ]);
 });

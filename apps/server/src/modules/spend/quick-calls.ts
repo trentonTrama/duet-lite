@@ -18,11 +18,13 @@ export async function recordQuickCall(
     outcome.counted,
     outcome.cliTotals,
     outcome.costUsd,
-    null,
+    [],
     false,
   );
   if (usage.length === 0 && costUsd === null) return;
-  await db.aiCall.create({ data: { kind, usage: usage, costUsd } }).catch((error: unknown) => {
-    process.stderr.write(`Couldn't keep what a quick call cost: ${String(error)}\n`);
-  });
+  await db.aiCall
+    .create({ data: { kind, area: 'naming', usage, costUsd } })
+    .catch((error: unknown) => {
+      process.stderr.write(`Couldn't keep what a quick call cost: ${String(error)}\n`);
+    });
 }
