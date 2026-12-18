@@ -33,15 +33,16 @@ jobs:
           elif [ -z "$item" ] || [ "$item" = "<exact checklist text from the issue, or n/a>" ]; then
             err "Add 'Item: <checklist text>' (or 'Item: n/a') to the PR body."
           elif [ "$item" != "n/a" ]; then
-            issue_body=$(gh api "repos/$REPO/issues/$issue" --jq .body)
-            n=$(printf '%s\n' "$issue_body" | grep -cF -- "- [ ] $item" || true)
+            issue_body=$(gh api "repos/$REPO/issues/$issue" --jq .body) || issue_body=""
+            [ -n "$issue_body" ] || err "Issue #$issue not found or empty."
+            n=$(printf '%s\n' "$issue_body" | tr -d '\r' | grep -cFx -- "- [ ] $item" || true)
             [ "$n" = 1 ] || err "Item must match exactly one unchecked line in issue #$issue; found $n."
           fi
 
           printf '%s\n' "$BODY" | grep -qE '^- \[x\] I ran `/code-review`' || err "Run /code-review and tick its box."
 
           gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.filename' > files.txt
-          ui='^(apps/web/src/|apps/desktop/|packages/design-system/)'
+          ui='^(apps/web/src/|apps/desktop/src/|packages/design-system/src/)'
           if grep -E "$ui" files.txt | grep -qvE '\.(test|spec)\.|\.md$'; then
             if ! printf '%s\n' "$BODY" | grep -qE '^- \[x\] No UI change' &&
                ! printf '%s\n' "$BODY" | grep -qE '!\[|<img|user-attachments'; then

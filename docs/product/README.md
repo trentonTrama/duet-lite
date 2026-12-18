@@ -7,6 +7,9 @@ pages go deeper. A change to what a user sees or does updates its page in the sa
 |---|---|
 | [todos.md](todos.md) | TODOs, plans, questions, threads, sub-TODOs, wrapping up |
 | [meetings.md](meetings.md) | Calendar sync, before and after a meeting, action items |
+| [schedules.md](schedules.md) | Schedules and one-click prompts |
 | [drafts-only.md](drafts-only.md) | Why Claude never sends, and how approvals work |
+
+Projects, memory, conversations and artifacts have no page yet: see the README overview.
 
 Use invented names and examples only: this repository is public.

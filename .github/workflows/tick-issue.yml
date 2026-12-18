@@ -24,17 +24,18 @@ jobs:
           item=$(printf '%s\n' "$BODY" | sed -nE 's/^Item:[[:space:]]*(.+)$/\1/p' | head -1 | tr -d '\r')
           [ -n "$issue" ] && [ -n "$item" ] && [ "$item" != "n/a" ] || { echo "Nothing to tick."; exit 0; }
 
-          gh api "repos/$REPO/issues/$issue" --jq .body > body.md
-          if [ "$(grep -cF -- "- [ ] $item" body.md)" = 1 ]; then
+          gh api "repos/$REPO/issues/$issue" --jq .body | tr -d '\r' > body.md || true
+          if [ "$(grep -cFx -- "- [ ] $item" body.md)" = 1 ]; then
             ITEM="$item" python3 - <<'PY'
           import os
-          s = open("body.md").read()
-          old = "- [ ] " + os.environ["ITEM"]
-          open("body.md", "w").write(s.replace(old, "- [x] " + os.environ["ITEM"], 1))
+          item = os.environ["ITEM"]
+          lines = open("body.md").read().split("\n")
+          lines = ["- [x] " + item if l == "- [ ] " + item else l for l in lines]
+          open("body.md", "w").write("\n".join(lines))
           PY
             gh api --method PATCH "repos/$REPO/issues/$issue" -F body=@body.md > /dev/null
             echo "Ticked: $item"
-          elif grep -qF -- "- [x] $item" body.md; then
+          elif grep -qFx -- "- [x] $item" body.md; then
             echo "Already ticked."
           else
             gh api --method POST "repos/$REPO/issues/$issue/comments" \

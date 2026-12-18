@@ -97,6 +97,7 @@ path (`.github/workflows/protected-paths.yml`); add it yourself if it misses one
 - approvals
 - what puts the policy into a run
 - the tests for any of these
+- the process gates: `.github/workflows/pr-process.yml`, `tick-issue.yml`
 
 ## Process
 
