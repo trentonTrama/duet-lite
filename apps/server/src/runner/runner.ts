@@ -24,10 +24,7 @@ import { cliArgs, type RunWork } from './work.ts';
 export interface RunQueue {
   /** Adds a run, `queued`, and starts it as soon as its task, meeting or conversation is free. */
   add(run: runs.NewRun): Promise<Run>;
-  /**
-   * Starts any runs that can, such as ones added inside another module's transaction. Call it after that
-   * transaction commits.
-   */
+  /** Starts any runs that can, such as ones added in another module's transaction, once it commits. */
   kick(): void;
   /** Stops a run, waiting or running. 409 if it has already ended. */
   stop(runId: number): Promise<Run>;
@@ -50,6 +47,8 @@ interface Active {
   done: Promise<void>;
   /** Set when the user stops it, or duet-lite quits: how it ends. */
   endAs: Extract<RunStatus, 'stopped' | 'interrupted'> | null;
+  /** Settles once the user's stop is saved, so what the run used is saved after it, not lost under it. */
+  stopSaved: Promise<unknown>;
 }
 
 export interface RunnerOptions {
@@ -92,10 +91,7 @@ export class Runner implements RunQueue {
     return this.works.get(kind);
   }
 
-  /**
-   * Once at startup: runs that were going when duet-lite last quit are `interrupted`, since nothing is watching
-   * them any more. Then the waiting ones start.
-   */
+  /** At startup: runs going when duet-lite last quit are `interrupted`, then the waiting ones start. */
   async resume(): Promise<void> {
     for (const row of await runs.listRunning(this.db)) {
       await this.save(() =>
@@ -127,17 +123,19 @@ export class Runner implements RunQueue {
     const row = await runs.findRun(this.db, runId);
     if (!row) throw new ApiError(404, 'not_found', 'That run no longer exists.');
     const active = this.active.get(runId);
-    if (active) {
-      active.endAs ??= 'stopped';
-      active.claude?.stop();
-    }
-    const stopped = await this.save(() =>
+    const stopping = this.save(() =>
       runs.updateRunIf(this.db, runId, ['queued', 'running'], {
         status: 'stopped',
         activity: null,
         finishedAt: new Date(),
       }),
     );
+    if (active) {
+      active.endAs ??= 'stopped';
+      active.stopSaved = stopping.catch(() => null);
+      active.claude?.stop();
+    }
+    const stopped = await stopping;
     if (!stopped) throw new ApiError(409, 'conflict', `That run has already ended.`);
     // One that was running ends in execute(), which says so once it has.
     if (!active) await this.ended(runId);
@@ -146,7 +144,10 @@ export class Runner implements RunQueue {
 
   async stopAllOn(on: runs.RunsOn): Promise<void> {
     const going: Promise<void>[] = [];
-    for (const row of await runs.listUnfinished(this.db, on)) {
+    // Waiting ones first: a running one that stops frees its place, and the next would start in it.
+    const unfinished = await runs.listUnfinished(this.db, on);
+    const isWaiting = (row: { status: string }) => Number(row.status === 'queued');
+    for (const row of unfinished.sort((a, b) => isWaiting(b) - isWaiting(a))) {
       const active = this.active.get(row.id);
       if (active) going.push(active.done);
       await this.stop(row.id).catch((error: unknown) => {
@@ -188,7 +189,8 @@ export class Runner implements RunQueue {
       if (busy.has(lane)) continue;
       busy.add(lane);
       // Taken before anything awaits, so the next pick sees this lane as busy.
-      const active: Active = { lane, claude: null, endAs: null, done: Promise.resolve() };
+      const none = Promise.resolve();
+      const active: Active = { lane, claude: null, endAs: null, done: none, stopSaved: none };
       this.active.set(row.id, active);
       const going = this.execute(row.id)
         .catch(reportFailure)
@@ -305,6 +307,7 @@ export class Runner implements RunQueue {
       };
       const stoppedLate = endAs();
       if (stoppedLate) {
+        await active.stopSaved;
         await this.end(runId, stoppedLate, recorded);
         return;
       }
