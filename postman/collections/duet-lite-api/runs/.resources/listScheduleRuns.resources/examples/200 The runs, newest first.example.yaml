@@ -34,6 +34,17 @@ response:
           "sessionId": null,
           "contextTokens": null,
           "costUsd": 0.05,
+          "usage": [
+            {
+              "model": "claude-sonnet-5-5",
+              "inputTokens": 1200,
+              "outputTokens": 2400,
+              "cacheReadTokens": 38000,
+              "cacheWriteTokens": 9000,
+              "costUsd": 0.05
+            }
+          ],
+          "resume": null,
           "error": null,
           "changedDocumentIds": [],
           "environment": null,
@@ -58,6 +69,8 @@ response:
           "sessionId": null,
           "contextTokens": null,
           "costUsd": null,
+          "usage": [],
+          "resume": null,
           "error": "The working folder does not exist.",
           "changedDocumentIds": [],
           "environment": null,

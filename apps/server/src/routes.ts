@@ -19,6 +19,7 @@ import { MeetingRuns } from './modules/runs/meeting-runs.ts';
 import { runsRoutes } from './modules/runs/runs.routes.ts';
 import { type SavedMessage, TaskRuns } from './modules/runs/task-runs.ts';
 import { scheduleRoutes } from './modules/schedules/schedules.routes.ts';
+import { spendRoutes } from './modules/spend/spend.routes.ts';
 import { tasksRoutes } from './modules/tasks/tasks.routes.ts';
 import type { RunQueue } from './runner/runner.ts';
 
@@ -79,6 +80,7 @@ export function routes(
     ...meetingsRoutes(db, events, outside.calendar, (meetingId) => runs.stopAllOn({ meetingId })),
     ...agendasRoutes(db, events),
     ...runsRoutes(config, db, runs, work),
+    ...spendRoutes(db),
     ...approvalsRoutes(db, events, runs),
     streamEvents: events.stream,
   };

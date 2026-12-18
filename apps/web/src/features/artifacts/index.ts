@@ -6,6 +6,6 @@ export { Approvals } from './approvals/Approvals.tsx';
 export { ThreadApproval } from './approvals/ThreadApproval.tsx';
 export { useApprovals } from './approvals/useApprovals.ts';
 /** For a conversation's thread (#160): the documents each reply's run wrote, as chips. */
-export { ArtifactChips, useWrittenByRun, type Written } from './chips/ArtifactChips.tsx';
+export { ArtifactChips, useWrittenByRun } from './chips/ArtifactChips.tsx';
 /** For the action plan and a meeting's action items: a TODO's documents, as chips. */
 export { TaskDocumentChips } from './chips/TaskDocumentChips.tsx';

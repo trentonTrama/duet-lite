@@ -1,4 +1,6 @@
-import type { Approval, Message } from '@duet-lite/contract/types';
+import { listConversationRunsOptions } from '@duet-lite/contract/react-query';
+import type { Approval, Message, Run } from '@duet-lite/contract/types';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { Button } from '../../../components/ui/index.ts';
 import {
@@ -6,8 +8,8 @@ import {
   ThreadApproval,
   useApprovals,
   useWrittenByRun,
-  type Written,
 } from '../../artifacts/index.ts';
+import { Cost } from '../../spend/index.ts';
 import { useAgentsById, useConversation, useMessages } from '../hooks/useThread.ts';
 import { MessageItem } from './MessageItem.tsx';
 
@@ -37,12 +39,17 @@ function entries(messages: Message[], approvals: Approval[]): Entry[] {
   return all.sort((a, b) => at(a) - at(b));
 }
 
-/** A run's documents go under the last message it wrote, by message id. */
-function chipsByMessage(messages: Message[], byRun: Map<number, Written[]>) {
+/** A run's documents, and what it cost, go with the last message it wrote, by message id. */
+function byLastMessage<T>(messages: Message[], byRun: Map<number, T>): Map<number, T> {
   const last = new Map<number, number>();
   for (const message of messages)
     if (message.runId !== null && byRun.has(message.runId)) last.set(message.runId, message.id);
-  return new Map([...last].map(([runId, messageId]) => [messageId, byRun.get(runId) ?? []]));
+  const found = new Map<number, T>();
+  for (const [runId, messageId] of last) {
+    const value = byRun.get(runId);
+    if (value !== undefined) found.set(messageId, value);
+  }
+  return found;
 }
 
 /**
@@ -119,6 +126,11 @@ function Messages({
   const agents = useAgentsById();
   const conversation = useConversation(conversationId).data;
   const written = useWrittenByRun(conversation);
+  // The same list the documents come from, so it's read once.
+  const runs = useQuery({
+    ...listConversationRunsOptions({ path: { conversationId } }),
+    enabled: conversation !== undefined,
+  });
   if (messages.isPending) return <p className="text-sm text-muted">Loading messages…</p>;
   if (messages.isError)
     return (
@@ -136,7 +148,15 @@ function Messages({
     );
   const list = entries(messages.data, approvals.data ?? []);
   const opening = messages.data.find(isPost)?.id;
-  const chips = chipsByMessage(messages.data, written);
+  const chips = byLastMessage(messages.data, written);
+  const costs = byLastMessage(
+    messages.data,
+    new Map<number, Run>((runs.data ?? []).map((run) => [run.id, run])),
+  );
+  const costOf = (messageId: number) => {
+    const run = costs.get(messageId);
+    return run && <Cost runs={[run]} />;
+  };
   // The Approvals panel still has them all; this says the thread may be missing some.
   const missing = approvals.isError && (
     <p className="flex items-center gap-3 text-sm text-muted">
@@ -169,6 +189,7 @@ function Messages({
               titleLevel={titleLevel}
               opens={entry.message.id === opening ? (conversation?.title ?? null) : undefined}
               agent={entry.message.agentId === null ? undefined : agents.get(entry.message.agentId)}
+              cost={costOf(entry.message.id)}
             >
               {chips.has(entry.message.id) && (
                 <ArtifactChips written={chips.get(entry.message.id) ?? []} />
