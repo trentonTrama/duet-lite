@@ -41,6 +41,8 @@ response:
         "sessionId": "sess-13",
         "contextTokens": null,
         "costUsd": null,
+        "usage": [],
+        "resume": null,
         "error": null,
         "changedDocumentIds": [],
         "environment": {

@@ -11,7 +11,19 @@ exports[`a sub-TODO done, with a plan 1`] = `
 
 Wrap-up notes: Got the lake house.
 
-Update the action plan (tick the matching step), do the steps of yours and the waiting ones this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+Tick the matching step in the action plan.
+
+Before you go on, check the handoff:
+1. Look at what I did or said before you use it: open the file, read the thread or the reply. A ticked step isn't
+   proof that what you need is there.
+2. Check it against what your waiting steps need (their "Needs: …" notes). If it's missing, partial or not what
+   was expected, don't force it in: keep the step waiting, say what's missing or changed, and ask the one question
+   that settles it.
+3. If it changes the approach, update the later steps (reword, reorder, add or drop) before doing them.
+4. Then do your steps that now have what they need, and the waiting ones this unblocks (look things up and prepare
+   drafts — never send). Tick a step only once its result does what the step was for.
+
+Tell me what you checked, what you did, what's still waiting and on what, and what's next for me."
 `;
 
 exports[`agent instructions, on a task too 1`] = `
@@ -325,7 +337,19 @@ exports[`one answer 1`] = `
 
 - "Budget per night?" → €150
 
-Update the plan with what this changes, do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+Update the plan with what this changes.
+
+Before you go on, check the handoff:
+1. Look at what I did or said before you use it: open the file, read the thread or the reply. A ticked step isn't
+   proof that what you need is there.
+2. Check it against what your waiting steps need (their "Needs: …" notes). If it's missing, partial or not what
+   was expected, don't force it in: keep the step waiting, say what's missing or changed, and ask the one question
+   that settles it.
+3. If it changes the approach, update the later steps (reword, reorder, add or drop) before doing them.
+4. Then do your steps that now have what they need, and the waiting ones this unblocks (look things up and prepare
+   drafts — never send). Tick a step only once its result does what the step was for.
+
+Tell me what you checked, what you did, what's still waiting and on what, and what's next for me."
 `;
 
 exports[`plan check 1`] = `
@@ -333,8 +357,8 @@ exports[`plan check 1`] = `
 
 Bring the action plan up to date with where things stand now: tick steps that are done (assignee "claude"
 if you did them), add steps the conversation produced, reword or remove steps that changed, and update
-"waitingOn". Keep its format. Do no other work: only read and change the plan. If nothing needs
-to change, leave it alone.
+"waitingOn": set it on a step of yours that needs something not in hand yet, and clear it once that's in hand.
+Keep its format. Do no other work: only read and change the plan. If nothing needs to change, leave it alone.
 
 Reply with one short line: what you changed in the plan, or exactly "No change"."
 `;
@@ -344,8 +368,8 @@ exports[`plan check, sub-TODO done 1`] = `
 
 Bring the action plan up to date with where things stand now: tick steps that are done (assignee "claude"
 if you did them), add steps the conversation produced, reword or remove steps that changed, and update
-"waitingOn". Keep its format. Do no other work: only read and change the plan. If nothing needs
-to change, leave it alone.
+"waitingOn": set it on a step of yours that needs something not in hand yet, and clear it once that's in hand.
+Keep its format. Do no other work: only read and change the plan. If nothing needs to change, leave it alone.
 
 Reply with one short line: what you changed in the plan, or exactly "No change"."
 `;
@@ -357,12 +381,17 @@ Twelve people, two nights in March, near a train station.
 
 Review this TODO again in light of the thread so far and update the plan.
 
-1. Work out what "done" means and what it takes to get there.
+1. Work out what "done" means and what it takes to get there. For each step, work out what it needs (a decision,
+   a file, numbers, access, someone's reply) and who has it. If you can find it yourself, plan a step to find it
+   first. If only I have it and it's a short answer, ask me a question. Otherwise it's a step for me.
 2. Write (or update) the action plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
-   - One plan step per step, in order. Each step has an assignee:
-     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
-     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
-     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - One plan step per step, in order. A step never comes before a step it needs.
+   - Each step has an assignee:
+     "claude" for a step you can do now, with everything it needs, or did (then also "isDone": true) · "user" for a
+     step that needs me (a decision, a review, a send/submit, something only I can access).
+   - A step of yours that needs something first (one of my steps, an answer, an outside event) is "claude" with
+     "waitingOn" saying what (e.g. "Get Q3 numbers from finance", "unit authorized"), and its notes start
+     "Needs: …" with exactly what it needs. Don't do it until that's in hand. Clear "waitingOn" once it is.
    - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
      in its "notes": the app shows them when I click the step.
    - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
@@ -384,14 +413,19 @@ Change or remove a step (send only what changes; "position" moves it, from 1):
 curl -s -X PATCH http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
   -d '{"isDone": true, "assignee": "claude"}'
 curl -s -X DELETE http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
-3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
-   docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
-   Jira updates, documents) as drafts or documents. Read freely; never send, post, submit, change, delete or
-   buy anything that others see or that can't be undone. Leave those as steps for me (assignee "user") with the draft ready.
+3. Do the safe, useful groundwork now, for the steps that have what they need: look things up with every tool you
+   have (Slack, Jira, email, calendar, docs, the web, local files), gather and organize the facts, and prepare
+   drafts (emails, Slack messages, Jira updates, documents) as drafts or documents. Read freely; never send, post,
+   submit, change, delete or buy anything that others see or that can't be undone. Leave those as steps for me
+   (assignee "user") with the draft ready.
+   For a step that's waiting on something, do only the part that doesn't depend on it (an outline, a draft with
+   each gap marked "[TBD: what's missing]") and hold the rest. Never fill a gap with a guess. If you go ahead on an
+   assumption, say so in the step's notes and ask me the question that would confirm it.
 4. If the TODO is too vague to act on, do what you can and ask me the questions that unblock you.
 
 Your final message is posted in the TODO's thread. Keep it short: what you did (with document names and
-draft locations), then "Next for you:" with my steps, most important first."
+draft locations), then "Next for you:" with my steps, those that unblock yours first, then "Waiting on you:" with
+the steps of yours on hold and what each needs."
 `;
 
 exports[`plan, first time 1`] = `
@@ -401,12 +435,17 @@ Twelve people, two nights in March, near a train station.
 
 This is something I need to get done. Be my assistant on it:
 
-1. Work out what "done" means and what it takes to get there.
+1. Work out what "done" means and what it takes to get there. For each step, work out what it needs (a decision,
+   a file, numbers, access, someone's reply) and who has it. If you can find it yourself, plan a step to find it
+   first. If only I have it and it's a short answer, ask me a question. Otherwise it's a step for me.
 2. Write (or update) the action plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
-   - One plan step per step, in order. Each step has an assignee:
-     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
-     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
-     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - One plan step per step, in order. A step never comes before a step it needs.
+   - Each step has an assignee:
+     "claude" for a step you can do now, with everything it needs, or did (then also "isDone": true) · "user" for a
+     step that needs me (a decision, a review, a send/submit, something only I can access).
+   - A step of yours that needs something first (one of my steps, an answer, an outside event) is "claude" with
+     "waitingOn" saying what (e.g. "Get Q3 numbers from finance", "unit authorized"), and its notes start
+     "Needs: …" with exactly what it needs. Don't do it until that's in hand. Clear "waitingOn" once it is.
    - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
      in its "notes": the app shows them when I click the step.
    - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
@@ -428,14 +467,19 @@ Change or remove a step (send only what changes; "position" moves it, from 1):
 curl -s -X PATCH http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN" -H 'content-type: application/json' \\
   -d '{"isDone": true, "assignee": "claude"}'
 curl -s -X DELETE http://127.0.0.1:4320/api/plan-steps/<id> -H "Authorization: Bearer $DUET_RUN_TOKEN"
-3. Do the safe, useful groundwork now: look things up with every tool you have (Slack, Jira, email, calendar,
-   docs, the web, local files), gather and organize the facts, and prepare drafts (emails, Slack messages,
-   Jira updates, documents) as drafts or documents. Read freely; never send, post, submit, change, delete or
-   buy anything that others see or that can't be undone. Leave those as steps for me (assignee "user") with the draft ready.
+3. Do the safe, useful groundwork now, for the steps that have what they need: look things up with every tool you
+   have (Slack, Jira, email, calendar, docs, the web, local files), gather and organize the facts, and prepare
+   drafts (emails, Slack messages, Jira updates, documents) as drafts or documents. Read freely; never send, post,
+   submit, change, delete or buy anything that others see or that can't be undone. Leave those as steps for me
+   (assignee "user") with the draft ready.
+   For a step that's waiting on something, do only the part that doesn't depend on it (an outline, a draft with
+   each gap marked "[TBD: what's missing]") and hold the rest. Never fill a gap with a guess. If you go ahead on an
+   assumption, say so in the step's notes and ask me the question that would confirm it.
 4. If the TODO is too vague to act on, do what you can and ask me the questions that unblock you.
 
 Your final message is posted in the TODO's thread. Keep it short: what you did (with document names and
-draft locations), then "Next for you:" with my steps, most important first."
+draft locations), then "Next for you:" with my steps, those that unblock yours first, then "Waiting on you:" with
+the steps of yours on hold and what each needs."
 `;
 
 exports[`project 1`] = `
@@ -513,7 +557,17 @@ exports[`step done 1`] = `
 
 My notes: Everyone said yes.
 
-Continue with the plan: do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), tick what's done in the plan, and tell me what's next for me."
+Before you go on, check the handoff:
+1. Look at what I did or said before you use it: open the file, read the thread or the reply. A ticked step isn't
+   proof that what you need is there.
+2. Check it against what your waiting steps need (their "Needs: …" notes). If it's missing, partial or not what
+   was expected, don't force it in: keep the step waiting, say what's missing or changed, and ask the one question
+   that settles it.
+3. If it changes the approach, update the later steps (reword, reorder, add or drop) before doing them.
+4. Then do your steps that now have what they need, and the waiting ones this unblocks (look things up and prepare
+   drafts — never send). Tick a step only once its result does what the step was for.
+
+Tell me what you checked, what you did, what's still waiting and on what, and what's next for me."
 `;
 
 exports[`step question 1`] = `
@@ -525,13 +579,27 @@ Can we pay by card?"
 exports[`step ready 1`] = `
 "What this step was waiting on has happened: "Book the venue".
 
-Do the step now (check whatever you need, e.g. Jira or Slack), update the plan, and continue with anything else it unblocks."
+Confirm it has (check whatever you need, e.g. Jira or Slack), then do the step.
+
+Before you go on, check the handoff:
+1. Look at what I did or said before you use it: open the file, read the thread or the reply. A ticked step isn't
+   proof that what you need is there.
+2. Check it against what your waiting steps need (their "Needs: …" notes). If it's missing, partial or not what
+   was expected, don't force it in: keep the step waiting, say what's missing or changed, and ask the one question
+   that settles it.
+3. If it changes the approach, update the later steps (reword, reorder, add or drop) before doing them.
+4. Then do your steps that now have what they need, and the waiting ones this unblocks (look things up and prepare
+   drafts — never send). Tick a step only once its result does what the step was for.
+
+Tell me what you checked, what you did, what's still waiting and on what, and what's next for me."
 `;
 
 exports[`step run 1`] = `
 "Do this step of the action plan now: "Compare the three venues".
 
-Then tick it in the plan and tell me the result."
+If something it needs isn't in hand yet (one of my steps, an answer, an outside event), don't fill the gap with a
+guess: do the part that doesn't depend on it, leave the step open with "waitingOn" saying what it needs, and tell
+me. Otherwise tick it in the plan and tell me the result."
 `;
 
 exports[`system: TODO 1`] = `
@@ -542,10 +610,13 @@ The plan must always reflect where things stand. Before every final message, upd
 changed anything: tick finished steps ("isDone": true, assignee "claude" if you did them), add steps the
 conversation produced, reword or drop steps that changed, and update "waitingOn". When the user says
 a step is done or a blocker is cleared, do whatever that unblocks right away, then update the plan. The plan lives in duet-lite, so the app can make steps clickable. Change it only through its API (below), never as a file:
-   - One plan step per step, in order. Each step has an assignee:
-     "claude" for a step you can do now, or did (then also "isDone": true) · "user" for a step that needs me (a
-     decision, a review, a send/submit, something only I can access) · a step you'll do once something happens is
-     "claude" with "waitingOn" saying what (e.g. "unit authorized").
+   - One plan step per step, in order. A step never comes before a step it needs.
+   - Each step has an assignee:
+     "claude" for a step you can do now, with everything it needs, or did (then also "isDone": true) · "user" for a
+     step that needs me (a decision, a review, a send/submit, something only I can access).
+   - A step of yours that needs something first (one of my steps, an answer, an outside event) is "claude" with
+     "waitingOn" saying what (e.g. "Get Q3 numbers from finance", "unit authorized"), and its notes start
+     "Needs: …" with exactly what it needs. Don't do it until that's in hand. Clear "waitingOn" once it is.
    - Keep each step's title short. Put what I need to know for it (what to check, where, the draft's location)
      in its "notes": the app shows them when I click the step.
    - Open questions are questions, not steps: one per question. Ask only what blocks or changes the plan, one
@@ -597,5 +668,17 @@ exports[`two answers 1`] = `
 - "Budget per night?" → €150
 - "Which city?" → Lisbon
 
-Update the plan with what these change, do the steps for you (assignee "claude") and the waiting ones that this unblocks now (look things up and prepare drafts — never send), and tell me what's next for me."
+Update the plan with what these change.
+
+Before you go on, check the handoff:
+1. Look at what I did or said before you use it: open the file, read the thread or the reply. A ticked step isn't
+   proof that what you need is there.
+2. Check it against what your waiting steps need (their "Needs: …" notes). If it's missing, partial or not what
+   was expected, don't force it in: keep the step waiting, say what's missing or changed, and ask the one question
+   that settles it.
+3. If it changes the approach, update the later steps (reword, reorder, add or drop) before doing them.
+4. Then do your steps that now have what they need, and the waiting ones this unblocks (look things up and prepare
+   drafts — never send). Tick a step only once its result does what the step was for.
+
+Tell me what you checked, what you did, what's still waiting and on what, and what's next for me."
 `;

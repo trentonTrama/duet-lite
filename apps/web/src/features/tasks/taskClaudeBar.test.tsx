@@ -35,6 +35,17 @@ const run = (id: number, over: Partial<Run> = {}): Run => ({
   sessionId: 'sess-12',
   contextTokens: 48200,
   costUsd: 0.12,
+  usage: [
+    {
+      model: 'claude-sonnet-5-5',
+      inputTokens: 1200,
+      outputTokens: 2400,
+      cacheReadTokens: 38000,
+      cacheWriteTokens: 9000,
+      costUsd: 0.12,
+    },
+  ],
+  resume: null,
   error: null,
   changedDocumentIds: [],
   environment: {
@@ -70,6 +81,18 @@ describe('a TODO’s Claude bar', () => {
     expect(loaded.textContent).toContain('6 skills');
     expect(loaded.className).toContain('text-muted');
     expect(screen.getByText('48k tokens')).toBeTruthy();
+  });
+
+  it('adds up what every run on it cost, with the tokens and model on hover', async () => {
+    show({
+      'GET /api/tasks/12/runs': {
+        body: [run(98), run(97, { costUsd: null, usage: [], status: 'stopped' }), run(96)],
+      },
+    });
+    const cost = await screen.findByRole('button', { name: 'Claude on this TODO: $0.24' });
+    const details = document.getElementById(cost.getAttribute('aria-describedby') ?? '');
+    expect(details?.textContent).toContain('Claude on this TODO, across 2 runs');
+    expect(details?.textContent).toContain('Sonnet 5.5 · 2.4k in · 4.8k out');
   });
 
   it('warns when no tool server connected', async () => {
