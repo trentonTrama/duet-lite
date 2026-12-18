@@ -14,6 +14,7 @@ import { watchDocuments } from './modules/documents/watcher.ts';
 import { addStarterPromptsOnce } from './modules/prompts/starters.ts';
 import { scheduleStarter } from './modules/runs/schedule-runs.ts';
 import { endNamingLeftOver } from './modules/runs/task-follow-ups.ts';
+import { linkPeopleOnce } from './modules/people/match.ts';
 import { Scheduler } from './modules/schedules/scheduler.ts';
 import { Runner } from './runner/runner.ts';
 import { stopper, stopWhenAsked } from './shutdown.ts';
@@ -27,6 +28,8 @@ const tokens = new Tokens();
 const events = new Events();
 const db = openDatabase(config);
 await addStarterPromptsOnce(db);
+// After the starters, which take a database with no settings yet to be a new one.
+await linkPeopleOnce(db);
 await endNamingLeftOver(db);
 const runner = new Runner({ config, db, events, tokens });
 // Schedules start their runs through the runner, once it's resumed below. It stops first when the server closes.

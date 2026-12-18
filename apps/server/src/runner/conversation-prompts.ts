@@ -94,9 +94,14 @@ export function conversationTitlePrompt(message: string): string {
   return render(c('title'), { message: message.slice(0, TITLE_INPUT) });
 }
 
-/** Where a tag reads from: every tagged resource is at /api/<resource>s/<id>. */
+/** Where a tag reads from: every tagged resource is at /api/<resource>s/<id>, but a person is under /api/people. */
 function tagLine(tag: TagInfo): string {
-  const path = `/api/${tag.resource}s/${String(tag.resourceId)}`;
+  const id = String(tag.resourceId);
+  if (tag.resource === 'person') {
+    // Who someone is says little on its own: what they agreed to do, and where, says more.
+    return `- person /api/people/${id}, with their /action-items and /meetings under it`;
+  }
+  const path = `/api/${tag.resource}s/${id}`;
   if (tag.resource !== 'document') return `- ${tag.resource} ${path}`;
   const place =
     (tag.section ?? tag.quote)

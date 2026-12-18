@@ -1,5 +1,5 @@
-// What a conversation is about: a project, task, meeting, agenda, agenda item, action item or document, or a
-// passage in a document. A tag lets the agents read it, never change it, and never moves the conversation.
+// What a conversation is about: a project, task, meeting, agenda, agenda item, action item, document or person,
+// or a passage in a document. A tag lets the agents read it, never change it, and never moves the conversation.
 import type { ChangedEvent, ConversationTagInput, TaggedResource } from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
 import { ApiError } from '../../http/errors.ts';

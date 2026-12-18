@@ -24,6 +24,7 @@ const EXISTING: Record<TaggedResource, (db: Database, ids: number[]) => Promise<
       db.actionItem.findMany({ where: { id: { in: ids } }, select: { id: true } }),
     document: (db, ids) =>
       db.document.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+    person: (db, ids) => db.person.findMany({ where: { id: { in: ids } }, select: { id: true } }),
   };
 
 export function tagsRepository(db: Database) {

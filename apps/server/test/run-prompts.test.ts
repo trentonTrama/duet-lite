@@ -157,6 +157,7 @@ test.each([
         tags: [
           { resource: 'task', resourceId: 12, section: null, quote: null },
           { resource: 'document', resourceId: 3, section: 'Budget', quote: 'under 4k' },
+          { resource: 'person', resourceId: 1, section: null, quote: null },
         ],
         project: null,
         conversationId: 5,

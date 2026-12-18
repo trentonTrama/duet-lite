@@ -11,6 +11,7 @@ import { documentsRoutes } from './modules/documents/documents.routes.ts';
 import { type CalendarReader, noCalendar } from './modules/meetings/calendar.ts';
 import { meetingsRoutes } from './modules/meetings/meetings.routes.ts';
 import { memoryRoutes } from './modules/memories/memories.routes.ts';
+import { peopleRoutes } from './modules/people/people.routes.ts';
 import { planRoutes } from './modules/plan/plan.routes.ts';
 import { projectRoutes } from './modules/projects/projects.routes.ts';
 import { promptRoutes } from './modules/prompts/prompts.routes.ts';
@@ -73,6 +74,7 @@ export function routes(
     ...documentsRoutes(config, db, events),
     ...projectRoutes(db, events),
     ...memoryRoutes(db, events),
+    ...peopleRoutes(db, events),
     ...promptRoutes(db, events),
     ...scheduleRoutes(config, db, events),
     ...meetingsRoutes(db, events, outside.calendar, (meetingId) => runs.stopAllOn({ meetingId })),
