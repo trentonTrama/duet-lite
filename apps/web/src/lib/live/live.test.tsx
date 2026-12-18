@@ -110,6 +110,18 @@ describe('useLiveUpdates', () => {
     expect(stale('getTask', { taskId: 12 })).toBe(true);
   });
 
+  it('leaves a read that failed with no answer to its Try again, but not one that has an answer', () => {
+    const failed = (id: string, data?: object) => {
+      const query = client.getQueryCache().build(client, { queryKey: key(id) });
+      query.setState({ status: 'error', error: new Error('Down.'), data });
+    };
+    failed('listMeetings');
+    failed('listProjects', {});
+    latest().send({ type: 'run', run });
+    expect(stale('listMeetings')).toBe(false);
+    expect(stale('listProjects')).toBe(true);
+  });
+
   it('reads everything again when an event can’t be read', () => {
     latest().dispatchEvent(new MessageEvent('changed', { data: '{nope' }));
     expect(stale('getTask', { taskId: 13 })).toBe(true);
