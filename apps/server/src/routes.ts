@@ -29,7 +29,7 @@ export interface RunPlaces {
   meetings: MeetingRuns;
 }
 
-export const NOT_BUILT_TAGS: readonly string[] = [];
+export const NOT_BUILT_TAGS: readonly string[] = ['spend'];
 
 /** What reaches outside duet-lite, so tests can replace it. */
 export interface Outside {

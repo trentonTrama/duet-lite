@@ -1,5 +1,12 @@
 // The only place runs are read from or written to the database.
-import type { Run, RunEnvironment, RunKind, RunStatus } from '@duet-lite/contract/types';
+import type {
+  ModelUsage,
+  Run,
+  RunEnvironment,
+  RunKind,
+  RunResume,
+  RunStatus,
+} from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
 import { Prisma, type Run as RunRow } from '../../generated/prisma/client.ts';
 
@@ -26,6 +33,8 @@ export type RunChange = Partial<
     | 'sessionId'
     | 'contextTokens'
     | 'costUsd'
+    | 'usage'
+    | 'resume'
     | 'error'
     | 'environment'
     | 'changedDocumentIds'
@@ -54,6 +63,8 @@ export function toRun(row: RunRow): Run {
     sessionId: row.sessionId,
     contextTokens: row.contextTokens,
     costUsd: row.costUsd,
+    usage: Array.isArray(row.usage) ? (row.usage as unknown as ModelUsage[]) : [],
+    resume: (row.resume as RunResume | null) ?? null,
     error: row.error,
     changedDocumentIds: Array.isArray(row.changedDocumentIds)
       ? row.changedDocumentIds.filter((id): id is number => typeof id === 'number')
@@ -126,10 +137,19 @@ export async function updateRunIf(
   return count === 0 ? null : toRun(await db.run.findUniqueOrThrow({ where: { id } }));
 }
 
-function dataOf({ environment, ...change }: RunChange): Prisma.RunUpdateManyMutationInput {
-  if (environment === undefined) return change;
-  // Prisma needs its own marker for a JSON column set to null.
-  return { ...change, environment: environment ?? Prisma.DbNull };
+function dataOf({
+  environment,
+  resume,
+  usage,
+  ...change
+}: RunChange): Prisma.RunUpdateManyMutationInput {
+  return { ...change, environment: json(environment), resume: json(resume), usage };
+}
+
+// Prisma needs its own marker for a JSON column set to null.
+function json(value: object | null | undefined) {
+  if (value === undefined) return undefined;
+  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
 }
 
 /** Whether what a run list is under exists. A deleted task counts as gone. */

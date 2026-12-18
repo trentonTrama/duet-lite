@@ -1337,7 +1337,18 @@ export type Run = {
      * How full the session was at the end.
      */
     contextTokens: number | null;
+    /**
+     * What this run cost, not counting earlier runs in its session. Null if it ended before Claude said: stopped, interrupted or failed to start.
+     */
     costUsd: number | null;
+    /**
+     * The tokens it used, for each model. A subagent's turns count, under the model it ran on.
+     */
+    usage: Array<ModelUsage>;
+    /**
+     * What picking up an earlier session cost. Null for a run that started a new one.
+     */
+    resume: RunResume | null;
     error: string | null;
     /**
      * The documents it wrote.
@@ -1354,6 +1365,101 @@ export type Run = {
  */
 export type RunUpdate = {
     status: 'stopped';
+};
+
+/**
+ * The tokens one model read and wrote, and what they cost.
+ */
+export type ModelUsage = {
+    /**
+     * As Claude names it, such as `claude-sonnet-5-5`.
+     */
+    model: string;
+    /**
+     * Read fresh
+     */
+    inputTokens: number;
+    outputTokens: number;
+    /**
+     * Read from the prompt cache
+     */
+    cacheReadTokens: number;
+    /**
+     * Written to the prompt cache, at more than the price.
+     */
+    cacheWriteTokens: number;
+    /**
+     * Null when Claude didn't say.
+     */
+    costUsd: number | null;
+};
+
+/**
+ * What a run's first turn read again on picking up its session: the earlier conversation, with Claude's own instructions and tools. Cheap while the prompt cache is warm; once it has expired, all of it is written to the cache again.
+ */
+export type RunResume = {
+    tokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    /**
+     * The cache had expired, so most of it was written again.
+     */
+    isCold: boolean;
+    /**
+     * That turn's reading, as a share of the run's cost.
+     */
+    costUsd: number | null;
+};
+
+/**
+ * What the AI worked on. `naming` is the quick call that titles a task or conversation added without one.
+ */
+export type SpendArea = 'meetings' | 'tasks' | 'conversations' | 'schedules' | 'calendar' | 'naming';
+
+/**
+ * What the AI cost over a time, worked out from the runs and quick calls. Not stored.
+ */
+export type Spend = {
+    /**
+     * Null for all time.
+     */
+    since: string | null;
+    costUsd: number;
+    /**
+     * Runs and quick calls.
+     */
+    callCount: number;
+    /**
+     * Runs that picked up an earlier session, and what reading it again cost.
+     */
+    resumes: {
+        count: number;
+        /**
+         * Those whose prompt cache had expired.
+         */
+        coldCount: number;
+        tokens: number;
+        costUsd: number;
+    };
+    /**
+     * The areas with any spend, the costliest first.
+     */
+    byArea: Array<{
+        area: SpendArea;
+        costUsd: number;
+        callCount: number;
+    }>;
+    /**
+     * The costliest first.
+     */
+    byModel: Array<ModelUsage>;
+    /**
+     * Each day with any spend, in the server's time zone, oldest first.
+     */
+    byDay: Array<{
+        day: string;
+        costUsd: number;
+    }>;
 };
 
 /**
@@ -2143,7 +2249,18 @@ export type RunWritable = {
      * How full the session was at the end.
      */
     contextTokens: number | null;
+    /**
+     * What this run cost, not counting earlier runs in its session. Null if it ended before Claude said: stopped, interrupted or failed to start.
+     */
     costUsd: number | null;
+    /**
+     * The tokens it used, for each model. A subagent's turns count, under the model it ran on.
+     */
+    usage: Array<ModelUsage>;
+    /**
+     * What picking up an earlier session cost. Null for a run that started a new one.
+     */
+    resume: RunResume | null;
     error: string | null;
     /**
      * The documents it wrote.
@@ -5252,6 +5369,36 @@ export type ListConversationWebLinksResponses = {
 };
 
 export type ListConversationWebLinksResponse = ListConversationWebLinksResponses[keyof ListConversationWebLinksResponses];
+
+export type GetSpendData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Leave out for all time.
+         */
+        since?: string;
+    };
+    url: '/api/spend';
+};
+
+export type GetSpendErrors = {
+    /**
+     * Something in the request is wrong
+     */
+    400: Error;
+};
+
+export type GetSpendError = GetSpendErrors[keyof GetSpendErrors];
+
+export type GetSpendResponses = {
+    /**
+     * The spend
+     */
+    200: Spend;
+};
+
+export type GetSpendResponse = GetSpendResponses[keyof GetSpendResponses];
 
 export type ListRunsData = {
     body?: never;

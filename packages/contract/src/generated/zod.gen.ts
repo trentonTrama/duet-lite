@@ -941,6 +941,36 @@ export const zConversationRunCreate = z.object({
 });
 
 /**
+ * Stops a run.
+ */
+export const zRunUpdate = z.object({
+    status: z.enum(['stopped'])
+});
+
+/**
+ * The tokens one model read and wrote, and what they cost.
+ */
+export const zModelUsage = z.object({
+    model: z.string(),
+    inputTokens: z.int(),
+    outputTokens: z.int(),
+    cacheReadTokens: z.int(),
+    cacheWriteTokens: z.int(),
+    costUsd: z.number().nullable()
+});
+
+/**
+ * What a run's first turn read again on picking up its session: the earlier conversation, with Claude's own instructions and tools. Cheap while the prompt cache is warm; once it has expired, all of it is written to the cache again.
+ */
+export const zRunResume = z.object({
+    tokens: z.int(),
+    cacheReadTokens: z.int(),
+    cacheWriteTokens: z.int(),
+    isCold: z.boolean(),
+    costUsd: z.number().nullable()
+});
+
+/**
  * One time an agent worked: past, present or waiting. It works on a task or a meeting, or only in a standalone conversation. A schedule's run with none of these failed before it could make its task. A `calendar-sync` run has none either: its calendar sync points at it.
  */
 export const zRun = z.object({
@@ -960,6 +990,8 @@ export const zRun = z.object({
     sessionId: z.string().nullable().default(null),
     contextTokens: z.int().nullable().default(null),
     costUsd: z.number().nullable().default(null),
+    usage: z.array(zModelUsage).default([]),
+    resume: zRunResume.nullable().default(null),
     error: z.string().nullable().default(null),
     changedDocumentIds: z.array(z.int()).default([]),
     environment: zRunEnvironment.nullable().default(null),
@@ -985,10 +1017,40 @@ export const zServerEvent = z.discriminatedUnion('type', [
 ]);
 
 /**
- * Stops a run.
+ * What the AI worked on. `naming` is the quick call that titles a task or conversation added without one.
  */
-export const zRunUpdate = z.object({
-    status: z.enum(['stopped'])
+export const zSpendArea = z.enum([
+    'meetings',
+    'tasks',
+    'conversations',
+    'schedules',
+    'calendar',
+    'naming'
+]);
+
+/**
+ * What the AI cost over a time, worked out from the runs and quick calls. Not stored.
+ */
+export const zSpend = z.object({
+    since: z.iso.datetime().nullable(),
+    costUsd: z.number(),
+    callCount: z.int(),
+    resumes: z.object({
+        count: z.int(),
+        coldCount: z.int(),
+        tokens: z.int(),
+        costUsd: z.number()
+    }),
+    byArea: z.array(z.object({
+        area: zSpendArea,
+        costUsd: z.number(),
+        callCount: z.int()
+    })),
+    byModel: z.array(zModelUsage),
+    byDay: z.array(z.object({
+        day: z.iso.date(),
+        costUsd: z.number()
+    }))
 });
 
 /**
@@ -1454,6 +1516,8 @@ export const zRunWritable = z.object({
     sessionId: z.string().nullable().default(null),
     contextTokens: z.int().nullable().default(null),
     costUsd: z.number().nullable().default(null),
+    usage: z.array(zModelUsage).default([]),
+    resume: zRunResume.nullable().default(null),
     error: z.string().nullable().default(null),
     changedDocumentIds: z.array(z.int()).default([]),
     environment: zRunEnvironment.nullable().default(null),
@@ -2500,6 +2564,15 @@ export const zListConversationWebLinksPath = z.object({
  * The links, newest first
  */
 export const zListConversationWebLinksResponse = z.array(zWebLink);
+
+export const zGetSpendQuery = z.object({
+    since: z.iso.datetime().optional()
+});
+
+/**
+ * The spend
+ */
+export const zGetSpendResponse = zSpend;
 
 export const zListRunsQuery = z.object({
     status: zRunStatus.optional()

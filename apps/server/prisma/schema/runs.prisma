@@ -20,7 +20,12 @@ model Run {
   /// The agent's Claude session, resumed by its next run in the same task, meeting or conversation.
   sessionId          String?
   contextTokens      Int?
+  /// What this run cost, not counting earlier runs in its session.
   costUsd            Float?
+  /// A list of ModelUsage, as the spec has it: the tokens it used, for each model.
+  usage              Json      @default("[]")
+  /// A RunResume, as the spec has it, or null for a run that started its session.
+  resume             Json?
   error              String?
   /// A list of document ids.
   changedDocumentIds Json      @default("[]")
