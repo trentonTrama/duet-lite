@@ -1,0 +1,15 @@
+// What calls to Claude cost, past what runs keep themselves.
+
+/// A quick call to Claude that isn't a run, such as naming a task added without a title: kept only for what it used
+/// and cost. It outlives what it named.
+model AiCall {
+  id        Int      @id @default(autoincrement())
+  /// `task-title` or `conversation-title`.
+  kind      String
+  /// A list of ModelUsage, as the spec has it.
+  usage     Json     @default("[]")
+  costUsd   Float?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

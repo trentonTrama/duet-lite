@@ -1,7 +1,15 @@
 // The only place runs are read from or written to the database.
-import type { Run, RunEnvironment, RunKind, RunStatus } from '@duet-lite/contract/types';
+import type {
+  ModelUsage,
+  Run,
+  RunEnvironment,
+  RunKind,
+  RunResume,
+  RunStatus,
+} from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
 import { Prisma, type Run as RunRow } from '../../generated/prisma/client.ts';
+import type { CliTotals } from '../../runner/usage.ts';
 
 /** What a new run needs. Everything else starts empty, and the run starts `queued`. */
 export interface NewRun {
@@ -26,10 +34,17 @@ export type RunChange = Partial<
     | 'sessionId'
     | 'contextTokens'
     | 'costUsd'
+    | 'usage'
+    | 'resume'
     | 'error'
     | 'environment'
     | 'changedDocumentIds'
-  > & { startedAt: Date | null; finishedAt: Date | null; logPath: string | null }
+  > & {
+    startedAt: Date | null;
+    finishedAt: Date | null;
+    logPath: string | null;
+    cliTotals: CliTotals | null;
+  }
 >;
 
 export type RunFilter = Partial<
@@ -54,6 +69,8 @@ export function toRun(row: RunRow): Run {
     sessionId: row.sessionId,
     contextTokens: row.contextTokens,
     costUsd: row.costUsd,
+    usage: Array.isArray(row.usage) ? (row.usage as unknown as ModelUsage[]) : [],
+    resume: (row.resume as RunResume | null) ?? null,
     error: row.error,
     changedDocumentIds: Array.isArray(row.changedDocumentIds)
       ? row.changedDocumentIds.filter((id): id is number => typeof id === 'number')
@@ -126,10 +143,40 @@ export async function updateRunIf(
   return count === 0 ? null : toRun(await db.run.findUniqueOrThrow({ where: { id } }));
 }
 
-function dataOf({ environment, ...change }: RunChange): Prisma.RunUpdateManyMutationInput {
-  if (environment === undefined) return change;
-  // Prisma needs its own marker for a JSON column set to null.
-  return { ...change, environment: environment ?? Prisma.DbNull };
+function dataOf({
+  environment,
+  resume,
+  cliTotals,
+  usage,
+  ...change
+}: RunChange): Prisma.RunUpdateManyMutationInput {
+  return {
+    ...change,
+    environment: json(environment),
+    resume: json(resume),
+    cliTotals: json(cliTotals),
+    usage,
+  };
+}
+
+// Prisma needs its own marker for a JSON column set to null.
+function json(value: object | null | undefined) {
+  if (value === undefined) return undefined;
+  return value === null ? Prisma.DbNull : (value as Prisma.InputJsonValue);
+}
+
+/** What the session's last run to report it said the session had used, for a run that carries it on. */
+export async function lastCliTotals(
+  db: Database,
+  sessionId: string,
+  beforeRunId: number,
+): Promise<CliTotals | null> {
+  const row = await db.run.findFirst({
+    where: { sessionId, id: { lt: beforeRunId }, cliTotals: { not: Prisma.DbNull } },
+    orderBy: { id: 'desc' },
+    select: { cliTotals: true },
+  });
+  return (row?.cliTotals as CliTotals | null | undefined) ?? null;
 }
 
 /** Whether what a run list is under exists. A deleted task counts as gone. */
@@ -149,4 +196,22 @@ export async function parentExists(
     case 'schedule':
       return (await db.schedule.count({ where })) > 0;
   }
+}
+
+/** Runs that started since `since` (or ever), with what they used, for the spend summary. */
+export async function listStartedSince(db: Database, since: Date | null) {
+  return db.run.findMany({
+    where: { startedAt: since ? { gte: since } : { not: null } },
+    select: {
+      kind: true,
+      taskId: true,
+      meetingId: true,
+      conversationId: true,
+      scheduleId: true,
+      costUsd: true,
+      usage: true,
+      resume: true,
+      startedAt: true,
+    },
+  });
 }

@@ -103,6 +103,21 @@ Think of Slack, where the other people are mostly AI agents.
 
 Every agent follows the same safety rules. An agent's instructions can't loosen them.
 
+## What the AI cost
+
+Each run keeps what it used: its `costUsd`, and its `usage`, the tokens each model read and wrote. A subagent's turns
+count, under the model it ran on.
+
+- **A run's cost is its own.** The CLI reports what the whole session has cost so far, so a run that resumes a session
+  takes away what the session's previous run reported.
+- **Picking up a session costs something too.** A resumed run's first turn reads the earlier conversation again: cheap
+  while the prompt cache is warm, but written to the cache again once it has expired. `resume` says how much it read,
+  whether the cache had expired, and its share of the run's cost.
+- **Quick calls count.** Naming a task or a conversation added without a title isn't a run, but what it cost is kept
+  for the summary all the same.
+- **`GET /api/spend` adds it all up** since a time, by area, model and day, with what resumes cost. Totals for a task or
+  a meeting are its runs, added up by the app.
+
 ## Rules
 
 - **Every resource has a number for an `id`, and one address:** `/api/things/{thingId}`. Task links are the exception: they
@@ -132,7 +147,7 @@ Every agent follows the same safety rules. An agent's instructions can't loosen 
 | Schedule | Runs, tasks |
 | Run | Approvals |
 
-Not stored, so without an `id`: context files, web links, and the two previews. `POST /api/tool-checks` is the one call
+Not stored, so without an `id`: context files, web links, the two previews, and the spend summary. `POST /api/tool-checks` is the one call
 that isn't about a resource: it answers the drafts-only hook.
 
 ## What deleting does
