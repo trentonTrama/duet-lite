@@ -41,7 +41,7 @@ jobs:
 
           printf '%s\n' "$BODY" | grep -qE '^- \[x\] I ran `/code-review`' || err "Run /code-review and tick its box."
 
-          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.filename' > files.txt
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' > files.txt
           ui='^(apps/web/src/|apps/desktop/src/|packages/design-system/src/)'
           if grep -E "$ui" files.txt | grep -qvE '\.(test|spec)\.|\.md$'; then
             if ! printf '%s\n' "$BODY" | grep -qE '^- \[x\] No UI change' &&
