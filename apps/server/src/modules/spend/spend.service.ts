@@ -1,7 +1,7 @@
-// What the AI cost over a time: every run, and every quick call such as naming a task. Worked out, not stored.
+// What the AI cost over a time: every run, and every quick call such as naming a task, as the ledger kept them.
+// Worked out, not stored.
 import type { ModelUsage, RunResume, Spend, SpendArea } from '@duet-lite/contract/types';
 import type { Database } from '../../db/database.ts';
-import { listStartedSince } from '../runs/runs.repository.ts';
 
 /** One call, as the summary counts it. */
 interface Spent {
@@ -14,24 +14,14 @@ interface Spent {
 
 export async function getSpend(db: Database, since: string | undefined): Promise<Spend> {
   const from = since ? new Date(since) : null;
-  const runs = await listStartedSince(db, from);
-  const quick = await db.aiCall.findMany({ where: from ? { createdAt: { gte: from } } : {} });
-  const spent: Spent[] = [
-    ...runs.map((run) => ({
-      area: areaOf(run),
-      at: run.startedAt ?? new Date(0),
-      costUsd: run.costUsd,
-      usage: usageOf(run.usage),
-      resume: (run.resume as RunResume | null) ?? null,
-    })),
-    ...quick.map((call) => ({
-      area: 'naming' as const,
-      at: call.createdAt,
-      costUsd: call.costUsd,
-      usage: usageOf(call.usage),
-      resume: null,
-    })),
-  ];
+  const calls = await db.aiCall.findMany({ where: from ? { createdAt: { gte: from } } : {} });
+  const spent: Spent[] = calls.map((call) => ({
+    area: call.area as SpendArea,
+    at: call.createdAt,
+    costUsd: call.costUsd,
+    usage: usageOf(call.usage),
+    resume: (call.resume as RunResume | null) ?? null,
+  }));
   return summarize(from, spent);
 }
 
@@ -69,24 +59,6 @@ function summarize(since: Date | null, spent: Spent[]): Spend {
       .map(([day, cost]) => ({ day, costUsd: round(cost) }))
       .sort((a, b) => a.day.localeCompare(b.day)),
   };
-}
-
-/**
- * What a run worked on. A schedule's run counts as the schedule's, though it makes a task; a meeting's or a task's
- * conversation counts as the meeting's or the task's.
- */
-function areaOf(run: {
-  kind: string;
-  taskId: number | null;
-  meetingId: number | null;
-  conversationId: number | null;
-  scheduleId: number | null;
-}): SpendArea {
-  if (run.kind === 'calendar-sync') return 'calendar';
-  if (run.scheduleId !== null) return 'schedules';
-  if (run.meetingId !== null) return 'meetings';
-  if (run.taskId !== null) return 'tasks';
-  return run.conversationId !== null ? 'conversations' : 'tasks';
 }
 
 function add(sum: ModelUsage | undefined, model: ModelUsage): ModelUsage {
