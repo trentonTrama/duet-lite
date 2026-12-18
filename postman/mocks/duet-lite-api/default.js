@@ -492,12 +492,12 @@ const __SCHEMA_21 = {"type":"object","properties":{"title":{"type":"string"},"de
 const __SEED_22 = [{"id":5,"projectId":null,"taskId":null,"meetingId":null,"title":"Ideas for a spring event","agentIds":[1,2],"tags":[{"resource":"meeting","resourceId":3,"section":null,"quote":null},{"resource":"task","resourceId":13,"section":null,"quote":null}],"isUnread":true,"isArchived":false,"blurb":"We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.","snippet":"I added a task to find venues.","replyCount":2,"activeRunId":null,"createdAt":"2026-12-11T09:04:00Z","updatedAt":"2026-12-11T09:04:00Z","lastMessageAt":"2026-12-11T09:04:00Z"},{"id":4,"projectId":3,"taskId":null,"meetingId":1,"title":null,"agentIds":[1],"tags":[{"resource":"agenda-item","resourceId":2,"section":null,"quote":null}],"isUnread":false,"isArchived":false,"blurb":"Bring the quotes to the next one.","snippet":"Bring the quotes to the next one.","replyCount":0,"activeRunId":null,"createdAt":"2026-12-10T17:00:00Z","updatedAt":"2026-12-10T17:00:00Z","lastMessageAt":"2026-12-10T17:00:00Z"},{"id":2,"projectId":3,"taskId":12,"meetingId":null,"title":null,"agentIds":[1],"tags":[{"resource":"document","resourceId":1,"section":"Getting there","quote":"A bus leaves at 8:00"}],"isUnread":false,"isArchived":false,"blurb":"Check this with the driver.","snippet":"Check this with the driver.","replyCount":0,"activeRunId":null,"createdAt":"2026-12-10T16:20:00Z","updatedAt":"2026-12-10T16:20:00Z","lastMessageAt":"2026-12-10T16:20:00Z"},{"id":1,"projectId":3,"taskId":12,"meetingId":null,"title":"Dates","agentIds":[1],"tags":[],"isUnread":true,"isArchived":false,"blurb":"Which Friday suits most people? Check the team calendar first.","snippet":"I compared dates. Two questions for you.","replyCount":3,"activeRunId":null,"createdAt":"2026-12-10T15:00:00Z","updatedAt":"2026-12-10T15:00:00Z","lastMessageAt":"2026-12-10T15:00:00Z"},{"id":3,"projectId":4,"taskId":15,"meetingId":null,"title":"Survey summary","agentIds":[1],"tags":[],"isUnread":true,"isArchived":false,"blurb":"Sum up what the survey says about the last offsite.","snippet":"Claude stopped before it finished.","replyCount":1,"activeRunId":null,"createdAt":"2026-12-10T15:00:00Z","updatedAt":"2026-12-10T15:00:00Z","lastMessageAt":"2026-12-10T15:00:00Z"}];
 const __CONTRACT_23 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}}};
 const __SHAPE_24 = {"fill":{"id":6,"projectId":null,"taskId":null,"meetingId":null,"title":"Plan the spring event","agentIds":[1,2],"tags":[{"resource":"project","resourceId":3,"section":null,"quote":null}],"isUnread":false,"isArchived":false,"blurb":"What should we do first?","snippet":"What should we do first?","replyCount":0,"activeRunId":null,"createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z","lastMessageAt":"2026-12-11T10:00:00Z"}};
-const __SCHEMA_25 = {"type":"object","properties":{"title":{"type":"string","nullable":true},"projectId":{"type":"integer","nullable":true},"agentIds":{"type":"array","items":{"type":"integer"}},"tags":{"type":"array","items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId"]}},"body":{"type":"string"},"kind":{"type":"string","enum":["message","note","wrap-up"],"default":"message"}}};
-const __SCHEMA_26 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"projectId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"meetingId":{"type":"integer","nullable":true,"default":null},"title":{"type":"string","nullable":true,"default":null},"agentIds":{"type":"array","default":[],"items":{"type":"integer"}},"tags":{"type":"array","default":[],"items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId","section","quote"]}},"isUnread":{"type":"boolean","default":false},"isArchived":{"type":"boolean","default":false},"blurb":{"type":"string","nullable":true,"default":null},"snippet":{"type":"string","nullable":true,"default":null},"replyCount":{"type":"integer","default":0},"activeRunId":{"type":"integer","nullable":true,"default":null},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true},"lastMessageAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","projectId","taskId","meetingId","title","agentIds","tags","isUnread","isArchived","blurb","snippet","replyCount","activeRunId","createdAt","updatedAt","lastMessageAt"]};
+const __SCHEMA_25 = {"type":"object","properties":{"title":{"type":"string","nullable":true},"projectId":{"type":"integer","nullable":true},"agentIds":{"type":"array","items":{"type":"integer"}},"tags":{"type":"array","items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document","person"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId"]}},"body":{"type":"string"},"kind":{"type":"string","enum":["message","note","wrap-up"],"default":"message"}}};
+const __SCHEMA_26 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"projectId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"meetingId":{"type":"integer","nullable":true,"default":null},"title":{"type":"string","nullable":true,"default":null},"agentIds":{"type":"array","default":[],"items":{"type":"integer"}},"tags":{"type":"array","default":[],"items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document","person"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId","section","quote"]}},"isUnread":{"type":"boolean","default":false},"isArchived":{"type":"boolean","default":false},"blurb":{"type":"string","nullable":true,"default":null},"snippet":{"type":"string","nullable":true,"default":null},"replyCount":{"type":"integer","default":0},"activeRunId":{"type":"integer","nullable":true,"default":null},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true},"lastMessageAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","projectId","taskId","meetingId","title","agentIds","tags","isUnread","isArchived","blurb","snippet","replyCount","activeRunId","createdAt","updatedAt","lastMessageAt"]};
 const __SHAPE_27 = {"fill":{"id":5,"projectId":null,"taskId":null,"meetingId":null,"title":"Ideas for a spring event","agentIds":[1,2],"tags":[{"resource":"meeting","resourceId":3,"section":null,"quote":null},{"resource":"task","resourceId":13,"section":null,"quote":null}],"isUnread":true,"isArchived":false,"blurb":"We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.","snippet":"I added a task to find venues.","replyCount":2,"activeRunId":null,"createdAt":"2026-12-11T09:04:00Z","updatedAt":"2026-12-11T09:04:00Z","lastMessageAt":"2026-12-11T09:04:00Z"}};
 const __CONTRACT_28 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"conversationId","schema":{"type":"integer"},"group":1}],"invalid":400};
 const __SHAPE_29 = {"fill":{"id":5,"projectId":null,"taskId":null,"meetingId":null,"title":"Ideas for a spring event","agentIds":[1,2],"tags":[{"resource":"meeting","resourceId":3,"section":null,"quote":null},{"resource":"task","resourceId":13,"section":null,"quote":null}],"isUnread":false,"isArchived":false,"blurb":"We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.","snippet":"I added a task to find venues.","replyCount":2,"activeRunId":null,"createdAt":"2026-12-11T09:04:00Z","updatedAt":"2026-12-11T09:04:00Z","lastMessageAt":"2026-12-11T09:04:00Z"}};
-const __SCHEMA_30 = {"type":"object","properties":{"title":{"type":"string","nullable":true},"projectId":{"type":"integer","nullable":true},"agentIds":{"type":"array","items":{"type":"integer"}},"tags":{"type":"array","items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId"]}},"isUnread":{"type":"boolean"},"isArchived":{"type":"boolean"}}};
+const __SCHEMA_30 = {"type":"object","properties":{"title":{"type":"string","nullable":true},"projectId":{"type":"integer","nullable":true},"agentIds":{"type":"array","items":{"type":"integer"}},"tags":{"type":"array","items":{"type":"object","properties":{"resource":{"type":"string","enum":["project","task","meeting","agenda","agenda-item","action-item","document","person"]},"resourceId":{"type":"integer"},"section":{"type":"string","nullable":true},"quote":{"type":"string","nullable":true}},"required":["resource","resourceId"]}},"isUnread":{"type":"boolean"},"isArchived":{"type":"boolean"}}};
 const __SEED_31 = [{"id":2,"conversationId":null,"title":"Weekly digest","cron":"0 9 * * 1","cronDescription":"Every Monday at 9:00 AM","cronError":null,"instructions":"Summarize what changed this week.","cwd":"/Users/sam/work","isEnabled":true,"lastRunAt":"2026-12-07T14:00:00Z","nextRunAt":"2026-12-14T14:00:00Z","createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z"},{"id":5,"conversationId":1,"title":"Daily check-in","cron":"30 8 * * 1-5","cronDescription":"Every weekday at 8:30 AM","cronError":null,"instructions":"Anything new on this?","cwd":"/Users/sam/work","isEnabled":false,"lastRunAt":null,"nextRunAt":null,"createdAt":"2026-11-01T09:00:00Z","updatedAt":"2026-11-01T09:00:00Z"}];
 const __SHAPE_32 = {"fill":{"id":6,"title":"Friday review","cron":"0 16 * * 5","instructions":"What did I finish this week?","conversationId":null,"cwd":"/Users/sam/work","isEnabled":true,"cronDescription":"Every Friday at 4:00 PM","cronError":null,"lastRunAt":null,"nextRunAt":"2026-12-11T21:00:00Z","createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
 const __SCHEMA_33 = {"type":"object","properties":{"title":{"type":"string"},"cron":{"type":"string"},"instructions":{"type":"string"},"conversationId":{"type":"integer","nullable":true},"cwd":{"type":"string"},"isEnabled":{"type":"boolean"}},"required":["title","cron","instructions"]};
@@ -561,13 +561,13 @@ const __SHAPE_90 = {"fill":{"id":1,"agendaId":1,"title":"Dates","notes":"","minu
 const __CONTRACT_91 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}],[{"in":"header","name":"authorization","scheme":"bearer"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"agendaItemId","schema":{"type":"integer"},"group":1}],"invalid":400};
 const __SHAPE_92 = {"fill":{"id":2,"agendaId":1,"title":"Venues","notes":"","minutes":15,"position":2,"isDone":true,"createdAt":"2026-12-07T09:00:00Z","updatedAt":"2026-12-07T09:00:00Z"}};
 const __SCHEMA_93 = {"type":"object","properties":{"title":{"type":"string"},"notes":{"type":"string"},"minutes":{"type":"integer","nullable":true},"position":{"type":"integer"},"isDone":{"type":"boolean"}}};
-const __SEED_94 = [{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}];
-const __SHAPE_95 = {"fill":{"id":4,"agendaId":1,"title":"Check the bus times","owner":"Priya","dueOn":null,"status":"open","agendaItemId":null,"taskId":null,"createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
-const __SCHEMA_96 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"agendaId":{"type":"integer","default":0},"title":{"type":"string","default":""},"owner":{"type":"string","nullable":true,"default":null},"dueOn":{"type":"string","nullable":true,"format":"date","default":null},"status":{"type":"string","enum":["open","done","dismissed"]},"agendaItemId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","agendaId","title","owner","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"]};
-const __SHAPE_97 = {"fill":{"id":1,"agendaId":1,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","agendaItemId":1,"taskId":12,"createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}};
+const __SEED_94 = [{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","personId":1,"dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","personId":null,"dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}];
+const __SHAPE_95 = {"fill":{"id":4,"agendaId":1,"title":"Check the bus times","owner":"Priya","personId":1,"dueOn":null,"status":"open","agendaItemId":null,"taskId":null,"createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
+const __SCHEMA_96 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"agendaId":{"type":"integer","default":0},"title":{"type":"string","default":""},"owner":{"type":"string","nullable":true,"default":null},"personId":{"type":"integer","nullable":true,"default":null},"dueOn":{"type":"string","nullable":true,"format":"date","default":null},"status":{"type":"string","enum":["open","done","dismissed"]},"agendaItemId":{"type":"integer","nullable":true,"default":null},"taskId":{"type":"integer","nullable":true,"default":null},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","agendaId","title","owner","personId","dueOn","status","agendaItemId","taskId","createdAt","updatedAt"]};
+const __SHAPE_97 = {"fill":{"id":1,"agendaId":1,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","agendaItemId":1,"taskId":12,"createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}};
 const __CONTRACT_98 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"actionItemId","schema":{"type":"integer"},"group":1}],"invalid":400};
-const __SHAPE_99 = {"fill":{"id":2,"agendaId":1,"title":"Ask the lake house for a quote","owner":"Priya","dueOn":"2026-12-14","status":"open","agendaItemId":2,"taskId":18,"createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}};
-const __SCHEMA_100 = {"type":"object","properties":{"title":{"type":"string"},"owner":{"type":"string","nullable":true},"dueOn":{"type":"string","nullable":true,"format":"date"},"status":{"type":"string","enum":["open","done","dismissed"]},"agendaItemId":{"type":"integer","nullable":true},"taskId":{"type":"integer","nullable":true}}};
+const __SHAPE_99 = {"fill":{"id":2,"agendaId":1,"title":"Ask the lake house for a quote","owner":"Priya","personId":1,"dueOn":"2026-12-14","status":"open","agendaItemId":2,"taskId":18,"createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}};
+const __SCHEMA_100 = {"type":"object","properties":{"title":{"type":"string"},"owner":{"type":"string","nullable":true},"personId":{"type":"integer","nullable":true},"dueOn":{"type":"string","nullable":true,"format":"date"},"status":{"type":"string","enum":["open","done","dismissed"]},"agendaItemId":{"type":"integer","nullable":true},"taskId":{"type":"integer","nullable":true}}};
 const __SEED_101 = [{"id":101,"conversationId":5,"author":"user","agentId":null,"runId":null,"kind":"message","title":null,"body":"We should run a spring event for customers. @researcher, what has worked for others? @claude, turn it into tasks.","createdAt":"2026-12-11T09:00:00Z"},{"id":102,"conversationId":5,"author":"agent","agentId":2,"runId":104,"kind":"message","title":"Morning workshops in small venues work best","body":"Morning workshops drew the most people. Small venues filled up fastest.","createdAt":"2026-12-11T09:02:00Z"},{"id":103,"conversationId":5,"author":"agent","agentId":1,"runId":105,"kind":"message","title":"Added a task to find venues","body":"I added a task to find venues.","createdAt":"2026-12-11T09:04:00Z"}];
 const __SHAPE_102 = {"fill":{"id":104,"conversationId":5,"author":"user","agentId":null,"runId":null,"kind":"message","title":null,"body":"@researcher, how much do small venues cost?","createdAt":"2026-12-11T10:00:00Z"}};
 const __SCHEMA_103 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"conversationId":{"type":"integer","default":0},"author":{"type":"string","enum":["user","agent","system"]},"agentId":{"type":"integer","nullable":true,"default":null},"runId":{"type":"integer","nullable":true,"default":null},"kind":{"type":"string","enum":["message","note","wrap-up","status","error"]},"title":{"type":"string","nullable":true,"default":null},"body":{"type":"string","default":""},"createdAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","conversationId","author","agentId","runId","kind","title","body","createdAt"]};
@@ -623,6 +623,14 @@ const __SHAPE_152 = {"fill":{"id":21,"title":"Prefers short emails","body":"Thre
 const __CONTRACT_153 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}],[{"in":"header","name":"authorization","scheme":"bearer"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"memoryId","schema":{"type":"integer"},"group":1}],"invalid":400};
 const __SHAPE_154 = {"fill":{"id":22,"title":"Priya Shah (operations)","body":"Approves travel spending. Back on March 10.","kind":"person","projectId":3,"isPinned":false,"taskId":12,"status":"active","author":"claude","isReviewed":true,"createdAt":"2026-12-10T15:00:00Z","updatedAt":"2026-12-10T15:00:00Z"}};
 const __SCHEMA_155 = {"type":"object","properties":{"title":{"type":"string","maxLength":120},"body":{"type":"string","maxLength":4000},"kind":{"type":"string","enum":["person","preference","fact","process","lesson"]},"projectId":{"type":"integer","nullable":true},"isPinned":{"type":"boolean"},"status":{"type":"string","enum":["active","archived"]},"isReviewed":{"type":"boolean"}}};
+const __SEED_156 = [{"id":2,"name":"Dana Reyes","email":"dana@example.com","notes":"","meetingCount":0,"openActionItemCount":0,"lastMetAt":null,"createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-01T09:00:00Z"},{"id":1,"name":"Priya Shah","email":"priya@example.com","notes":"Runs operations. Approves travel spending.","meetingCount":2,"openActionItemCount":1,"lastMetAt":"2026-12-08T15:00:00Z","createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-09T09:00:00Z"}];
+const __SHAPE_157 = {"fill":{"id":3,"name":"Alex Kim","email":"alex@example.com","notes":"","meetingCount":0,"openActionItemCount":0,"lastMetAt":null,"createdAt":"2026-12-11T10:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
+const __SCHEMA_158 = {"type":"object","properties":{"name":{"type":"string","minLength":1},"email":{"type":"string","nullable":true,"format":"email"},"notes":{"type":"string"}},"required":["name"]};
+const __SCHEMA_159 = {"type":"object","properties":{"id":{"type":"integer","readOnly":true},"name":{"type":"string","default":""},"email":{"type":"string","nullable":true,"default":null},"notes":{"type":"string","default":""},"meetingCount":{"type":"integer","readOnly":true,"default":0},"openActionItemCount":{"type":"integer","readOnly":true,"default":0},"lastMetAt":{"type":"string","nullable":true,"format":"date-time","readOnly":true,"default":null},"createdAt":{"type":"string","format":"date-time","readOnly":true},"updatedAt":{"type":"string","format":"date-time","readOnly":true}},"required":["id","name","email","notes","meetingCount","openActionItemCount","lastMetAt","createdAt","updatedAt"]};
+const __SHAPE_160 = {"fill":{"id":1,"name":"Priya Shah","email":"priya@example.com","notes":"Runs operations. Approves travel spending.","meetingCount":2,"openActionItemCount":1,"lastMetAt":"2026-12-08T15:00:00Z","createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-09T09:00:00Z"}};
+const __CONTRACT_161 = {"responses":{"400":{"status":400,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"bad_request","message":"Give the task a title or a description.","details":{}}}},"403":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"404":{"status":404,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"not_found","message":"That no longer exists.","details":{}}}},"409":{"status":409,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"conflict","message":"That changed while you were looking at it. Reload and try again.","details":{}}}}},"auth":[[{"in":"header","name":"x-duet-token"}]],"unauthorized":{"status":403,"headers":{"Content-Type":"application/json"},"json":{"error":{"code":"forbidden","message":"Only the duet-lite app can do this.","details":{}}}},"path":[{"name":"personId","schema":{"type":"integer"},"group":1}],"invalid":400};
+const __SHAPE_162 = {"fill":{"id":1,"name":"Priya Shah","email":"priya@example.com","notes":"Runs operations. Approves travel spending. Back on March 10.","meetingCount":2,"openActionItemCount":1,"lastMetAt":"2026-12-08T15:00:00Z","createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-11T10:00:00Z"}};
+const __SCHEMA_163 = {"type":"object","properties":{"name":{"type":"string","minLength":1},"email":{"type":"string","nullable":true,"format":"email"},"notes":{"type":"string"}}};
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   let pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -1077,7 +1085,7 @@ const server = http.createServer(async (req, res) => {
 
     // "The action items" — default
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
+    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
   }
 
   // @stateful UNMAPPED GET /api/tasks/:taskId/conversations — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
@@ -1865,7 +1873,7 @@ const server = http.createServer(async (req, res) => {
 
     // "The action items" — default
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
+    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","personId":1,"dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","personId":null,"dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
   }
 
   // @stateful UNMAPPED GET /api/meetings/:meetingId/conversations — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
@@ -1951,6 +1959,23 @@ const server = http.createServer(async (req, res) => {
     // "The approvals" — default
     res.writeHead(200, {"Content-Type":"application/json"});
     return res.end(JSON.stringify([]));
+  }
+
+  // @stateful UNMAPPED GET /api/meetings/:meetingId/people — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/meetings/:meetingId/people
+  if (req.method === 'GET' && /^\/api\/meetings\/([^/]+)\/people$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The people, by name" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":1,"name":"Priya Shah","email":"priya@example.com","notes":"Runs operations. Approves travel spending.","meetingCount":2,"openActionItemCount":1,"lastMetAt":"2026-12-08T15:00:00Z","createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-09T09:00:00Z"}]));
   }
 
   // @endpoint GET /api/meeting-series
@@ -2237,7 +2262,7 @@ const server = http.createServer(async (req, res) => {
 
     // "The action items" — default
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
+    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","personId":1,"dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"},{"id":3,"agendaId":1,"agendaItemId":2,"taskId":14,"title":"Write the invitation","owner":"Sam","personId":null,"dueOn":null,"status":"done","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
   }
 
   // @endpoint GET /api/agenda-items
@@ -2350,7 +2375,7 @@ const server = http.createServer(async (req, res) => {
 
     // "The action items" — default
     res.writeHead(200, {"Content-Type":"application/json"});
-    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
+    return res.end(JSON.stringify([{"id":1,"agendaId":1,"agendaItemId":1,"taskId":12,"title":"Plan the offsite for March","owner":"Sam","personId":null,"dueOn":null,"status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
   }
 
   // @endpoint GET /api/action-items
@@ -3134,6 +3159,155 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({"text":"## About the user\n\nI run the events team. Keep things short.\n\n## Memory\n\n- Prefers short emails: Three sentences at most.\n- Priya Shah (operations): Approves travel spending. Back on March 10.\n","memoryIds":[21,22],"length":193,"maxLength":12000,"availableCount":2}));
   }
 
+  // @endpoint GET /api/people
+  // @stateful LIST /api/people
+  if (req.method === 'GET' && pathname === '/api/people') {
+    await __seed('/api/people', 'id', __SEED_156);
+    let items = await __listChildren(pathname);
+    const page = __paginate(items, url.searchParams, null, 'id');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(page.items));
+  }
+
+  // @endpoint POST /api/people
+  // @stateful CREATE /api/people
+  if (req.method === 'POST' && pathname === '/api/people') {
+    if (__check(req, url, res, __CONTRACT_3, null)) { return; }
+    const base = pathname;
+    const body = await __readBody(req);
+    await __seed('/api/people', 'id', __SEED_156);
+    const problems = __bodyProblems(body, __SCHEMA_158, false);
+    if (problems.length) {
+      return __fail(res, __CONTRACT_3, 400, 'Invalid request body: ' + problems.join('; '));
+    }
+    if ((await __count(base)) >= 10000) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Resource limit reached', limit: 10000 }));
+    }
+    const fields = __writable(body, __SCHEMA_159);
+    if (fields['id'] != null && (await pm.state.has(__entityKey(base, fields['id'])))) {
+      return __fail(res, __CONTRACT_3, 409, 'A record with id ' + fields['id'] + ' already exists');
+    }
+    const id = fields['id'] != null ? fields['id'] : await __nextId(base, 'integer', '');
+    const key = __entityKey(base, id);
+    let entity = Object.assign({}, fields, { ['id']: id });
+    __withDefaults(entity, __SCHEMA_159, true);
+    entity = __filled(entity, __SHAPE_157);
+    await pm.state.set(key, entity);
+    res.writeHead(201, { 'Content-Type': 'application/json', 'Location': base + '/' + String(id) });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_157)));
+  }
+
+  // @endpoint GET /api/people/:personId
+  // @stateful READ /api/people
+  if (req.method === 'GET' && /^\/api\/people\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_7, null)) { return; }
+    await __seed('/api/people', 'id', __SEED_156);
+    const key = __itemKey(pathname);
+    const entity = await pm.state.get(key);
+    if (entity == null) {
+      return __fail(res, __CONTRACT_7, 404, 'Not found');
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(entity, __SHAPE_160)));
+  }
+
+  // @endpoint PATCH /api/people/:personId
+  // @stateful UPDATE /api/people (PATCH merges)
+  if (req.method === 'PATCH' && /^\/api\/people\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_161, /^\/api\/people\/([^/]+)$/.exec(pathname))) { return; }
+    const body = await __readBody(req);
+    await __seed('/api/people', 'id', __SEED_156);
+    const key = __itemKey(pathname);
+    const current = await pm.state.get(key);
+    if (current == null) {
+      return __fail(res, __CONTRACT_161, 404, 'Not found');
+    }
+    const patched = Array.isArray(body) ? __jsonPatch(current, body) : undefined;
+    if (patched === null) {
+      return __fail(res, __CONTRACT_161, 400, 'Invalid JSON Patch');
+    }
+    if (!patched) {
+      const problems = __bodyProblems(body, __SCHEMA_163, true);
+      if (problems.length) {
+        return __fail(res, __CONTRACT_161, 400, 'Invalid request body: ' + problems.join('; '));
+      }
+    }
+    const changes = __writable(patched || body, __SCHEMA_159);
+    const base = patched ? __readOnlyOf(current, __SCHEMA_159) : Object.assign({}, current);
+    const next = Object.assign(base, changes, { ['id']: current['id'] });
+    __withDefaults(next, __SCHEMA_159, false);
+    await pm.state.set(key, next);
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify(__shape(next, __SHAPE_162)));
+  }
+
+  // @endpoint DELETE /api/people/:personId
+  // @stateful DELETE /api/people
+  if (req.method === 'DELETE' && /^\/api\/people\/([^/]+)$/.test(pathname)) {
+    if (__check(req, url, res, __CONTRACT_12, null)) { return; }
+    await __seed('/api/people', 'id', __SEED_156);
+    const key = __itemKey(pathname);
+    const existed = await pm.state.get(key);
+    if (existed == null) {
+      return __fail(res, __CONTRACT_12, 404, 'Not found');
+    }
+    await pm.state.delete(key);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  // @stateful UNMAPPED GET /api/people/:personId/meetings — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/people/:personId/meetings
+  if (req.method === 'GET' && /^\/api\/people\/([^/]+)\/meetings$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The meetings, latest first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":1,"seriesId":1,"projectId":3,"suggestedProjectId":null,"title":"Offsite planning","description":"Pick dates and a shortlist of venues.","startsAt":"2026-12-08T15:00:00Z","endsAt":"2026-12-08T15:30:00Z","isAllDay":false,"isCancelled":false,"source":"calendar","calendarEventId":"evt-planning-1","organizer":"Sam Rivera","location":null,"joinUrl":"https://example.com/join/1","attendees":[{"name":"Sam Rivera","email":"sam@example.com","isSelf":true,"response":"accepted"},{"name":"Priya Shah","email":"priya@example.com","isSelf":false,"response":"accepted"}],"recording":{"source":"zoom","hasTranscript":true,"url":"https://example.com/recordings/1"},"isUnread":false,"activeRunId":null,"createdAt":"2026-12-01T09:00:00Z","updatedAt":"2026-12-09T09:00:00Z"}]));
+  }
+
+  // @stateful UNMAPPED GET /api/people/:personId/action-items — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/people/:personId/action-items
+  if (req.method === 'GET' && /^\/api\/people\/([^/]+)\/action-items$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The action items, latest first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":2,"agendaId":1,"agendaItemId":2,"taskId":null,"title":"Ask the lake house for a quote","owner":"Priya","personId":1,"dueOn":"2026-12-14","status":"open","createdAt":"2026-12-08T15:35:00Z","updatedAt":"2026-12-08T15:35:00Z"}]));
+  }
+
+  // @stateful UNMAPPED GET /api/people/:personId/conversations — no create endpoint feeds this resource — served from the static example below to avoid a guaranteed 404.
+
+  // @endpoint GET /api/people/:personId/conversations
+  if (req.method === 'GET' && /^\/api\/people\/([^/]+)\/conversations$/.test(pathname)) {
+    const requestedStatusCode = req.headers['x-mock-response-code'];
+
+    // "There is no such thing" — when x-mock-response-code: 404
+    if (requestedStatusCode === '404') {
+      res.writeHead(404, {"Content-Type":"application/json"});
+      return res.end(JSON.stringify({"error":{"code":"not_found","message":"That no longer exists.","details":{}}}));
+    }
+
+    // "The conversations, latest message first" — default
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify([{"id":9,"projectId":null,"taskId":null,"meetingId":null,"title":"Getting Priya's sign-off on the budget","agentIds":[1],"tags":[{"resource":"person","resourceId":1,"section":null,"quote":null}],"isUnread":false,"isArchived":false,"blurb":"How should I bring up the venue budget with Priya?","snippet":"Lead with the cheaper venue, and the dates she's back.","replyCount":1,"activeRunId":null,"lastMessageAt":"2026-12-11T09:05:00Z","createdAt":"2026-12-11T09:00:00Z","updatedAt":"2026-12-11T09:05:00Z"}]));
+  }
+
   const allow = new Set();
   if (pathname === '/api/health') { allow.add('GET'); }
   if (pathname === '/api/app') { allow.add('GET'); }
@@ -3187,6 +3361,7 @@ const server = http.createServer(async (req, res) => {
   if (/^\/api\/meetings\/([^/]+)\/web-links$/.test(pathname)) { allow.add('GET'); }
   if (/^\/api\/meetings\/([^/]+)\/runs$/.test(pathname)) { allow.add('GET'); }
   if (/^\/api\/meetings\/([^/]+)\/approvals$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/meetings\/([^/]+)\/people$/.test(pathname)) { allow.add('GET'); }
   if (pathname === '/api/meeting-series') { allow.add('GET'); }
   if (/^\/api\/meeting-series\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); }
   if (/^\/api\/meeting-series\/([^/]+)\/meetings$/.test(pathname)) { allow.add('GET'); }
@@ -3221,6 +3396,11 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/memories') { allow.add('GET'); allow.add('POST'); }
   if (/^\/api\/memories\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }
   if (pathname === '/api/memory-preview') { allow.add('GET'); }
+  if (pathname === '/api/people') { allow.add('GET'); allow.add('POST'); }
+  if (/^\/api\/people\/([^/]+)$/.test(pathname)) { allow.add('GET'); allow.add('PATCH'); allow.add('DELETE'); }
+  if (/^\/api\/people\/([^/]+)\/meetings$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/people\/([^/]+)\/action-items$/.test(pathname)) { allow.add('GET'); }
+  if (/^\/api\/people\/([^/]+)\/conversations$/.test(pathname)) { allow.add('GET'); }
   if (allow.size) {
     const Allow = Array.from(allow).join(', ');
     return __error(res, 405, 'Method not allowed', { Allow });

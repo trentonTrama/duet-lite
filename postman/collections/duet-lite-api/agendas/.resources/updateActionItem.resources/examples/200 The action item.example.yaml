@@ -31,6 +31,7 @@ response:
         "taskId": 18,
         "title": "Ask the lake house for a quote",
         "owner": "Priya",
+        "personId": 1,
         "dueOn": "2026-12-14",
         "status": "open",
         "createdAt": "2026-12-08T15:35:00Z",

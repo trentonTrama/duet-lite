@@ -24,6 +24,7 @@ response:
           "taskId": 12,
           "title": "Plan the offsite for March",
           "owner": "Sam",
+          "personId": null,
           "dueOn": null,
           "status": "open",
           "createdAt": "2026-12-08T15:35:00Z",

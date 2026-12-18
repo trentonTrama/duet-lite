@@ -1,0 +1,48 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/people/:personId/conversations"
+  method: GET
+  headers: {}
+  pathVariables:
+    - key: personId
+      value: "1"
+      disabled: false
+      description: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      [
+        {
+          "id": 9,
+          "projectId": null,
+          "taskId": null,
+          "meetingId": null,
+          "title": "Getting Priya's sign-off on the budget",
+          "agentIds": [
+            1
+          ],
+          "tags": [
+            {
+              "resource": "person",
+              "resourceId": 1,
+              "section": null,
+              "quote": null
+            }
+          ],
+          "isUnread": false,
+          "isArchived": false,
+          "blurb": "How should I bring up the venue budget with Priya?",
+          "snippet": "Lead with the cheaper venue, and the dates she's back.",
+          "replyCount": 1,
+          "activeRunId": null,
+          "lastMessageAt": "2026-12-11T09:05:00Z",
+          "createdAt": "2026-12-11T09:00:00Z",
+          "updatedAt": "2026-12-11T09:05:00Z"
+        }
+      ]
+order: 1000

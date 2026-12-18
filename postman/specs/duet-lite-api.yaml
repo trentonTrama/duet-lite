@@ -76,6 +76,8 @@ tags:
   - name: prompts
     description: Prompts the user saves, to run with one click.
   - { name: memories, description: What Claude knows about the user. }
+  - name: people
+    description: Who the user meets with, what they agreed to do, and conversations about them.
 paths:
   /api/health:
     get:
@@ -2322,6 +2324,7 @@ paths:
                   taskId: 12
                   title: Plan the offsite for March
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2332,6 +2335,7 @@ paths:
                   taskId: null
                   title: Ask the lake house for a quote
                   owner: Priya
+                  personId: 1
                   dueOn: "2026-12-14"
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2342,6 +2346,7 @@ paths:
                   taskId: 14
                   title: Write the invitation
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: done
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2367,6 +2372,7 @@ paths:
                   taskId: 12
                   title: Plan the offsite for March
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2377,6 +2383,7 @@ paths:
                   taskId: null
                   title: Ask the lake house for a quote
                   owner: Priya
+                  personId: 1
                   dueOn: "2026-12-14"
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2387,6 +2394,7 @@ paths:
                   taskId: 14
                   title: Write the invitation
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: done
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2418,6 +2426,7 @@ paths:
                 taskId: null
                 title: Check the bus times
                 owner: Priya
+                personId: 1
                 dueOn: null
                 status: open
                 createdAt: "2026-12-11T10:00:00Z"
@@ -2446,6 +2455,7 @@ paths:
                   taskId: 12
                   title: Plan the offsite for March
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2473,6 +2483,7 @@ paths:
                   taskId: 12
                   title: Plan the offsite for March
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2483,6 +2494,7 @@ paths:
                   taskId: null
                   title: Ask the lake house for a quote
                   owner: Priya
+                  personId: 1
                   dueOn: "2026-12-14"
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2493,6 +2505,7 @@ paths:
                   taskId: 14
                   title: Write the invitation
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: done
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2519,6 +2532,7 @@ paths:
                   taskId: 12
                   title: Plan the offsite for March
                   owner: Sam
+                  personId: null
                   dueOn: null
                   status: open
                   createdAt: "2026-12-08T15:35:00Z"
@@ -2545,6 +2559,7 @@ paths:
                 taskId: 12
                 title: Plan the offsite for March
                 owner: Sam
+                personId: null
                 dueOn: null
                 status: open
                 createdAt: "2026-12-08T15:35:00Z"
@@ -2581,6 +2596,7 @@ paths:
                 taskId: 18
                 title: Ask the lake house for a quote
                 owner: Priya
+                personId: 1
                 dueOn: "2026-12-14"
                 status: open
                 createdAt: "2026-12-08T15:35:00Z"
@@ -5452,6 +5468,279 @@ paths:
                 length: 193
                 maxLength: 12000
                 availableCount: 2
+  /api/people:
+    get:
+      operationId: listPeople
+      tags: [ people ]
+      summary: List people
+      x-duet-caller: any
+      security: []
+      parameters:
+        - name: search
+          in: query
+          description: In their name and email.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The people, by name
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Person" } }
+              example:
+                - id: 2
+                  name: Dana Reyes
+                  email: dana@example.com
+                  notes: ""
+                  meetingCount: 0
+                  openActionItemCount: 0
+                  lastMetAt: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-01T09:00:00Z"
+                - id: 1
+                  name: Priya Shah
+                  email: priya@example.com
+                  notes: Runs operations. Approves travel spending.
+                  meetingCount: 2
+                  openActionItemCount: 1
+                  lastMetAt: "2026-12-08T15:00:00Z"
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+    post:
+      operationId: createPerson
+      tags: [ people ]
+      summary: Add a person
+      description: 409 if someone already has that email.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonCreate" }
+            example: { name: Alex Kim, email: alex@example.com }
+      responses:
+        "201":
+          description: The person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+              example:
+                id: 3
+                name: Alex Kim
+                email: alex@example.com
+                notes: ""
+                meetingCount: 0
+                openActionItemCount: 0
+                lastMetAt: null
+                createdAt: "2026-12-11T10:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/meetings/{meetingId}/people:
+    get:
+      operationId: listMeetingPeople
+      tags: [ people ]
+      summary: List the people in a meeting
+      description: Everyone invited but the user.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/MeetingId" } ]
+      responses:
+        "200":
+          description: The people, by name
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Person" } }
+              example:
+                - id: 1
+                  name: Priya Shah
+                  email: priya@example.com
+                  notes: Runs operations. Approves travel spending.
+                  meetingCount: 2
+                  openActionItemCount: 1
+                  lastMetAt: "2026-12-08T15:00:00Z"
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/people/{personId}:
+    get:
+      operationId: getPerson
+      tags: [ people ]
+      summary: Read a person
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/PersonId" } ]
+      responses:
+        "200":
+          description: The person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+              example:
+                id: 1
+                name: Priya Shah
+                email: priya@example.com
+                notes: Runs operations. Approves travel spending.
+                meetingCount: 2
+                openActionItemCount: 1
+                lastMetAt: "2026-12-08T15:00:00Z"
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-09T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updatePerson
+      tags: [ people ]
+      summary: Change a person
+      description: 409 if someone else already has that email.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters: [ { $ref: "#/components/parameters/PersonId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PersonUpdate" }
+            example: { notes: Runs operations. Approves travel spending. Back on March 10. }
+      responses:
+        "200":
+          description: The person
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+              example:
+                id: 1
+                name: Priya Shah
+                email: priya@example.com
+                notes: Runs operations. Approves travel spending. Back on March 10.
+                meetingCount: 2
+                openActionItemCount: 1
+                lastMetAt: "2026-12-08T15:00:00Z"
+                createdAt: "2026-12-01T09:00:00Z"
+                updatedAt: "2026-12-11T10:00:00Z"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      operationId: deletePerson
+      tags: [ people ]
+      summary: Delete a person
+      description: Their action items keep the owner's name, and conversations lose the tag. A calendar sync adds
+        them again if a meeting it reads invites them.
+      x-duet-caller: ui
+      security: [ { appToken: [] } ]
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema: { type: integer }
+          example: 2
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/people/{personId}/meetings:
+    get:
+      operationId: listPersonMeetings
+      tags: [ people ]
+      summary: List the meetings a person was invited to
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/PersonId" } ]
+      responses:
+        "200":
+          description: The meetings, latest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meeting" } }
+              example:
+                - id: 1
+                  seriesId: 1
+                  projectId: 3
+                  suggestedProjectId: null
+                  title: Offsite planning
+                  description: Pick dates and a shortlist of venues.
+                  startsAt: "2026-12-08T15:00:00Z"
+                  endsAt: "2026-12-08T15:30:00Z"
+                  isAllDay: false
+                  isCancelled: false
+                  source: calendar
+                  calendarEventId: evt-planning-1
+                  organizer: Sam Rivera
+                  location: null
+                  joinUrl: https://example.com/join/1
+                  attendees:
+                    - { name: Sam Rivera, email: sam@example.com, isSelf: true, response: accepted }
+                    - { name: Priya Shah, email: priya@example.com, isSelf: false, response: accepted }
+                  recording: { source: zoom, hasTranscript: true, url: https://example.com/recordings/1 }
+                  isUnread: false
+                  activeRunId: null
+                  createdAt: "2026-12-01T09:00:00Z"
+                  updatedAt: "2026-12-09T09:00:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/people/{personId}/action-items:
+    get:
+      operationId: listPersonActionItems
+      tags: [ people ]
+      summary: List a person's action items
+      description: What they agreed to do, in every meeting.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/PersonId" } ]
+      responses:
+        "200":
+          description: The action items, latest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ActionItem" } }
+              example:
+                - id: 2
+                  agendaId: 1
+                  agendaItemId: 2
+                  taskId: null
+                  title: Ask the lake house for a quote
+                  owner: Priya
+                  personId: 1
+                  dueOn: "2026-12-14"
+                  status: open
+                  createdAt: "2026-12-08T15:35:00Z"
+                  updatedAt: "2026-12-08T15:35:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/people/{personId}/conversations:
+    get:
+      operationId: listPersonConversations
+      tags: [ people ]
+      summary: List the conversations about a person
+      description: The ones tagged with them.
+      x-duet-caller: any
+      security: []
+      parameters: [ { $ref: "#/components/parameters/PersonId" } ]
+      responses:
+        "200":
+          description: The conversations, latest message first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
+              example:
+                - id: 9
+                  projectId: null
+                  taskId: null
+                  meetingId: null
+                  title: Getting Priya's sign-off on the budget
+                  agentIds: [ 1 ]
+                  tags:
+                    - { resource: person, resourceId: 1, section: null, quote: null }
+                  isUnread: false
+                  isArchived: false
+                  blurb: How should I bring up the venue budget with Priya?
+                  snippet: Lead with the cheaper venue, and the dates she's back.
+                  replyCount: 1
+                  activeRunId: null
+                  lastMessageAt: "2026-12-11T09:05:00Z"
+                  createdAt: "2026-12-11T09:00:00Z"
+                  updatedAt: "2026-12-11T09:05:00Z"
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   securitySchemes:
     appToken:
@@ -5560,6 +5849,7 @@ components:
       required: true
       schema: { type: integer }
       example: 21
+    PersonId: { name: personId, in: path, required: true, schema: { type: integer }, example: 1 }
   responses:
     BadRequest:
       description: Something in the request is wrong
@@ -5728,6 +6018,7 @@ components:
               schedule,
               prompt,
               memory,
+              person,
               settings
             ]
         id: { type: [ integer, "null" ], description: Null if it could be several. }
@@ -6300,12 +6591,17 @@ components:
     ActionItem:
       type: object
       description: Something people in a meeting agreed to do. It comes from the meeting's agenda, and may have a task.
-      required: [ id, agendaId, title, owner, dueOn, status, agendaItemId, taskId, createdAt, updatedAt ]
+      required: [ id, agendaId, title, owner, personId, dueOn, status, agendaItemId, taskId, createdAt, updatedAt ]
       properties:
         id: { type: integer, readOnly: true }
         agendaId: { type: integer, default: 0 }
         title: { type: string, default: "" }
         owner: { type: [ string, "null" ], description: Who agreed to do it., default: null }
+        personId:
+          type: [ integer, "null" ]
+          description: The person the owner is. Found from the owner's name among the meeting's people, unless it's
+            sent. Null for the user, or someone who isn't one of them.
+          default: null
         dueOn: { type: [ string, "null" ], format: date, default: null }
         status: { $ref: "#/components/schemas/ActionItemStatus", default: open }
         agendaItemId:
@@ -6326,6 +6622,10 @@ components:
       properties:
         title: { type: string }
         owner: { type: [ string, "null" ], description: Who agreed to do it. }
+        personId:
+          type: [ integer, "null" ]
+          description: The person the owner is. If left out, it's found from the owner's name among the meeting's
+            people.
         dueOn: { type: [ string, "null" ], format: date }
         status: { $ref: "#/components/schemas/ActionItemStatus" }
         agendaItemId:
@@ -6341,6 +6641,10 @@ components:
       properties:
         title: { type: string }
         owner: { type: [ string, "null" ], description: Who agreed to do it. }
+        personId:
+          type: [ integer, "null" ]
+          description: The person the owner is. If left out, it's found from the owner's name among the meeting's
+            people.
         dueOn: { type: [ string, "null" ], format: date }
         status: { $ref: "#/components/schemas/ActionItemStatus" }
         agendaItemId:
@@ -6358,7 +6662,7 @@ components:
     Author: { type: string, enum: [ user, agent, system ] }
     TaggedResource:
       type: string
-      enum: [ project, task, meeting, agenda, agenda-item, action-item, document ]
+      enum: [ project, task, meeting, agenda, agenda-item, action-item, document, person ]
     ConversationTag:
       type: object
       description: Something a conversation is about. Its agents can read it.
@@ -7023,3 +7327,42 @@ components:
         availableCount:
           type: integer
           description: How many apply, including any that didn't fit.
+    Person:
+      type: object
+      description: Someone the user meets with. Added from a meeting's attendees, or by the user.
+      required:
+        [ id, name, email, notes, meetingCount, openActionItemCount, lastMetAt, createdAt, updatedAt ]
+      properties:
+        id: { type: integer, readOnly: true }
+        name: { type: string, default: "" }
+        email: { type: [ string, "null" ], description: One person each. Lower case., default: null }
+        notes: { type: string, description: The user's own. Markdown., default: "" }
+        meetingCount: { type: integer, readOnly: true, description: Meetings they were invited to., default: 0 }
+        openActionItemCount:
+          type: integer
+          readOnly: true
+          description: Their action items still open.
+          default: 0
+        lastMetAt:
+          type: [ string, "null" ]
+          format: date-time
+          readOnly: true
+          description: When the latest of their meetings that has started began.
+          default: null
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    PersonCreate:
+      type: object
+      description: A person to add.
+      required: [ name ]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: [ string, "null" ], format: email }
+        notes: { type: string }
+    PersonUpdate:
+      type: object
+      description: Only what's sent is changed.
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: [ string, "null" ], format: email }
+        notes: { type: string }

@@ -53,6 +53,7 @@ const pointers: Record<string, string> = {
   scheduleId: 'Schedule',
   promptId: 'Prompt',
   memoryIds: 'Memory',
+  personId: 'Person',
 };
 const tagged: Record<string, string> = {
   project: 'Project',
@@ -62,6 +63,7 @@ const tagged: Record<string, string> = {
   'agenda-item': 'AgendaItem',
   'action-item': 'ActionItem',
   document: 'Document',
+  person: 'Person',
 };
 
 test('every read of a record says the same thing', () => {
@@ -70,8 +72,14 @@ test('every read of a record says the same thing', () => {
 });
 
 test('a list under a parent has exactly what belongs to it', () => {
-  // These reach their parent through something else.
-  const indirect = ['listMeetingActionItems', 'listTaskTaskLinks'];
+  // These reach their parent through something else: an agenda, who was invited, a tag.
+  const indirect = [
+    'listMeetingActionItems',
+    'listTaskTaskLinks',
+    'listMeetingPeople',
+    'listPersonMeetings',
+    'listPersonConversations',
+  ];
   for (const { operationId, path, parameters, responses } of operations) {
     const parent = /^\/api\/[a-z-]+\/\{(\w+)\}\/[a-z-]+$/.exec(path)?.[1];
     const body = responses.find(([status]) => status === 200)?.[1].content?.['application/json'];
