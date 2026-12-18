@@ -74,13 +74,19 @@ test('ends with the result, its cost and how full the context is, leaving out su
   reader.read(
     line({ type: 'result', session_id: 'sess-13', result: 'Done.', total_cost_usd: 0.25 }),
   );
-  expect(reader.finish({ code: 0, error: null }, '')).toEqual({
+  const outcome = reader.finish({ code: 0, error: null }, '');
+  expect(outcome).toMatchObject({
     isError: false,
     text: 'Done.',
     sessionId: 'sess-13',
     costUsd: 0.25,
     contextTokens: 1015,
     compacted: null,
+    cliTotals: null,
+  });
+  // What it used counts the subagent's turn, though the context doesn't.
+  expect(outcome.counted.counted()).toEqual({
+    unknown: { inputTokens: 90_010, outputTokens: 0, cacheReadTokens: 2000, cacheWriteTokens: 10 },
   });
 });
 
