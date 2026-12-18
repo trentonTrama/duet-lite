@@ -15,6 +15,7 @@ in the open issues, under [Backend](https://github.com/trentonTrama/duet-lite/is
 | Path | What's there |
 |---|---|
 | `postman/` | The API contract: spec, collection, mocks. How to run it: [docs/postman.md](docs/postman.md) |
+| `docs/product/` | Product docs: what each user-facing area does and how to use it, as the user sees it |
 | `docs/data-model.md` | What duet-lite keeps, and how it fits together. **Read it before any feature** |
 | `packages/contract/` | Types, validators and API client **generated** from the spec. Never edit by hand |
 | `packages/design-system/` | The frontend's look (Trenton Trama): tokens, Tailwind theme, how each API status looks. [docs/design-system.md](docs/design-system.md) |
@@ -97,17 +98,34 @@ path (`.github/workflows/protected-paths.yml`); add it yourself if it misses one
 - what puts the policy into a run
 - the tests for any of these
 
+## Process
+
+Every change follows these. `pr-process.yml` checks what a tool can; the rest is on you.
+
+1. **Every change has an issue.** No commit or PR without one that describes the change. If none fits, create one. If
+   the requirements, scope or tasks change along the way, update the issue first. Branch names and commits refer to it.
+2. **Review before the PR.** Run `/code-review` (and `/simplify`) on the diff and fix what it finds, before the PR is
+   created. The PR says what the review found. CI can only see the checkbox, so tick it honestly.
+3. **UI changes carry screenshots**, before and after, in the PR. Take them from `npm run dev:web` or the mock, with
+   invented data only. A PR with no visible change ticks "No UI change".
+4. **Docs follow the change.** Update, in the same PR, the technical docs (`docs/*.md`, `README.md`, this file) and the
+   product docs in `docs/product/` that explain what you changed. The PR lists them, or says why none needed it.
+5. **Merging ticks the issue.** The PR body has `Issue: #N` and `Item: <the checklist text>`; `tick-issue.yml` ticks
+   that line when the PR merges. If it can't find exactly one match it comments instead: tick it by hand.
+6. **Tests, spec first, protected paths and migrations** are covered under Rules and Playbook. A schema change also
+   says so in the PR, with its migration.
+
 ## Playbook
 
 1. **Pick** the first unchecked item in the issue whose dependencies are met and that has no open PR. Comment
-   `Taking: <item>` with your branch name, such as `ws-backend/tasks`.
+   `Taking: <item>` with your branch name, such as `ws-backend/tasks`. No issue yet? See Process.
 2. **Keep it small.** One item is at most one PR, of about 400 changed lines (not counting generated files and
    fixtures). Split a bigger one by adding sub-items to the issue.
 3. **Check it:** `npm run check` must pass. Never skip, delete or weaken a test. If one has to change, say why in the PR
    and add `needs-human`.
-4. **Open the PR.** Link the issue and item. Say what changed and how you checked it, with screenshots for anything
+4. **Review, then open the PR** (see Process). Link the issue and item. Say what changed and how you checked it, with screenshots for anything
    visible. Add the `ws:` label.
-5. **Don't merge or push to `main`.** After a human merges, tick the item in the issue.
+5. **Don't merge or push to `main`.** After a human merges, `tick-issue.yml` ticks the item in the issue; if it commented instead, tick it yourself.
 
 **Keep docs true:** a change that makes this file or the docs wrong updates them too.
 
